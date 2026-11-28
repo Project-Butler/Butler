@@ -66,6 +66,12 @@ describe('동영상 규칙', () => {
     expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'TICKET', 'VIDEO')).toBe(50 * MB);
     expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'TICKET', 'IMAGE')).toBe(20 * MB);
     expect(maxBytesFor(undefined, undefined, 'PDF')).toBe(20 * MB);
+    // 붙일 곳별 한도(#280 PR 2): 대화 메시지 사진·PDF 10MB, 동영상은 묶음 한도. 서버 규칙에 resourceMaxBytes가 없으면 묶음 한도
+    expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'THREAD_MESSAGE', 'IMAGE')).toBe(10 * MB);
+    expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'THREAD_MESSAGE', 'PDF')).toBe(10 * MB);
+    expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'THREAD_MESSAGE', 'VIDEO')).toBe(50 * MB);
+    const oldServerRules = { kinds: DEFAULT_UPLOAD_RULES.kinds, resourceKinds: {} };
+    expect(maxBytesFor(oldServerRules, 'THREAD_MESSAGE', 'IMAGE')).toBe(20 * MB);
   });
   it('위치별 묶음·accept·안내 문구', () => {
     const rules = { ...DEFAULT_UPLOAD_RULES, resourceKinds: { TICKET: withVideo } };
