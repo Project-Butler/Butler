@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  assertSizeAllowedFor,
   describeAllowedKinds,
   describeKindNotAllowedHere,
   describeSizeLimit,
@@ -11,6 +12,7 @@ import {
   kindOfMime,
   kindsForResource,
   matchesDeclaredType,
+  maxBytesFor,
   toUploadRulesResponse,
 } from '../../src/platform/uploadRules.js';
 
@@ -130,10 +132,43 @@ test('문구: 받는 묶음·크기를 표에서 만든다(사진·PDF는 기존
 
 test('화면용 응답: 묶음별 형식·확장자·크기, 위치별 묶음, 유효 시간', () => {
   const response = toUploadRulesResponse(getUploadRules({}));
-  assert.deepEqual(Object.keys(response).sort(), ['kinds', 'resourceKinds', 'uploadSessionTtlMs', 'viewUrlTtlMs']);
+  assert.deepEqual(Object.keys(response).sort(), ['kinds', 'resourceKinds', 'resourceMaxBytes', 'uploadSessionTtlMs', 'viewUrlTtlMs']);
+  assert.deepEqual(response.resourceMaxBytes, { THREAD_MESSAGE: { IMAGE: 10 * MB, PDF: 10 * MB } });
   assert.deepEqual(response.kinds.VIDEO, { mimeTypes: ['video/mp4', 'video/quicktime'], extensions: ['mp4', 'mov', 'm4v'], maxBytes: 50 * MB });
   assert.deepEqual(response.resourceKinds.TICKET, ['IMAGE', 'PDF', 'VIDEO']);
   assert.deepEqual(response.resourceKinds.MANAGEMENT_LOG, ['IMAGE', 'PDF']);
   assert.equal(response.uploadSessionTtlMs.VIDEO, 30 * 60 * 1000);
   assert.equal(response.viewUrlTtlMs.PDF, 5 * 60 * 1000);
+});
+
+test('붙일 곳별 한도(#280): 대화 메시지 사진·PDF 10MB, 다른 곳·동영상은 묶음 한도', () => {
+  const rules = getUploadRules({});
+  assert.deepEqual(rules.resourceMaxBytes, { THREAD_MESSAGE: { IMAGE: 10 * MB, PDF: 10 * MB } });
+  assert.equal(maxBytesFor(rules, 'THREAD_MESSAGE', 'IMAGE'), 10 * MB);
+  assert.equal(maxBytesFor(rules, 'THREAD_MESSAGE', 'PDF'), 10 * MB);
+  assert.equal(maxBytesFor(rules, 'THREAD_MESSAGE', 'VIDEO'), 50 * MB);
+  assert.equal(maxBytesFor(rules, 'TICKET', 'IMAGE'), 20 * MB);
+  assert.equal(maxBytesFor(rules, undefined, 'IMAGE'), 20 * MB);
+  assert.equal(describeSizeLimit(rules, 'IMAGE', 'THREAD_MESSAGE'), '대화에는 파일을 10MB까지 올릴 수 있습니다.');
+  assert.equal(describeSizeLimit(rules, 'VIDEO', 'THREAD_MESSAGE'), '동영상은 50MB까지 올릴 수 있습니다.');
+  assert.equal(describeSizeLimit(rules, 'IMAGE', 'TICKET'), '파일은 20MB까지 올릴 수 있습니다.');
+});
+
+test('assertSizeAllowedFor: 넘으면 422 FILE_TOO_LARGE(BigInt 크기도 받음)', () => {
+  const rules = getUploadRules({});
+  assertSizeAllowedFor(rules, 'THREAD_MESSAGE', [{ mimeType: 'image/jpeg', sizeBytes: BigInt(10 * MB) }]);
+  assertSizeAllowedFor(rules, 'MANAGEMENT_LOG', [{ mimeType: 'image/jpeg', sizeBytes: BigInt(15 * MB) }]);
+  assert.throws(
+    () => assertSizeAllowedFor(rules, 'THREAD_MESSAGE', [{ mimeType: 'application/pdf', sizeBytes: BigInt(10 * MB + 1) }]),
+    (error) => error.code === 'FILE_TOO_LARGE' && error.message === '대화에는 파일을 10MB까지 올릴 수 있습니다.',
+  );
+});
+
+test('UPLOAD_MAX_THREAD_MESSAGE_MB: 바꿀 수 있고, 묶음 한도보다 크면 묶음 한도로 맞추고 경고한다', () => {
+  assert.equal(getUploadRules({ UPLOAD_MAX_THREAD_MESSAGE_MB: '5' }).resourceMaxBytes.THREAD_MESSAGE.IMAGE, 5 * MB);
+  const { result, messages } = silenceWarn(() => getUploadRules({ UPLOAD_MAX_THREAD_MESSAGE_MB: '40' }));
+  assert.equal(result.resourceMaxBytes.THREAD_MESSAGE.IMAGE, 20 * MB);
+  assert.ok(messages.some((message) => message.includes('UPLOAD_MAX_THREAD_MESSAGE_MB')));
+  // 묶음 한도를 올리면 그만큼 받는다
+  assert.equal(getUploadRules({ UPLOAD_MAX_DOCUMENT_MB: '50', UPLOAD_MAX_THREAD_MESSAGE_MB: '40' }).resourceMaxBytes.THREAD_MESSAGE.PDF, 40 * MB);
 });

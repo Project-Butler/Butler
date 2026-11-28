@@ -5,6 +5,7 @@
 //   UPLOAD_MAX_DOCUMENT_MB      사진·PDF 최대 크기(기본 20)
 //   UPLOAD_MAX_VIDEO_MB         동영상 최대 크기(기본 50, Supabase Free 업로드 상한)
 //   UPLOAD_VIDEO_RESOURCE_TYPES 동영상을 받는 곳(쉼표 구분, 비우면 기본 OWNERSHIP,CONTRACT,TICKET,THREAD_MESSAGE, none이면 동영상 끔)
+//   UPLOAD_MAX_THREAD_MESSAGE_MB 대화 메시지 첨부 사진·PDF 최대 크기(기본 10, #280). 묶음 한도보다 크면 묶음 한도
 // 저장소(Supabase 버킷·프로젝트 전역 업로드 한도)보다 크게 두면 저장소 업로드가 실패한다(README).
 import { AppError } from './AppError.js';
 
@@ -118,7 +119,28 @@ const readVideoResourceTypes = (env) => {
   return [...new Set(values.filter((value) => KNOWN_RESOURCE_TYPES.includes(value)))];
 };
 
-// 요청마다 부른다. 돌려주는 값: { kinds: { IMAGE|PDF|VIDEO: { label, mimeTypes, extensions, maxBytes, ...TtlMs } }, resourceKinds }
+// 붙일 곳별 한도(묶음 한도보다 작게만 둔다). 표에 없는 곳·묶음은 묶음 한도를 쓴다.
+// 대화 메시지는 사진·PDF 장당 10MB(#280 R1). 동영상은 묶음 한도(UPLOAD_MAX_VIDEO_MB) 그대로.
+export const RESOURCE_SIZE_LIMITS = {
+  THREAD_MESSAGE: { kinds: ['IMAGE', 'PDF'], maxMbEnv: 'UPLOAD_MAX_THREAD_MESSAGE_MB', defaultMaxMb: 10, place: '대화' },
+};
+
+const readResourceMaxBytes = (env, kinds) =>
+  Object.fromEntries(
+    Object.entries(RESOURCE_SIZE_LIMITS).map(([resourceType, { kinds: limitedKinds, maxMbEnv, defaultMaxMb }]) => {
+      const wanted = readMb(env, maxMbEnv, defaultMaxMb) * MB;
+      const limits = Object.fromEntries(
+        limitedKinds.map((kind) => {
+          if (wanted <= kinds[kind].maxBytes) return [kind, wanted];
+          warnOnce(`${maxMbEnv}=${env[maxMbEnv]}:${kind}`, `${maxMbEnv} 값이 ${kind} 묶음 한도보다 커서 묶음 한도(${toMb(kinds[kind].maxBytes)}MB)를 씁니다.`);
+          return [kind, kinds[kind].maxBytes];
+        }),
+      );
+      return [resourceType, limits];
+    }),
+  );
+
+// 요청마다 부른다. 돌려주는 값: { kinds: { IMAGE|PDF|VIDEO: { label, mimeTypes, extensions, maxBytes, ...TtlMs } }, resourceKinds, resourceMaxBytes }
 export const getUploadRules = (env = process.env) => {
   const kinds = Object.fromEntries(
     Object.entries(FILE_KINDS).map(([name, { maxMbEnv, defaultMaxMb, ...kind }]) => [
@@ -133,7 +155,7 @@ export const getUploadRules = (env = process.env) => {
       videoResourceTypes.includes(resourceType) ? [...DEFAULT_FILE_KINDS, 'VIDEO'] : [...DEFAULT_FILE_KINDS],
     ]),
   );
-  return { kinds, resourceKinds };
+  return { kinds, resourceKinds, resourceMaxBytes: readResourceMaxBytes(env, kinds) };
 };
 
 // MIME 형식이 속한 묶음 이름. 없으면 null.
@@ -157,6 +179,20 @@ export const assertKindAllowedFor = (rules, resourceType, mimeTypes) => {
   }
 };
 
+// 그 곳(resourceType)에 올릴 수 있는 한 파일 최대 크기. 위치별 한도가 없으면 묶음 한도.
+export const maxBytesFor = (rules, resourceType, kind) => rules.resourceMaxBytes?.[resourceType]?.[kind] ?? rules.kinds[kind].maxBytes;
+
+// 붙일 곳의 한 파일 한도를 넘는지. 넘으면 422 FILE_TOO_LARGE(권한·존재·형식 확인 뒤에 부른다).
+// documents: [{ mimeType, sizeBytes }] — sizeBytes는 BigInt(DB 행)여도 된다.
+export const assertSizeAllowedFor = (rules, resourceType, documents) => {
+  for (const { mimeType, sizeBytes } of documents) {
+    const kind = kindOfMime(mimeType) ?? 'PDF';
+    if (Number(sizeBytes) > maxBytesFor(rules, resourceType, kind)) {
+      throw new AppError('FILE_TOO_LARGE', 422, describeSizeLimit(rules, kind, resourceType));
+    }
+  }
+};
+
 // 어느 묶음이든 받을 수 있는 가장 큰 크기(로컬 업로드 본문 한도)
 export const getMaxUploadBytes = (rules) => Math.max(...Object.values(rules.kinds).map((kind) => kind.maxBytes));
 
@@ -172,10 +208,16 @@ export const describeAllowedKinds = (rules, kindNames) => {
 };
 
 // 사진·PDF는 기존 문구("파일은 20MB까지…")를 그대로 쓰고, 동영상은 따로 말한다.
-export const describeSizeLimit = (rules, kind) =>
-  kind === 'VIDEO'
+// 위치별 한도가 걸리면 그 곳을 말한다("대화에는 파일을 10MB까지 올릴 수 있습니다.").
+export const describeSizeLimit = (rules, kind, resourceType) => {
+  const placeLimit = rules.resourceMaxBytes?.[resourceType]?.[kind];
+  if (placeLimit !== undefined && placeLimit < rules.kinds[kind].maxBytes) {
+    return `${RESOURCE_SIZE_LIMITS[resourceType].place}에는 파일을 ${toMb(placeLimit)}MB까지 올릴 수 있습니다.`;
+  }
+  return kind === 'VIDEO'
     ? `${KIND_SUBJECT.VIDEO}은 ${toMb(rules.kinds.VIDEO.maxBytes)}MB까지 올릴 수 있습니다.`
     : `파일은 ${toMb(rules.kinds[kind].maxBytes)}MB까지 올릴 수 있습니다.`;
+};
 
 export const describeKindNotAllowedHere = (kind) => `이 곳에는 ${KIND_SUBJECT[kind]}을 올릴 수 없습니다.`;
 
@@ -185,6 +227,8 @@ export const toUploadRulesResponse = (rules) => ({
     Object.entries(rules.kinds).map(([name, kind]) => [name, { mimeTypes: kind.mimeTypes, extensions: kind.extensions, maxBytes: kind.maxBytes }]),
   ),
   resourceKinds: rules.resourceKinds,
+  // 붙일 곳별 한 파일 한도(#280, 호환 추가). 예: { THREAD_MESSAGE: { IMAGE: 10485760, PDF: 10485760 } }
+  resourceMaxBytes: rules.resourceMaxBytes,
   uploadSessionTtlMs: Object.fromEntries(Object.entries(rules.kinds).map(([name, kind]) => [name, kind.uploadSessionTtlMs])),
   viewUrlTtlMs: Object.fromEntries(Object.entries(rules.kinds).map(([name, kind]) => [name, kind.viewUrlTtlMs])),
 });
