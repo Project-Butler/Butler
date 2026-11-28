@@ -10,24 +10,21 @@ export const CONTRACT_DOCUMENT_PAGE_SIZE = 30;
 
 // 계약서로 올릴 수 있는 형식(결정 10: PDF·JPG·PNG, HEIC는 우선 아님)
 const CONTRACT_MIME_BY_EXTENSION = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' };
-const CONTRACT_MIME_TYPES = new Set(Object.values(CONTRACT_MIME_BY_EXTENSION));
+export const CONTRACT_MIME_TYPES = [...new Set(Object.values(CONTRACT_MIME_BY_EXTENSION))];
 export const CONTRACT_FILE_ACCEPT = [...CONTRACT_MIME_TYPES, ...Object.keys(CONTRACT_MIME_BY_EXTENSION).map((ext) => `.${ext}`)].join(',');
 export const CONTRACT_PHOTO_ACCEPT = 'image/jpeg,image/png,.jpg,.jpeg,.png';
-const MAX_CONTRACT_FILE_BYTES = 20 * 1024 * 1024;
+export const CONTRACT_TYPE_NOTICE = 'PDF 또는 사진(JPG·PNG)만 올릴 수 있어요.';
 
-export const resolveContractFileMimeType = (file) => {
-  if (CONTRACT_MIME_TYPES.has(file.type)) return file.type;
-  const extension = file.name.split('.').pop()?.toLowerCase();
-  return CONTRACT_MIME_BY_EXTENSION[extension] ?? null;
-};
-
-// 올릴 수 없는 파일이면 안내 문구, 올릴 수 있으면 null
-export const checkContractFile = (file) => {
-  if (!resolveContractFileMimeType(file)) return `${file.name}: PDF 또는 사진(JPG·PNG)만 올릴 수 있어요.`;
-  if (file.size > MAX_CONTRACT_FILE_BYTES) return `${file.name}: 한 파일은 20MB까지 올릴 수 있어요.`;
-  if (file.size === 0) return `${file.name}: 빈 파일은 올릴 수 없어요.`;
-  return null;
-};
+// 계약서 파일 검사·준비(shared/upload/prepareUpload)에 넘길 옵션. 계약서 칸은 동영상을 받지 않는다(서버 CONTRACT는 받음).
+// 크기 한도는 업로드 규칙(기본 20MB)을 따르고, 사진은 글자를 읽어야 해서 덜 줄인다(#280).
+export const contractUploadOptions = (rules) => ({
+  rules,
+  resourceType: 'CONTRACT',
+  imagePolicy: 'document',
+  kinds: ['IMAGE', 'PDF'],
+  mimeTypes: CONTRACT_MIME_TYPES,
+  typeNotice: CONTRACT_TYPE_NOTICE,
+});
 
 // 사진은 격자, 그 밖(PDF)은 한 줄씩. 사진은 묶지 않고 파일 하나씩 다룬다(결정 10).
 export const isContractPhoto = (mimeType) => mimeType === 'image/jpeg' || mimeType === 'image/png' || mimeType === 'image/webp';

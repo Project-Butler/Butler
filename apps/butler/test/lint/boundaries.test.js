@@ -42,6 +42,17 @@ const blocked = [
   ['shared의 axios', 'src/shared/X.js', "import axios from 'axios';"],
   ['auth의 axios', 'src/auth/X.jsx', "import axios from 'axios';"],
   ['App의 axios', 'src/App.jsx', "import axios from 'axios';"],
+  // 업로드(#280): 업로드 API는 uploadFile.js만, 사진 줄이기 부품은 prepareUpload.js만
+  ['landlord/web의 업로드 API', 'src/landlord/web/hooks/X.js', "import { postUploadSession } from '@butler/api-client';"],
+  ['shared의 업로드 API', 'src/shared/upload/X.js', "import { putUploadContent } from '@butler/api-client';"],
+  ['tenant의 업로드 API', 'src/tenant/X.jsx', "import { postUploadSession } from '@butler/api-client';"],
+  ['App의 업로드 API', 'src/App.jsx', "import { putUploadContent } from '@butler/api-client';"],
+  ['shared의 imageShrink', 'src/shared/upload/useAttachmentUploads.js', "import { shrinkImage } from './imageShrink';"],
+  ['landlord/web의 imageShrink', 'src/landlord/web/hooks/X.js', "import { shrinkImage } from '../../../shared/upload/imageShrink';"],
+  ['uploadFile.js의 imageShrink', 'src/shared/upload/uploadFile.js', "import { shrinkImage } from './imageShrink';"],
+  ['uploadFile.js의 axios', 'src/shared/upload/uploadFile.js', "import axios from 'axios';"],
+  ['prepareUpload.js의 업로드 API', 'src/shared/upload/prepareUpload.js', "import { postUploadSession } from '@butler/api-client';"],
+  ['prepareUpload.js → landlord', 'src/shared/upload/prepareUpload.js', "import { format } from '../../landlord/web/utils/format';"],
 ];
 
 const allowed = [
@@ -56,6 +67,9 @@ const allowed = [
   ['앱 최상위가 역할 폴더를 동적으로 가져옴', 'src/App.jsx', "const AdminRoutes = () => import('./admin/AdminRoutes');"],
   ['auth가 store를 가져옴', 'src/auth/X.jsx', "import { useSessionStore } from '../store/sessionStore';"],
   // 이름에 auth·admin·store가 들어갈 뿐 해당 폴더가 아니면 막지 않는다
+  ['uploadFile.js의 업로드 API', 'src/shared/upload/uploadFile.js', "import { postUploadSession, putUploadContent } from '@butler/api-client';"],
+  ['prepareUpload.js의 imageShrink', 'src/shared/upload/prepareUpload.js', "import { shrinkImage } from './imageShrink';"],
+  ['업로드 API 말고 다른 api-client 함수', 'src/landlord/web/hooks/X.js', "import { postDocument } from '@butler/api-client';"],
   ['이름만 비슷한 파일', 'src/landlord/web/pages/X.jsx', "import { Badge } from '../components/AuthBadge/AuthBadge';\nimport { useGetAdminLike } from '../hooks/useAdminLike';\nimport { storeFront } from '../utils/storeFront';"],
 ];
 

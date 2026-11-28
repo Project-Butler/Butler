@@ -30,7 +30,7 @@ const Field = ({ id, label, required = false, optional = false, error, children 
 // - properties: 고를 수 있는 호실(활성 소유). initialPropertyId: 거르기에서 고른 호실을 미리 고른다.
 // - onCreated(ticket): 등록하면 쓰는 쪽이 팝업을 닫고 그 요청을 연다.
 export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, onCreated, onUnauthorized }) => {
-  const uploads = useAttachmentUploads([], { onUnauthorized, resourceType: 'TICKET' });
+  const uploads = useAttachmentUploads([], { onUnauthorized, resourceType: 'TICKET', imagePolicy: 'photo' });
   const { createTicket, isLoading: isSubmitting, error } = usePostTicket({ onUnauthorized });
   const [form, setForm] = useState({ propertyId: '', category: 'REPAIR', room: '', title: '', description: '' });
   // 호실 목록이 늦게 와도 미리 고를 호실(거르기에서 고른 호실, 하나뿐이면 그 호실)을 채운다. 사용자가 고른 뒤에는 건드리지 않는다.

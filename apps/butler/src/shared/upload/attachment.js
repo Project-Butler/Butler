@@ -67,26 +67,25 @@ export const resolveFileMimeType = (file) => {
 
 const toMb = (bytes) => Math.round(bytes / MB);
 
-const describeKinds = (kinds) => {
+// 형식 안내에 쓰는 묶음 이름: ['IMAGE','PDF'] → 'JPEG·PNG·WEBP·HEIC 사진과 PDF만'
+export const describeFileKinds = (kinds) => {
   const labels = kinds.map((kind) => KIND_LABELS[kind]);
   if (labels.length === 1) return `${labels[0]}만`;
   if (labels.length === 2) return `${labels[0]}과 ${labels[1]}만`;
   return `${labels.slice(0, -1).join(', ')}, ${labels.at(-1)}만`;
 };
 
-// 올릴 수 없는 파일이면 안내 문구, 올릴 수 있으면 null. kinds를 빼면 사진·PDF만 받는다(지금까지와 같음).
-export const checkAttachmentFile = (file, { rules = DEFAULT_UPLOAD_RULES, kinds = DEFAULT_FILE_KINDS } = {}) => {
-  const kind = kindOfMimeType(resolveFileMimeType(file));
-  if (!kind || !kinds.includes(kind)) return `${file.name}: ${describeKinds(kinds)} 올릴 수 있어요.`;
-  const maxBytes = kindRules(rules, kind).maxBytes;
-  if (file.size > maxBytes) {
-    return kind === 'VIDEO'
-      ? `${file.name}: 동영상은 ${toMb(maxBytes)}MB까지 올릴 수 있어요.`
-      : `${file.name}: 한 파일은 ${toMb(maxBytes)}MB까지 올릴 수 있어요.`;
-  }
-  if (file.size === 0) return `${file.name}: 빈 파일은 올릴 수 없어요.`;
-  return null;
-};
+// 그 곳(resourceType)에 올릴 수 있는 한 파일 최대 크기. 지금은 묶음(kind)별 한도이고,
+// 붙일 곳별 한도(채팅 10MB, #280 PR 2)는 여기서 resourceType을 보고 더한다.
+export const maxBytesFor = (rules = DEFAULT_UPLOAD_RULES, resourceType, kind) => kindRules(rules, kind).maxBytes;
+
+// 크기를 넘은 파일의 안내 문구
+export const describeSizeProblem = (fileName, kind, maxBytes) =>
+  kind === 'VIDEO'
+    ? `${fileName}: 동영상은 ${toMb(maxBytes)}MB까지 올릴 수 있어요.`
+    : `${fileName}: 한 파일은 ${toMb(maxBytes)}MB까지 올릴 수 있어요.`;
+
+// 파일 검사(형식·크기·빈 파일)와 사진 줄이기는 prepareUpload.js(checkUploadType·prepareUpload)가 한다.
 
 // 고르는 칸 아래 안내. 동영상을 받는 곳만 동영상 한도를 따로 말한다.
 export const describeAttachmentLimits = (rules = DEFAULT_UPLOAD_RULES, kinds = DEFAULT_FILE_KINDS, { verb = '붙일' } = {}) => {

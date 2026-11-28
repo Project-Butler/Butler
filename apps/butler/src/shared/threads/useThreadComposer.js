@@ -17,6 +17,7 @@ export const useThreadComposer = (conversation, { onUnauthorized, attachEnabled 
     maxCount: MAX_MESSAGE_ATTACHMENTS,
     countNotice: ATTACHMENT_COUNT_NOTICE,
     fetchRules: attachEnabled,
+    imagePolicy: 'photo',
   });
   const { clear, remove, items, documentIds, isUploading, hasFailed } = uploads;
 

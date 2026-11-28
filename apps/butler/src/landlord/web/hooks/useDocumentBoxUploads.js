@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { postDocument, postUploadSession, putUploadContent } from '@butler/api-client';
+import { postDocument } from '@butler/api-client';
 import { isUnauthorizedError, toApiError } from '../../../shared/apiError';
-import { allowedFileKinds, checkAttachmentFile, resolveFileMimeType } from '../../../shared/upload/attachment';
+import { allowedFileKinds, resolveFileMimeType } from '../../../shared/upload/attachment';
+import { checkUploadType, prepareUpload } from '../../../shared/upload/prepareUpload';
+import { uploadFile } from '../../../shared/upload/uploadFile';
 import { CONTRACT_TARGET, MAX_FILES_PER_BATCH, OWNERSHIP_TARGET } from '../utils/documentBox';
 import { useGetUploadRules } from '../../../shared/upload/useGetUploadRules';
 
@@ -18,9 +20,12 @@ const newKey = () => {
 };
 
 const STORAGE_UNAVAILABLE_MESSAGE = '지금은 파일을 올릴 수 없어요. 잠시 뒤에 다시 시도해 주세요.';
+// 문서함 사진은 글자를 읽어야 하는 서류라 덜 줄인다(#280).
+const IMAGE_POLICY = 'document';
 
 // 문서 올리기 팝업의 업로드. 고른 직후는 '대기'(status pending)이고, [저장]을 누를 때 파일마다 순서대로
-// 업로드 세션(documentType) → PUT → POST /documents(resourceType·resourceId)를 한다. 올린 파일은 목록에서 빠지고 실패한 파일만 남는다.
+// prepareUpload(사진 줄이기) → 업로드 세션(documentType) → PUT → POST /documents(resourceType·resourceId)를 한다. 올린 파일은 목록에서 빠지고 실패한 파일만 남는다.
+// 줄인 파일은 prepared: true로 상태에 넣어 두어, 실패한 뒤 다시 저장해도 또 줄이지 않는다.
 // useContractDocumentUploads의 오류 처리(toApiError·isUnauthorizedError·STORAGE_UNAVAILABLE 안내)를 따르되 올릴 곳은 저장할 때 받는다.
 // items: { key, file, fileName, sizeBytes, mimeType, status: 'pending' | 'uploading' | 'error', progress, error }
 export const useDocumentBoxUploads = ({ onUnauthorized } = {}) => {
@@ -49,7 +54,7 @@ export const useDocumentBoxUploads = ({ onUnauthorized } = {}) => {
     const messages = [];
     const accepted = [];
     for (const file of Array.from(fileList)) {
-      const problem = checkAttachmentFile(file, { rules, kinds });
+      const problem = checkUploadType(file, { rules, imagePolicy: IMAGE_POLICY, kinds });
       if (problem) messages.push(problem);
       else accepted.push(file);
     }
@@ -92,14 +97,30 @@ export const useDocumentBoxUploads = ({ onUnauthorized } = {}) => {
         if (isUnmountedRef.current) break;
         patchItem(item.key, { status: 'uploading', progress: 0, error: null });
         try {
-          const session = await postUploadSession({
-            fileName: item.fileName,
-            mimeType: item.mimeType,
-            sizeBytes: item.sizeBytes,
+          let file = item.file;
+          if (!item.prepared) {
+            const prepared = await prepareUpload(item.file, {
+              rules,
+              resourceType,
+              imagePolicy: IMAGE_POLICY,
+              kinds,
+              isCancelled: () => isUnmountedRef.current,
+            });
+            if (prepared.cancelled) break;
+            if (!prepared.ok) {
+              patchItem(item.key, { status: 'error', error: prepared.error });
+              failedCount += 1;
+              continue;
+            }
+            file = prepared.file;
+            // item을 바로 바꾸지 않고 상태에 넣는다(다음 save()가 itemsRef에서 줄인 파일을 받게).
+            patchItem(item.key, { file, prepared: true, fileName: file.name, sizeBytes: file.size, mimeType: prepared.mimeType });
+          }
+          const session = await uploadFile(file, {
             documentType,
             targetResourceType: resourceType,
+            onProgress: (progress) => patchItem(item.key, { progress }),
           });
-          await putUploadContent(session, item.file, { onProgress: (progress) => patchItem(item.key, { progress }) });
           await postDocument({ uploadSessionId: session.id, resourceType, resourceId });
           setItems((prev) => prev.filter((current) => current.key !== item.key));
           uploadedCount += 1;
@@ -124,7 +145,7 @@ export const useDocumentBoxUploads = ({ onUnauthorized } = {}) => {
       if (!isUnmountedRef.current) setIsSaving(false);
       return { uploadedCount, failedCount };
     },
-    [onUnauthorized, patchItem],
+    [onUnauthorized, patchItem, rules, kinds],
   );
 
   return { items, notice, isSaving, addFiles, removeItem, save, rules, kinds };

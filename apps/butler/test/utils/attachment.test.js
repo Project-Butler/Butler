@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   allowedFileKinds,
   buildAttachmentAccept,
-  checkAttachmentFile,
   DEFAULT_UPLOAD_RULES,
   describeAttachmentLimits,
   describeDocumentBoxFileLimits,
   formatAttachmentCount,
   formatFileSize,
   isRenderableImage,
-  MAX_ATTACHMENT_BYTES,
+  maxBytesFor,
   resolveFileMimeType,
   toDocumentType,
 } from '../../src/shared/upload/attachment';
@@ -31,14 +30,7 @@ describe('resolveFileMimeType', () => {
   });
 });
 
-describe('checkAttachmentFile', () => {
-  it('형식·크기를 미리 검사한다', () => {
-    expect(checkAttachmentFile(fakeFile('a.jpg', 'image/jpeg'))).toBeNull();
-    expect(checkAttachmentFile(fakeFile('a.gif', 'image/gif'))).toContain('JPEG·PNG·WEBP·HEIC');
-    expect(checkAttachmentFile(fakeFile('big.jpg', 'image/jpeg', MAX_ATTACHMENT_BYTES + 1))).toContain('20MB');
-    expect(checkAttachmentFile(fakeFile('empty.jpg', 'image/jpeg', 0))).toContain('빈 파일');
-  });
-});
+// 형식·크기 검사(checkAttachmentFile)는 prepareUpload(checkUploadType)로 옮겼다 → test/shared/upload/prepareUpload.test.js
 
 describe('표시 함수', () => {
   it('HEIC·PDF는 썸네일 대신 다운로드 링크', () => {
@@ -70,12 +62,10 @@ describe('동영상 규칙', () => {
     expect(resolveFileMimeType(fakeFile('a.m4v', ''))).toBe('video/mp4');
     expect(resolveFileMimeType(fakeFile('a.mp4', 'video/mp4'))).toBe('video/mp4');
   });
-  it('기본(사진·PDF)은 동영상을 거절하고, 동영상을 받는 곳은 50MB까지', () => {
-    expect(checkAttachmentFile(fakeFile('a.mp4', 'video/mp4'))).toContain('사진과 PDF만');
-    expect(checkAttachmentFile(fakeFile('a.mp4', 'video/mp4', 50 * MB), { kinds: withVideo })).toBeNull();
-    expect(checkAttachmentFile(fakeFile('a.mp4', 'video/mp4', 50 * MB + 1), { kinds: withVideo })).toContain('동영상은 50MB');
-    // 사진 한도는 그대로 20MB
-    expect(checkAttachmentFile(fakeFile('a.jpg', 'image/jpeg', 20 * MB + 1), { kinds: withVideo })).toContain('20MB');
+  it('한 파일 최대 크기는 묶음별(사진·PDF 20MB, 동영상 50MB)', () => {
+    expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'TICKET', 'VIDEO')).toBe(50 * MB);
+    expect(maxBytesFor(DEFAULT_UPLOAD_RULES, 'TICKET', 'IMAGE')).toBe(20 * MB);
+    expect(maxBytesFor(undefined, undefined, 'PDF')).toBe(20 * MB);
   });
   it('위치별 묶음·accept·안내 문구', () => {
     const rules = { ...DEFAULT_UPLOAD_RULES, resourceKinds: { TICKET: withVideo } };

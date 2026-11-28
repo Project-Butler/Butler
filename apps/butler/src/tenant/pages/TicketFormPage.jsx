@@ -87,7 +87,7 @@ export const TicketFormPage = ({ onUnauthorized }) => {
     onUnauthorized,
   });
   const existing = useLoad(isEdit ? `tenant-ticket:${ticketId}` : null, () => getTicket(ticketId), { onUnauthorized });
-  const uploads = useAttachmentUploads([], { onUnauthorized, resourceType: 'TICKET' });
+  const uploads = useAttachmentUploads([], { onUnauthorized, resourceType: 'TICKET', imagePolicy: 'photo' });
 
   const [form, setForm] = useState({ propertyId: '', category: 'REPAIR', room: '', title: '', description: '' });
   const [submit, setSubmit] = useState({ isLoading: false, error: null });
