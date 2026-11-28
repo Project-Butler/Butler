@@ -60,7 +60,7 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
   // 매도한 호실도 목록에서 지우기 전까지 나만 보기 기록을 남긴다(H-41). 서버가 매도로 끝난 관계만 받는다.
   const formerList = useGetPropertyList({ relation: 'FORMER_OWNER', size: PROPERTY_PICKER_SIZE }, hookOptions);
   const create = usePostManagementLog(hookOptions);
-  const uploads = useAttachmentUploads([], hookOptions);
+  const uploads = useAttachmentUploads([], { ...hookOptions, imagePolicy: 'photo' });
   const ownedItems = propertyList.data?.items ?? [];
   const ownedIds = new Set(ownedItems.map((item) => item.id));
   const formerItems = (formerList.data?.items ?? []).filter((item) => !ownedIds.has(item.id));
@@ -205,7 +205,7 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
 
 const EditLogBody = ({ log, onClose, onSaved, onUnauthorized }) => {
   const update = usePatchManagementLog({ onUnauthorized });
-  const uploads = useAttachmentUploads(log.attachments, { onUnauthorized });
+  const uploads = useAttachmentUploads(log.attachments, { onUnauthorized, imagePolicy: 'photo' });
   const [form, setForm] = useState(() => toLogForm(log));
   const [serverFieldErrors, setServerFieldErrors] = useState({});
   const scope = getLogScopeBadge(log.scope);

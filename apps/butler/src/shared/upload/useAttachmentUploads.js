@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { deleteDocument, postDocument, postUploadSession, putUploadContent } from '@butler/api-client';
+import { deleteDocument, postDocument } from '@butler/api-client';
 import { isUnauthorizedError, toApiError } from '../apiError';
-import {
-  allowedFileKinds,
-  checkAttachmentFile,
-  isRenderableImage,
-  MAX_LOG_ATTACHMENTS,
-  resolveFileMimeType,
-  toDocumentType,
-} from './attachment';
+import { allowedFileKinds, isRenderableImage, MAX_LOG_ATTACHMENTS, resolveFileMimeType, toDocumentType } from './attachment';
+import { checkUploadType, prepareUpload, willShrink } from './prepareUpload';
+import { uploadFile } from './uploadFile';
 import { useGetUploadRules } from './useGetUploadRules';
 
 const describeCountNotice = (countNotice, maxCount) => {
@@ -37,7 +32,7 @@ const toExistingItem = (attachment) => ({
 });
 
 // 하우스 로그 사진 첨부 업로드 상태.
-// 순서: 업로드 세션 발급 → uploadUrl로 PUT → POST /documents(리소스 없이 = 미연결 문서).
+// 순서: prepareUpload(형식 → 사진 줄이기 → 용량) → 업로드 세션 발급 → uploadUrl로 PUT → POST /documents(리소스 없이 = 미연결 문서).
 // 기록은 아직 없을 수도 있어서(작성 화면) 문서를 먼저 미연결로 등록하고, 저장할 때 attachmentDocumentIds로 한꺼번에 붙인다.
 // 수정 화면도 같은 방식이다 — 저장할 때 최종 목록을 보내면 서버가 빠진 문서는 지우고 새 문서는 붙인다(저장 전 취소하면 그대로).
 // 저장소를 쓸 수 없는 환경(503 STORAGE_UNAVAILABLE)이면 storageUnavailable이 true가 되고, 글 작성은 그대로 된다.
@@ -47,9 +42,10 @@ const toExistingItem = (attachment) => ({
 // fetchRules: false 면 업로드 규칙을 받지 않고 기본값(사진·PDF)을 쓴다(첨부를 아직 켜지 않은 화면에서 요청을 늘리지 않게).
 // countNotice: 개수를 넘을 때 안내(문자열 또는 (maxCount) => 문자열). 빼면 하우스 로그 문구 그대로.
 // clear(): 보낸 뒤(대화 메시지처럼 이미 붙은 뒤) 목록을 비운다. 문서는 지우지 않는다. 올리는 중인 칸이 있을 때는 부르지 않는다.
+// imagePolicy: 사진 줄이기 기준('photo' · 'document' · 'original'). 기본은 줄이지 않음 — 줄일 화면에서만 준다(#280).
 export const useAttachmentUploads = (
   initialAttachments = [],
-  { onUnauthorized, maxCount = MAX_LOG_ATTACHMENTS, resourceType, countNotice, fetchRules = true } = {},
+  { onUnauthorized, maxCount = MAX_LOG_ATTACHMENTS, resourceType, countNotice, fetchRules = true, imagePolicy = 'original' } = {},
 ) => {
   const rules = useGetUploadRules({ enabled: fetchRules });
   const kinds = useMemo(() => allowedFileKinds(rules, resourceType), [rules, resourceType]);
@@ -84,16 +80,28 @@ export const useAttachmentUploads = (
   }, []);
 
   const upload = useCallback(
-    async (key, file, mimeType) => {
+    async (key, file) => {
       try {
-        const session = await postUploadSession({
-          fileName: file.name,
-          mimeType,
-          sizeBytes: file.size,
+        const isCancelled = () => cancelledKeys.current.has(key);
+        const prepared = await prepareUpload(file, { rules, resourceType, imagePolicy, kinds, isCancelled });
+        // 줄이는 동안 뺐으면 세션을 만들지 않는다.
+        if (cancelledKeys.current.delete(key)) return;
+        if (!prepared.ok) {
+          patchItem(key, { status: 'error', error: prepared.error });
+          return;
+        }
+        const { file: uploadTarget, mimeType } = prepared;
+        if (uploadTarget !== file) {
+          // 줄인 사진: 이름·크기·형식을 바꾸고, 미리보기도 줄인 파일로 만든다.
+          const previewUrl = isRenderableImage(mimeType) ? URL.createObjectURL(uploadTarget) : null;
+          if (previewUrl) previewUrls.current.add(previewUrl);
+          patchItem(key, { fileName: uploadTarget.name, sizeBytes: uploadTarget.size, mimeType, previewUrl });
+        }
+        const session = await uploadFile(uploadTarget, {
           documentType: toDocumentType(mimeType),
-          ...(resourceType ? { targetResourceType: resourceType } : {}),
+          targetResourceType: resourceType,
+          onProgress: (progress) => patchItem(key, { progress }),
         });
-        await putUploadContent(session, file, { onProgress: (progress) => patchItem(key, { progress }) });
         // 등록 안 한 업로드 세션은 서버 정리 작업이 지운다.
         if (cancelledKeys.current.delete(key)) return;
         const document = await postDocument({ uploadSessionId: session.id });
@@ -119,7 +127,7 @@ export const useAttachmentUploads = (
         patchItem(key, { status: 'error', error: apiError.message });
       }
     },
-    [dropItem, onUnauthorized, patchItem, resourceType],
+    [dropItem, onUnauthorized, patchItem, resourceType, rules, kinds, imagePolicy],
   );
 
   const addFiles = useCallback(
@@ -130,7 +138,7 @@ export const useAttachmentUploads = (
       if (files.length > room) messages.push(describeCountNotice(countNotice, maxCount));
       const accepted = [];
       for (const file of files.slice(0, Math.max(room, 0))) {
-        const problem = checkAttachmentFile(file, { rules, kinds });
+        const problem = checkUploadType(file, { rules, resourceType, imagePolicy, kinds });
         if (problem) messages.push(problem);
         else accepted.push(file);
       }
@@ -138,7 +146,8 @@ export const useAttachmentUploads = (
 
       const added = accepted.map((file) => {
         const mimeType = resolveFileMimeType(file);
-        const previewUrl = isRenderableImage(mimeType) ? URL.createObjectURL(file) : null;
+        // 줄일 사진은 원본을 그리지 않고(큰 사진 디코딩을 피함) 줄인 뒤에 미리보기를 만든다.
+        const previewUrl = isRenderableImage(mimeType) && !willShrink(file, imagePolicy) ? URL.createObjectURL(file) : null;
         if (previewUrl) previewUrls.current.add(previewUrl);
         return {
           item: {
@@ -157,9 +166,9 @@ export const useAttachmentUploads = (
         };
       });
       setItems((prev) => [...prev, ...added.map(({ item }) => item)]);
-      for (const { item, file } of added) upload(item.key, file, item.mimeType);
+      for (const { item, file } of added) upload(item.key, file);
     },
-    [items.length, maxCount, upload, rules, kinds, countNotice],
+    [items.length, maxCount, upload, rules, kinds, countNotice, resourceType, imagePolicy],
   );
 
   // 이번에 새로 올린 문서는 바로 지운다(미연결이라 남겨 둬도 24시간 뒤 정리되지만 빨리 치운다). 이미 붙은 문서는 저장할 때 서버가 지운다.

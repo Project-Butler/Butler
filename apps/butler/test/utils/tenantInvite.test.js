@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildLocation } from '../../src/landlord/web/routes';
 import {
-  checkContractFile,
   formatDotDate,
   formatMonthDay,
   getInvitationChip,
@@ -83,12 +82,6 @@ describe('초대 보조 값', () => {
     expect(hasVerifyFailureAlert('PENDING', { landlordAlertedAt: '2026-11-12T00:00:00.000Z' })).toBe(true);
     expect(hasVerifyFailureAlert('PENDING', {})).toBe(false);
     expect(hasVerifyFailureAlert('EXPIRED', { landlordAlertedAt: '2026-11-12T00:00:00.000Z' })).toBe(false);
-  });
-  it('계약서 형식은 PDF·JPG·PNG만', () => {
-    expect(checkContractFile({ name: 'a.pdf', type: 'application/pdf', size: 10 })).toBeNull();
-    expect(checkContractFile({ name: 'a.jpg', type: '', size: 10 })).toBeNull();
-    expect(checkContractFile({ name: 'a.heic', type: 'image/heic', size: 10 })).toMatch('PDF 또는 사진');
-    expect(checkContractFile({ name: 'a.png', type: 'image/png', size: 0 })).toMatch('빈 파일');
   });
   it('미리보기는 고른 파일만, 없으면 전부', () => {
     const documents = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
