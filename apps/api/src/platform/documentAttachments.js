@@ -1,7 +1,7 @@
 // 리소스에 붙은 문서(documents.resource_type + resource_id) 공용 함수. 하우스 로그·소유 종료·문서 API가 함께 쓴다.
 // 파일 삭제는 하지 않는다 — 행을 숨긴(deletedAt) 뒤 돌려준 저장 경로로 호출하는 쪽이 지운다(트랜잭션 밖에서).
 import { AppError } from './AppError.js';
-import { assertKindAllowedFor, getUploadRules } from './uploadRules.js';
+import { assertKindAllowedFor, assertSizeAllowedFor, getUploadRules } from './uploadRules.js';
 
 export const MANAGEMENT_LOG_RESOURCE = 'MANAGEMENT_LOG';
 export const TICKET_RESOURCE = 'TICKET';
@@ -42,14 +42,18 @@ const throwAttachmentNotFound = () => {
 };
 
 // 미연결 문서(내가 올렸고 아직 어디에도 안 붙음)만 붙인다. 남의 문서·이미 붙은 문서·지운 문서는 없는 문서로 본다(404).
-// 그 곳이 받지 않는 형식(예: 하우스 로그·메시지·갱신 통지의 동영상)은 422 FILE_TYPE_NOT_ALLOWED(platform/uploadRules.js).
+// 그 곳이 받지 않는 형식(예: 하우스 로그·갱신 통지의 동영상)은 422 FILE_TYPE_NOT_ALLOWED,
+// 붙일 곳별 한도를 넘는 문서(예: 대화 메시지 10MB 초과)는 422 FILE_TOO_LARGE(platform/uploadRules.js).
 // 남의 문서 id로 형식을 알아낼 수 없게 404를 먼저 본다.
 export const attachDocumentsInTx = async (tx, user, { resourceType, resourceId, documentIds, now }) => {
   if (documentIds.length === 0) return;
   const attachableWhere = { id: { in: documentIds }, uploaderId: user.id, resourceType: null, deletedAt: null };
-  const documents = await tx.document.findMany({ where: attachableWhere, select: { id: true, mimeType: true } });
+  const documents = await tx.document.findMany({ where: attachableWhere, select: { id: true, mimeType: true, sizeBytes: true } });
   if (documents.length !== documentIds.length) throwAttachmentNotFound();
-  assertKindAllowedFor(getUploadRules(), resourceType, documents.map((document) => document.mimeType));
+  const rules = getUploadRules();
+  assertKindAllowedFor(rules, resourceType, documents.map((document) => document.mimeType));
+  // 세션을 붙일 곳 없이 열고 큰 파일을 올린 뒤 붙이는 길을 여기서 막는다.
+  assertSizeAllowedFor(rules, resourceType, documents);
   // 읽은 뒤 다른 요청이 먼저 붙였으면 개수가 모자란다(404).
   const { count } = await tx.document.updateMany({ where: attachableWhere, data: { resourceType, resourceId, attachedAt: now } });
   if (count !== documentIds.length) throwAttachmentNotFound();

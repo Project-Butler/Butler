@@ -17,6 +17,7 @@ import {
   describeSizeLimit,
   getMaxUploadBytes,
   getUploadRules,
+  maxBytesFor,
   isKindAllowedFor,
   KNOWN_RESOURCE_TYPES,
   kindOfMime,
@@ -91,7 +92,9 @@ const parseUploadSessionBody = (body) => {
   if (kind === 'VIDEO' && !(hasTarget && isKindAllowedFor(rules, targetResourceType, kind))) {
     throw new AppError('FILE_TYPE_NOT_ALLOWED', 422, describeKindNotAllowedHere(kind));
   }
-  if (sizeBytes > rules.kinds[kind].maxBytes) throw new AppError('FILE_TOO_LARGE', 422, describeSizeLimit(rules, kind));
+  // 붙일 곳별 한도(대화 10MB 등)가 있으면 그 값으로 본다. 붙일 곳을 빼고 올린 문서는 붙일 때 다시 본다(platform/documentAttachments).
+  const target = hasTarget ? targetResourceType : undefined;
+  if (sizeBytes > maxBytesFor(rules, target, kind)) throw new AppError('FILE_TOO_LARGE', 422, describeSizeLimit(rules, kind, target));
   return { fileName: fileName.trim(), mimeType, sizeBytes, documentType };
 };
 
