@@ -7,6 +7,7 @@ import { getNow, getTodayKST } from '../../platform/dateUtils.js';
 import { attachDocumentsInTx, TICKET_RESOURCE, withAttachments } from '../../platform/documentAttachments.js';
 import { notify } from '../../platform/notify.js';
 import { lockOwnershipRow } from '../../platform/ownershipLock.js';
+import { computeOwnershipVerificationStatus } from '../../platform/ownershipStatus.js';
 import { prisma } from '../../platform/prismaClient.js';
 import { toRoomWhere } from '../../platform/roomRules.js';
 import { postTicketCard } from '../../platform/ticketThreadCard.js';
@@ -66,8 +67,49 @@ export const toVisibleTicketWhere = (user) =>
         ],
       };
 
+const isVerifiedNow = (ownership, now) => computeOwnershipVerificationStatus(ownership, now) === 'VERIFIED';
+
+// 진행 중 계약이 있으면 그 계약, 없으면 가장 먼저 시작하는 예정 계약.
+const pickInProgressFirst = (contracts, todayKST) =>
+  contracts.find((item) => computeContractStatus(item, todayKST) !== 'UPCOMING') ?? contracts[0];
+
+// 계약의 소유 관계를 잠가 { ownership, contractId }로 돌려준다.
+// 잠금을 기다리는 사이 소유가 끝났거나 계약이 해지됐을 수 있다.
+const lockContractTarget = async (tx, contract) => {
+  const ownership = await lockOwnershipRow(tx, contract.ownershipId);
+  const stillOpen = await tx.contract.findFirst({ where: { id: contract.id, terminatedOn: null }, select: { id: true } });
+  if (!ownership || ownership.endedAt || !stillOpen) throwPropertyNotFound();
+  return { ownership, contractId: contract.id };
+};
+
+// #301 그 호실의 인증된 소유자(공동 소유·소유권 이전으로 여러 명일 수 있다). 시작 전·진행 중 계약을 등록한 사람이 먼저,
+// 없으면 먼저 인증한 사람. 없으면 null.
+const findVerifiedPropertyOwner = async (tx, propertyId, now, todayKST) => {
+  const owners = await tx.ownership.findMany({
+    where: { propertyId, endedAt: null, verificationStatus: 'VERIFIED' },
+    select: { id: true, verifiedAt: true, verificationStatus: true, verificationExpiresAt: true },
+    orderBy: [{ verifiedAt: 'asc' }, { id: 'asc' }],
+  });
+  const verified = owners.filter((owner) => isVerifiedNow(owner, now));
+  if (verified.length === 0) return null;
+  const withContract = await tx.contract.findFirst({
+    where: {
+      ownershipId: { in: verified.map((owner) => owner.id) },
+      terminatedOn: null,
+      endDate: { gte: new Date(`${todayKST}T00:00:00Z`) },
+    },
+    select: { ownershipId: true },
+  });
+  return withContract?.ownershipId ?? verified[0].id;
+};
+
 // 임대인: 이 호실의 내 활성 소유 관계. 임차인: 이 호실의 시작 전·진행 중 계약(소유 관계가 활성인 것).
 // 찾은 소유 관계를 잠가서 { ownership, contractId }로 돌려준다. 없으면 404로 호실을 숨긴다.
+// 임차인 요청을 받을 사람(#301, 호실당 인증자가 여러 명이 되면서):
+//   1) 연결된 계약 중 임대인이 지금 인증된 계약이 있으면 그 임대인(계약 연결)
+//   2) 없으면 그 호실의 인증된 소유자(계약 연결 없음 — 그 소유자는 이 임차인의 계약을 볼 수 없다)
+//   3) 인증된 소유자가 아무도 없으면 계약의 임대인(지금과 같다)
+// 소유 관계가 끝난 계약으로는 요청할 수 없다(#295, 임차인 화면도 요청할 수 있는 집에서 뺀다).
 const lockRequestTarget = async (tx, user, propertyId) => {
   if (user.role === 'LANDLORD') {
     const active = await tx.ownership.findFirst({ where: { userId: user.id, propertyId, endedAt: null }, select: { id: true } });
@@ -78,23 +120,35 @@ const lockRequestTarget = async (tx, user, propertyId) => {
   }
 
   const todayKST = getTodayKST();
+  const now = getNow();
   const contracts = await tx.contract.findMany({
     where: { tenantId: user.id, terminatedOn: null, ownership: { propertyId, endedAt: null } },
-    select: { id: true, ownershipId: true, startDate: true, endDate: true, terminatedOn: true },
+    select: {
+      id: true,
+      ownershipId: true,
+      startDate: true,
+      endDate: true,
+      terminatedOn: true,
+      ownership: { select: { verificationStatus: true, verificationExpiresAt: true } },
+    },
     orderBy: [{ startDate: 'asc' }, { id: 'asc' }],
   });
   const requestable = contracts.filter((contract) =>
     TICKET_REQUESTABLE_CONTRACT_STATUSES.includes(computeContractStatus(contract, todayKST)),
   );
-  // 진행 중 계약이 있으면 그 계약, 없으면 가장 먼저 시작하는 예정 계약.
-  const contract =
-    requestable.find((item) => computeContractStatus(item, todayKST) !== 'UPCOMING') ?? requestable[0];
-  if (!contract) throwPropertyNotFound();
-  const ownership = await lockOwnershipRow(tx, contract.ownershipId);
-  // 잠금을 기다리는 사이 소유가 끝났거나 계약이 해지됐을 수 있다.
-  const stillOpen = await tx.contract.findFirst({ where: { id: contract.id, terminatedOn: null }, select: { id: true } });
-  if (!ownership || ownership.endedAt || !stillOpen) throwPropertyNotFound();
-  return { ownership, contractId: contract.id };
+  if (requestable.length === 0) throwPropertyNotFound();
+
+  const withVerifiedLandlord = requestable.filter((contract) => isVerifiedNow(contract.ownership, now));
+  if (withVerifiedLandlord.length > 0) return lockContractTarget(tx, pickInProgressFirst(withVerifiedLandlord, todayKST));
+
+  const ownerId = await findVerifiedPropertyOwner(tx, propertyId, now, todayKST);
+  if (ownerId) {
+    const ownership = await lockOwnershipRow(tx, ownerId);
+    if (!ownership || ownership.endedAt) throwPropertyNotFound();
+    return { ownership, contractId: null };
+  }
+
+  return lockContractTarget(tx, pickInProgressFirst(requestable, todayKST));
 };
 
 // POST /tickets — 사진은 먼저 미연결 문서로 올리고(POST /documents) 그 id를 attachmentDocumentIds로 넘긴다.

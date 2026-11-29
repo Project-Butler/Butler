@@ -6,6 +6,7 @@ import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetComplex } from '../../web/hooks/useGetComplex';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
 import { useGetLatestOwnershipVerification } from '../../web/hooks/useGetLatestOwnershipVerification';
+import { getPreviousOwnerContractMessage, useGetPreviousOwnerContractNotice } from '../../web/hooks/useGetPreviousOwnerContractNotice';
 import { useGetManagementLogList } from '../../web/hooks/useGetManagementLogList';
 import { useGetOwnershipRenewalNoticeList } from '../../web/hooks/useGetOwnershipRenewalNoticeList';
 import { useGetProperty } from '../../web/hooks/useGetProperty';
@@ -140,8 +141,12 @@ const ContractsTab = ({ ownershipId, propertyId, isVerified, onOpen, onUnauthori
     { onUnauthorized, enabled: Boolean(isVerified && propertyId) },
   );
   const coOwnerContracts = isVerified ? (coOwnerList.data?.items ?? []) : [];
+  // 집을 판 이전 소유자의 진행 중 계약이 있으면 종료일만 알려 준다(#301).
+  const previousOwnerNotice = useGetPreviousOwnerContractNotice(propertyId, { enabled: isVerified, onUnauthorized });
+  const previousOwnerMessage = isVerified ? getPreviousOwnerContractMessage(previousOwnerNotice.data) : null;
   if (list.error && !list.data) return <NoticeBox>{list.error.message}</NoticeBox>;
   if (!list.data) return <Loading />;
+  const previousOwnerBox = previousOwnerMessage && <NoticeBox tone="warn">{previousOwnerMessage}</NoticeBox>;
   const coOwnerSection = coOwnerContracts.length > 0 && (
     <section aria-label="다른 소유자가 등록한 계약" className="flex flex-col gap-2">
       <p className="text-m-sub text-ink-3">다른 소유자가 등록한 계약이에요. 보기만 할 수 있어요.</p>
@@ -151,6 +156,7 @@ const ContractsTab = ({ ownershipId, propertyId, isVerified, onOpen, onUnauthori
   if (list.data.items.length === 0) {
     return (
       <div className="flex flex-col gap-3">
+        {previousOwnerBox}
         <EmptyText>등록한 계약이 없어요</EmptyText>
         {coOwnerSection}
       </div>
@@ -158,6 +164,7 @@ const ContractsTab = ({ ownershipId, propertyId, isVerified, onOpen, onUnauthori
   }
   return (
     <div className="flex flex-col gap-3">
+      {previousOwnerBox}
       <ContractRows contracts={list.data.items} onOpen={onOpen} />
       {coOwnerSection}
     </div>
