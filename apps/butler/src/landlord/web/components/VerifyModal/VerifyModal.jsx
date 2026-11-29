@@ -6,8 +6,9 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { VerificationFailedNotice } from '../VerificationFailedNotice/VerificationFailedNotice';
 import { usePostOwnershipVerification } from '../../hooks/usePostOwnershipVerification';
 import { formatDateKST } from '../../utils/format';
-import { requestOwnerIdentityVerification } from '../../utils/identityVerification';
+import { checkVerificationAvailability, requestOwnerIdentityVerification } from '../../utils/identityVerification';
 import {
+  getQueuedMessage,
   getVerificationAction,
   RUNNER_UNAVAILABLE_CODE,
   VERIFICATION_CONSENT_ROWS,
@@ -53,6 +54,13 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
     if (!isReady) return;
     setIdentityError(null);
     setIsVerifyingIdentity(true);
+    // 이 호실을 오늘 더 인증할 수 없으면 본인인증 창을 열지 않는다(#292).
+    const availability = await checkVerificationAvailability(ownership.id);
+    if (availability.error) {
+      setIsVerifyingIdentity(false);
+      setIdentityError(availability.error);
+      return;
+    }
     const identity = await requestOwnerIdentityVerification();
     setIsVerifyingIdentity(false);
     if (identity.error) {
@@ -85,6 +93,22 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
     view = { icon: Shield, tone: 'mute', body: <NoticeBox>지금 소유 중인 호실만 인증할 수 있어요.</NoticeBox>, footer: closeButton() };
   } else if (!ownership || (latest.isLoading && !latest.data)) {
     view = { icon: Shield, tone: 'seal', body: <PageSkeleton variant="text" rows={3} />, footer: closeButton() };
+  } else if (isRunning && latest.data?.status === 'QUEUED') {
+    // 발급 대기(#292): 하루 발급 한도가 차서 기다리는 중
+    view = {
+      icon: Shield,
+      tone: 'seal',
+      title: '발급을 기다리고 있어요',
+      body: (
+        <div className="space-y-3">
+          <NoticeBox tone="seal">{getQueuedMessage(latest.data)}</NoticeBox>
+          <p role="status" className="text-sub text-ink-2">
+            창을 닫아도 순서가 되면 확인해요. 끝나면 호실 상세의 권리자 인증 카드에서 결과를 볼 수 있어요.
+          </p>
+        </div>
+      ),
+      footer: closeButton(),
+    };
   } else if (isRunning) {
     view = {
       icon: Shield,

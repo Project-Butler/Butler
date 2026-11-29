@@ -19,7 +19,8 @@ export const useInProgressOwnershipVerifications = ({ refreshKey, onUnauthorized
   const running = serverItems;
 
   // 목록 읽기: 처음 · refreshKey 변경 · 주기. 잠깐의 오류는 다음 차례에 다시 읽는다.
-  const hasRunning = serverItems.length > 0;
+  // 발급 대기(QUEUED, #292)만 있으면 몇 시간씩 기다리므로 드물게 읽는다(읽을 때 서버가 자리가 난 대기를 보낸다).
+  const hasRunning = serverItems.some((item) => item.status !== 'QUEUED');
   useEffect(() => {
     let ignore = false;
     let timer;
@@ -59,7 +60,7 @@ export const useInProgressOwnershipVerifications = ({ refreshKey, onUnauthorized
         } catch {
           return;
         }
-        if (!attempt || attempt.status === 'PENDING' || attempt.status === 'RUNNING') return;
+        if (!attempt || ['QUEUED', 'PENDING', 'RUNNING'].includes(attempt.status)) return;
         setFinished((prev) => [...prev.filter((entry) => entry.attempt.id !== id), { attempt, property: item.property }]);
       };
       settle();

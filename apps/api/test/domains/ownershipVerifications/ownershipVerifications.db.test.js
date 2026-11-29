@@ -24,10 +24,12 @@ import { identityVerificationError, PURGE_SCHEDULE } from '../../../src/domains/
 import {
   findAttemptForUser,
   findInProgressAttempts,
+  findIssueAvailability,
   findLatestAttempt,
   findRenewalTargets,
   purgeExpiredIdentityVerificationUses,
   receiveRunnerResult,
+  releaseQueuedAttempts,
   runAttempt,
   startOwnershipVerification,
 } from '../../../src/domains/ownershipVerifications/service.js';
@@ -177,7 +179,8 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     const { deps, drain } = inline();
     const accepted = await startOwnershipVerification(user, input(ownership), { ip: '127.0.0.1' }, deps);
     assert.equal(accepted.status, 'PENDING');
-    assert.deepEqual(Object.keys(accepted).sort(), ['createdAt', 'finishedAt', 'id', 'ownershipId', 'status']);
+    assert.deepEqual(Object.keys(accepted).sort(), ['createdAt', 'finishedAt', 'id', 'ownershipId', 'scheduledAt', 'status']);
+    assert.equal(accepted.scheduledAt, null);
     await drain();
 
     const attempt = await getAttempt(accepted.id);
@@ -573,6 +576,148 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     await receiveRunnerResult(attempt.id, matched);
     assert.equal((await getAttempt(attempt.id)).status, 'VERIFIED');
     assert.equal((await getOwnership(revoked.id)).verificationStatus, 'REVOKED');
+  });
+
+  // ── #292 발급 한도·대기 큐 ──
+  const HOUR = 3600000;
+  // 이미 발급을 보낸 시도(끝난 것)를 직접 만든다. agoMs: 보낸 지 얼마나 됐는지.
+  const dispatched = (user, ownership, agoMs) =>
+    prisma.ownershipVerificationAttempt.create({
+      data: { ownershipId: ownership.id, requestedBy: user.id, status: 'FAILED', reasonCode: 'NOT_MATCHED', dispatchedAt: new Date(Date.now() - agoMs) },
+    });
+  const fillUserQuota = async (user, count = 10, agoMs = HOUR) => {
+    const filler = await own(user, await createProperty());
+    for (let i = 0; i < count; i += 1) await dispatched(user, filler, agoMs - i * 1000);
+    return filler;
+  };
+
+  test('#292 사용자당 최근 24시간 10건이 차면 발급하지 않고 대기(QUEUED)에 넣는다. 자리가 나는 시각을 알려 준다', async () => {
+    const user = await createUser();
+    await fillUserQuota(user, 10, 2 * HOUR);
+    const ownership = await own(user, await createProperty());
+
+    const response = await startWith(user, ownership, neverIssue);
+    assert.equal(response.status, 'QUEUED');
+    const oldest = await prisma.ownershipVerificationAttempt.findFirst({ where: { requestedBy: user.id, dispatchedAt: { not: null } }, orderBy: { dispatchedAt: 'asc' } });
+    assert.equal(response.scheduledAt, new Date(oldest.dispatchedAt.getTime() + 24 * HOUR).toISOString());
+    const queued = await getAttempt(response.id);
+    assert.equal(queued.dispatchedAt, null);
+    // 대기는 진행 중이라 다시 요청하면 같은 시도를 돌려주고, 진행 목록에도 보인다.
+    assert.equal((await startWith(user, ownership, neverIssue)).id, response.id);
+    const items = await findInProgressAttempts(user, { selectRunner: () => neverIssue });
+    assert.equal(items.find((item) => item.id === response.id).status, 'QUEUED');
+  });
+
+  test('#292 최근 24시간 기준: 하루 전에 보낸 건은 세지 않는다', async () => {
+    const user = await createUser();
+    await fillUserQuota(user, 10, 25 * HOUR);
+    const ownership = await own(user, await createProperty());
+    const { attempt } = await start(user, ownership);
+    assert.equal(attempt.status, 'VERIFIED');
+    assert.ok(attempt.dispatchedAt);
+  });
+
+  test('#292 대기는 오래 기다려도 10분 시간 초과로 끝나지 않고, 자리가 나면 조회 때 발급을 보낸다', async () => {
+    const user = await createUser();
+    await fillUserQuota(user, 10, 2 * HOUR);
+    const ownership = await own(user, await createProperty());
+    const response = await startWith(user, ownership, neverIssue);
+    await prisma.ownershipVerificationAttempt.update({ where: { id: response.id }, data: { createdAt: new Date(Date.now() - 3 * HOUR) } });
+    await expireStaleAttempts();
+    assert.equal((await getAttempt(response.id)).status, 'QUEUED');
+
+    // 24시간이 지난 것으로 만든다.
+    await prisma.ownershipVerificationAttempt.updateMany({ where: { requestedBy: user.id, status: 'FAILED' }, data: { dispatchedAt: new Date(Date.now() - 25 * HOUR) } });
+    const { deps, drain } = inline();
+    const latest = await findLatestAttempt(user, ownership.id, deps);
+    assert.notEqual(latest.status, 'QUEUED');
+    await drain();
+    const released = await getAttempt(response.id);
+    assert.equal(released.status, 'VERIFIED');
+    assert.ok(released.dispatchedAt);
+    assert.equal(released.scheduledAt, null);
+  });
+
+  test('#292 대기에서 꺼낼 때: 소유 관계가 끝났으면 발급 없이 OWNERSHIP_CHANGED, 스냅숏에 들어왔으면 발급 없이 인증', async () => {
+    const user = await createUser();
+    await fillUserQuota(user, 10, 2 * HOUR);
+    const endedOwnership = await own(user, await createProperty());
+    const endedQueued = await startWith(user, endedOwnership, neverIssue);
+    await prisma.ownership.update({ where: { id: endedOwnership.id }, data: { endedAt: new Date(), endReason: 'SELF_ENDED' } });
+
+    const coOwner = await createUser('공동소유자갑');
+    const property = await createProperty();
+    const theirs = await own(coOwner, property);
+    const mine = await own(user, property);
+    const mineQueued = await startWith(user, mine, neverIssue);
+    assert.equal(mineQueued.status, 'QUEUED');
+    // 그사이 공동 소유자가 발급본으로 인증해 스냅숏에 내가 들어왔다.
+    const theirAttempt = await runningAttempt(coOwner, theirs);
+    await receiveRunnerResult(theirAttempt.id, ledger([ownerLine('공동소유자갑'), ownerLine(NAME)]));
+
+    await prisma.ownershipVerificationAttempt.updateMany({ where: { requestedBy: user.id, status: 'FAILED', reasonCode: 'NOT_MATCHED' }, data: { dispatchedAt: new Date(Date.now() - 25 * HOUR) } });
+    const { released } = await releaseQueuedAttempts({ userId: user.id, selectRunner: () => neverIssue });
+    assert.equal(released, 2);
+    const endedAfter = await getAttempt(endedQueued.id);
+    assert.equal(endedAfter.reasonCode, 'OWNERSHIP_CHANGED');
+    assert.equal(endedAfter.dispatchedAt, null);
+    const mineAfter = await getAttempt(mineQueued.id);
+    assert.equal(mineAfter.status, 'VERIFIED');
+    assert.equal(mineAfter.verifiedVia, 'SNAPSHOT');
+    assert.equal(mineAfter.dispatchedAt, null);
+  });
+
+  test('#292 cron: 보낼 때가 된 대기만 보낸다', async () => {
+    const user = await createUser();
+    await fillUserQuota(user, 10, 2 * HOUR);
+    const ownership = await own(user, await createProperty());
+    const response = await startWith(user, ownership, neverIssue);
+    // 아직 때가 안 됐으면 cron 대상이 아니다.
+    await releaseQueuedAttempts({ selectRunner: () => neverIssue });
+    assert.equal((await getAttempt(response.id)).status, 'QUEUED');
+
+    await prisma.ownershipVerificationAttempt.updateMany({ where: { requestedBy: user.id, status: 'FAILED' }, data: { dispatchedAt: new Date(Date.now() - 25 * HOUR) } });
+    await prisma.ownershipVerificationAttempt.update({ where: { id: response.id }, data: { scheduledAt: new Date(Date.now() - 1000) } });
+    const { deps, drain } = inline();
+    await releaseQueuedAttempts(deps);
+    await drain();
+    assert.equal((await getAttempt(response.id)).status, 'VERIFIED');
+  });
+
+  test('#292 부동산별 사용자마다 최근 24시간 2번: 넘으면 본인인증 기록을 쓰기 전에 RATE_LIMITED, 미리 확인 API도 같은 답', async () => {
+    const user = await createUser();
+    const ownership = await own(user, await createProperty());
+    await dispatched(user, ownership, 3 * HOUR);
+    await dispatched(user, ownership, 2 * HOUR);
+    const before = await usesOf(user);
+
+    const availability = await findIssueAvailability(user, ownership.id);
+    assert.equal(availability.available, false);
+    const firstAt = (await prisma.ownershipVerificationAttempt.findFirst({ where: { ownershipId: ownership.id }, orderBy: { dispatchedAt: 'asc' } })).dispatchedAt;
+    assert.equal(availability.retryAt, new Date(firstAt.getTime() + 24 * HOUR).toISOString());
+
+    await assert.rejects(startWith(user, ownership, neverIssue), (error) => {
+      assert.equal(error.code, 'RATE_LIMITED');
+      assert.equal(error.httpStatus, 429);
+      assert.ok(error.details.some((detail) => detail.field === 'retryAt'));
+      return true;
+    });
+    assert.equal(await usesOf(user), before);
+
+    // 다른 사람은 같은 호실을 따로 센다.
+    const other = await createUser('다른사람');
+    const theirs = await own(other, await prisma.property.findUnique({ where: { id: ownership.propertyId } }));
+    assert.equal((await findIssueAvailability(other, theirs.id)).available, true);
+    await rejectsWith(findIssueAvailability(other, ownership.id), 'OWNERSHIP_NOT_FOUND');
+  });
+
+  test('#292 발급을 보내지 않은 시도는 세지 않는다: 주소를 조립할 수 없음·스냅숏 인증', async () => {
+    const user = await createUser();
+    const noJibun = await own(user, await createProperty({ complex: { jibunAddress: null, mainLot: null } }));
+    const { attempt } = await start(user, noJibun);
+    assert.equal(attempt.reasonCode, 'NO_JIBUN_ADDRESS');
+    assert.equal(attempt.dispatchedAt, null);
+    assert.equal((await findIssueAvailability(user, noJibun.id)).available, true);
   });
 
   const usesOf = (user) => prisma.identityVerificationUse.count({ where: { userId: user.id } });

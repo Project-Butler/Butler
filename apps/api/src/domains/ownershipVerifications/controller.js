@@ -9,10 +9,12 @@ import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyRunnerSignature } from './run
 import {
   findAttemptForUser,
   findInProgressAttempts,
+  findIssueAvailability,
   findLatestAttempt,
   findRenewalTargets,
   purgeExpiredIdentityVerificationUses,
   receiveRunnerResult,
+  releaseQueuedAttempts,
   startOwnershipVerification,
 } from './service.js';
 
@@ -94,6 +96,17 @@ export const getLatestOwnershipVerification = async (req, res, next) => {
   }
 };
 
+// GET /ownership-verifications/availability?ownershipId= (#292) — 부동산별 하루 2번 확인(본인인증 전에 부른다).
+export const getIssueAvailability = async (req, res, next) => {
+  try {
+    assertSingleValues(req.query);
+    if (!isUuid(req.query.ownershipId)) throwIfInvalid([{ field: 'ownershipId', reason: 'UUID여야 합니다.' }]);
+    sendData(res, await findIssueAvailability(req.user, req.query.ownershipId));
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const listInProgressAttempts = async (req, res, next) => {
   try {
     sendData(res, await findInProgressAttempts(req.user));
@@ -116,6 +129,15 @@ export const postOwnershipVerificationResult = async (req, res, next) => {
     const { attemptId } = req.params;
     const result = parseSignedResult(req, attemptId);
     sendData(res, await receiveRunnerResult(attemptId, result));
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /api/cron/ownership-verification-queue (cronRouter.js, #292) — 하루 한 번. 보낼 때가 된 대기를 보낸다. 꺼낸 수만 돌려준다.
+export const runVerificationQueueRelease = async (req, res, next) => {
+  try {
+    sendData(res, await releaseQueuedAttempts());
   } catch (error) {
     next(error);
   }

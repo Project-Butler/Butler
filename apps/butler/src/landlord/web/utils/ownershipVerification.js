@@ -24,7 +24,27 @@ export const VERIFICATION_REVOKED_CODE = 'VERIFICATION_REVOKED';
 // 서버 재인증 대상 조회(RENEWAL_WINDOW_DAYS)와 같은 값
 const RENEWAL_WINDOW_DAYS = 30;
 
-export const isAttemptActive = (attempt) => attempt?.status === 'PENDING' || attempt?.status === 'RUNNING';
+// 진행 중 = 발급 대기(QUEUED, #292) · 시작 전 · 실행 중
+export const isAttemptActive = (attempt) => ['QUEUED', 'PENDING', 'RUNNING'].includes(attempt?.status);
+export const isAttemptQueued = (attempt) => attempt?.status === 'QUEUED';
+
+// 한국 시간 'MM-DD HH:mm'(숫자 글꼴로 보여 준다). 값이 없으면 null.
+export const formatQueuedAt = (isoString) =>
+  isoString ? new Date(isoString).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5, 16) : null;
+
+// 발급 대기(#292) 안내. 하루 발급 한도(최근 24시간 10건)가 차서 자리가 나면 순서대로 보낸다.
+export const getQueuedMessage = (attempt) => {
+  const at = formatQueuedAt(attempt?.scheduledAt);
+  return at
+    ? `하루 발급 한도가 차서 기다리는 중이에요. ${at} 이후 순서대로 확인해요.`
+    : '하루 발급 한도가 차서 기다리는 중이에요. 자리가 나면 순서대로 확인해요.';
+};
+
+// 부동산별 하루 2번(#292)을 넘었을 때 안내. retryAt: 다시 시도할 수 있는 시각(ISO).
+export const getPropertyLimitMessage = (retryAt) => {
+  const at = formatQueuedAt(retryAt);
+  return at ? `이 호실은 하루에 2번까지 인증할 수 있어요. ${at} 이후에 다시 시도해 주세요.` : '이 호실은 하루에 2번까지 인증할 수 있어요. 내일 다시 시도해 주세요.';
+};
 
 // 만료까지 남은 날(KST 달력). 지났으면 음수, 만료일이 없으면 null.
 export const getDaysUntilExpiry = (expiresAt, now = new Date()) =>

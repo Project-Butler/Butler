@@ -1,5 +1,5 @@
 import { Badge, Button } from '@butler/ui';
-import { Phone, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Clock, Phone, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { IconTile } from '../IconTile/IconTile';
 import { ProgressRing } from '../ProgressRing/ProgressRing';
 import { formatDateKST } from '../../utils/format';
@@ -7,6 +7,7 @@ import {
   VERIFICATION_FAILED_MESSAGE,
   VERIFICATION_REVOKED_MESSAGE,
   VERIFICATION_RUNNING_MESSAGE,
+  getQueuedMessage,
   getVerificationAction,
 } from '../../utils/ownershipVerification';
 
@@ -14,9 +15,10 @@ import {
 // - 인증 완료: 유효 기간 / 재인증 기간·만료: [인증 다시 하기] / 미인증: [권리자 인증하기]
 // - 실패(최근 시도 FAILED): 실패 칩 + 안내 + [문의하기][다시 인증하기] / 취소(REVOKED): [문의하기]만
 // - 진행 중: 도는 링(ProgressRing) + 안내만(버튼 잠금)
+// - 발급 대기(#292): 시계 아이콘 + 언제 확인하는지 안내만(버튼 잠금)
 export const getVerificationPanelState = ({ ownership, attempt, isAttemptRunning, now = new Date() }) => {
   const action = getVerificationAction(ownership, now);
-  if (ownership.isActive && isAttemptRunning) return 'RUNNING';
+  if (ownership.isActive && isAttemptRunning) return attempt?.status === 'QUEUED' ? 'QUEUED' : 'RUNNING';
   if (action === 'INQUIRY') return 'REVOKED';
   if (ownership.isActive && attempt?.status === 'FAILED' && action) return 'FAILED';
   if (action === 'RENEW') return 'RENEW';
@@ -46,18 +48,19 @@ export const VerificationPanel = ({ ownership, attempt, isAttemptRunning, renewa
     FAILED: { icon: ShieldAlert, tone: 'crit', title: '권리자 인증 실패', chip: '실패', text: VERIFICATION_FAILED_MESSAGE, alert: true, actions: <>{inquiryButton}{verifyButton('다시 인증하기')}</> },
     REVOKED: { icon: ShieldAlert, tone: 'crit', title: '권리자 인증 취소', chip: '취소', text: VERIFICATION_REVOKED_MESSAGE, alert: true, actions: inquiryButton },
     RUNNING: { icon: Shield, tone: 'seal', title: '권리자 인증 진행 중', text: VERIFICATION_RUNNING_MESSAGE },
+    QUEUED: { icon: Clock, tone: 'seal', title: '권리자 인증 발급 대기', text: getQueuedMessage(attempt) },
     ENDED: { icon: Shield, tone: 'mute', title: '권리자 인증', text: '소유가 끝난 호실이에요' },
   }[state];
 
   // 진행 중은 남색 연한 바탕(design.md §2-4 안내(인증))으로 눈에 띄게 한다. 테두리는 그대로 Line.
-  const isRunning = state === 'RUNNING';
+  const isRunning = state === 'RUNNING' || state === 'QUEUED';
   return (
     <section
       className={`property-detail-page__verify-panel overflow-hidden rounded-card border border-line ${isRunning ? 'bg-seal-soft' : 'bg-surface'}`}
       aria-label="권리자 인증"
     >
       <div className="flex items-start gap-3 p-5">
-        {isRunning ? <ProgressRing surface="surface" label="권리자 인증 진행 중" /> : <IconTile icon={view.icon} tone={view.tone} />}
+        {state === 'RUNNING' ? <ProgressRing surface="surface" label="권리자 인증 진행 중" /> : <IconTile icon={view.icon} tone={view.tone} />}
         <div className="min-w-0 flex-1">
           <p className={`flex items-center gap-2 text-body font-semibold ${isRunning ? 'text-seal-ink' : 'text-ink'}`}>
             {view.title}

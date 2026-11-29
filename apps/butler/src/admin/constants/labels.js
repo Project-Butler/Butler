@@ -128,6 +128,8 @@ export const AUDIT_RESOURCE_TYPE_LABEL = {
 
 // 권리자 인증 시도(관리자 시도 목록). 사유는 관리자 화면에만 보여 준다.
 export const VERIFICATION_ATTEMPT_STATUS_LABEL = {
+  // 사용자당 하루 발급 한도를 넘어 기다리는 중(#292)
+  QUEUED: '발급 대기',
   PENDING: '대기',
   RUNNING: '진행 중',
   VERIFIED: '인증',
@@ -135,6 +137,7 @@ export const VERIFICATION_ATTEMPT_STATUS_LABEL = {
 };
 
 export const VERIFICATION_ATTEMPT_STATUS_TONE = {
+  QUEUED: 'pending',
   PENDING: 'pending',
   RUNNING: 'warning',
   VERIFIED: 'verified',

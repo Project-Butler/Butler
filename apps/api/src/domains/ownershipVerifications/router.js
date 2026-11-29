@@ -3,6 +3,7 @@ import { authGuard } from '../../middlewares/authGuard.js';
 import { generalRateLimiter } from '../../middlewares/rateLimiter.js';
 import { roleGuard } from '../../middlewares/roleGuard.js';
 import {
+  getIssueAvailability,
   getLatestOwnershipVerification,
   getOwnershipVerification,
   listInProgressAttempts,
@@ -23,6 +24,7 @@ router.get('/', getLatestOwnershipVerification);
 router.get('/renewal-targets', listRenewalTargets);
 // /:attemptId보다 앞에 둔다.
 router.get('/in-progress', listInProgressAttempts);
+router.get('/availability', getIssueAvailability);
 router.get('/:attemptId', getOwnershipVerification);
 
 export default router;
