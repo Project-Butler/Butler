@@ -173,6 +173,20 @@ const respond = (contract, user, todayKST = getTodayKST(), { isCoOwner = false }
 
 const isVerifiedNow = (row, now) => computeOwnershipVerificationStatus(row, now) === 'VERIFIED';
 
+// #296 인증을 잃은(미인증·만료) 활성 소유 관계의 계약에는 소유자도 접근할 수 없다. 다시 인증하면 다시 보인다.
+// 끝난 소유 관계의 계약은 지금처럼 읽기 전용으로 보인다.
+const throwVerificationLost = () => {
+  throw new AppError('OWNERSHIP_VERIFICATION_REQUIRED', 403, '권리자 인증을 다시 하면 이 계약을 볼 수 있어요.');
+};
+const isLockedForOwner = (ownership, now = getNow()) => !ownership.endedAt && !isVerifiedNow(ownership, now);
+// 내 소유 관계 중 계약을 볼 수 있는 것: 끝났거나, 지금 인증이 유효하다(만료는 저장값이 아니라 계산값이라 만료일로 본다).
+const ownerVisibleWhere = (now) => ({
+  OR: [
+    { endedAt: { not: null } },
+    { verificationStatus: 'VERIFIED', OR: [{ verificationExpiresAt: null }, { verificationExpiresAt: { gt: now } }] },
+  ],
+});
+
 // #290 같은 호실의 인증된 다른 소유자의 소유 관계 id. 요청자가 그 호실의 인증된 활성 소유자일 때만 돌려준다(아니면 []).
 // 미인증이 된 소유자의 계약은 넣지 않는다(설계 g·h).
 const findCoOwnerOwnershipIds = async (client, user, propertyId, now = getNow()) => {
@@ -270,7 +284,7 @@ export const findContracts = async (
   const filters = [
     coOwners
       ? { ownershipId: { in: coOwnerIds } }
-      : { OR: [{ ownership: { userId: user.id, removedAt: null } }, { tenantId: user.id }] },
+      : { OR: [{ ownership: { userId: user.id, removedAt: null, ...ownerVisibleWhere(getNow()) } }, { tenantId: user.id }] },
   ];
   if (propertyId) filters.push({ ownership: { propertyId } });
   if (ownershipId) filters.push({ ownershipId });
@@ -312,6 +326,7 @@ export const findContractForUser = async (user, contractId, req) => {
     : (await findCoOwnerOwnershipIds(prisma, user, contract.ownership.propertyId)).includes(contract.ownershipId);
   const viewer = resolveContractViewer(contract, user, { isCoOwner });
   if (!viewer) return null;
+  if (viewer === 'OWNER' && isLockedForOwner(contract.ownership)) throwVerificationLost();
   if (viewer === 'ADMIN') {
     await audit.record({
       actor: user,
@@ -331,6 +346,7 @@ export const lockContractForOwner = async (tx, user, contractId) => {
   if (!found) throwContractNotFound();
   const ownership = await lockOwnershipRow(tx, found.ownershipId);
   if (ownership.userId !== user.id) throwContractNotFound();
+  if (isLockedForOwner(ownership)) throwVerificationLost();
   // 잠근 뒤 다시 읽어 그 사이 바뀐 값을 본다.
   const contract = await tx.contract.findUnique({ where: { id: contractId }, include: CONTRACT_INCLUDE });
   return { contract, ownership };

@@ -8,7 +8,13 @@ import app from '../../../src/app.js';
 import { errorHandler } from '../../../src/middlewares/errorHandler.js';
 import { requireRegionMember } from '../../../src/middlewares/requireRegionMember.js';
 import { encryptField } from '../../../src/platform/fieldCrypto.js';
-import { applyOwnershipVerification, endAbandonedUnverifiedOwnerships, expireStaleAttempts, VALIDITY_SETTING_KEY } from '../../../src/platform/ownershipVerification.js';
+import {
+  applyOwnershipVerification,
+  endAbandonedUnverifiedOwnerships,
+  expireStaleAttempts,
+  unverifyExpiredOwnerships,
+  VALIDITY_SETTING_KEY,
+} from '../../../src/platform/ownershipVerification.js';
 import { prisma } from '../../../src/platform/prismaClient.js';
 import { toContractResponse, CONTRACT_INCLUDE } from '../../../src/platform/contractSerializer.js';
 import { getOwnershipVerificationSetting, findOwnershipVerificationAttempts, revokeOwnership, updateOwnershipVerificationSetting } from '../../../src/domains/admin/service.js';
@@ -322,6 +328,13 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
   const startWith = (user, ownership, runner) =>
     startOwnershipVerification(user, input(ownership), null, { selectRunner: () => runner, lookupIdentityVerification: lookupIdentity });
   const verifiedRow = () => ({ verificationStatus: 'VERIFIED', verifiedAt: PAST(), firstVerifiedAt: PAST(), verificationExpiresAt: FUTURE() });
+  // 인증한 적 있는 소유 관계(만료일 지정)
+  const verifiedRowWith = (expiresAt) => ({
+    verificationStatus: 'VERIFIED',
+    verifiedAt: new Date(expiresAt.getTime() - 365 * DAY),
+    firstVerifiedAt: new Date(expiresAt.getTime() - 365 * DAY),
+    verificationExpiresAt: expiresAt,
+  });
 
   test('#290 다른 유효한 인증자가 있어도 발급한다. 대장에 함께 있으면 둘 다 인증되고 스냅숏에는 해시만 남는다', async () => {
     const coOwner = await createUser('공동소유자갑');
@@ -384,6 +397,46 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.equal((await auditsOf(abandoned, 'OWNERSHIP_ENDED')).length, 1);
     for (const { id } of [running, verified, recent]) assert.equal((await getOwnership(id)).endedAt, null);
     await receiveRunnerResult(attempt.id, { kind: 'ISSUE_FAILED' });
+  });
+
+  test('#296 유효기간이 지난 인증은 미인증으로 바뀐다. 미인증이 된 시각은 원래 만료일, 인증 이력은 남는다', async () => {
+    const user = await createUser();
+    const expiresAt = new Date(Date.now() - 3 * DAY);
+    const expired = await own(user, await createProperty(), { ...verifiedRowWith(expiresAt) });
+    const valid = await own(user, await createProperty(), verifiedRowWith(FUTURE()));
+    const renewing = await own(user, await createProperty(), verifiedRowWith(expiresAt));
+    const renewingAttempt = await runningAttempt(user, renewing);
+
+    const { unverified } = await unverifyExpiredOwnerships();
+    assert.ok(unverified >= 1);
+    const after = await getOwnership(expired.id);
+    assert.equal(after.verificationStatus, 'UNVERIFIED');
+    assert.equal(after.unverifiedReason, 'EXPIRED');
+    assert.equal(after.unverifiedAt.getTime(), expiresAt.getTime());
+    assert.ok(after.firstVerifiedAt && after.verifiedAt);
+    assert.equal(after.endedAt, null);
+    const [audit] = await auditsOf(expired, 'OWNERSHIP_EXPIRED_UNVERIFIED');
+    assert.equal(audit.summary, 'EXPIRED');
+    assert.equal((await auditsOf(expired, 'OWNERSHIP_UNVERIFIED')).length, 0);
+    // 유효한 인증과, 재인증이 진행 중인 만료 인증은 그대로다.
+    assert.equal((await getOwnership(valid.id)).verificationStatus, 'VERIFIED');
+    assert.equal((await getOwnership(renewing.id)).verificationStatus, 'VERIFIED');
+    await receiveRunnerResult(renewingAttempt.id, { kind: 'ISSUE_FAILED' });
+  });
+
+  test('#296 자동 종료 기한: 한 번도 인증 안 함 30일, 새 대장에 없음 30일, 유효기간 지남 90일', async () => {
+    const user = await createUser();
+    const ago = (days) => new Date(Date.now() - days * DAY);
+    const unverifiedRow = (reason, days) => ({ ...verifiedRowWith(ago(days)), verificationStatus: 'UNVERIFIED', unverifiedReason: reason, unverifiedAt: ago(days) });
+    const notInLedgerOld = await own(user, await createProperty(), { startedAtOffset: -400 * DAY, ...unverifiedRow('NOT_IN_LEDGER', 31) });
+    const notInLedgerNew = await own(user, await createProperty(), { startedAtOffset: -400 * DAY, ...unverifiedRow('NOT_IN_LEDGER', 29) });
+    const expiredOld = await own(user, await createProperty(), { startedAtOffset: -400 * DAY, ...unverifiedRow('EXPIRED', 91) });
+    const expiredNew = await own(user, await createProperty(), { startedAtOffset: -400 * DAY, ...unverifiedRow('EXPIRED', 60) });
+
+    await endAbandonedUnverifiedOwnerships();
+    for (const row of [notInLedgerOld, expiredOld]) assert.equal((await getOwnership(row.id)).endReason, 'UNVERIFIED_EXPIRED');
+    // 등록한 지 오래됐어도 미인증이 된 시각부터 센다.
+    for (const row of [notInLedgerNew, expiredNew]) assert.equal((await getOwnership(row.id)).endedAt, null);
   });
 
   test('만료된 본인은 뒤 등록자가 있어도 재인증을 시작하고, 실패해도 저장값이 그대로다', async () => {

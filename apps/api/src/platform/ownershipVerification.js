@@ -154,12 +154,72 @@ const endOwnerAutomatically = async (tx, row, endReason) => {
   return removedPaths;
 };
 
-// 기간 안에 인증하지 않은 등록을 끝낸다(cron). 진행 중 시도가 있으면 이번에는 건너뛴다.
-export const endAbandonedUnverifiedOwnerships = async ({ now = getNow() } = {}) => {
-  const startedBefore = new Date(now.getTime() - UNVERIFIED_RETENTION_DAYS * MS_PER_DAY);
+// 유효기간이 지난 인증을 미인증으로 바꾼다(cron, #296). 만료는 저장값이 아니라 계산값이라, 바꾸지 않으면 자동 종료 대상이 되지 않는다.
+// - 미인증이 된 시각(unverifiedAt)에는 cron이 돈 시각이 아니라 원래 만료일을 넣는다. cron이 늦게 돌아도 종료 기한(90일)이 늘지 않게.
+// - 처음 인증 시각·인증 시각은 지우지 않는다(지우면 소유 관계가 끝날 때 관리 로그가 인증 전 기록처럼 지워진다, H-37).
+// - 진행 중 시도(재인증)가 있으면 이번에는 건너뛴다. 결과가 오면 다시 VERIFIED가 된다.
+export const unverifyExpiredOwnerships = async ({ now = getNow() } = {}) => {
   const noActiveAttempt = { verificationAttempts: { none: { status: { in: [...ACTIVE_ATTEMPT_STATUSES] } } } };
   const candidates = await prisma.ownership.findMany({
-    where: { endedAt: null, verificationStatus: 'UNVERIFIED', startedAt: { lt: startedBefore }, ...noActiveAttempt },
+    where: { endedAt: null, verificationStatus: 'VERIFIED', verificationExpiresAt: { lt: now }, ...noActiveAttempt },
+    select: { id: true },
+    orderBy: { verificationExpiresAt: 'asc' },
+    take: STALE_SWEEP_LIMIT,
+  });
+
+  let unverified = 0;
+  for (const { id } of candidates) {
+    const changed = await prisma.$transaction(async (tx) => {
+      const row = await lockOwnershipRow(tx, id);
+      if (!row || row.endedAt || computeOwnershipVerificationStatus(row, now) !== 'EXPIRED') return false;
+      const active = await tx.ownershipVerificationAttempt.count({ where: { ownershipId: id, status: { in: [...ACTIVE_ATTEMPT_STATUSES] } } });
+      if (active > 0) return false;
+      await tx.ownership.update({
+        where: { id },
+        data: { verificationStatus: 'UNVERIFIED', unverifiedAt: row.verificationExpiresAt, unverifiedReason: 'EXPIRED' },
+      });
+      // 새 대장에 없어서 미인증이 된 경우(OWNERSHIP_UNVERIFIED)와 관리자 감사 로그에서 구분되게 액션을 따로 둔다.
+      await audit.record({
+        action: 'OWNERSHIP_EXPIRED_UNVERIFIED',
+        resourceType: 'OWNERSHIP',
+        resourceId: id,
+        summary: 'EXPIRED',
+        after: { unverifiedReason: 'EXPIRED', verificationExpiresAt: row.verificationExpiresAt },
+        client: tx,
+      });
+      return true;
+    });
+    if (changed) unverified += 1;
+  }
+  return { unverified };
+};
+
+// 미인증 소유 관계를 자동으로 끝낼 기한(#296). 미인증이 된 이유마다 다르다.
+// - 한 번도 인증하지 않음(unverifiedAt 없음): 등록한 날부터 30일
+// - 새 대장에 없어서 미인증(NOT_IN_LEDGER): 미인증이 된 시각부터 30일
+// - 유효기간이 지나 미인증(EXPIRED): 원래 만료일부터 90일
+export const EXPIRED_UNVERIFIED_RETENTION_DAYS = 90;
+const unverifiedDeadlineOf = (row) => {
+  if (!row.unverifiedAt) return new Date(row.startedAt.getTime() + UNVERIFIED_RETENTION_DAYS * MS_PER_DAY);
+  const days = row.unverifiedReason === 'EXPIRED' ? EXPIRED_UNVERIFIED_RETENTION_DAYS : UNVERIFIED_RETENTION_DAYS;
+  return new Date(row.unverifiedAt.getTime() + days * MS_PER_DAY);
+};
+
+// 기한 안에 인증하지 않은 미인증 소유 관계를 끝낸다(cron). 진행 중 시도가 있으면 이번에는 건너뛴다.
+export const endAbandonedUnverifiedOwnerships = async ({ now = getNow() } = {}) => {
+  const daysAgo = (days) => new Date(now.getTime() - days * MS_PER_DAY);
+  const noActiveAttempt = { verificationAttempts: { none: { status: { in: [...ACTIVE_ATTEMPT_STATUSES] } } } };
+  const candidates = await prisma.ownership.findMany({
+    where: {
+      endedAt: null,
+      verificationStatus: 'UNVERIFIED',
+      ...noActiveAttempt,
+      OR: [
+        { unverifiedAt: null, startedAt: { lt: daysAgo(UNVERIFIED_RETENTION_DAYS) } },
+        { unverifiedReason: 'NOT_IN_LEDGER', unverifiedAt: { lt: daysAgo(UNVERIFIED_RETENTION_DAYS) } },
+        { unverifiedReason: 'EXPIRED', unverifiedAt: { lt: daysAgo(EXPIRED_UNVERIFIED_RETENTION_DAYS) } },
+      ],
+    },
     select: { id: true },
     orderBy: { startedAt: 'asc' },
     take: STALE_SWEEP_LIMIT,
@@ -170,6 +230,8 @@ export const endAbandonedUnverifiedOwnerships = async ({ now = getNow() } = {}) 
     const removedPaths = await prisma.$transaction(async (tx) => {
       const row = await lockOwnershipRow(tx, id);
       if (!row || row.endedAt || row.verificationStatus !== 'UNVERIFIED') return null;
+      // 잠금 안에서 기한을 다시 본다(그사이 다시 인증했다가 또 미인증이 됐을 수 있다).
+      if (unverifiedDeadlineOf(row) > now) return null;
       const active = await tx.ownershipVerificationAttempt.count({ where: { ownershipId: id, status: { in: [...ACTIVE_ATTEMPT_STATUSES] } } });
       if (active > 0) return null;
       return endOwnerAutomatically(tx, row, 'UNVERIFIED_EXPIRED');
