@@ -5,7 +5,6 @@ import {
   buildLedgerTarget,
   computeVerificationExpiry,
   getStartBlockReason,
-  hasEarlierRevokedOwner,
   matchOwner,
   parseRunnerResult,
   parseValidityYears,
@@ -58,24 +57,15 @@ test('getStartBlockReason: 미인증은 등록 순서와 무관하게 서로 막
   assert.equal(getStartBlockReason(rows, 'x', NOW), 'OWNERSHIP_CHANGED');
 });
 
-test('getStartBlockReason: 저장값 VERIFIED인 본인은 면제, 만료된 사람은 막지 않고, 유효한 인증자·앞선 REVOKED는 막는다', () => {
-  const expiredMe = row('b', '2026-02-01', { verificationStatus: 'VERIFIED', verificationExpiresAt: PAST });
-  assert.equal(getStartBlockReason([row('a', '2026-01-01'), expiredMe], 'b', NOW), null);
+test('getStartBlockReason(#290): 유효한 다른 인증자·앞선 REVOKED가 있어도 막지 않는다(공동 소유·소유권 이전)', () => {
+  const validOther = row('b', '2026-02-01', { verificationStatus: 'VERIFIED', verificationExpiresAt: FUTURE });
+  assert.equal(getStartBlockReason([row('a', '2026-01-01'), validOther], 'a', NOW), null);
+
+  const revokedOther = row('a', '2026-01-01', { verificationStatus: 'REVOKED' });
+  assert.equal(getStartBlockReason([revokedOther, row('b', '2026-02-01')], 'b', NOW), null);
 
   const expiredOther = row('a', '2026-01-01', { verificationStatus: 'VERIFIED', verificationExpiresAt: PAST });
   assert.equal(getStartBlockReason([expiredOther, row('b', '2026-02-01')], 'b', NOW), null);
-
-  const validOther = row('b', '2026-02-01', { verificationStatus: 'VERIFIED', verificationExpiresAt: FUTURE });
-  assert.equal(getStartBlockReason([row('a', '2026-01-01'), validOther], 'a', NOW), 'VERIFIED_OWNER_EXISTS');
-
-  const revokedOther = row('a', '2026-01-01', { verificationStatus: 'REVOKED' });
-  assert.equal(getStartBlockReason([revokedOther, row('b', '2026-02-01')], 'b', NOW), 'NOT_FIRST_REGISTRANT');
-});
-
-test('hasEarlierRevokedOwner: 나보다 앞선 REVOKED만 본다', () => {
-  const mine = row('b', '2026-02-01');
-  assert.equal(hasEarlierRevokedOwner([row('a', '2026-01-01', { verificationStatus: 'REVOKED' }), mine], mine), true);
-  assert.equal(hasEarlierRevokedOwner([row('c', '2026-03-01', { verificationStatus: 'REVOKED' }), mine], mine), false);
 });
 
 test('buildJibunAddress: 건물명이 붙은 주소는 건물명을 떼고 지번 주소만 남긴다', () => {

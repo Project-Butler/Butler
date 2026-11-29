@@ -207,6 +207,12 @@ const parseListQuery = (query) => {
   if (query.includeEndedOwnership !== undefined && query.includeEndedOwnership !== 'true') {
     details.push({ field: 'includeEndedOwnership', reason: 'true만 받습니다.' });
   }
+  // #290 같은 호실의 인증된 다른 소유자가 등록한 계약만(보기 전용). 호실을 지정해야 한다.
+  if (query.coOwners !== undefined && query.coOwners !== 'true') {
+    details.push({ field: 'coOwners', reason: 'true만 받습니다.' });
+  } else if (query.coOwners === 'true' && query.propertyId === undefined) {
+    details.push({ field: 'propertyId', reason: 'coOwners=true이면 호실을 지정해야 합니다.' });
+  }
   const sortMatch = SORT_PATTERN.exec(query.sort ?? 'endDate:asc');
   if (!sortMatch) details.push({ field: 'sort', reason: 'endDate|startDate|createdAt:asc|desc 형식이어야 합니다.' });
   const { page, size } = parsePagination(query, details);
@@ -217,6 +223,7 @@ const parseListQuery = (query) => {
     ownershipId: query.ownershipId ?? null,
     activeOwnership: query.activeOwnership === 'true',
     includeEndedOwnership: query.includeEndedOwnership === 'true',
+    coOwners: query.coOwners === 'true',
     statuses,
     sort: { field: sortMatch[1], direction: sortMatch[2] },
     page,

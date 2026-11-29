@@ -166,6 +166,26 @@ const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
   );
 };
 
+// #290 같은 호실의 인증된 다른 소유자가 등록한 지금 계약(보기 전용). 계약은 한 사람만 등록하므로 이게 있으면 [계약 등록]을 숨긴다.
+const CoOwnerContract = ({ contract }) => {
+  const status = getContractStatusBadge(contract);
+  return (
+    <div className="mx-5 mb-5 flex items-center gap-4 rounded-input bg-surface-2 p-5">
+      <IconTile icon={User} tone="mute" />
+      <div className="min-w-0">
+        <p className="flex items-center gap-2 text-body font-semibold text-ink">
+          {contract.tenantName}
+          <Badge tone={status.tone}>{status.label}</Badge>
+        </p>
+        <p className="font-num text-sub tabular-nums text-ink-2">
+          {formatContractAmount(contract)} · {formatPeriod(contract)}
+        </p>
+        <p className="mt-1 text-sub text-ink-3">다른 소유자({contract.landlord?.name ?? '—'})가 등록한 계약이에요. 보기만 할 수 있어요.</p>
+      </div>
+    </div>
+  );
+};
+
 // 호실 상세의 계약 영역(계약 상세 페이지를 흡수). 지금 계약(진행 중 → 시작 전) 하나를 크게, 지난 계약은 펼쳐 보는 목록.
 // 버튼은 이 영역 안에만: [해지](펼침)·[수정]·[갱신 계약 등록], 계약이 없으면 [계약 등록](인증 완료 호실만).
 // focusContractId: /contracts/:id 로 들어온 계약. 지난 계약이면 펼쳐 둔다.
@@ -189,6 +209,13 @@ export const PropertyContractArea = ({
   const currentId = currentList.data?.items[0]?.id;
   const currentQuery = useGetContract(currentId, hookOptions);
   const contract = currentQuery.data;
+  // 내 계약이 없을 때만 다른 소유자의 지금 계약을 본다(인증된 소유자만, #290).
+  const coOwnerList = useGetContractList(
+    { propertyId, coOwners: 'true', status: 'ACTIVE,EXPIRING_SOON,UPCOMING', sort: 'endDate:asc', size: 1 },
+    { onUnauthorized, enabled: Boolean(canRegister && propertyId && currentList.data && !currentId) },
+  );
+  const coOwnerContract = !currentId ? coOwnerList.data?.items[0] : undefined;
+  const coOwnerChecked = !canRegister || Boolean(coOwnerList.data) || Boolean(coOwnerList.error);
   const [isTerminating, setIsTerminating] = useState(false);
   const pastContracts = pastList.data?.items ?? [];
   const [inviteModal, setInviteModal] = useState(null); // { contract, startStep } | null
@@ -244,7 +271,9 @@ export const PropertyContractArea = ({
     )
   ) : (
     canRegister &&
-    currentList.data && (
+    currentList.data &&
+    coOwnerChecked &&
+    !coOwnerContract && (
       <Button size="h44" onClick={() => onNavigate('contractRegister', { propertyId })}>
         <Plus size={16} className="-ml-0.5 mr-1 inline-block" />
         계약 등록
@@ -267,7 +296,9 @@ export const PropertyContractArea = ({
       {currentQuery.error && <NoticeBox className="mx-5 mb-4">{currentQuery.error.message}</NoticeBox>}
       {isLoading && <PageSkeleton variant="text" rows={3} className="px-5 pb-5" />}
 
-      {!isLoading && !contract && currentList.data && (
+      {!isLoading && !contract && coOwnerContract && <CoOwnerContract contract={coOwnerContract} />}
+      {coOwnerList.error && <NoticeBox className="mx-5 mb-4">{coOwnerList.error.message}</NoticeBox>}
+      {!isLoading && !contract && currentList.data && coOwnerChecked && !coOwnerContract && (
         <div className="mx-5 mb-5 flex items-center gap-4 rounded-input bg-surface-2 p-5">
           <IconTile icon={KeyRound} tone="mute" />
           <div>

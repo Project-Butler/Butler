@@ -70,6 +70,8 @@ export const createDbFixture = () => {
     await prisma.ownershipVerificationAttempt.deleteMany({ where: { ownership: { propertyId: { in: propertyIds } } } });
     await prisma.consent.deleteMany({ where: { userId: { in: userIds } } });
     await prisma.ownership.deleteMany({ where: { propertyId: { in: propertyIds } } });
+    // 대장 스냅숏(#290). 소유자 행은 cascade로 지워진다.
+    await prisma.ledgerSnapshot.deleteMany({ where: { OR: [{ propertyId: { in: propertyIds } }, { complexId: { in: allComplexIds } }] } });
     await prisma.property.deleteMany({ where: { id: { in: propertyIds } } });
     await prisma.myBuilding.deleteMany({ where: { complexId: { in: allComplexIds } } });
     await prisma.complex.deleteMany({ where: { id: { in: allComplexIds } } });

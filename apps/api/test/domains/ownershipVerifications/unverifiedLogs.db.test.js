@@ -181,7 +181,7 @@ describe('인증 전 하우스 로그', { skip: dbTestSkip }, () => {
     await assertRemoved(ownership, seeded);
   });
 
-  test('H-37 SUPERSEDED: 다른 사람이 인증하면 앞선 미인증 등록의 기록이 지워진다', async () => {
+  test('#290 다른 사람이 인증해도 앞선 미인증 등록은 끝나지 않고 기록도 그대로다(SUPERSEDED 없음)', async () => {
     const first = await createUser();
     const second = await createUser();
     const property = await createProperty();
@@ -189,26 +189,29 @@ describe('인증 전 하우스 로그', { skip: dbTestSkip }, () => {
     const mine = await own(second, property);
     const seeded = await seedLog(first, earlier);
     await verifyNow(second, mine);
-    assert.equal((await prisma.ownership.findUnique({ where: { id: earlier.id } })).endReason, 'SUPERSEDED');
-    await assertRemoved(earlier, seeded);
+    assert.equal((await prisma.ownership.findUnique({ where: { id: earlier.id } })).endedAt, null);
+    await assertKept(seeded);
   });
 
-  test('인증한 적 있는 소유 관계 종료 → 기록이 남는다(사용자 종료, 만료 뒤 SUPERSEDED)', async () => {
+  test('인증한 적 있는 소유 관계 종료 → 기록이 남는다(사용자 종료, 미인증으로 바뀐 뒤 운영자 종료)', async () => {
     const seller = await createUser();
     const soldOwnership = await own(seller, await createProperty(), verifiedOnce());
     const sold = await seedLog(seller, soldOwnership, { scope: 'PROPERTY_HISTORY' });
     await endOwnership(seller, soldOwnership.id, { reason: null, endReason: 'SOLD' });
     await assertKept(sold);
 
+    // 새 대장 스냅숏에 없어 미인증으로 바뀐 이전 소유자(#290, 인증 이력 칸은 그대로) → 운영자 종료
+    const admin = await createUser('ADMIN');
     const oldOwner = await createUser();
-    const newOwner = await createUser();
-    const property = await createProperty();
-    const lapsed = await own(oldOwner, property, { startedAtOffset: -5000, ...verifiedOnce(), verificationExpiresAt: PAST() });
-    const mine = await own(newOwner, property);
-    const lapsedLog = await seedLog(oldOwner, lapsed, { scope: 'PROPERTY_HISTORY' });
-    await verifyNow(newOwner, mine);
-    assert.equal((await prisma.ownership.findUnique({ where: { id: lapsed.id } })).endReason, 'SUPERSEDED');
-    await assertKept(lapsedLog);
+    const unverified = await own(oldOwner, await createProperty(), {
+      ...verifiedOnce(),
+      verificationStatus: 'UNVERIFIED',
+      unverifiedAt: new Date(),
+      unverifiedReason: 'NOT_IN_LEDGER',
+    });
+    const unverifiedLog = await seedLog(oldOwner, unverified, { scope: 'PROPERTY_HISTORY' });
+    await endOwnershipByAdmin(admin, unverified.id, { reason: '테스트' }, null);
+    await assertKept(unverifiedLog);
   });
 
   test('인증받은 임대인 기록은 처음 인증 시각이 비어 있어도 남는다(백필 전 데이터·철회·만료)', async () => {
@@ -227,15 +230,11 @@ describe('인증 전 하우스 로그', { skip: dbTestSkip }, () => {
     await endOwnershipByAdmin(admin, revoked.id, { reason: '테스트' }, null);
     await assertKept(revokedLog);
 
-    // 만료된 VERIFIED(처음 인증 시각 없음) → 다른 사람 인증으로 SUPERSEDED
+    // 만료된 VERIFIED(처음 인증 시각 없음) → 운영자 종료(#290부터 다른 사람이 인증해도 끝나지 않는다)
     const oldOwner = await createUser();
-    const newOwner = await createUser();
-    const property = await createProperty();
-    const lapsed = await own(oldOwner, property, { startedAtOffset: -5000, verificationStatus: 'VERIFIED', verifiedAt: PAST(), verificationExpiresAt: PAST() });
-    const mine = await own(newOwner, property);
+    const lapsed = await own(oldOwner, await createProperty(), { verificationStatus: 'VERIFIED', verifiedAt: PAST(), verificationExpiresAt: PAST() });
     const lapsedLog = await seedLog(oldOwner, lapsed);
-    await verifyNow(newOwner, mine);
-    assert.equal((await prisma.ownership.findUnique({ where: { id: lapsed.id } })).endReason, 'SUPERSEDED');
+    await endOwnershipByAdmin(admin, lapsed.id, { reason: '테스트' }, null);
     await assertKept(lapsedLog);
   });
 

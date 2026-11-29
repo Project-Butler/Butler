@@ -1,5 +1,4 @@
 // 권리자 인증 판정·변환 순수 함수(DB·네트워크 의존 없음). 판정 절차는 ownershipVerification.js.
-import { computeOwnershipVerificationStatus } from './ownershipStatus.js';
 
 export const ACTIVE_ATTEMPT_STATUSES = Object.freeze(['PENDING', 'RUNNING']);
 export const ATTEMPT_STATUSES = Object.freeze(['PENDING', 'RUNNING', 'VERIFIED', 'FAILED']);
@@ -34,7 +33,8 @@ const BIRTH_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 // 본인 정보는 이 함수에서만 만든다. 이름과 생년월일은 회원가입 때 받은 회원 정보다(생년월일은 복호화한 값).
 export const resolveIdentity = (user, { birthDate }) => ({ name: user?.name ?? null, birthDate: birthDate ?? null });
 
-const normalizeName = (name) => (typeof name === 'string' ? name.normalize('NFC').replace(/\s+/g, '') : '');
+// 대장 스냅숏 해시(#290)도 같은 정규화를 쓴다(domains/ownershipVerifications/ledgerSnapshot.js).
+export const normalizeName = (name) => (typeof name === 'string' ? name.normalize('NFC').replace(/\s+/g, '') : '');
 
 // 값이 정확히 일치할 때만 인증한다. 어느 쪽이든 값이 없으면 일치가 아니다.
 // 일치가 없고 OCR 쪽에 비어 있는 값이 있으면(또는 소유자가 없으면) UNREADABLE.
@@ -69,23 +69,12 @@ export const pickAcquiredYearMonth = (identity, owners, todayKst) => {
   return months.at(-1) ?? null;
 };
 
-const isBefore = (a, b) => {
-  const diff = a.startedAt.getTime() - b.startedAt.getTime();
-  return diff !== 0 ? diff < 0 : a.id < b.id;
-};
-
-// 먼저 인증한 사람이 소유자다. 인증을 시작할 수 없으면 사유를, 있으면 null을 돌려준다(발급 없이 끝낸다).
-// rows: 같은 호실의 활성 소유 관계 전부. 저장값이 VERIFIED인 본인(만료 포함)은 면제. 미인증·만료된 다른 사람은 막지 않는다.
-export const getStartBlockReason = (rows, ownershipId, now = new Date()) => {
-  const mine = rows.find((row) => row.id === ownershipId);
-  if (!mine) return 'OWNERSHIP_CHANGED';
-  if (mine.verificationStatus === 'VERIFIED') return null;
-  if (rows.some((row) => row.id !== ownershipId && computeOwnershipVerificationStatus(row, now) === 'VERIFIED')) return 'VERIFIED_OWNER_EXISTS';
-  return hasEarlierRevokedOwner(rows, mine) ? 'NOT_FIRST_REGISTRANT' : null;
-};
-
-export const hasEarlierRevokedOwner = (rows, mine) =>
-  rows.some((row) => row.id !== mine.id && row.verificationStatus === 'REVOKED' && isBefore(row, mine));
+// 인증을 시작할 수 없으면 사유를, 있으면 null을 돌려준다(발급 없이 끝낸다).
+// rows: 같은 호실의 활성 소유 관계 전부.
+// #290부터 호실당 인증자를 여러 명 허용한다(공동 소유·소유권 이전). 다른 유효한 인증자(VERIFIED_OWNER_EXISTS)나
+// 앞선 철회자(NOT_FIRST_REGISTRANT)가 있어도 막지 않는다 — 소유자인지는 대장(스냅숏·발급본)으로 판정한다.
+// 두 사유 코드는 예전 시도 기록 때문에 VERIFICATION_REASON_CODES에 남겨 둔다.
+export const getStartBlockReason = (rows, ownershipId) => (rows.some((row) => row.id === ownershipId) ? null : 'OWNERSHIP_CHANGED');
 
 // 단지의 지번 주소 조립. jibunAddress 뒤에 건물명이 붙는 경우가 있어(…신천동 17 잠실파크리오)
 // 지번 칸으로 만든 토큰을 공백 단위로 찾아 그 앞까지만 쓴다(부분 문자열로 찾지 않는다). 조립할 수 없으면 null.

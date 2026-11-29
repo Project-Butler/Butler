@@ -101,7 +101,8 @@ const renderAt = (entry, onUnauthorized = vi.fn()) => {
 beforeEach(() => {
   Object.values(api).filter((fn) => typeof fn === 'function').forEach((fn) => fn.mockReset());
   api.getPropertyList.mockImplementation(({ relation }) => Promise.resolve(page(relation === 'OWNER' ? [PROPERTY, VACANT] : [])));
-  api.getContractList.mockResolvedValue(page([CONTRACT]));
+  // 다른 소유자의 계약(coOwners, #290)은 기본으로 없다.
+  api.getContractList.mockImplementation((params) => Promise.resolve(page(params?.coOwners ? [] : [CONTRACT])));
   api.getProperty.mockResolvedValue(PROPERTY);
   api.getComplex.mockResolvedValue({
     id: 'cx1',
@@ -222,6 +223,17 @@ describe('M06 부동산 상세', () => {
     await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
     await userEvent.click(await screen.findByRole('button', { name: /김임차/ }));
     expect(where()).toBe('/landlord/contracts/c1');
+  });
+
+  it('#290 [계약] 탭: 인증된 소유자면 다른 소유자가 등록한 계약을 등록한 소유자 이름과 함께 보여 준다', async () => {
+    const theirs = { ...CONTRACT, id: 'c9', tenantName: '박공동', landlord: { id: 'u9', name: '이공유' } };
+    api.getContractList.mockImplementation((params) => Promise.resolve(page(params?.coOwners ? [theirs] : [CONTRACT])));
+    renderAt('/landlord/properties/p1');
+    await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
+    const coOwnerList = await screen.findByRole('list', { name: '다른 소유자의 계약 목록' });
+    expect(coOwnerList).toHaveTextContent('박공동');
+    expect(coOwnerList).toHaveTextContent('등록한 소유자 · 이공유');
+    expect(api.getContractList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p1', coOwners: 'true' }));
   });
 
   it('[문서]는 최근 문서와 [문서함 열기]로 그 호실 문서함에 간다', async () => {
