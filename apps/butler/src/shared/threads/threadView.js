@@ -75,6 +75,8 @@ export const getLastMessagePreview = (thread, myUserId) => {
   const message = thread.lastMessage;
   if (!message) return '아직 메시지가 없어요';
   if (message.isHidden) return HIDDEN_MESSAGE_TEXT;
+  // 수리 요청 카드는 서버가 남긴 안내라 '나: '를 붙이지 않는다. 본문이 '수리 요청 접수: 보일러 누수' 같은 한 줄이다(#286).
+  if (message.kind === 'TICKET_EVENT') return (message.body ?? '').replace(/\s+/g, ' ').trim();
   const text = (message.body ?? '').replace(/\s+/g, ' ').trim();
   const attachments = message.attachments ?? [];
   const parts = [text, attachments.length > 0 ? describeAttachments(attachments) : null].filter(Boolean);

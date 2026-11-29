@@ -96,6 +96,11 @@ describe('getLastMessagePreview', () => {
       '나: 영수증이에요 · 사진',
     );
   });
+  it('수리 요청 카드면 카드 문구 한 줄, 내가 남긴 카드여도 "나: "를 붙이지 않는다(#286)', () => {
+    const cardMessage = message({ kind: 'TICKET_EVENT', body: '수리 처리 중: 보일러 누수', ticket: { id: 'k1', title: '보일러 누수', status: 'IN_PROGRESS' } });
+    expect(getLastMessagePreview(thread({ lastMessage: cardMessage }), ME)).toBe('수리 처리 중: 보일러 누수');
+    expect(getLastMessagePreview(thread({ lastMessage: { ...cardMessage, sender: { id: ME } } }), ME)).toBe('수리 처리 중: 보일러 누수');
+  });
   it('숨긴 메시지면 안내', () => {
     expect(getLastMessagePreview(thread({ lastMessage: message({ isHidden: true, body: null }) }), ME)).toBe('운영자가 숨긴 메시지입니다');
   });
