@@ -736,6 +736,14 @@ model ThreadParticipant {
   @@map("thread_participants")
 }
 
+// 메시지 종류(#282). TEXT는 사람이 쓴 글, TICKET_EVENT는 수리 요청이 생기거나 상태가 바뀔 때 대화방에 남는 카드다.
+enum ThreadMessageKind {
+  TEXT
+  TICKET_EVENT
+
+  @@map("thread_message_kind")
+}
+
 // 메시지. 수정·삭제하지 않는다. 운영자가 숨기면 isHidden(응답 body는 null).
 model ThreadMessage {
   id       String @id @default(uuid()) @db.Uuid
@@ -743,6 +751,12 @@ model ThreadMessage {
   thread   Thread @relation(fields: [threadId], references: [id], onDelete: Cascade)
   senderId String @map("sender_id") @db.Uuid
   sender   User   @relation("SentThreadMessages", fields: [senderId], references: [id])
+
+  // 카드(TICKET_EVENT)일 때만 ticketId·ticketStatus가 있다. ticketStatus는 카드를 남긴 때의 상태다(지금 상태가 아니다).
+  // Thread.contextId처럼 FK를 두지 않는다(A팀 Ticket 모델에 반대쪽 relation을 추가하지 않으려고).
+  kind         ThreadMessageKind @default(TEXT)
+  ticketId     String?           @map("ticket_id") @db.Uuid
+  ticketStatus TicketStatus?     @map("ticket_status")
 
   body     String
   isHidden Boolean   @default(false) @map("is_hidden")

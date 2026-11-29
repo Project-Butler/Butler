@@ -101,15 +101,32 @@ const isContextReadOnly = (context) =>
 
 // ── 응답 ─────────────────────────────────────────────────
 // 운영자가 숨긴 메시지는 body·첨부를 내주지 않는다.
+// kind: TEXT(사람이 쓴 글) | TICKET_EVENT(수리 요청 카드, #282). 카드면 ticket에 요청 id·제목과 카드를 남긴 때의 상태를 담는다.
 const toMessageResponse = (message) => ({
   id: message.id,
   threadId: message.threadId,
   sender: message.sender,
+  kind: message.kind,
   body: message.isHidden ? null : message.body,
+  ticket: message.isHidden ? null : toMessageTicketResponse(message),
   isHidden: message.isHidden,
   attachments: message.isHidden ? [] : (message.attachments ?? []).map(toAttachmentResponse),
   sentAt: message.createdAt.toISOString(),
 });
+
+const toMessageTicketResponse = (message) =>
+  message.kind === 'TICKET_EVENT' && message.ticketId
+    ? { id: message.ticketId, title: message.ticketTitle ?? null, status: message.ticketStatus }
+    : null;
+
+// 카드 메시지에 요청 제목(ticketTitle)을 붙인다. ticketId에 FK가 없어서 include 대신 한 번에 모아 읽는다.
+const withTicketTitles = async (client, messages) => {
+  const ticketIds = [...new Set(messages.filter((message) => message.kind === 'TICKET_EVENT' && message.ticketId).map((message) => message.ticketId))];
+  if (ticketIds.length === 0) return messages;
+  const tickets = await client.ticket.findMany({ where: { id: { in: ticketIds } }, select: { id: true, title: true } });
+  const titles = new Map(tickets.map((ticket) => [ticket.id, ticket.title]));
+  return messages.map((message) => (message.ticketId ? { ...message, ticketTitle: titles.get(message.ticketId) ?? null } : message));
+};
 
 const toThreadResponse = (thread, context, { lastMessage, unreadCount }) => ({
   id: thread.id,
@@ -146,7 +163,7 @@ const findLastMessage = async (client, threadId) => {
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   });
   if (!message) return null;
-  const [withDocuments] = await withAttachments(client, THREAD_MESSAGE_RESOURCE, [message]);
+  const [withDocuments] = await withMessageAttachments(client, [message]);
   return withDocuments;
 };
 
@@ -232,7 +249,9 @@ export const findThreadForUser = async (user, threadId) => {
 };
 
 // ── 메시지 ───────────────────────────────────────────────
-const withMessageAttachments = (client, messages) => withAttachments(client, THREAD_MESSAGE_RESOURCE, messages);
+// 메시지 응답에 필요한 것(첨부 + 카드의 요청 제목)을 붙인다.
+const withMessageAttachments = async (client, messages) =>
+  withTicketTitles(client, await withAttachments(client, THREAD_MESSAGE_RESOURCE, messages));
 
 // GET /threads/:threadId/messages
 // cursor 방식: 최신순으로 지난 메시지. after 방식: after 메시지 다음부터 오래된 순(새 메시지 폴링, nextCursor는 null).
