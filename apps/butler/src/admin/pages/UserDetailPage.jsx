@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card } from '@butler/ui';
+import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { ChevronLeft } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import {
@@ -180,7 +180,7 @@ export const UserDetailPage = ({ onNavigate, onUnauthorized, currentUser }) => {
           </StatusMessage>
         </Card>
       )}
-      {isLoading && !user && <StatusMessage>불러오는 중입니다</StatusMessage>}
+      {isLoading && !user && <PageSkeleton variant="detail" />}
 
       {user && (
         <>

@@ -1,6 +1,18 @@
 import { Badge } from '@butler/ui';
 import { ROLE_LABEL, USER_STATUS_LABEL, USER_STATUS_TONE } from '../../constants/labels';
 import { formatDate } from '../../utils/formatDate';
+import { TableSkeleton } from '../TableSkeleton/TableSkeleton';
+
+// 아래 표와 같은 열. 불러오는 동안 이 뼈대를 보여 줘서 데이터가 와도 열 위치·행 높이가 바뀌지 않게 한다. 머리글을 바꾸면 여기도 같이 바꾼다.
+const USER_COLUMNS = [
+  { label: '이름', width: 'w-16' },
+  { label: '이메일', width: 'w-48' },
+  { label: '역할', width: 'w-12' },
+  { label: '상태', width: 'w-10' },
+  { label: '가입일', width: 'w-20' },
+];
+
+export const UserTableSkeleton = ({ rows }) => <TableSkeleton columns={USER_COLUMNS} rows={rows} />;
 
 // 회원 표. 대시보드 "최근 가입 회원"과 회원 목록이 같이 쓴다. 행을 누르면 onSelect(user).
 export const UserTable = ({ users, onSelect }) => (

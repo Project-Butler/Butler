@@ -16,9 +16,11 @@ import { TicketListPage } from './pages/TicketListPage';
 import { UserDetailPage } from './pages/UserDetailPage';
 import { UserListPage } from './pages/UserListPage';
 import { VerificationAttemptListPage } from './pages/VerificationAttemptListPage';
-import { buildLocation, HOME_PATH, resolveViewKey, ROUTE_TABLE } from './routes';
+import { ReadyGate } from '../shared/ReadyGate/ReadyGate';
+import { buildLocation, HOME_PATH, resolvePageGroup, resolveViewKey, ROUTE_TABLE } from './routes';
 
 // 화면 전환은 react-router로 하고, 경로 표는 routes.js에 있다. 이 컴포넌트는 앱의 /admin/* 아래에 놓인다.
+// 메뉴를 옮길 때는 새 화면이 데이터까지 준비된 뒤에 한 번에 바꾼다(ReadyGate). 같은 화면 안의 필터·쪽 번호 변경은 기다리지 않는다.
 // 로그인·세션·역할 확인은 앱 최상위(App, RequireRole)가 하고, 여기는 user·onLogout·onUnauthorized 를 props 로 받는다.
 const LABEL_BY_KEY = Object.fromEntries([...NAV_ITEMS, SETTINGS_ITEM].map((item) => [item.key, item.label]));
 // 운영 API가 붙은 화면. 여기 없는 key는 '준비 중' 화면을 보여 준다.
@@ -52,14 +54,16 @@ export const AdminRoutes = ({ user, onLogout, onUnauthorized }) => {
 
   return (
     <AdminLayout user={user} onLogout={onLogout} activeKey={resolveViewKey(location.pathname)} onNavigate={navigate}>
-      <Routes>
-        {ROUTE_TABLE.map((route) => {
-          const Page = PAGE_BY_KEY[route.key];
-          const element = Page ? <Page {...pageProps} currentUser={user} /> : <ComingSoonPage title={LABEL_BY_KEY[route.key]} />;
-          return <Route key={route.key} path={route.path} element={element} />;
-        })}
-        <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
-      </Routes>
+      <ReadyGate location={location} group={resolvePageGroup(location.pathname)}>
+        <Routes>
+          {ROUTE_TABLE.map((route) => {
+            const Page = PAGE_BY_KEY[route.key];
+            const element = Page ? <Page {...pageProps} currentUser={user} /> : <ComingSoonPage title={LABEL_BY_KEY[route.key]} />;
+            return <Route key={route.key} path={route.path} element={element} />;
+          })}
+          <Route path="*" element={<Navigate to={HOME_PATH} replace />} />
+        </Routes>
+      </ReadyGate>
     </AdminLayout>
   );
 };

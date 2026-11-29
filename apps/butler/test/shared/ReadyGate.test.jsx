@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { ReadyGate } from '../../src/landlord/web/components/ReadyGate/ReadyGate';
+import { ReadyGate } from '../../src/shared/ReadyGate/ReadyGate';
 
 const deferred = () => {
   let resolve;
@@ -76,13 +76,18 @@ describe('ReadyGate', () => {
     expect(fetchers.logs).toHaveBeenCalledTimes(1);
   });
 
-  it('너무 오래 걸리면 기다리다 그대로 바꾼다(그때는 화면의 로딩 표시가 보인다)', async () => {
+  // 최대 대기는 1초다(임대인 웹·관리자 공통). 실패 조건: 1초가 되기 전에 바뀜 · 1초가 지나도 안 바뀜(예전 3초로 돌아감).
+  it('1초가 지나도 준비되지 않으면 기다리다 그대로 바꾼다(그때는 화면의 로딩 표시가 보인다)', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const { go } = setup({ home: () => Promise.resolve('h'), contracts: () => new Promise(() => {}) });
       await screen.findByText('home 준비됨');
       go('/contracts');
-      await act(async () => vi.advanceTimersByTime(3100));
+      await act(async () => vi.advanceTimersByTime(900));
+      expect(screen.getByText('home 준비됨')).toBeVisible(); // 1초 전에는 옛 화면
+      expect(screen.queryByText('contracts 불러오는 중')).not.toBeVisible();
+
+      await act(async () => vi.advanceTimersByTime(200)); // 합쳐서 1.1초
       await waitFor(() => expect(screen.getByText('contracts 불러오는 중')).toBeVisible());
       expect(screen.queryByText('home 준비됨')).not.toBeInTheDocument();
     } finally {

@@ -3,12 +3,23 @@ import { useSearchParams } from 'react-router-dom';
 import { Button, Card, FilterChip, Pagination } from '@butler/ui';
 import { ArrowUpRight, FileImage, FileText, FileVideo, Info, X } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
+import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { DOCUMENT_RESOURCE_LABEL, DOCUMENT_RESOURCE_TYPES, ROLE_LABEL } from '../constants/labels';
 import { useGetAdminDocumentList } from '../hooks/useGetAdminDocumentList';
 import { formatDateTime } from '../utils/formatDate';
 import { getDocumentTypeLabel } from '../../shared/documentTypeLabels';
 
 const PAGE_SIZE = 20;
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 등록자 칸이 두 줄(이름 + 이메일)이라 행 높이는 31px.
+const COLUMNS = [
+  { label: '등록일', width: 'w-28' },
+  { label: '파일 이름', width: 'w-40' },
+  { label: '종류', width: 'w-14' },
+  { label: '크기', width: 'w-10' },
+  { label: '첨부 위치', width: 'w-20' },
+  { label: '호실', width: 'w-28' },
+  { label: '등록자', width: 'w-24', lines: 2 },
+];
 // 서버 MAX_UPLOADER_QUERY_LENGTH와 같다(회원 목록 검색어와 같은 길이).
 const MAX_UPLOADER_QUERY_LENGTH = 100;
 
@@ -59,7 +70,7 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
   const [uploaderError, setUploaderError] = useState(null);
   useEffect(() => setUploaderInput(uploaderQuery), [uploaderQuery]);
 
-  const { data, error, isLoading, refetch } = useGetAdminDocumentList(
+  const { data, error, isLoading, isPlaceholderData, refetch } = useGetAdminDocumentList(
     { resourceType, uploaderId, uploaderQuery, from, until, page, size: PAGE_SIZE },
     { onUnauthorized },
   );
@@ -193,10 +204,10 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 문서가 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <div className={`overflow-x-auto ${isLoading ? 'opacity-60' : ''}`}>
+          <div className={`overflow-x-auto ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <table className="w-full text-body">
               <thead>
                 <tr className="border-b border-line text-left text-chip text-ink-3">

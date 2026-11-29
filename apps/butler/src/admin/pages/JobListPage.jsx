@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card, SegmentedControl } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
+import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { JOB_STATUS_LABEL, JOB_STATUS_TONE, JOB_TYPE_LABEL } from '../constants/labels';
 import { useGetAdminJobList } from '../hooks/useGetAdminJobList';
 import { usePostAdminJobRetry } from '../hooks/usePostAdminJobRetry';
@@ -9,6 +10,15 @@ import { usePostAdminJusoRefresh, usePostAdminKaptRefresh } from '../hooks/usePo
 import { formatDateTime } from '../utils/formatDate';
 
 const PAGE_SIZE = 30;
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 작업 칸이 두 줄(종류 + ID)이라 행 높이는 37px.
+const COLUMNS = [
+  { label: '작업', width: 'w-24', lines: 2 },
+  { label: '상태', width: 'w-12' },
+  { label: '시도', width: 'w-6' },
+  { label: '실패 사유', width: 'w-40' },
+  { label: '만든 시각', width: 'w-28' },
+  { label: '관리', width: 'w-16', align: 'right' },
+];
 // URL에 status가 없으면 실패 작업부터 보여 준다. 'ALL'이면 전체.
 const DEFAULT_STATUS = 'FAILED';
 const STATUS_OPTIONS = [
@@ -63,7 +73,7 @@ export const JobListPage = ({ onUnauthorized }) => {
   const [retryingId, setRetryingId] = useState(null);
   const [retryError, setRetryError] = useState(null);
 
-  const { data, error, isLoading, isLoadingMore, loadMore, refetch, updateItem } = useGetAdminJobList(
+  const { data, error, isLoading, isLoadingMore, isPlaceholderData, loadMore, refetch, updateItem } = useGetAdminJobList(
     { status: status === 'ALL' ? undefined : status, size: PAGE_SIZE },
     { onUnauthorized },
   );
@@ -124,10 +134,10 @@ export const JobListPage = ({ onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={37} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 작업이 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className={`w-full text-body ${isLoading ? 'opacity-60' : ''}`}>
+          <table className={`w-full text-body ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <thead>
               <tr className="whitespace-nowrap border-y border-line text-left text-chip text-ink-3">
                 <th className="px-5 py-2 font-medium">작업</th>

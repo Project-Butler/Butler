@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Badge, Button, Card } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
+import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import {
   LEDGER_KIND_LABEL,
   VERIFICATION_ATTEMPT_STATUS_LABEL,
@@ -12,6 +13,17 @@ import { useGetAdminOwnershipVerificationAttemptList } from '../hooks/useGetAdmi
 import { formatDateTime } from '../utils/formatDate';
 
 const PAGE_SIZE = 30;
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 요청자 칸이 두 줄(이름 + 이메일)이라 행 높이는 31px.
+const COLUMNS = [
+  { label: '요청 시각', width: 'w-28' },
+  { label: '호실', width: 'w-24' },
+  { label: '요청자', width: 'w-20', lines: 2 },
+  { label: '상태', width: 'w-12' },
+  { label: '사유', width: 'w-24' },
+  { label: '대장', width: 'w-14' },
+  { label: '읽은 소유자', width: 'w-8' },
+  { label: '종료 시각', width: 'w-28' },
+];
 const FILTER_KEYS = ['status', 'reasonCode', 'ownershipId'];
 
 const inputClass =
@@ -31,7 +43,7 @@ export const VerificationAttemptListPage = ({ onNavigate, onUnauthorized }) => {
   const applied = Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) ?? '']));
   const [draft, setDraft] = useState(applied);
 
-  const { data, error, isLoading, isLoadingMore, loadMore, refetch } = useGetAdminOwnershipVerificationAttemptList(
+  const { data, error, isLoading, isLoadingMore, isPlaceholderData, loadMore, refetch } = useGetAdminOwnershipVerificationAttemptList(
     {
       status: applied.status || undefined,
       reasonCode: applied.reasonCode || undefined,
@@ -114,10 +126,10 @@ export const VerificationAttemptListPage = ({ onNavigate, onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 시도가 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className={`w-full text-body ${isLoading ? 'opacity-60' : ''}`}>
+          <table className={`w-full text-body ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <thead>
               <tr className="border-y border-line text-left text-chip text-ink-3">
                 <th className="px-5 py-2 font-medium">요청 시각</th>

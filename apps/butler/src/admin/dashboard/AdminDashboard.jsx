@@ -1,6 +1,6 @@
-import { Badge, Card, StatCard } from '@butler/ui';
+import { Badge, Card, Skeleton, SkeletonStatus, StatCard } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { UserTable } from '../components/UserTable/UserTable';
+import { UserTable, UserTableSkeleton } from '../components/UserTable/UserTable';
 import { AUDIT_ACTION_LABEL } from '../constants/labels';
 import { useGetAdminAuditLogList } from '../hooks/useGetAdminAuditLogList';
 import { useGetAdminDashboard } from '../hooks/useGetAdminDashboard';
@@ -9,6 +9,39 @@ import { formatDateTime, formatTodayHeading } from '../utils/formatDate';
 
 const RECENT_SIZE = 5;
 const formatCount = (value) => value.toLocaleString('ko-KR');
+// 통계 카드 힌트 줄 자리. 힌트("임대인 90 · 임차인 60")는 데이터가 와야 생겨서 비워 두면 카드가 24px쯤 커지고 아래 영역이 전부 밀린다.
+// 줄바꿈 없는 공백(NBSP)이라 글자가 없어도 줄 높이를 지킨다.
+const HINT_PLACEHOLDER = ' ';
+
+// 불러오는 동안의 뼈대. 실제 항목과 같은 틀(처리 대기 한 칸 = 칩 + 한 줄, 활동 한 줄 = 시각 + 내용)이라 데이터가 와도 아래 영역이 밀리지 않는다.
+const PendingSkeleton = () => (
+  <SkeletonStatus className="mt-4 space-y-3">
+    {Array.from({ length: 3 }, (_, index) => (
+      <div key={index} aria-hidden="true" className="rounded-btn border border-line p-3">
+        <Skeleton className="h-6 w-16" />
+        <Skeleton className="mt-1.5 h-[21px] w-3/4" />
+      </div>
+    ))}
+  </SkeletonStatus>
+);
+
+const ActivitySkeleton = ({ rows }) => (
+  <SkeletonStatus className="mt-4 space-y-4">
+    {Array.from({ length: rows }, (_, index) => (
+      <div key={index} aria-hidden="true" className="flex gap-3">
+        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-line" />
+        <div className="min-w-0 flex-1">
+          <div className="flex h-4 items-center">
+            <Skeleton className="h-3 w-24" />
+          </div>
+          <div className="flex h-[21px] items-center">
+            <Skeleton className="h-3.5 w-3/4" />
+          </div>
+        </div>
+      </div>
+    ))}
+  </SkeletonStatus>
+);
 
 // 처리 대기 항목. 운영자가 손봐야 하는 카운트만 모은다(0건이면 빼고 보여 준다).
 // target: 누르면 그 조건으로 거른 목록 화면으로 간다({ key, search }).
@@ -54,10 +87,16 @@ export const AdminDashboard = ({ onNavigate, onUnauthorized, currentUser }) => {
       <div>
         <p className="text-body text-ink-3">{formatTodayHeading()}</p>
         <h2 className="mt-1 text-h1 font-bold text-ink">안녕하세요, {currentUser?.name ?? '관리자'}님</h2>
-        {counts && (
+        {counts ? (
           <p className="mt-1 text-body text-ink-2">
             {pendingTotal > 0 ? `처리 대기 항목이 ${formatCount(pendingTotal)}건 있습니다.` : '처리 대기 항목이 없습니다.'}
           </p>
+        ) : (
+          dashboard.isLoading && (
+            <div className="mt-1 flex h-[21px] items-center">
+              <Skeleton className="h-3.5 w-56" />
+            </div>
+          )
         )}
       </div>
 
@@ -73,25 +112,25 @@ export const AdminDashboard = ({ onNavigate, onUnauthorized, currentUser }) => {
             label="전체 회원"
             value={counts ? formatCount(counts.users.total) : '-'}
             unit="명"
-            hint={counts && `임대인 ${formatCount(counts.users.byRole.LANDLORD)} · 임차인 ${formatCount(counts.users.byRole.TENANT)}`}
+            hint={counts ? `임대인 ${formatCount(counts.users.byRole.LANDLORD)} · 임차인 ${formatCount(counts.users.byRole.TENANT)}` : HINT_PLACEHOLDER}
           />
           <StatCard
             label="활성 소유 관계"
             value={counts ? formatCount(counts.ownerships.active) : '-'}
             unit="건"
-            hint={counts && `인증 완료 ${formatCount(counts.ownerships.byVerificationStatus.VERIFIED)}`}
+            hint={counts ? `인증 완료 ${formatCount(counts.ownerships.byVerificationStatus.VERIFIED)}` : HINT_PLACEHOLDER}
           />
           <StatCard
             label="진행 중 계약"
             value={counts ? formatCount(counts.contracts.active) : '-'}
             unit="건"
-            hint={counts && `전체 ${formatCount(counts.contracts.total)}건`}
+            hint={counts ? `전체 ${formatCount(counts.contracts.total)}건` : HINT_PLACEHOLDER}
           />
           <StatCard
             label="처리 대기"
             value={counts ? formatCount(pendingTotal) : '-'}
             unit="건"
-            hint={pendingItems.map((item) => `${item.tag} ${formatCount(item.count)}`).join(' · ') || undefined}
+            hint={counts ? pendingItems.map((item) => `${item.tag} ${formatCount(item.count)}`).join(' · ') || undefined : HINT_PLACEHOLDER}
             hintTone={pendingTotal > 0 ? 'crit' : 'neutral'}
           />
         </div>
@@ -101,10 +140,10 @@ export const AdminDashboard = ({ onNavigate, onUnauthorized, currentUser }) => {
         <Card className="col-span-2 p-5">
           <div className="flex items-center justify-between">
             <h3 className="text-body font-semibold text-ink">처리 대기</h3>
-            <span className="text-chip text-ink-3">{pendingItems.length}종</span>
+            <span className="text-chip text-ink-3">{counts ? `${pendingItems.length}종` : '-'}</span>
           </div>
           {counts && pendingItems.length === 0 && <StatusMessage>처리할 항목이 없습니다.</StatusMessage>}
-          {dashboard.isLoading && !counts && <StatusMessage>불러오는 중입니다</StatusMessage>}
+          {dashboard.isLoading && !counts && <PendingSkeleton />}
           <div className="mt-4 space-y-3">
             {pendingItems.map((item) => (
               <button
@@ -129,7 +168,7 @@ export const AdminDashboard = ({ onNavigate, onUnauthorized, currentUser }) => {
               {auditLogs.error.message}
             </StatusMessage>
           )}
-          {auditLogs.isLoading && !auditLogs.data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+          {auditLogs.isLoading && !auditLogs.data && <ActivitySkeleton rows={RECENT_SIZE} />}
           {auditLogs.data?.items.length === 0 && <StatusMessage>아직 기록이 없습니다.</StatusMessage>}
           <div className="mt-4 space-y-4">
             {auditLogs.data?.items.map((log) => (
@@ -160,7 +199,11 @@ export const AdminDashboard = ({ onNavigate, onUnauthorized, currentUser }) => {
             {recentUsers.error.message}
           </StatusMessage>
         )}
-        {recentUsers.isLoading && !recentUsers.data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {recentUsers.isLoading && !recentUsers.data && (
+          <div className="mt-4">
+            <UserTableSkeleton rows={RECENT_SIZE} />
+          </div>
+        )}
         {recentUsers.data && (
           <div className="mt-4">
             <UserTable users={recentUsers.data.items} onSelect={(user) => onNavigate('userDetail', { userId: user.id })} />

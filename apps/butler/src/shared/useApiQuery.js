@@ -6,7 +6,8 @@ import { isUnauthorizedError, toApiError } from './apiError';
 // - 같은 키의 데이터는 캐시에 남아, 화면을 다시 열면 이전 결과를 바로 보여 주고 뒤에서 새로 받는다(깜빡임 없음).
 // - data는 없으면 null. error는 toApiError 모양(401은 오류 대신 onUnauthorized로 로그인 화면 이동).
 // - isLoading은 "보여 줄 데이터가 아직 없는 로딩"이다. 캐시가 있는 뒤의 재조회에서는 false.
-const useUnauthorizedEffect = (error, onUnauthorized) => {
+// - isPlaceholderData는 필터·쪽을 바꾼 직후 새 결과가 오기 전까지 이전 결과(placeholderData)를 보여 주는 중이라는 뜻이다. 표를 흐리게 보일 때 쓴다.
+export const useUnauthorizedEffect = (error, onUnauthorized) => {
   const isUnauthorized = isUnauthorizedError(error);
   useEffect(() => {
     if (isUnauthorized) onUnauthorized?.();
@@ -27,6 +28,7 @@ export const useApiQuery = ({ queryKey, queryFn, enabled = true, onUnauthorized,
     data: query.data ?? null,
     error,
     isLoading: enabled && query.data === undefined && !query.isError,
+    isPlaceholderData: query.isPlaceholderData,
     refetch,
   };
 };
