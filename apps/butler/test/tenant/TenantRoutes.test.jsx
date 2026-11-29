@@ -139,12 +139,38 @@ describe('임차인 앱: 준비 중 자리 · 내 정보', () => {
 });
 
 describe('임차인 홈(E1)', () => {
-  it('인사와 계약이 없을 때의 안내, 수리 요청 바로가기', async () => {
+  it('인사와 계약이 없을 때의 안내. 요청할 집이 없으니 수리 요청 바로가기는 없다(#295)', async () => {
     renderAt('/tenant/home');
     expect(screen.getByRole('heading', { name: '이세입 님, 안녕하세요' })).toBeInTheDocument();
     expect(await screen.findByText('아직 연결된 계약이 없어요')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /수리 요청하기/ }));
+    expect(screen.queryByRole('button', { name: /수리 요청하기/ })).not.toBeInTheDocument();
+  });
+
+  it('진행 중 계약이 있으면 수리 요청 바로가기로 새 요청 화면', async () => {
+    api.getContractList.mockResolvedValue({ data: [{ ...CONTRACT, property: { id: 'p-1', displayName: '잠실엘스 101동 1203호' } }], meta: {} });
+    renderAt('/tenant/home');
+    await userEvent.click(await screen.findByRole('button', { name: /수리 요청하기/ }));
     expect(where()).toBe('/tenant/tickets/new');
+  });
+
+  it('매도로 끝난 계약(#295): 칩 만료 · 사유 한 줄, 끝난 계약 쪽으로 정렬, 바로가기 없음', async () => {
+    const sold = { ...CONTRACT, id: 'c-sold', property: { id: 'p-1', displayName: '잠실엘스 101동 1203호' }, endReason: 'SOLD', nextRentPaymentDate: null };
+    const next = { ...CONTRACT, id: 'c-new', property: { id: 'p-1', displayName: '잠실엘스 101동 1203호 (새 임대인)' }, endDate: '2029-11-30', landlord: { name: '박새주' } };
+    api.getContractList.mockResolvedValue({ data: [sold], meta: {} });
+    const { unmount } = renderAt('/tenant/home');
+    const card = await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
+    expect(within(card).getByText('만료')).toBeInTheDocument();
+    expect(within(card).queryByText('계약 중')).not.toBeInTheDocument();
+    expect(within(card).getByText('임대인이 매도 처리했어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /수리 요청하기/ })).not.toBeInTheDocument();
+    unmount();
+
+    // 같은 호실에 새 임대인 계약이 생기면 그 계약이 먼저 나오고, 다시 요청할 수 있다.
+    api.getContractList.mockResolvedValue({ data: [sold, next], meta: {} });
+    renderAt('/tenant/home');
+    const cards = await screen.findAllByRole('region');
+    expect(cards.map((element) => element.getAttribute('aria-label'))).toEqual(['잠실엘스 101동 1203호 (새 임대인)', '잠실엘스 101동 1203호']);
+    expect(screen.getByRole('button', { name: /수리 요청하기/ })).toBeInTheDocument();
   });
 
   it('계약 카드: 기간 · 상태 · 다음 월세 · 임대인, [계약서 보기]로 계약서 화면', async () => {
@@ -161,6 +187,20 @@ describe('임차인 홈(E1)', () => {
 });
 
 describe('임차인 계약서(E2)', () => {
+  it('매도로 끝난 계약은 위쪽에 사유 안내(#295)', async () => {
+    api.getContract.mockResolvedValue({ ...CONTRACT, endReason: 'SUPERSEDED' });
+    api.getDocumentList.mockResolvedValue({ data: [], meta: {} });
+    renderAt('/tenant/contracts/c-1');
+    expect(await screen.findByText('집주인이 바뀌었어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
+  });
+
+  it('소유 관계가 살아 있는 계약은 안내가 없다', async () => {
+    api.getDocumentList.mockResolvedValue({ data: [], meta: {} });
+    renderAt('/tenant/contracts/c-1');
+    expect(await screen.findByText('5,000만 원')).toBeInTheDocument();
+    expect(screen.queryByText(/기록으로만 남아요/)).not.toBeInTheDocument();
+  });
+
   it('금액 · 기간 · 임대인과 공유받은 계약서(PDF 줄 · 사진 격자). 올리기 버튼·하단 탭은 없다', async () => {
     api.getContract.mockResolvedValue(CONTRACT);
     api.getDocumentList.mockResolvedValue({
