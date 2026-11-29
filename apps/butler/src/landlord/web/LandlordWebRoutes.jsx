@@ -39,7 +39,7 @@ import { useGetContractList } from './hooks/useGetContractList';
 import { useHistoryDraft } from './hooks/useHistoryDraft';
 import { useApplyDisplaySettings } from './hooks/useDisplaySettings';
 import { useGetOwnershipRenewalNoticeList } from './hooks/useGetOwnershipRenewalNoticeList';
-import { ReadyGate } from './components/ReadyGate/ReadyGate';
+import { ReadyGate } from '../../shared/ReadyGate/ReadyGate';
 import { buildLocation, HOME_PATH, resolvePageGroup, resolveViewKey } from './routes';
 import { PageSkeleton } from '@butler/ui';
 

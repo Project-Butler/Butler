@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card } from '@butler/ui';
+import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { ChevronLeft } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
@@ -44,7 +44,7 @@ export const TicketDetailPage = ({ onNavigate, onUnauthorized }) => {
           </StatusMessage>
         </Card>
       )}
-      {isLoading && !ticket && <StatusMessage>불러오는 중입니다</StatusMessage>}
+      {isLoading && !ticket && <PageSkeleton variant="detail" />}
 
       {ticket && (
         <>

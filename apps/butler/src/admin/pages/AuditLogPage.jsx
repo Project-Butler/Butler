@@ -2,11 +2,20 @@ import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, Card } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
+import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { AUDIT_ACTION_LABEL, AUDIT_RESOURCE_TYPE_LABEL } from '../constants/labels';
 import { useGetAdminAuditLogList } from '../hooks/useGetAdminAuditLogList';
 import { formatDateTime } from '../utils/formatDate';
 
 const PAGE_SIZE = 30;
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 대상 칸이 두 줄(종류 + ID)이라 행 높이는 31px.
+const COLUMNS = [
+  { label: '시각', width: 'w-28' },
+  { label: '액션', width: 'w-20' },
+  { label: '대상', width: 'w-16', lines: 2 },
+  { label: '수행자', width: 'w-20' },
+  { label: '요약', width: 'w-48' },
+];
 const FILTER_KEYS = ['action', 'resourceType', 'resourceId', 'actorId', 'from', 'to'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -46,7 +55,7 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
   const [draft, setDraft] = useState(applied);
   const [expandedId, setExpandedId] = useState(null);
 
-  const { data, error, isLoading, isLoadingMore, loadMore, refetch } = useGetAdminAuditLogList(
+  const { data, error, isLoading, isLoadingMore, isPlaceholderData, loadMore, refetch } = useGetAdminAuditLogList(
     {
       action: applied.action || undefined,
       resourceType: applied.resourceType || undefined,
@@ -142,10 +151,10 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 기록이 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className={`w-full text-body ${isLoading ? 'opacity-60' : ''}`}>
+          <table className={`w-full text-body ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <thead>
               <tr className="border-y border-line text-left text-chip text-ink-3">
                 <th className="px-5 py-2 font-medium">시각</th>

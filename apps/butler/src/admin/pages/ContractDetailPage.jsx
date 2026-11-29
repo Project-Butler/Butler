@@ -1,5 +1,5 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card } from '@butler/ui';
+import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { ChevronLeft } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import { CONTRACT_STATUS_LABEL, CONTRACT_STATUS_TONE, LEASE_TYPE_LABEL } from '../constants/labels';
@@ -41,7 +41,7 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
           </StatusMessage>
         </Card>
       )}
-      {isLoading && !contract && <StatusMessage>불러오는 중입니다</StatusMessage>}
+      {isLoading && !contract && <PageSkeleton variant="detail" />}
 
       {contract && (
         <>

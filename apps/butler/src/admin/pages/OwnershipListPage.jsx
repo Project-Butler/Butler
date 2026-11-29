@@ -1,14 +1,24 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, Card, Pagination, SegmentedControl } from '@butler/ui';
+import { Badge, Button, Card, Pagination, SegmentedControl, Skeleton } from '@butler/ui';
 import { ReasonDialog } from '../components/ReasonDialog/ReasonDialog';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
+import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { END_REASON_LABEL, VERIFICATION_STATUS_LABEL, VERIFICATION_STATUS_TONE } from '../constants/labels';
 import { useGetAdminOwnershipList } from '../hooks/useGetAdminOwnershipList';
 import { usePostAdminOwnershipAction } from '../hooks/usePostAdminOwnershipAction';
 import { formatDate } from '../utils/formatDate';
 
 const PAGE_SIZE = 20;
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 소유자 칸이 두 줄(이름 + 이메일)이라 행 높이는 38px.
+const COLUMNS = [
+  { label: '호실', width: 'w-32' },
+  { label: '소유자', width: 'w-24', lines: 2 },
+  { label: '권리자 인증', width: 'w-16' },
+  { label: '시작일', width: 'w-20' },
+  { label: '종료', width: 'w-12' },
+  { label: '관리', width: 'w-24', align: 'right' },
+];
 const STATUS_OPTIONS = [
   { value: '', label: '전체' },
   ...['UNVERIFIED', 'VERIFIED', 'EXPIRED', 'REVOKED'].map((value) => ({ value, label: VERIFICATION_STATUS_LABEL[value] })),
@@ -39,7 +49,7 @@ export const OwnershipListPage = ({ onNavigate, onUnauthorized }) => {
   const [pending, setPending] = useState(null);
   const [notice, setNotice] = useState(null);
 
-  const { data, error, isLoading, refetch } = useGetAdminOwnershipList(
+  const { data, error, isLoading, isPlaceholderData, refetch } = useGetAdminOwnershipList(
     { verificationStatus: verificationStatus || undefined, page, size: PAGE_SIZE },
     { onUnauthorized },
   );
@@ -82,7 +92,11 @@ export const OwnershipListPage = ({ onNavigate, onUnauthorized }) => {
           <h2 className="text-h1 font-bold text-ink">소유 관계 관리</h2>
           <p className="mt-1 text-body text-ink-2">인증 상태로 찾고, 활성 소유 관계의 인증을 취소하거나 종료할 수 있습니다.</p>
         </div>
-        {data && <span className="font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>}
+        {data ? (
+          <span className="font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>
+        ) : (
+          isLoading && <Skeleton className="h-4 w-16" />
+        )}
       </div>
 
       <Card className="p-5">
@@ -107,10 +121,10 @@ export const OwnershipListPage = ({ onNavigate, onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={38} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 소유 관계가 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className={`w-full text-body ${isLoading ? 'opacity-60' : ''}`}>
+          <table className={`w-full text-body ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <thead>
               <tr className="border-y border-line text-left text-chip text-ink-3">
                 <th className="px-5 py-2 font-medium">호실</th>

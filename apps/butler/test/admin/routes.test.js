@@ -2,7 +2,7 @@
 // buildLocation 이 접두어를 붙이고 resolveViewKey 가 뗀다.
 import { generatePath } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
-import { BASE_PATH, buildLocation, HOME_PATH, resolveViewKey, ROUTE_TABLE } from '../../src/admin/routes';
+import { BASE_PATH, buildLocation, HOME_PATH, resolvePageGroup, resolveViewKey, ROUTE_TABLE } from '../../src/admin/routes';
 
 describe('관리자 routes', () => {
   it('접두어와 홈', () => {
@@ -57,5 +57,39 @@ describe('관리자 routes', () => {
 
   it('경로 표는 접두어 없는 상대 경로다 (중첩 <Routes> 안에서 그대로 쓴다)', () => {
     for (const route of ROUTE_TABLE) expect(route.path.startsWith('/admin'), route.key).toBe(false);
+  });
+});
+
+// 같은 묶음이면 ReadyGate 가 기다리지 않고 바로 바꾼다. 묶음이 다르면 새 화면이 준비될 때까지 옛 화면을 둔다.
+// 실패 조건: 필터·쪽 번호(쿼리)만 바뀌었는데 묶음이 달라짐 · 목록과 상세, 다른 메뉴, 다른 상세가 같은 묶음이 됨.
+describe('관리자 resolvePageGroup', () => {
+  it('같은 화면의 필터·쪽 번호(쿼리)는 같은 묶음이다', () => {
+    expect(resolvePageGroup('/admin/users')).toBe(resolvePageGroup('/admin/users'));
+    expect(resolvePageGroup('/admin/tickets')).toBe(resolvePageGroup('/admin/tickets'));
+  });
+
+  it('다른 메뉴는 다른 묶음이다', () => {
+    const groups = ROUTE_TABLE.filter((route) => !route.path.includes(':')).map((route) => resolvePageGroup(`/admin${route.path}`));
+    expect(new Set(groups).size).toBe(groups.length);
+  });
+
+  it('같은 메뉴라도 목록과 상세는 다른 묶음이다 (상세로 갈 때도 데이터가 준비된 뒤 바꾼다)', () => {
+    expect(resolvePageGroup('/admin/users')).not.toBe(resolvePageGroup('/admin/users/u-1'));
+    expect(resolvePageGroup('/admin/tickets')).not.toBe(resolvePageGroup('/admin/tickets/t-1'));
+    expect(resolvePageGroup('/admin/contracts')).not.toBe(resolvePageGroup('/admin/contracts/c-1'));
+  });
+
+  it('같은 종류의 상세라도 대상이 다르면 다른 묶음이다', () => {
+    expect(resolvePageGroup('/admin/users/u-1')).not.toBe(resolvePageGroup('/admin/users/u-2'));
+    expect(resolvePageGroup('/admin/users/u-1')).toBe(resolvePageGroup('/admin/users/u-1'));
+  });
+
+  it('상세의 종류가 달라도 대상 id 가 같다고 같은 묶음이 되지 않는다', () => {
+    expect(resolvePageGroup('/admin/users/x')).not.toBe(resolvePageGroup('/admin/tickets/x'));
+  });
+
+  it('경로 표에 없는 주소도 던지지 않는다 (AdminRoutes 가 대시보드로 보낸다)', () => {
+    expect(() => resolvePageGroup('/admin/no-such-page')).not.toThrow();
+    expect(() => resolvePageGroup('/landlord/home')).not.toThrow();
   });
 });

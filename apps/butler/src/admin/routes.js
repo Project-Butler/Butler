@@ -43,6 +43,22 @@ export const resolveViewKey = (pathname) => {
   return route ? (route.navKey ?? route.key) : null;
 };
 
+// 같은 화면 안에서 주소만 바뀌는 이동(필터·쪽 번호는 쿼리라 경로에 들어 있지 않다)은 같은 묶음이다. 묶음이 같으면 화면을 다시 만들지 않고 그대로 갱신하고,
+// 묶음이 바뀌어야(다른 메뉴, 목록 → 상세, 다른 대상의 상세) 새 화면의 데이터가 준비되는 동안 지금 화면을 둔다(ReadyGate).
+// 메뉴 key(navKey)는 목록과 상세가 같아서 쓰지 않고 화면 key 에 대상(경로 파라미터)을 붙인다. 표에 없는 주소는 그 경로 자체가 묶음이다.
+export const resolvePageGroup = (pathname) => {
+  const relative = stripBase(pathname);
+  if (relative === null) return pathname;
+  for (const route of ROUTE_TABLE) {
+    const match = matchPath({ path: route.path, end: true }, relative);
+    if (match) {
+      const target = Object.values(match.params).join('/');
+      return target ? `${route.key}:${target}` : route.key;
+    }
+  }
+  return relative;
+};
+
 // params: 경로 파라미터(예: { userId }). search: 쿼리 문자열(예: '?page=2'). 돌려주는 pathname은 접두어를 포함한다.
 export const buildLocation = (key, params, search) => {
   const route = ROUTE_TABLE.find((item) => item.key === key);

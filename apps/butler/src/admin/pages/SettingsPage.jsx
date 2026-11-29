@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, TextField } from '@butler/ui';
+import { Button, Card, PageSkeleton, TextField } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import { useGetAdminOwnershipVerificationSetting } from '../hooks/useGetAdminOwnershipVerificationSetting';
 import { usePatchAdminOwnershipVerificationSetting } from '../hooks/usePatchAdminOwnershipVerificationSetting';
@@ -75,9 +75,7 @@ const ValidityForm = ({ setting, onSaved, onUnauthorized }) => {
 
 // 설정. 지금은 권리자 인증 유효기간만 있다. 바꾸면 감사 로그에 남는다.
 export const SettingsPage = ({ onUnauthorized }) => {
-  const { data, error, isLoading, refetch } = useGetAdminOwnershipVerificationSetting({ onUnauthorized });
-  const [saved, setSaved] = useState(null);
-  const setting = saved ?? data;
+  const { data: setting, error, isLoading, refetch, setData } = useGetAdminOwnershipVerificationSetting({ onUnauthorized });
 
   return (
     <div className="space-y-4">
@@ -93,8 +91,8 @@ export const SettingsPage = ({ onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !setting && <StatusMessage>불러오는 중입니다</StatusMessage>}
-        {setting && <ValidityForm setting={setting} onSaved={setSaved} onUnauthorized={onUnauthorized} />}
+        {isLoading && !setting && <PageSkeleton variant="text" rows={3} />}
+        {setting && <ValidityForm setting={setting} onSaved={setData} onUnauthorized={onUnauthorized} />}
       </Card>
     </div>
   );

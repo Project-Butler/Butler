@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, FilterChip, Pagination, SegmentedControl } from '@butler/ui';
+import { Button, Card, FilterChip, Pagination, SegmentedControl, Skeleton } from '@butler/ui';
 import { Search } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { UserTable } from '../components/UserTable/UserTable';
+import { UserTable, UserTableSkeleton } from '../components/UserTable/UserTable';
 import { ROLE_LABEL, USER_STATUS_LABEL } from '../constants/labels';
 import { useGetAdminUserList } from '../hooks/useGetAdminUserList';
 
@@ -23,7 +23,7 @@ export const UserListPage = ({ onNavigate, onUnauthorized }) => {
   const page = Math.max(1, Number(searchParams.get('page')) || 1);
   const [keyword, setKeyword] = useState(query);
 
-  const { data, error, isLoading, refetch } = useGetAdminUserList(
+  const { data, error, isLoading, isPlaceholderData, refetch } = useGetAdminUserList(
     { query: query || undefined, role: role || undefined, status: status || undefined, page, size: PAGE_SIZE },
     { onUnauthorized },
   );
@@ -52,7 +52,11 @@ export const UserListPage = ({ onNavigate, onUnauthorized }) => {
           <h2 className="text-h1 font-bold text-ink">회원 관리</h2>
           <p className="mt-1 text-body text-ink-2">이메일·이름으로 찾고, 회원을 눌러 정지·해제할 수 있습니다.</p>
         </div>
-        {data && <span className="font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}명</span>}
+        {data ? (
+          <span className="font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}명</span>
+        ) : (
+          isLoading && <Skeleton className="h-4 w-16" />
+        )}
       </div>
 
       <Card className="space-y-4 p-5">
@@ -97,10 +101,10 @@ export const UserListPage = ({ onNavigate, onUnauthorized }) => {
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <StatusMessage>불러오는 중입니다</StatusMessage>}
+        {isLoading && !data && <UserTableSkeleton rows={PAGE_SIZE} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 회원이 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <div className={isLoading ? 'opacity-60' : undefined}>
+          <div className={isPlaceholderData ? 'opacity-60' : undefined}>
             <UserTable users={data.items} onSelect={(user) => onNavigate('userDetail', { userId: user.id })} />
           </div>
         )}
