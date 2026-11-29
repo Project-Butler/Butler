@@ -75,6 +75,7 @@ export const AUDIT_ACTION_LABEL = {
   OWNERSHIP_ENDED: '소유 관계 종료',
   OWNERSHIP_REVOKED_BY_ADMIN: '권리자 인증 취소',
   OWNERSHIP_UNVERIFIED: '새 대장에 없어 미인증',
+  OWNERSHIP_EXPIRED_UNVERIFIED: '유효기간 지나 미인증',
   LEDGER_SNAPSHOT_REPLACED: '대장 스냅숏 갱신',
   CONTRACT_CREATED: '계약 등록',
   CONTRACT_UPDATED: '계약 수정',

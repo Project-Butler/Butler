@@ -415,8 +415,9 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.equal(after.unverifiedAt.getTime(), expiresAt.getTime());
     assert.ok(after.firstVerifiedAt && after.verifiedAt);
     assert.equal(after.endedAt, null);
-    const [audit] = await auditsOf(expired, 'OWNERSHIP_UNVERIFIED');
+    const [audit] = await auditsOf(expired, 'OWNERSHIP_EXPIRED_UNVERIFIED');
     assert.equal(audit.summary, 'EXPIRED');
+    assert.equal((await auditsOf(expired, 'OWNERSHIP_UNVERIFIED')).length, 0);
     // 유효한 인증과, 재인증이 진행 중인 만료 인증은 그대로다.
     assert.equal((await getOwnership(valid.id)).verificationStatus, 'VERIFIED');
     assert.equal((await getOwnership(renewing.id)).verificationStatus, 'VERIFIED');

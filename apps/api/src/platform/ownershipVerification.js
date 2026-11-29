@@ -178,8 +178,9 @@ export const unverifyExpiredOwnerships = async ({ now = getNow() } = {}) => {
         where: { id },
         data: { verificationStatus: 'UNVERIFIED', unverifiedAt: row.verificationExpiresAt, unverifiedReason: 'EXPIRED' },
       });
+      // 새 대장에 없어서 미인증이 된 경우(OWNERSHIP_UNVERIFIED)와 관리자 감사 로그에서 구분되게 액션을 따로 둔다.
       await audit.record({
-        action: 'OWNERSHIP_UNVERIFIED',
+        action: 'OWNERSHIP_EXPIRED_UNVERIFIED',
         resourceType: 'OWNERSHIP',
         resourceId: id,
         summary: 'EXPIRED',
