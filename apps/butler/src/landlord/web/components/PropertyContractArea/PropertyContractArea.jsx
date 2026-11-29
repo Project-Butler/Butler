@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { queryKey } from '@butler/api-client';
 import { Badge, Button, PageSkeleton } from '@butler/ui';
 import {
   CalendarClock,
   CalendarDays,
+  CalendarPlus,
   ChevronDown,
   ChevronRight,
   Clock,
@@ -24,6 +27,7 @@ import { ContractTermination } from '../ContractTermination/ContractTermination'
 import { IconTile } from '../IconTile/IconTile';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { TenantInviteModal } from '../TenantInviteModal/TenantInviteModal';
+import { daysBetween, formatDday, getTodayKST } from '../../../../shared/contractFormat';
 import { useGetContract } from '../../../../shared/useGetContract';
 import { useGetContractList } from '../../hooks/useGetContractList';
 import { useGetTenantInvitationList } from '../../hooks/useGetTenantInvitationList';
@@ -118,6 +122,85 @@ const TenantInviteStatus = ({ contract, invitationsReloadKey, onInvite, onUnauth
   );
 };
 
+// 다음 계약 종류: 지금 계약에서 이어 등록했으면 갱신, 아니면 새 임차인(시안 docs/22).
+const getNextContractKind = (contract) => (contract.previousContractId ? { tone: 'success', label: '갱신' } : { tone: 'default', label: '새 임차인' });
+
+// 다음 계약 한 줄(#295): 지금 계약 아래에 시작 전 계약을 보여 준다. [계약 보기]는 그 자리에서 펼친다
+// (/contracts/:id 는 이 화면 자신이라 이동하지 않는다). 펼치면 연락처·금액·입금일·메모·초대 상태·[수정].
+const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey, onInvite, onEdit, onUnauthorized }) => {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
+  useEffect(() => {
+    if (defaultOpen) setIsOpen(true);
+  }, [defaultOpen]);
+  const detail = useGetContract(isOpen ? contract.id : undefined, { onUnauthorized });
+  const full = detail.data;
+  const kind = getNextContractKind(contract);
+  const startsIn = daysBetween(getTodayKST(), contract.startDate);
+  const handover = contract.previousContractId
+    ? formatContractAmount(contract)
+    : current && `퇴거 ${current.terminatedOn ?? current.endDate} → 입주 ${contract.startDate}`;
+
+  return (
+    <section className="border-t border-line bg-surface-2 px-5 py-4" aria-labelledby="next-contract-title">
+      <p id="next-contract-title" className="mb-2 flex items-center gap-2 text-label font-semibold text-ink">
+        <CalendarPlus size={15} className="text-ink-3" aria-hidden="true" />
+        다음 계약
+      </p>
+      <div className="rounded-input border border-line bg-surface">
+        <div className="flex items-center gap-4 px-4 py-3">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
+            <Badge tone={kind.tone}>{kind.label}</Badge>
+            <span className="text-body font-semibold text-ink">{contract.tenantName}</span>
+            <span className="font-num text-sub tabular-nums text-ink-2">{formatPeriod(contract)}</span>
+            <Badge className="font-num tabular-nums">시작 {formatDday(startsIn)}</Badge>
+            {handover && <span className="font-num text-sub tabular-nums text-ink-3">{handover}</span>}
+          </div>
+          <Button
+            variant="secondary"
+            size="h44"
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((prev) => !prev)}
+            className="inline-flex shrink-0 items-center gap-1"
+          >
+            계약 보기
+            {isOpen ? <ChevronDown size={16} className="text-ink-3" aria-hidden="true" /> : <ChevronRight size={16} className="text-ink-3" aria-hidden="true" />}
+          </Button>
+        </div>
+        {isOpen && (
+          <div className="border-t border-line">
+            {detail.error && <NoticeBox className="m-4">{detail.error.message}</NoticeBox>}
+            {!full && !detail.error && <PageSkeleton variant="text" rows={2} className="p-4" />}
+            {full && (
+              <>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 px-4 py-3 text-sub">
+                  <dt className="text-ink-3">연락처</dt>
+                  <dd className="font-num tabular-nums text-ink">{full.tenant?.phone ? formatPhone(full.tenant.phone) : '—'}</dd>
+                  <dt className="text-ink-3">보증금 · 월세</dt>
+                  <dd className="font-num tabular-nums text-ink">{formatContractAmount(full)}</dd>
+                  <dt className="text-ink-3">월세 입금일</dt>
+                  <dd className="text-ink">{full.rentPaymentDay != null ? formatRentPaymentDay(full.rentPaymentDay) : '—'}</dd>
+                  <dt className="text-ink-3">메모</dt>
+                  <dd className="whitespace-pre-wrap text-ink-2">{full.memo || '—'}</dd>
+                </dl>
+                <div className="border-t border-line">
+                  <TenantInviteStatus contract={full} invitationsReloadKey={invitationsReloadKey} onInvite={() => onInvite(full)} onUnauthorized={onUnauthorized} />
+                </div>
+                {!full.isReadOnly && (
+                  <div className="flex justify-end px-4 py-3">
+                    <Button variant="secondary" size="h44" onClick={() => onEdit(full.id)}>
+                      수정
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
 // 지난 계약 한 줄: 누르면 펼쳐서 연락처·메모·해지 내용을 본다(계약 상세 페이지를 대신한다).
 const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
@@ -201,12 +284,24 @@ export const PropertyContractArea = ({
   onUnauthorized,
 }) => {
   const hookOptions = { onUnauthorized };
-  const currentList = useGetContractList({ ownershipId, status: 'ACTIVE,EXPIRING_SOON,UPCOMING', sort: 'endDate:asc', size: 1 }, hookOptions);
+  const queryClient = useQueryClient();
+  // 지금 계약(첫째)과 다음 계약(둘째가 시작 전이면, #295). 같은 소유 관계 안에서는 기간이 겹치지 않아 종료일 순이 곧 시작 순이다.
+  const currentList = useGetContractList({ ownershipId, status: 'ACTIVE,EXPIRING_SOON,UPCOMING', sort: 'endDate:asc', size: 2 }, hookOptions);
   const pastList = useGetContractList(
     { ownershipId, status: 'EXPIRED,TERMINATED', includeEndedOwnership: 'true', sort: 'endDate:desc', size: PAST_SIZE },
     hookOptions,
   );
-  const currentId = currentList.data?.items[0]?.id;
+  const currentItems = currentList.data?.items ?? [];
+  const currentId = currentItems[0]?.id;
+  const listedNext = currentItems[1]?.status === 'UPCOMING' ? currentItems[1] : undefined;
+  // /contracts/:id 로 들어온 계약이 위 두 목록에 없으면(시작 전 계약이 여럿이거나 지난 계약이 PAST_SIZE 밖) 따로 불러온다.
+  // 내 소유 관계의 계약만 보여 준다 — 공동 소유자·예전 소유 관계의 계약은 펼치지 않는다.
+  const listedIds = [...currentItems, ...(pastList.data?.items ?? [])].map((item) => item.id);
+  const needsFocusLookup = Boolean(focusContractId && currentList.data && pastList.data && !listedIds.includes(focusContractId));
+  const focusLookup = useGetContract(needsFocusLookup ? focusContractId : undefined, hookOptions);
+  const focusExtra = needsFocusLookup && focusLookup.data?.ownershipId === ownershipId ? focusLookup.data : undefined;
+  const nextContract = focusExtra?.status === 'UPCOMING' ? focusExtra : listedNext;
+  const extraPast = focusExtra?.status === 'EXPIRED' || focusExtra?.status === 'TERMINATED' ? focusExtra : undefined;
   const currentQuery = useGetContract(currentId, hookOptions);
   const contract = currentQuery.data;
   // 내 계약이 없을 때만 다른 소유자의 지금 계약을 본다(인증된 소유자만, #290).
@@ -217,7 +312,7 @@ export const PropertyContractArea = ({
   const coOwnerContract = !currentId ? coOwnerList.data?.items[0] : undefined;
   const coOwnerChecked = !canRegister || Boolean(coOwnerList.data) || Boolean(coOwnerList.error);
   const [isTerminating, setIsTerminating] = useState(false);
-  const pastContracts = pastList.data?.items ?? [];
+  const pastContracts = extraPast ? [extraPast, ...(pastList.data?.items ?? [])] : (pastList.data?.items ?? []);
   const [inviteModal, setInviteModal] = useState(null); // { contract, startStep } | null
   const [invitationsReloadKey, setInvitationsReloadKey] = useState(0);
 
@@ -231,8 +326,11 @@ export const PropertyContractArea = ({
     onAutoInviteHandled?.();
   }, [pendingAutoInviteId, autoInviteQuery.data, autoInviteQuery.error, onAutoInviteHandled]);
 
+  // 초대한 계약(지금 계약·다음 계약·등록 직후 시작 전 계약)의 상세와 계약 목록을 새로 받고, 초대 목록도 다시 읽는다(#295).
   const handleInvited = () => {
-    currentQuery.refetch();
+    const invitedId = inviteModal?.contract.id;
+    if (invitedId) queryClient.invalidateQueries({ queryKey: [queryKey.CONTRACT_DETAIL, invitedId] });
+    queryClient.invalidateQueries({ queryKey: [queryKey.CONTRACTS] });
     setInvitationsReloadKey((prev) => prev + 1);
   };
 
@@ -377,6 +475,19 @@ export const PropertyContractArea = ({
             <ContractTermination contract={contract} onTerminated={refresh} onCancel={() => setIsTerminating(false)} onUnauthorized={onUnauthorized} />
           )}
         </>
+      )}
+
+      {contract && nextContract && (
+        <NextContractRow
+          key={nextContract.id}
+          contract={nextContract}
+          current={contract}
+          defaultOpen={nextContract.id === focusContractId}
+          invitationsReloadKey={invitationsReloadKey}
+          onInvite={(target) => setInviteModal({ contract: target, startStep: 'documents' })}
+          onEdit={(contractId) => onNavigate('contractEdit', { contractId })}
+          onUnauthorized={onUnauthorized}
+        />
       )}
 
       {pastContracts.length > 0 && (
