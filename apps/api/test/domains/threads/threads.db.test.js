@@ -211,4 +211,38 @@ describe('소통 서비스', { skip: dbTestSkip }, () => {
     const stranger = await fixture.createUser('TENANT');
     await rejectsWith(prisma.$transaction((tx) => lockWritableMessage(tx, stranger, visible.id)), 'MESSAGE_NOT_FOUND');
   });
+
+  // #282 카드 메시지. 카드를 남기는 쪽(티켓 서비스)은 다음 이슈라, 여기서는 행을 직접 넣어 응답 모양만 본다.
+  test('메시지 종류: 보낸 글은 TEXT(ticket null), 수리 요청 카드는 TICKET_EVENT + 요청 id·제목·남긴 때의 상태', async () => {
+    const { landlord, tenant, contract, property } = await setup();
+    const { thread } = await contractThread(tenant, contract);
+    const text = await sendMessage(tenant, thread.id, { body: '안녕하세요' });
+    assert.equal(text.kind, 'TEXT');
+    assert.equal(text.ticket, null);
+
+    const ticket = await createTicket(tenant, { propertyId: property.id, category: 'REPAIR', title: '보일러 고장', description: '온수가 안 나와요' });
+    const card = await prisma.threadMessage.create({
+      data: { threadId: thread.id, senderId: tenant.id, kind: 'TICKET_EVENT', ticketId: ticket.id, ticketStatus: 'OPEN', body: '수리 요청 접수: 보일러 고장' },
+    });
+    // 카드를 남긴 뒤 요청 상태가 바뀌어도 카드의 status는 남긴 때의 값이다.
+    await prisma.ticket.update({ where: { id: ticket.id }, data: { status: 'IN_PROGRESS' } });
+
+    const { items } = await findMessages(landlord, thread.id, { cursor: null, after: null, size: 30 });
+    const found = items.find((item) => item.id === card.id);
+    assert.equal(found.kind, 'TICKET_EVENT');
+    assert.deepEqual(found.ticket, { id: ticket.id, title: '보일러 고장', status: 'OPEN' });
+    assert.equal(items.find((item) => item.id === text.id).ticket, null);
+
+    // 새 메시지 폴링(after)과 대화 목록의 마지막 메시지에도 같은 모양으로 나온다.
+    const newer = await findMessages(landlord, thread.id, { cursor: null, after: text.id, size: 30 });
+    assert.deepEqual(newer.items.map((item) => item.ticket?.title), ['보일러 고장']);
+    const view = await findThreadForUser(landlord, thread.id);
+    assert.equal(view.lastMessage.kind, 'TICKET_EVENT');
+    assert.equal(view.lastMessage.ticket.title, '보일러 고장');
+
+    // 숨긴 카드는 body처럼 ticket도 내주지 않는다.
+    await prisma.threadMessage.update({ where: { id: card.id }, data: { isHidden: true, hiddenAt: new Date() } });
+    const hidden = (await findMessages(landlord, thread.id, { cursor: null, after: null, size: 30 })).items.find((item) => item.id === card.id);
+    assert.equal(hidden.ticket, null);
+  });
 });
