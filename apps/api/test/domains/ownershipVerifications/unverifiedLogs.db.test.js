@@ -277,11 +277,15 @@ describe('인증 전 하우스 로그', { skip: dbTestSkip }, () => {
     await rejectsWith(promoteUnverifiedLogs(user, ownership.id, {}), 'ALREADY_PROMOTED');
     assert.equal((await findPromotePreview(user, ownership.id)).count, 0);
 
-    // 인증이 끊긴 동안 쓴 기록은 재인증 뒤에도 대상이 아니다(이미 처리함).
+    // #296 인증이 끊긴 동안 쓴 기록은 다시 인증하면 한 번 더 물어본다. 이미 처리한 기록은 다시 대상이 되지 않는다.
     await prisma.ownership.update({ where: { id: ownership.id }, data: { verificationExpiresAt: PAST() } });
-    await write({ type: 'REPAIR', title: '끊긴 동안' });
+    const lapsedRepair = await write({ type: 'REPAIR', title: '끊긴 동안' });
     await verifyNow(user, ownership);
-    assert.equal((await findPromotePreview(user, ownership.id)).count, 0);
+    const again = await findPromotePreview(user, ownership.id);
+    assert.deepEqual(again.items.map((item) => item.id), [lapsedRepair.id]);
+    assert.deepEqual(await promoteUnverifiedLogs(user, ownership.id, {}), { promotedCount: 1 });
+    assert.equal((await prisma.propertyLog.findUnique({ where: { id: lapsedRepair.id } })).scope, 'PROPERTY_HISTORY');
+    await rejectsWith(promoteUnverifiedLogs(user, ownership.id, {}), 'ALREADY_PROMOTED');
     assert.equal((await prisma.ownership.findUnique({ where: { id: ownership.id } })).firstVerifiedAt.getTime(), verifiedRow.firstVerifiedAt.getTime());
   });
 

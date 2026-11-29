@@ -13,7 +13,10 @@ export const lockOwnershipRow = async (tx, ownershipId) => {
            first_verified_at AS "firstVerifiedAt",
            logs_promoted_at AS "logsPromotedAt",
            end_reason::text AS "endReason",
-           removed_at AS "removedAt"
+           removed_at AS "removedAt",
+           unverified_at AS "unverifiedAt",
+           unverified_reason::text AS "unverifiedReason",
+           started_at AS "startedAt"
     FROM ownerships
     WHERE id = ${ownershipId}::uuid
     FOR UPDATE`;

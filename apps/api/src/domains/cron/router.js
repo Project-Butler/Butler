@@ -3,7 +3,7 @@
 //   주간 /api/cron/kapt-complexes: K-apt 단지 목록 동기화 + 외부 API 상태 점검
 //   매일 /api/cron/reference-data: juso 공식 연계 API로 변동 적용 + 새 K-apt 단지 기본정보 + 단지 kaptCode·검색 저장본 정리
 //   주간 /api/cron/kapt-basis: K-apt 최신 기본정보 엑셀 갱신(같은 일을 CLI refresh:kapt-basis로도 한다)
-//   매일 /api/cron/unverified-ownerships: 기간 안에 권리자 인증을 하지 않은 등록 종료
+//   매일 /api/cron/unverified-ownerships: 유효기간이 지난 인증을 미인증으로 바꾸고(#296), 기한 안에 다시 인증하지 않은 미인증 소유 관계 종료
 //   매일 /api/cron/contract-reminders: 계약 만료 임박·갱신 거절 통지 기간·월세 입금일 알림(KST 08:00, #159)
 import { Router } from 'express';
 import { cronGuard } from '../../middlewares/cronGuard.js';

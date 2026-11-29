@@ -21,7 +21,7 @@ const toTypeSummary = (items) =>
 
 // 권리자 인증 뒤 한 번 묻기(H-44). ownershipId: 인증된 활성 소유 관계(아니면 undefined — 묻지 않음).
 // 미리보기 count가 1건 이상일 때만 띄운다. [나만 보기로 두기] = { skip: true }, [호실 이력으로 남기기] = 올리기.
-// 서버가 소유 관계당 한 번만 받으므로(이미 처리 = count 0, 409 ALREADY_PROMOTED) 고르면 다시 묻지 않는다.
+// 서버가 인증할 때마다 한 번만 받으므로(이미 처리 = count 0, 409 ALREADY_PROMOTED) 고르면 다시 인증할 때까지 묻지 않는다(#296).
 // 닫기(×·Esc)는 이번 화면에서만 숨긴다(다음에 다시 물어본다). onDone({ promotedCount })은 고른 뒤 부른다.
 export const UnverifiedLogPromoteDialog = ({ ownershipId, onDone, onUnauthorized }) => {
   const preview = useGetUnverifiedLogPromotePreview(ownershipId, { onUnauthorized });

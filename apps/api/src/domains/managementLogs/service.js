@@ -337,9 +337,15 @@ export const deleteManagementLog = async (user, logId) => {
 };
 
 // ── 인증 뒤 올리기(H-44) ──
-// 처음 인증하기 전에 쓴 나만 보기 기록 중 수리·점검과 [나만 보기]를 고르지 않은 메모를 호실 이력으로 한 번에 올린다.
-// 소유 관계당 한 번(logsPromotedAt). 인증이 끊긴 동안 쓴 기록은 firstVerifiedAt 뒤라 대상이 아니다.
+// 인증하기 전에 쓴 나만 보기 기록 중 수리·점검과 [나만 보기]를 고르지 않은 메모를 호실 이력으로 한 번에 올린다.
+// #296부터 다시 인증할 때마다 한 번 묻는다(전에는 소유 관계당 한 번, 처음 인증 전 기록만).
+// 미인증이 된 동안(새 대장에 없음·유효기간 지남) 쓴 수리·점검 기록도 다시 인증하면 호실 이력으로 올릴 수 있게 하려는 것이다.
+// - 처리할 차례: 한 번도 처리하지 않았거나(logsPromotedAt 없음), 마지막으로 처리한 뒤에 다시 인증했다(logsPromotedAt < verifiedAt).
+// - 대상: 마지막 처리 뒤부터 이번 인증(verifiedAt) 전까지 쓴 기록. 인증된 동안 쓴 기록은 애초에 이 조건(나만 보기·메모 체크 안 함)에 들지 않는다.
 const PROMOTE_TARGET_LIMIT = 100;
+
+const isPromoteDue = (ownership) =>
+  Boolean(ownership.verifiedAt) && (!ownership.logsPromotedAt || ownership.logsPromotedAt < ownership.verifiedAt);
 
 const throwOwnershipNotFound = () => {
   throw new AppError('OWNERSHIP_NOT_FOUND', 404, '소유 관계를 찾을 수 없습니다.');
@@ -357,16 +363,16 @@ const assertPromotableOwnership = (ownership, user) => {
 const toPromoteTargetWhere = (ownership) => ({
   ownershipId: ownership.id,
   scope: 'PRIVATE',
-  createdAt: { lt: ownership.firstVerifiedAt },
+  createdAt: { lt: ownership.verifiedAt, ...(ownership.logsPromotedAt ? { gt: ownership.logsPromotedAt } : {}) },
   OR: [{ type: { in: PROPERTY_HISTORY_ONLY_TYPES } }, { type: 'NOTE', keepPrivate: false }],
 });
 
-// GET /property-ownerships/:ownershipId/management-logs/promote-preview — 이미 처리했으면 count 0.
+// GET /property-ownerships/:ownershipId/management-logs/promote-preview — 이번 인증에서 이미 처리했으면 count 0.
 // items는 날짜 최근 순 최대 100건(count는 전체).
 export const findPromotePreview = async (user, ownershipId) => {
   const ownership = await prisma.ownership.findUnique({ where: { id: ownershipId } });
   assertPromotableOwnership(ownership, user);
-  if (ownership.logsPromotedAt || !ownership.firstVerifiedAt) return { count: 0, items: [] };
+  if (!isPromoteDue(ownership)) return { count: 0, items: [] };
   const where = toPromoteTargetWhere(ownership);
   const [count, rows] = await Promise.all([
     prisma.propertyLog.count({ where }),
@@ -385,11 +391,11 @@ export const promoteUnverifiedLogs = (user, ownershipId, { skip = false }) =>
   prisma.$transaction(async (tx) => {
     const ownership = await lockOwnershipRow(tx, ownershipId);
     assertPromotableOwnership(ownership, user);
-    if (ownership.logsPromotedAt) throw new AppError('ALREADY_PROMOTED', 409, '이미 처리했어요.');
+    if (!isPromoteDue(ownership)) throw new AppError('ALREADY_PROMOTED', 409, '이미 처리했어요.');
 
     const now = getNow();
     let promotedCount = 0;
-    if (!skip && ownership.firstVerifiedAt) {
+    if (!skip) {
       const { count } = await tx.propertyLog.updateMany({
         where: toPromoteTargetWhere(ownership),
         data: { scope: 'PROPERTY_HISTORY', updatedAt: now },

@@ -90,6 +90,9 @@ describe('계약 서비스', { skip: dbTestSkip }, () => {
       'logsPromotedAt',
       'propertyId',
       'removedAt',
+      'startedAt',
+      'unverifiedAt',
+      'unverifiedReason',
       'userId',
       'verificationExpiresAt',
       'verificationStatus',
@@ -739,6 +742,41 @@ describe('계약 서비스', { skip: dbTestSkip }, () => {
       await rejectsWith(terminateContract(user, created.id, { terminatedOn: shift(1), reason: null }), 'CONTRACT_INVALID_PERIOD');
       assert.equal(await countAll(), 1);
       assert.equal((await auditRows(created.id)).length, 1);
+    });
+  });
+
+  // #296 인증을 잃은(미인증·만료) 활성 소유 관계의 계약에는 소유자도 접근할 수 없다. 끝난 소유 관계는 읽기 전용으로 보인다.
+  describe('인증을 잃은 소유자의 계약(#296)', () => {
+    const lose = (ownership, data) => prisma.ownership.update({ where: { id: ownership.id }, data });
+
+    test('미인증·만료 상태에서는 목록에서 빠지고, 상세·수정·해지는 403이다. 다시 인증하면 다시 보인다', async () => {
+      const user = await fixture.createUser();
+      const { ownership } = await createOwnedUnit(user);
+      const contract = await createContract(user, contractInput(ownership.id));
+
+      for (const data of [
+        { verificationStatus: 'UNVERIFIED', unverifiedAt: new Date(), unverifiedReason: 'NOT_IN_LEDGER' },
+        { verificationStatus: 'VERIFIED', verificationExpiresAt: new Date(Date.now() - 1000) },
+      ]) {
+        await lose(ownership, data);
+        assert.equal((await findContracts(user, LIST_DEFAULTS)).items.some((item) => item.id === contract.id), false);
+        await rejectsWith(findContractForUser(user, contract.id, null), 'OWNERSHIP_VERIFICATION_REQUIRED');
+        await rejectsWith(updateContract(user, contract.id, { memo: '바꾸기' }), 'OWNERSHIP_VERIFICATION_REQUIRED');
+        await rejectsWith(terminateContract(user, contract.id, { terminatedOn: TODAY, reason: null }), 'OWNERSHIP_VERIFICATION_REQUIRED');
+      }
+
+      await lose(ownership, { verificationStatus: 'VERIFIED', verificationExpiresAt: new Date(Date.now() + 86400000), unverifiedAt: null, unverifiedReason: null });
+      assert.equal((await findContracts(user, LIST_DEFAULTS)).items.some((item) => item.id === contract.id), true);
+      assert.equal((await findContractForUser(user, contract.id, null)).id, contract.id);
+    });
+
+    test('끝난 소유 관계의 계약은 인증을 잃었어도 읽기 전용으로 보인다', async () => {
+      const user = await fixture.createUser();
+      const { ownership } = await createOwnedUnit(user);
+      const contract = await createContract(user, contractInput(ownership.id));
+      await lose(ownership, { verificationStatus: 'UNVERIFIED', unverifiedAt: new Date(), unverifiedReason: 'NOT_IN_LEDGER', endedAt: new Date(), endReason: 'UNVERIFIED_EXPIRED' });
+      const detail = await findContractForUser(user, contract.id, null);
+      assert.equal(detail.isReadOnly, true);
     });
   });
 
