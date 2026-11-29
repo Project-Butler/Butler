@@ -31,10 +31,13 @@ const toInvitationStatus = (invitation, now) => {
 };
 
 // 요청자와 계약의 관계. 볼 수 없으면 null(호출하는 쪽이 404로 숨긴다).
-export const resolveContractViewer = (contract, user) => {
+// isCoOwner: 요청자가 같은 호실의 인증된 다른 소유자이고 이 계약의 임대인도 인증된 소유자인지(#290, 호출하는 쪽이 계산).
+//   그러면 CO_OWNER로 보기만 한다(수정 불가, 메모·임차인 계정 이름·갱신 통지는 null).
+export const resolveContractViewer = (contract, user, { isCoOwner = false } = {}) => {
   const { ownership } = contract;
   if (ownership.userId === user.id) return ownership.endedAt ? 'FORMER_OWNER' : 'OWNER';
   if (contract.tenantId === user.id) return 'TENANT';
+  if (isCoOwner) return 'CO_OWNER';
   if (user.role === 'ADMIN') return 'ADMIN';
   return null;
 };

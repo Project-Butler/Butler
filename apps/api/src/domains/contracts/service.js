@@ -17,7 +17,7 @@ import { CONTRACT_INCLUDE, resolveContractViewer, toContractResponse } from '../
 import { computeContractStatus } from '../../platform/contractStatus.js';
 import { computeOwnershipVerificationStatus } from '../../platform/ownershipStatus.js';
 import { compareDateStrings, getNow, getTodayKST, toDateOnlyString } from '../../platform/dateUtils.js';
-import { lockOwnershipRow } from '../../platform/ownershipLock.js';
+import { lockActiveOwnershipRows, lockOwnershipRow } from '../../platform/ownershipLock.js';
 import { prisma } from '../../platform/prismaClient.js';
 import { cancelContractInvitationsInTx, revokeContractVerificationsInTx } from '../../platform/tenantInvitationLifecycle.js';
 
@@ -168,13 +168,49 @@ const orUndefined = (picked) => (Object.keys(picked).length > 0 ? picked : undef
 const recordContractAudit = (tx, user, req, { action, contract, summary, before, after }) =>
   audit.record({ actor: user, action, resourceType: 'CONTRACT', resourceId: contract.id, summary, before, after, req, client: tx });
 
-const respond = (contract, user, todayKST = getTodayKST()) =>
-  toContractResponse(contract, { viewer: resolveContractViewer(contract, user), todayKST });
+const respond = (contract, user, todayKST = getTodayKST(), { isCoOwner = false } = {}) =>
+  toContractResponse(contract, { viewer: resolveContractViewer(contract, user, { isCoOwner }), todayKST });
+
+const isVerifiedNow = (row, now) => computeOwnershipVerificationStatus(row, now) === 'VERIFIED';
+
+// #290 같은 호실의 인증된 다른 소유자의 소유 관계 id. 요청자가 그 호실의 인증된 활성 소유자일 때만 돌려준다(아니면 []).
+// 미인증이 된 소유자의 계약은 넣지 않는다(설계 g·h).
+const findCoOwnerOwnershipIds = async (client, user, propertyId, now = getNow()) => {
+  const rows = await client.ownership.findMany({
+    where: { propertyId, endedAt: null },
+    select: { id: true, userId: true, verificationStatus: true, verificationExpiresAt: true },
+  });
+  if (!rows.some((row) => row.userId === user.id && isVerifiedNow(row, now))) return [];
+  return rows.filter((row) => row.userId !== user.id && isVerifiedNow(row, now)).map((row) => row.id);
+};
+
+// #290 계약은 인증된 소유자 중 한 사람만 등록한다. 같은 호실의 인증된 다른 소유자에게 시작 전·진행 중 계약이 있으면 막는다.
+// 미인증이 된 소유자의 계약은 세지 않는다. activeRows: 잠근 같은 호실의 활성 소유 관계.
+// 시작 전·진행 중 = 해지되지 않았고 종료일이 오늘(KST) 이후(ownershipEnd.js와 같은 조건).
+const assertNoOtherOwnerContract = async (tx, ownership, activeRows, now) => {
+  const otherIds = activeRows.filter((row) => row.id !== ownership.id && isVerifiedNow(row, now)).map((row) => row.id);
+  if (otherIds.length === 0) return;
+  const existing = await tx.contract.findFirst({
+    where: { ownershipId: { in: otherIds }, terminatedOn: null, endDate: { gte: new Date(`${getTodayKST()}T00:00:00Z`) } },
+    select: { id: true },
+  });
+  if (existing) {
+    throw new AppError(
+      'CONTRACT_OTHER_OWNER_EXISTS',
+      409,
+      '다른 소유자가 이 호실의 계약을 이미 등록했어요. 그 계약이 끝나거나 해지된 뒤에 등록할 수 있어요.',
+    );
+  }
+};
 
 // POST /contracts
 export const createContract = async (user, input, req) => {
   assertRentPaymentDay(input);
   const created = await withPeriodConflictAs409(() => prisma.$transaction(async (tx) => {
+    // 같은 호실의 활성 소유 관계를 id 순서로 먼저 잠근다. 공동 소유자 둘이 동시에 계약을 등록하지 못하게 한다(#290).
+    const target = await tx.ownership.findUnique({ where: { id: input.ownershipId }, select: { propertyId: true } });
+    if (!target) throwOwnershipNotFound();
+    const activeRows = await lockActiveOwnershipRows(tx, target.propertyId);
     const ownership = await lockOwnershipRow(tx, input.ownershipId);
     if (!ownership || ownership.userId !== user.id) throwOwnershipNotFound();
     assertAmount(input);
@@ -183,9 +219,11 @@ export const createContract = async (user, input, req) => {
     if (ownership.endedAt) {
       throw new AppError('OWNERSHIP_ENDED', 422, '이미 종료된 소유 관계입니다.');
     }
-    if (computeOwnershipVerificationStatus(ownership, getNow()) !== 'VERIFIED') {
+    const now = getNow();
+    if (!isVerifiedNow(ownership, now)) {
       throw new AppError('OWNERSHIP_VERIFICATION_REQUIRED', 403, '권리자 인증을 마친 호실만 계약을 등록할 수 있습니다.');
     }
+    await assertNoOtherOwnerContract(tx, ownership, activeRows, now);
     await assertNoOverlap(tx, input);
 
     const contract = await tx.contract.create({
@@ -221,9 +259,19 @@ export const createContract = async (user, input, req) => {
 const SORT_FIELDS = { endDate: 'endDate', startDate: 'startDate', createdAt: 'createdAt' };
 
 // GET /contracts — 내 소유 관계(활성·종료)의 계약 + 내가 임차인인 계약. 목록에서 지운 내 소유 관계(H-41)의 계약은 뺀다(지우지는 않음).
-export const findContracts = async (user, { propertyId, ownershipId, activeOwnership, includeEndedOwnership, statuses, sort, page, size }) => {
+// coOwners(#290): 대신 그 호실(propertyId)의 인증된 다른 소유자가 등록한 계약만 돌려준다(보기 전용, 호실 상세의 "다른 소유자의 계약").
+//   요청자가 그 호실의 인증된 소유자가 아니면 빈 목록이다. 계약 목록·대시보드에는 섞지 않는다.
+export const findContracts = async (
+  user,
+  { propertyId, ownershipId, activeOwnership, includeEndedOwnership, coOwners = false, statuses, sort, page, size },
+) => {
   const todayKST = getTodayKST();
-  const filters = [{ OR: [{ ownership: { userId: user.id, removedAt: null } }, { tenantId: user.id }] }];
+  const coOwnerIds = coOwners ? await findCoOwnerOwnershipIds(prisma, user, propertyId) : [];
+  const filters = [
+    coOwners
+      ? { ownershipId: { in: coOwnerIds } }
+      : { OR: [{ ownership: { userId: user.id, removedAt: null } }, { tenantId: user.id }] },
+  ];
   if (propertyId) filters.push({ ownership: { propertyId } });
   if (ownershipId) filters.push({ ownershipId });
   // 매도 등으로 끝난 소유 관계의 계약은 읽기 전용이라 만료 임박 배지에서 뺀다.
@@ -247,16 +295,22 @@ export const findContracts = async (user, { propertyId, ownershipId, activeOwner
   ]);
 
   return {
-    items: rows.map((contract) => respond(contract, user, todayKST)),
+    items: rows.map((contract) => respond(contract, user, todayKST, { isCoOwner: coOwners })),
     meta: { page, size, total, hasNext: page * size < total },
   };
 };
 
 // GET /contracts/:contractId — 볼 수 없으면 null(컨트롤러가 404).
 // 운영자 열람은 기록이 먼저다. 감사 로그를 못 남기면 계약 내용도 내주지 않는다.
+// 같은 호실의 인증된 다른 소유자(#290)는 보기 전용(CO_OWNER)으로 본다.
 export const findContractForUser = async (user, contractId, req) => {
   const contract = await prisma.contract.findUnique({ where: { id: contractId }, include: CONTRACT_INCLUDE });
-  const viewer = contract ? resolveContractViewer(contract, user) : null;
+  if (!contract) return null;
+  // 소유자·임차인·운영자가 아니면 공동 소유자인지 본다.
+  const isCoOwner = resolveContractViewer(contract, user)
+    ? false
+    : (await findCoOwnerOwnershipIds(prisma, user, contract.ownership.propertyId)).includes(contract.ownershipId);
+  const viewer = resolveContractViewer(contract, user, { isCoOwner });
   if (!viewer) return null;
   if (viewer === 'ADMIN') {
     await audit.record({

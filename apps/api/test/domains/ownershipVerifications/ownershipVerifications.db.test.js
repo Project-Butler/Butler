@@ -309,31 +309,61 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.equal(attempt.reasonCode, 'NO_JIBUN_ADDRESS');
   });
 
-  test('유효한 인증자가 있으면 발급 없이 VERIFIED_OWNER_EXISTS', async () => {
-    const first = await createUser();
-    const second = await createUser();
-    const property = await createProperty();
-    await own(first, property, { verificationStatus: 'VERIFIED', verificationExpiresAt: FUTURE() });
-    const ownership = await own(second, property);
+  // ── #290 대장 스냅숏: 공동 소유·소유권 이전 ──
+  // 테스트 회원은 기본값이 모두 같은 이름·생년월일이라 스냅숏에서는 같은 사람이다. 다른 사람은 이름을 다르게 준다.
+  const ownerLine = (name, extra = {}) => ({ name, birthDate: BIRTH_DATE, ...extra });
+  const ledger = (owners, extra = {}) => ({ kind: 'OK', ledgerKind: 'UNIT_EXCLUSIVE', owners, ...extra });
+  const snapshotOf = (property) =>
+    prisma.ledgerSnapshot.findUnique({ where: { targetKey: `UNIT:${property.id}` }, include: { owners: true } });
+  const neverIssue = { kind: 'fake', awaitDispatch: true, run: async () => assert.fail('발급하면 안 된다') };
+  const startWith = (user, ownership, runner) =>
+    startOwnershipVerification(user, input(ownership), null, { selectRunner: () => runner, lookupIdentityVerification: lookupIdentity });
+  const verifiedRow = () => ({ verificationStatus: 'VERIFIED', verifiedAt: PAST(), firstVerifiedAt: PAST(), verificationExpiresAt: FUTURE() });
 
-    const runner = { kind: 'fake', awaitDispatch: true, run: async () => assert.fail('발급하면 안 된다') };
-    const response = await startOwnershipVerification(second, input(ownership), null, { selectRunner: () => runner, lookupIdentityVerification: lookupIdentity });
-    assert.equal(response.status, 'FAILED');
-    const attempt = await getAttempt(response.id);
-    assert.equal(attempt.reasonCode, 'VERIFIED_OWNER_EXISTS');
+  test('#290 다른 유효한 인증자가 있어도 발급한다. 대장에 함께 있으면 둘 다 인증되고 스냅숏에는 해시만 남는다', async () => {
+    const coOwner = await createUser('공동소유자갑');
+    const user = await createUser();
+    const property = await createProperty();
+    const theirs = await own(coOwner, property, verifiedRow());
+    const mine = await own(user, property);
+
+    const attempt = await runningAttempt(user, mine);
+    await receiveRunnerResult(attempt.id, ledger([ownerLine('공동소유자갑'), ownerLine(NAME)]));
+
+    const finished = await getAttempt(attempt.id);
+    assert.equal(finished.status, 'VERIFIED');
+    assert.equal(finished.verifiedVia, 'LEDGER');
+    assert.equal((await getOwnership(mine.id)).verificationStatus, 'VERIFIED');
+    assert.equal((await getOwnership(theirs.id)).verificationStatus, 'VERIFIED');
+
+    const snapshot = await snapshotOf(property);
+    assert.equal(snapshot.attemptId, attempt.id);
+    assert.equal(snapshot.owners.length, 2);
+    assert.ok(snapshot.owners.every((owner) => /^[0-9a-f]{64}$/.test(owner.ownerHash)));
+    const text = JSON.stringify(snapshot);
+    for (const raw of [NAME, '공동소유자갑', BIRTH_DATE]) assert.ok(!text.includes(raw), raw);
   });
 
-  test('먼저 인증한 사람이 소유자다: 나중에 등록해도 인증되고 앞선 미인증 행과 계약은 끝난다', async () => {
-    const first = await createUser('먼저등록자');
-    const second = await createUser();
+  test('#290 소유권 이전: 새 대장에 없는 이전 소유자는 미인증이 되고 소유 관계·인증 이력은 남는다', async () => {
+    const oldOwner = await createUser('이전소유자');
+    const newOwner = await createUser();
     const property = await createProperty();
-    const earlier = await own(first, property, { startedAtOffset: -2000 });
-    const mine = await own(second, property);
+    const old = await own(oldOwner, property, { startedAtOffset: -5000, ...verifiedRow() });
+    const mine = await own(newOwner, property);
 
-    const { attempt } = await start(second, mine);
-    assert.equal(attempt.status, 'VERIFIED');
+    const attempt = await runningAttempt(newOwner, mine);
+    await receiveRunnerResult(attempt.id, matched);
+
     assert.equal((await getOwnership(mine.id)).verificationStatus, 'VERIFIED');
-    assert.equal((await getOwnership(earlier.id)).endReason, 'SUPERSEDED');
+    const after = await getOwnership(old.id);
+    assert.equal(after.verificationStatus, 'UNVERIFIED');
+    assert.equal(after.unverifiedReason, 'NOT_IN_LEDGER');
+    assert.ok(after.unverifiedAt);
+    assert.equal(after.endedAt, null);
+    assert.ok(after.firstVerifiedAt && after.verifiedAt);
+    const [unverified] = await auditsOf(old, 'OWNERSHIP_UNVERIFIED');
+    assert.equal(unverified.summary, 'NOT_IN_LEDGER');
+    assert.ok(!JSON.stringify(unverified).includes(newOwner.id));
   });
 
   test('30일이 지난 미인증 등록만 끝난다. 진행 중 시도·인증·최근 등록은 그대로다', async () => {
@@ -369,26 +399,95 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.equal(after.verificationExpiresAt.getTime(), expiresAt.getTime());
   });
 
-  test('만료된 이전 소유자와 미인증 행은 SUPERSEDED로 끝난다. 감사·활동에 새 소유자 정보 없음', async () => {
+  test('#290 만료된 이전 소유자도 새 대장에 없으면 미인증이 되고, 다른 사람의 미인증 등록은 끝내지 않는다(SUPERSEDED 없음)', async () => {
     const oldOwner = await createUser('이전소유자');
     const newOwner = await createUser();
     const bystander = await createUser('뒤등록자');
     const property = await createProperty();
-    const oldOwnership = await own(oldOwner, property, { startedAtOffset: -5000, verificationStatus: 'VERIFIED', verificationExpiresAt: PAST() });
+    const expired = await own(oldOwner, property, { startedAtOffset: -5000, verificationStatus: 'VERIFIED', verifiedAt: PAST(), verificationExpiresAt: PAST() });
     const mine = await own(newOwner, property, { startedAtOffset: -3000 });
     const other = await own(bystander, property);
 
     const { attempt } = await start(newOwner, mine);
     assert.equal(attempt.status, 'VERIFIED');
-    const ended = await getOwnership(oldOwnership.id);
-    assert.equal(ended.endReason, 'SUPERSEDED');
-    assert.equal((await getOwnership(other.id)).endReason, 'SUPERSEDED');
+    const expiredAfter = await getOwnership(expired.id);
+    assert.equal(expiredAfter.verificationStatus, 'UNVERIFIED');
+    assert.equal(expiredAfter.endedAt, null);
+    const bystanderAfter = await getOwnership(other.id);
+    assert.equal(bystanderAfter.endedAt, null);
+    assert.equal(bystanderAfter.verificationStatus, 'UNVERIFIED');
+    assert.equal(bystanderAfter.unverifiedAt, null);
+    assert.equal((await activitiesOf(oldOwner, 'OWNERSHIP_ENDED')).length, 0);
+  });
 
-    const [endAudit] = await auditsOf(oldOwnership, 'OWNERSHIP_ENDED');
-    assert.equal(endAudit.summary, 'SUPERSEDED');
-    assert.ok(!JSON.stringify(endAudit).includes(newOwner.id));
-    const [activity] = await activitiesOf(oldOwner, 'OWNERSHIP_ENDED');
-    assert.ok(!JSON.stringify(activity).includes(newOwner.id));
+  test('#290 스냅숏에 있는 사람은 발급 없이 바로 인증되고, 스냅숏의 면적·층·취득 연월을 채운다', async () => {
+    const first = await createUser('공동소유자갑');
+    const second = await createUser();
+    const property = await createProperty();
+    const firstOwnership = await own(first, property);
+    const attempt = await runningAttempt(first, firstOwnership);
+    const owners = [ownerLine('공동소유자갑'), ownerLine(NAME, { changedOn: '2015-03-02', changeCause: '소유권이전' })];
+    await receiveRunnerResult(attempt.id, ledger(owners, { unit: { exclusiveArea: '84.97', floor: 12 } }));
+    // 스냅숏에서 채우는지 보려고 호실 값을 지운다.
+    await prisma.property.update({ where: { id: property.id }, data: { exclusiveArea: null, floor: null } });
+
+    const mine = await own(second, property);
+    const response = await startWith(second, mine, neverIssue);
+    assert.equal(response.status, 'VERIFIED');
+    assert.equal((await getAttempt(response.id)).verifiedVia, 'SNAPSHOT');
+    const after = await getOwnership(mine.id);
+    assert.equal(after.verificationStatus, 'VERIFIED');
+    assert.equal(after.acquiredYearMonth, '2015-03');
+    assert.ok(after.verificationExpiresAt > FUTURE());
+    const unit = await prisma.property.findUnique({ where: { id: property.id } });
+    assert.equal(unit.exclusiveArea.toFixed(2), '84.97');
+    assert.equal(unit.floor, 12);
+    // 스냅숏 대조는 스냅숏을 덮어쓰지 않고 다른 인증자도 바꾸지 않는다.
+    assert.equal((await getOwnership(firstOwnership.id)).verificationStatus, 'VERIFIED');
+    assert.equal((await snapshotOf(property)).attemptId, attempt.id);
+  });
+
+  test('#290 6개월이 지난 스냅숏은 쓰지 않고 다시 발급한다. 새 스냅숏에 없으면 미인증, 다시 인증하면 미인증 표시를 비운다', async () => {
+    const first = await createUser('공동소유자갑');
+    const second = await createUser();
+    const property = await createProperty();
+    const firstOwnership = await own(first, property);
+    const attempt = await runningAttempt(first, firstOwnership);
+    await receiveRunnerResult(attempt.id, ledger([ownerLine('공동소유자갑'), ownerLine(NAME)]));
+    await prisma.ledgerSnapshot.update({ where: { targetKey: `UNIT:${property.id}` }, data: { expiresAt: PAST() } });
+
+    const mine = await own(second, property);
+    const { attempt: issued } = await start(second, mine);
+    assert.equal(issued.status, 'VERIFIED');
+    assert.equal(issued.verifiedVia, 'LEDGER');
+    // 가짜 러너는 요청자만 돌려주므로 새 스냅숏에 갑이 없다.
+    const firstAfter = await getOwnership(firstOwnership.id);
+    assert.equal(firstAfter.verificationStatus, 'UNVERIFIED');
+    assert.equal(firstAfter.unverifiedReason, 'NOT_IN_LEDGER');
+    // 스냅숏을 덮어쓴 기록은 요청자의 소유 관계에 남고, 해시·이름은 넣지 않는다.
+    const [replaced] = await auditsOf(mine, 'LEDGER_SNAPSHOT_REPLACED');
+    assert.equal(replaced.after.attemptId, issued.id);
+    assert.equal(replaced.after.unverifiedCount, 1);
+    assert.ok(!JSON.stringify(replaced).includes(NAME));
+
+    const again = await runningAttempt(first, firstOwnership);
+    await receiveRunnerResult(again.id, ledger([ownerLine('공동소유자갑'), ownerLine(NAME)]));
+    const restored = await getOwnership(firstOwnership.id);
+    assert.equal(restored.verificationStatus, 'VERIFIED');
+    assert.equal(restored.unverifiedAt, null);
+    assert.equal(restored.unverifiedReason, null);
+  });
+
+  test('#290 회원 정보로 해시를 만들 수 없는 인증자는 미인증으로 바꾸지 않는다', async () => {
+    const legacy = await createUser('생년월일없음');
+    await prisma.user.update({ where: { id: legacy.id }, data: { birthDate: null } });
+    const user = await createUser();
+    const property = await createProperty();
+    const legacyOwnership = await own(legacy, property, verifiedRow());
+    const mine = await own(user, property);
+    const attempt = await runningAttempt(user, mine);
+    await receiveRunnerResult(attempt.id, matched);
+    assert.equal((await getOwnership(legacyOwnership.id)).verificationStatus, 'VERIFIED');
   });
 
   test('TIMED_OUT 뒤 도착한 결과는 소유 관계를 바꾸지 않는다', async () => {
@@ -432,47 +531,20 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     await receiveRunnerResult(attempt.id, { kind: 'ISSUE_FAILED' });
   });
 
-  test('만료자가 있는 호실에서 두 시도가 경쟁해도 VERIFIED는 1건이고 예외가 없다', async () => {
-    const [a, b] = [await createUser(), await createUser()];
+  test('#290 두 공동 소유자의 결과가 동시에 와도 예외 없이 둘 다 인증되고 스냅숏은 1개다', async () => {
+    const [a, b] = [await createUser('공동소유자갑'), await createUser('공동소유자을')];
     const property = await createProperty();
-    // 만료된 재인증자와 다음 등록자. uq_ownership_verified는 저장값 VERIFIED를 보므로 만료 행이 끝나기 전에 저장하면 충돌한다.
-    const ownerA = await own(a, property, { startedAtOffset: -2000, verificationStatus: 'VERIFIED', verificationExpiresAt: PAST() });
+    const ownerA = await own(a, property, { startedAtOffset: -2000 });
     const ownerB = await own(b, property);
     const [attemptA, attemptB] = [await runningAttempt(a, ownerA), await runningAttempt(b, ownerB)];
+    const both = ledger([ownerLine('공동소유자갑'), ownerLine('공동소유자을')]);
 
-    const results = await Promise.all([receiveRunnerResult(attemptA.id, matched), receiveRunnerResult(attemptB.id, matched)]);
+    const results = await Promise.all([receiveRunnerResult(attemptA.id, both), receiveRunnerResult(attemptB.id, both)]);
     assert.ok(results.every((result) => result.accepted));
-
-    const statuses = [await getAttempt(attemptA.id), await getAttempt(attemptB.id)];
-    assert.equal(statuses.filter((attempt) => attempt.status === 'VERIFIED').length, 1);
-    const failed = statuses.find((attempt) => attempt.status === 'FAILED');
-    assert.ok(['OWNERSHIP_CHANGED', 'VERIFIED_OWNER_EXISTS'].includes(failed.reasonCode));
+    assert.deepEqual([(await getAttempt(attemptA.id)).status, (await getAttempt(attemptB.id)).status], ['VERIFIED', 'VERIFIED']);
     const verifiedCount = await prisma.ownership.count({ where: { propertyId: property.id, endedAt: null, verificationStatus: 'VERIFIED' } });
-    assert.equal(verifiedCount, 1);
-  });
-
-  test('인덱스 충돌: 롤백 후 별도 트랜잭션에서 VERIFIED_OWNER_EXISTS로 끝난다', async () => {
-    const user = await createUser();
-    const rival = await createUser();
-    const property = await createProperty();
-    const mine = await own(user, property);
-    const attempt = await runningAttempt(user, mine);
-
-    // 잠금 뒤에 경쟁자가 인증된 상황을 만든다.
-    const saveVerified = async (tx, { ownershipId, verifiedAt, expiresAt }) => {
-      const data = { verificationStatus: 'VERIFIED', verifiedAt, verificationExpiresAt: expiresAt };
-      await tx.ownership.create({ data: { propertyId: property.id, userId: rival.id, ...data } });
-      await tx.ownership.update({ where: { id: ownershipId }, data });
-    };
-    const result = await receiveRunnerResult(attempt.id, matched, { saveVerified });
-    assert.deepEqual(result, { accepted: true });
-
-    const failed = await getAttempt(attempt.id);
-    assert.equal(failed.status, 'FAILED');
-    assert.equal(failed.reasonCode, 'VERIFIED_OWNER_EXISTS');
-    assert.equal((await getOwnership(mine.id)).verificationStatus, 'UNVERIFIED');
-    assert.equal(await prisma.ownership.count({ where: { propertyId: property.id, userId: rival.id } }), 0);
-    assert.equal((await auditsOf(mine, 'OWNERSHIP_VERIFICATION_FAILED')).length, 1);
+    assert.equal(verifiedCount, 2);
+    assert.equal(await prisma.ledgerSnapshot.count({ where: { propertyId: property.id } }), 1);
   });
 
   test('철회 뒤 도착한 결과는 OWNERSHIP_CHANGED, 철회와 동시에 와도 상태가 어긋나지 않는다', async () => {
@@ -492,24 +564,15 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.equal((await getOwnership(raced.id)).verificationStatus, 'REVOKED');
   });
 
-  test('앞선 REVOKED 행이 있으면 다음 사람은 NOT_FIRST_REGISTRANT', async () => {
-    const [revokedUser, next] = [await createUser(), await createUser()];
+  test('#290 앞선 철회자가 있어도 다음 사람은 인증되고(NOT_FIRST_REGISTRANT 없음), 철회된 행은 그대로다', async () => {
+    const [revokedUser, next] = [await createUser('철회된사람'), await createUser()];
     const property = await createProperty();
-    await own(revokedUser, property, { startedAtOffset: -2000, verificationStatus: 'REVOKED' });
+    const revoked = await own(revokedUser, property, { startedAtOffset: -2000, verificationStatus: 'REVOKED' });
     const mine = await own(next, property);
     const attempt = await runningAttempt(next, mine);
     await receiveRunnerResult(attempt.id, matched);
-    assert.equal((await getAttempt(attempt.id)).reasonCode, 'NOT_FIRST_REGISTRANT');
-  });
-
-  test('다른 유효한 인증자가 있으면 VERIFIED_OWNER_EXISTS', async () => {
-    const [valid, next] = [await createUser(), await createUser()];
-    const property = await createProperty();
-    await own(valid, property, { verificationStatus: 'VERIFIED', verificationExpiresAt: FUTURE() });
-    const mine = await own(next, property);
-    const attempt = await runningAttempt(next, mine);
-    await receiveRunnerResult(attempt.id, matched);
-    assert.equal((await getAttempt(attempt.id)).reasonCode, 'VERIFIED_OWNER_EXISTS');
+    assert.equal((await getAttempt(attempt.id)).status, 'VERIFIED');
+    assert.equal((await getOwnership(revoked.id)).verificationStatus, 'REVOKED');
   });
 
   const usesOf = (user) => prisma.identityVerificationUse.count({ where: { userId: user.id } });
@@ -1043,11 +1106,11 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
       });
       const otherDong = await own(user, await unitIn(complex, '204', '2'));
       const otherComplex = await own(user, await unitIn(elsewhere, '201'));
-      // 다른 사람이 인증해 둔 방은 건너뛴다. 그 방의 내 행은 미인증으로 남는다.
+      // #290 다른 사람이 인증해 둔 방에도 적용한다(공동 소유 허용). 그 사람은 새 건물 스냅숏에 없으므로 미인증이 된다.
       const takenProperty = await unitIn(complex, '205');
-      await own(other, takenProperty, { verificationStatus: 'VERIFIED', verifiedAt: PAST(), verificationExpiresAt: FUTURE() });
+      const othersVerified = await own(other, takenProperty, { verificationStatus: 'VERIFIED', verifiedAt: PAST(), verificationExpiresAt: FUTURE() });
       const taken = await own(user, takenProperty);
-      // 내 방에 남아 있던 다른 사람의 미인증 등록은 일반 인증처럼 SUPERSEDED로 끝난다.
+      // 내 방에 남아 있던 다른 사람의 미인증 등록은 끝내지 않는다(#290 SUPERSEDED 없음).
       const stale = await own(other, await prisma.property.findUnique({ where: { id: sibling.propertyId } }), { startedAtOffset: -DAY });
 
       const attempt = await runningAttempt(user, source);
@@ -1055,7 +1118,7 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
 
       const verified = await getOwnership(source.id);
       assert.equal(verified.verificationStatus, 'VERIFIED');
-      for (const id of [sibling.id, renewing.id]) {
+      for (const id of [sibling.id, renewing.id, taken.id]) {
         const row = await getOwnership(id);
         assert.equal(row.verificationStatus, 'VERIFIED');
         assert.equal(row.verificationExpiresAt.getTime(), verified.verificationExpiresAt.getTime());
@@ -1064,11 +1127,18 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
         const [applied] = await auditsOf(row, 'OWNERSHIP_VERIFICATION_APPLIED');
         assert.equal(applied.after.sharedFromOwnershipId, source.id);
       }
-      for (const id of [otherDong.id, otherComplex.id, taken.id]) assert.equal((await getOwnership(id)).verificationStatus, 'UNVERIFIED');
-      assert.equal((await getOwnership(stale.id)).endReason, 'SUPERSEDED');
+      for (const id of [otherDong.id, otherComplex.id]) assert.equal((await getOwnership(id)).verificationStatus, 'UNVERIFIED');
+      const othersAfter = await getOwnership(othersVerified.id);
+      assert.equal(othersAfter.verificationStatus, 'UNVERIFIED');
+      assert.equal(othersAfter.unverifiedReason, 'NOT_IN_LEDGER');
+      const staleAfter = await getOwnership(stale.id);
+      assert.equal(staleAfter.endedAt, null);
+      assert.equal(staleAfter.unverifiedAt, null);
+      // 건물 스냅숏 1개
+      assert.equal(await prisma.ledgerSnapshot.count({ where: { targetKey: `BUILDING:${complex.id}:` } }), 1);
       // 시도는 원래 방 1건뿐이고, 활동은 인증된 방마다 남는다.
       assert.equal(await prisma.ownershipVerificationAttempt.count({ where: { requestedBy: user.id } }), 1);
-      assert.equal((await activitiesOf(user, 'OWNERSHIP_VERIFIED')).length, 3);
+      assert.equal((await activitiesOf(user, 'OWNERSHIP_VERIFIED')).length, 4);
     });
 
     test('집합건축물대장(전유부) 인증은 다른 방에 적용하지 않는다', async () => {

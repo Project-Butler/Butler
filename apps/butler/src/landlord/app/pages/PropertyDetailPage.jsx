@@ -129,44 +129,72 @@ const InfoTab = ({ property, complex, ownership, ownershipCards, chat, onCommuni
 };
 
 // [계약] 이 소유 관계의 계약 전부(끝난 것 포함), 종료일 늦은 것부터.
-const ContractsTab = ({ ownershipId, onOpen, onUnauthorized }) => {
+// 인증된 소유자면 같은 호실의 인증된 다른 소유자가 등록한 계약(시작 전·진행 중)을 아래에 보기 전용으로 붙인다(#290).
+const ContractsTab = ({ ownershipId, propertyId, isVerified, onOpen, onUnauthorized }) => {
   const list = useGetContractList(
     { ownershipId, includeEndedOwnership: 'true', sort: 'endDate:desc', size: CONTRACT_LIST_SIZE },
     { onUnauthorized },
   );
+  const coOwnerList = useGetContractList(
+    { propertyId, coOwners: 'true', status: 'ACTIVE,EXPIRING_SOON,UPCOMING', sort: 'endDate:asc', size: CONTRACT_LIST_SIZE },
+    { onUnauthorized, enabled: Boolean(isVerified && propertyId) },
+  );
+  const coOwnerContracts = isVerified ? (coOwnerList.data?.items ?? []) : [];
   if (list.error && !list.data) return <NoticeBox>{list.error.message}</NoticeBox>;
   if (!list.data) return <Loading />;
-  if (list.data.items.length === 0) return <EmptyText>등록한 계약이 없어요</EmptyText>;
+  const coOwnerSection = coOwnerContracts.length > 0 && (
+    <section aria-label="다른 소유자가 등록한 계약" className="flex flex-col gap-2">
+      <p className="text-m-sub text-ink-3">다른 소유자가 등록한 계약이에요. 보기만 할 수 있어요.</p>
+      <ContractRows contracts={coOwnerContracts} onOpen={onOpen} withLandlord />
+    </section>
+  );
+  if (list.data.items.length === 0) {
+    return (
+      <div className="flex flex-col gap-3">
+        <EmptyText>등록한 계약이 없어요</EmptyText>
+        {coOwnerSection}
+      </div>
+    );
+  }
   return (
-    <ul aria-label="계약 목록" className={`${CARD_CLASS} px-4`}>
-      {list.data.items.map((contract) => {
-        const status = getContractStatusBadge(contract);
-        const dday = getContractDdayBadge(contract);
-        return (
-          <li key={contract.id} className="border-b border-line last:border-b-0">
-            <button type="button" onClick={() => onOpen(contract.id)} className="flex w-full items-center gap-3 py-3 text-left">
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-body font-semibold text-ink">{contract.tenantName}</span>
-                  <Badge mobile tone={status.tone}>{status.label}</Badge>
-                  {dday && (
-                    <Badge tone={dday.tone} className="rounded-chip font-num tabular-nums">
-                      {dday.label}
-                    </Badge>
-                  )}
-                </span>
-                <span className="font-num text-num-sub tabular-nums text-ink-3">
-                  {formatPeriod(contract)} · {formatContractAmount(contract)}
-                </span>
-              </span>
-              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-ink-3" />
-            </button>
-          </li>
-        );
-      })}
-    </ul>
+    <div className="flex flex-col gap-3">
+      <ContractRows contracts={list.data.items} onOpen={onOpen} />
+      {coOwnerSection}
+    </div>
   );
 };
+
+// 계약 줄 목록. withLandlord: 임대인(등록한 소유자) 이름을 함께 보여 준다(다른 소유자의 계약).
+const ContractRows = ({ contracts, onOpen, withLandlord = false }) => (
+  <ul aria-label={withLandlord ? '다른 소유자의 계약 목록' : '계약 목록'} className={`${CARD_CLASS} px-4`}>
+    {contracts.map((contract) => {
+      const status = getContractStatusBadge(contract);
+      const dday = getContractDdayBadge(contract);
+      return (
+        <li key={contract.id} className="border-b border-line last:border-b-0">
+          <button type="button" onClick={() => onOpen(contract.id)} className="flex w-full items-center gap-3 py-3 text-left">
+            <span className="flex min-w-0 flex-1 flex-col gap-1">
+              <span className="flex flex-wrap items-center gap-1.5">
+                <span className="text-body font-semibold text-ink">{contract.tenantName}</span>
+                <Badge mobile tone={status.tone}>{status.label}</Badge>
+                {dday && (
+                  <Badge tone={dday.tone} className="rounded-chip font-num tabular-nums">
+                    {dday.label}
+                  </Badge>
+                )}
+              </span>
+              <span className="font-num text-num-sub tabular-nums text-ink-3">
+                {formatPeriod(contract)} · {formatContractAmount(contract)}
+              </span>
+              {withLandlord && <span className="text-m-sub text-ink-3">등록한 소유자 · {contract.landlord?.name ?? '—'}</span>}
+            </span>
+            <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-ink-3" />
+          </button>
+        </li>
+      );
+    })}
+  </ul>
+);
 
 // [하우스 로그] 최근 기록 몇 건 + 전체 보기(호실 필터).
 const LogsTab = ({ propertyId, onOpen, onAll, onUnauthorized }) => {
@@ -372,6 +400,8 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
             (ownershipId ? (
               <ContractsTab
                 ownershipId={ownershipId}
+                propertyId={property.id}
+                isVerified={Boolean(activeOwnershipId) && property.myRelation?.verificationStatus === 'VERIFIED'}
                 onOpen={(contractId) => goTo('contractDetail', { contractId })}
                 onUnauthorized={onUnauthorized}
               />

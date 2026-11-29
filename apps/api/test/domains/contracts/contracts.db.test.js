@@ -741,4 +741,66 @@ describe('계약 서비스', { skip: dbTestSkip }, () => {
       assert.equal((await auditRows(created.id)).length, 1);
     });
   });
+
+  // #290 호실당 인증자 여러 명(공동 소유·소유권 이전). 계약은 인증된 소유자 중 한 사람만 등록한다.
+  describe('공동 소유자 계약(#290)', () => {
+    const VERIFIED = () => ({ verificationStatus: 'VERIFIED', verifiedAt: new Date(), verificationExpiresAt: new Date(Date.now() + 86400000 * 365) });
+    const coOwnerOf = async (property, data = VERIFIED()) => {
+      const user = await fixture.createUser();
+      const ownership = await prisma.ownership.create({ data: { propertyId: property.id, userId: user.id, ...data } });
+      return { user, ownership };
+    };
+
+    test('인증된 다른 소유자의 시작 전·진행 중 계약이 있으면 막고, 해지되면 등록할 수 있다', async () => {
+      const owner = await fixture.createUser();
+      const { property, ownership } = await createOwnedUnit(owner);
+      const first = await createContract(owner, contractInput(ownership.id));
+      const co = await coOwnerOf(property);
+
+      await rejectsWith(createContract(co.user, contractInput(co.ownership.id)), 'CONTRACT_OTHER_OWNER_EXISTS');
+      await terminateContract(owner, first.id, { terminatedOn: TODAY, reason: null });
+      const created = await createContract(co.user, contractInput(co.ownership.id, { startDate: shift(1) }));
+      assert.equal(created.ownershipId, co.ownership.id);
+    });
+
+    test('미인증이 된 소유자의 진행 중 계약은 막지 않는다', async () => {
+      const seller = await fixture.createUser();
+      const { property, ownership } = await createOwnedUnit(seller);
+      await createContract(seller, contractInput(ownership.id));
+      await prisma.ownership.update({
+        where: { id: ownership.id },
+        data: { verificationStatus: 'UNVERIFIED', unverifiedAt: new Date(), unverifiedReason: 'NOT_IN_LEDGER' },
+      });
+      const buyer = await coOwnerOf(property);
+      const created = await createContract(buyer.user, contractInput(buyer.ownership.id));
+      assert.equal(created.ownershipId, buyer.ownership.id);
+    });
+
+    test('coOwners=true: 인증된 다른 소유자의 계약만 보기 전용으로 돌려주고, 상세도 CO_OWNER로 본다', async () => {
+      const owner = await fixture.createUser();
+      const { property, ownership } = await createOwnedUnit(owner);
+      const theirs = await createContract(owner, contractInput(ownership.id));
+      const co = await coOwnerOf(property);
+      const unverified = await coOwnerOf(property, { verificationStatus: 'UNVERIFIED' });
+
+      const listed = await findContracts(co.user, { ...LIST_DEFAULTS, propertyId: property.id, coOwners: true });
+      assert.deepEqual(listed.items.map((item) => item.id), [theirs.id]);
+      const [item] = listed.items;
+      assert.equal(item.isReadOnly, true);
+      assert.equal(item.memo, null);
+      assert.equal(item.renewalNotice, null);
+      assert.equal(item.tenant.accountName, null);
+
+      // 기본 목록에는 섞지 않는다.
+      assert.equal((await findContracts(co.user, LIST_DEFAULTS)).items.some((row) => row.id === theirs.id), false);
+      // 미인증 소유자는 보지 못한다.
+      assert.deepEqual((await findContracts(unverified.user, { ...LIST_DEFAULTS, propertyId: property.id, coOwners: true })).items, []);
+
+      const detail = await findContractForUser(co.user, theirs.id, null);
+      assert.equal(detail.isReadOnly, true);
+      assert.equal(detail.memo, null);
+      assert.equal(await findContractForUser(unverified.user, theirs.id, null), null);
+      await rejectsWith(updateContract(co.user, theirs.id, { memo: '바꾸기' }), 'CONTRACT_NOT_FOUND');
+    });
+  });
 });

@@ -9,8 +9,9 @@ datasource db {
 }
 
 // id·FK는 uuid 타입(@db.Uuid), 시각은 timestamptz(UTC, @db.Timestamptz(3))로 저장한다.
-// Prisma로 표현하지 못하는 부분 인덱스·제약(uq_ownership_active_user, uq_ownership_verified,
+// Prisma로 표현하지 못하는 부분 인덱스·제약(uq_ownership_active_user,
 // ix_jobs_pending, ex_contract_period, ix_documents_unattached)은 마이그레이션 SQL에 직접 넣었다(노션 6번 16장).
+// uq_ownership_verified(호실당 인증 1개)는 공동 소유를 허용하면서 없앴다(#290).
 // 이름 규칙은 노션 6번 2장을 따른다.
 
 enum Role {
@@ -55,6 +56,15 @@ enum EndReason {
   UNVERIFIED_EXPIRED
 
   @@map("end_reason")
+}
+
+// 인증했던 소유 관계가 미인증으로 바뀐 이유(#290). NOT_IN_LEDGER: 새 대장 스냅숏에 없음, EXPIRED: 유효기간이 지남.
+// 처음부터 인증하지 않은 소유 관계는 null이다.
+enum UnverifiedReason {
+  NOT_IN_LEDGER
+  EXPIRED
+
+  @@map("unverified_reason")
 }
 
 // 권리자 인증 시도 상태. PENDING → RUNNING → VERIFIED | FAILED
@@ -272,8 +282,9 @@ model Complex {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  properties  Property[]
-  myBuildings MyBuilding[]
+  properties      Property[]
+  myBuildings     MyBuilding[]
+  ledgerSnapshots LedgerSnapshot[]
 
   @@index([sigunguCode, roadNameKey, isUnderground, buildingMainNo, buildingSubNo])
   @@index([buildingMgtNo])
@@ -454,9 +465,10 @@ model Property {
   floor         Int?
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  ownerships Ownership[]
-  tickets    Ticket[]
-  logs       PropertyLog[]
+  ownerships      Ownership[]
+  tickets         Ticket[]
+  logs            PropertyLog[]
+  ledgerSnapshots LedgerSnapshot[]
 
   // 같은 단지·동·호는 한 Property로 합친다(POST /properties가 이 키로 찾아 재사용).
   @@unique([complexId, buildingNo, unitNo])
@@ -482,6 +494,10 @@ model Ownership {
   logsPromotedAt        DateTime?          @map("logs_promoted_at") @db.Timestamptz(3)
   // 판 사람이 [목록에서 지우기]한 시각(H-41). 계약·서류는 지우지 않고 목록·검색·하우스 로그에서만 뺀다.
   removedAt             DateTime?          @map("removed_at") @db.Timestamptz(3)
+  // 인증했다가 미인증으로 바뀐 시각과 이유(#290). 자동 종료 기한을 이 시각부터 센다. 다시 인증하면 비운다.
+  // 처음 인증 시각·인증 시각(firstVerifiedAt·verifiedAt)은 지우지 않는다 — 지우면 인증 전 기록처럼 지워진다(H-37).
+  unverifiedAt          DateTime?          @map("unverified_at") @db.Timestamptz(3)
+  unverifiedReason      UnverifiedReason?  @map("unverified_reason")
 
   // 등기부 증빙 문서
   evidenceDocumentId String?   @map("evidence_document_id") @db.Uuid
@@ -909,6 +925,8 @@ model OwnershipVerificationAttempt {
   reasonCode   String?                   @map("reason_code") @db.VarChar(40)
   ledgerKind   String?                   @map("ledger_kind") @db.VarChar(20)
   ownerCount   Int?                      @map("owner_count")
+  // 인증에 성공한 방법(#290). LEDGER: 대장 발급본, SNAPSHOT: 대장 스냅숏 대조. 성공 전·실패는 null.
+  verifiedVia  String?                   @map("verified_via") @db.VarChar(20)
   createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime                  @default(now()) @map("updated_at") @db.Timestamptz(3)
   finishedAt   DateTime?                 @map("finished_at") @db.Timestamptz(3)
@@ -916,6 +934,44 @@ model OwnershipVerificationAttempt {
   @@index([ownershipId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
   @@map("ownership_verification_attempts")
+}
+
+// 대장 스냅숏(#290). 발급한 대장 1쪽의 소유자현황을 대상마다 하나 남기고, 새로 발급하면 덮어쓴다.
+// 대상: 집합 전유부는 호실(propertyId), 일반건축물대장은 건물(complexId + buildingNo). targetKey로 대상당 하나만 둔다.
+// expiresAt(발급 + 6개월)이 지나면 대조에 쓰지 않는다. 소유자 이름·생년월일 원문은 저장하지 않는다(ledger_snapshot_owners의 해시만).
+model LedgerSnapshot {
+  id            String    @id @default(uuid()) @db.Uuid
+  // "UNIT:<propertyId>" 또는 "BUILDING:<complexId>:<buildingNo>"
+  targetKey     String    @unique @map("target_key") @db.VarChar(120)
+  ledgerKind    String    @map("ledger_kind") @db.VarChar(20)
+  propertyId    String?   @map("property_id") @db.Uuid
+  property      Property? @relation(fields: [propertyId], references: [id])
+  complexId     String?   @map("complex_id") @db.Uuid
+  complex       Complex?  @relation(fields: [complexId], references: [id])
+  buildingNo    String?   @map("building_no") @db.VarChar(10)
+  // 집합 전유부에서 읽은 호실 값. 읽지 못했거나 일반건축물대장이면 null.
+  exclusiveArea Decimal?  @map("exclusive_area") @db.Decimal(8, 2)
+  floor         Int?
+  // 이 스냅숏을 만든 권리자 인증 시도(대장 발급). 시도 테이블과 같은 방식으로 FK 없이 값만 둔다.
+  attemptId     String    @map("attempt_id") @db.Uuid
+  issuedAt      DateTime  @map("issued_at") @db.Timestamptz(3)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz(3)
+
+  owners LedgerSnapshotOwner[]
+
+  @@map("ledger_snapshots")
+}
+
+// 스냅숏에 든 소유자 1명. ownerHash = HMAC-SHA256("이름|생년월일"), 키는 FIELD_ENCRYPTION_KEY에서 용도별로 만든다.
+// acquiredYearMonth: 그 소유자 줄의 변동일자로 고른 취득 연월(취득 원인일 때만, 없으면 null).
+model LedgerSnapshotOwner {
+  snapshotId        String         @map("snapshot_id") @db.Uuid
+  snapshot          LedgerSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+  ownerHash         String         @map("owner_hash") @db.VarChar(64)
+  acquiredYearMonth String?        @map("acquired_year_month") @db.VarChar(7)
+
+  @@id([snapshotId, ownerHash])
+  @@map("ledger_snapshot_owners")
 }
 
 // 임차인 초대(docs/11 개발 계획 2-1, 명세 4-1). 토큰 원문은 저장하지 않고 sha256 hex만 둔다.

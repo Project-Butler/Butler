@@ -5,7 +5,12 @@ import { audit } from '../../platform/audit.js';
 import { getNow, getTodayKST } from '../../platform/dateUtils.js';
 import { decryptField } from '../../platform/fieldCrypto.js';
 import { lockOwnershipRow } from '../../platform/ownershipLock.js';
-import { applyOwnershipVerification, expireStaleAttempts, failAttemptInTx } from '../../platform/ownershipVerification.js';
+import {
+  applyOwnershipVerification,
+  applySnapshotVerificationInTx,
+  expireStaleAttempts,
+  failAttemptInTx,
+} from '../../platform/ownershipVerification.js';
 import {
   ACTIVE_ATTEMPT_STATUSES,
   buildLedgerTarget,
@@ -23,12 +28,14 @@ import {
   IDENTITY_VERIFICATION_USE_RETENTION_MS,
   identityVerificationError,
 } from './identityVerification.js';
+import { findValidSnapshot, hashOwner, toSnapshotOwners } from './ledgerSnapshot.js';
 import { selectRunner as defaultSelectRunner } from './runners/index.js';
 
 export const CONSENT_TYPE = 'OWNERSHIP_VERIFICATION';
 export const CONSENT_VERSION = '2026-11-18-identity-verification';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const START_TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
 // 임대인 응답. 다른 사람의 존재가 드러나지 않게 상세 사유·읽은 소유자 수를 넣지 않는다.
 const toAttemptResponse = (attempt) => ({
@@ -77,9 +84,19 @@ export const receiveRunnerResult = async (attemptId, result, deps = {}) => {
 
     // 인증에 성공했을 때만: 전유부면 대장의 전용면적·층(result.unit)으로 호실 값을,
     // 본인 소유자 줄의 변동일자가 취득이면 그 연월로 취득 연월을 덮어쓴다.
-    const acquiredYearMonth = pickAcquiredYearMonth(identity, result.owners, getTodayKST());
+    // 발급본의 소유자현황은 대장 스냅숏으로 남긴다(#290, 해시만). 못 읽은 줄은 해시를 만들 수 없어 빠진다.
+    // 대장 종류를 모르면 스냅숏 대상(호실·건물)을 정할 수 없어 남기지 않는다.
+    const todayKst = getTodayKST();
+    const acquiredYearMonth = pickAcquiredYearMonth(identity, result.owners, todayKst);
     const applied = await applyOwnershipVerification(
-      { attemptId, ledgerKind, ownerCount, unit: result.unit ?? null, acquiredYearMonth },
+      {
+        attemptId,
+        ledgerKind,
+        ownerCount,
+        unit: result.unit ?? null,
+        acquiredYearMonth,
+        snapshotOwners: ledgerKind ? toSnapshotOwners(result.owners, todayKst) : null,
+      },
       deps,
     );
     return { accepted: applied.outcome !== 'IGNORED' };
@@ -141,7 +158,17 @@ export const purgeExpiredIdentityVerificationUses = async ({ now = getNow() } = 
   return { deleted: count };
 };
 
-const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId, testMode }, req) => {
+// 대장 스냅숏에서 요청자 줄을 찾는다(#290). 있으면 { snapshot, acquiredYearMonth }, 없으면 null.
+const findSnapshotMatch = async (tx, property, ownerHash, now) => {
+  if (!ownerHash) return null;
+  const snapshot = await findValidSnapshot(tx, property, now);
+  const owner = snapshot?.owners.find((row) => row.ownerHash === ownerHash);
+  return owner ? { snapshot, acquiredYearMonth: owner.acquiredYearMonth } : null;
+};
+
+// ownerHash: 회원 정보로 만든 요청자 해시(대장 스냅숏 대조용, #290).
+// 돌려주는 값의 created가 true일 때만 실행기에 넘긴다(대장 발급). 스냅숏으로 인증했거나 막혔으면 false.
+const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId, testMode, ownerHash }, req) => {
   // 소유 종료·계약 쓰기와 같은 행 잠금으로 줄을 세운다. 이중 POST도 여기서 줄을 선다.
   const ownership = await lockOwnershipRow(tx, ownershipId);
   if (!ownership || ownership.userId !== user.id) throw new AppError('OWNERSHIP_NOT_FOUND', 404, '소유 관계를 찾을 수 없습니다.');
@@ -156,9 +183,9 @@ const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId
   const now = getNow();
   const rows = await tx.ownership.findMany({
     where: { propertyId: ownership.propertyId, endedAt: null },
-    select: { id: true, startedAt: true, verificationStatus: true, verificationExpiresAt: true },
+    select: { id: true },
   });
-  const blockReason = getStartBlockReason(rows, ownershipId, now);
+  const blockReason = getStartBlockReason(rows, ownershipId);
 
   // 진행 중 시도를 돌려줄 때는 쓰지 않고, 새 시도를 만들 때만 사용 처리한다.
   await markIdentityVerificationUsed(tx, user, identityVerificationId, now);
@@ -192,8 +219,19 @@ const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId
   });
 
   // 인증할 수 없는 사람은 발급 없이 끝낸다.
-  if (blockReason) await failAttemptInTx(tx, attempt.id, 'PENDING', blockReason);
-  return { attempt, created: !blockReason };
+  if (blockReason) {
+    await failAttemptInTx(tx, attempt.id, 'PENDING', blockReason);
+    return { attempt, created: false };
+  }
+
+  // 6개월 안의 대장 스냅숏에 있는 사람이면 대장을 다시 발급하지 않고 바로 인증한다(#290).
+  // 스냅숏의 면적·층과 이 사람의 취득 연월도 채운다. 스냅숏을 덮어쓰지 않으므로 다른 인증자는 바꾸지 않는다.
+  const match = await findSnapshotMatch(tx, { id: ownership.propertyId, ...property }, ownerHash, now);
+  if (match) {
+    await applySnapshotVerificationInTx(tx, { attemptId: attempt.id, ...match });
+    return { attempt, created: false };
+  }
+  return { attempt, created: true };
 };
 
 // POST /ownership-verifications. 러너 확인 → 본인인증 확인 → 시도 저장 → 실행. 진행 중 시도가 있으면 그 시도를 돌려준다.
@@ -221,10 +259,16 @@ export const startOwnershipVerification = async (user, input, req, deps = {}) =>
     lookup: lookupIdentityVerification,
   });
 
-  const attemptInput = { ownershipId: input.ownershipId, identityVerificationId: input.identityVerificationId, testMode };
+  const attemptInput = {
+    ownershipId: input.ownershipId,
+    identityVerificationId: input.identityVerificationId,
+    testMode,
+    ownerHash: hashOwner(identity),
+  };
   let outcome;
   try {
-    outcome = await prisma.$transaction((tx) => createAttemptInTx(tx, user, attemptInput, req));
+    // 스냅숏 대조로 인증까지 하면 기본 시간(5초)보다 길어질 수 있어 결과 반영과 같은 한도를 쓴다.
+    outcome = await prisma.$transaction((tx) => createAttemptInTx(tx, user, attemptInput, req), START_TX_OPTIONS);
   } catch (error) {
     if (error?.code !== 'P2002') throw error;
     const existing = await findActiveAttempt(prisma, input.ownershipId);
