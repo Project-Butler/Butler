@@ -43,6 +43,14 @@ describe('임차인 수리 요청 표시 계산', () => {
     expect(toRequestableHomes([])).toEqual([]);
   });
 
+  it('소유 관계가 끝난 계약(매도 등)은 요청할 집에서 뺀다. 같은 호실의 새 임대인 계약이 있으면 그 호실은 남는다(#295)', () => {
+    const sold = { status: 'ACTIVE', endReason: 'SOLD', property: { id: 'p-1', displayName: 'A동 101호' } };
+    expect(toRequestableHomes([sold])).toEqual([]);
+    expect(toRequestableHomes([sold, { status: 'ACTIVE', endReason: null, property: { id: 'p-1', displayName: 'A동 101호' } }])).toEqual([
+      { propertyId: 'p-1', displayName: 'A동 101호' },
+    ]);
+  });
+
   it('목록 시각은 한국 시간 MM-DD HH:mm', () => {
     expect(formatTicketShortDateTime('2026-11-24T01:12:00Z')).toBe('11-24 10:12');
     expect(formatTicketShortDateTime(null)).toBeNull();

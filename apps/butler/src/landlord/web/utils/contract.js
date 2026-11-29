@@ -1,5 +1,6 @@
 // 계약 화면 표기·입력 도우미(명세 4) 계약 관리 D-14·D-15·D-17, design.md §7).
 // 숫자·날짜는 쓰는 쪽에서 font-num tabular-nums로 감싼다.
+import { isEndedByOwnership } from '../../../shared/contractFormat';
 import { formatDateKST, formatNumber } from './format';
 
 export const LEASE_TYPE_OPTIONS = [
@@ -23,8 +24,7 @@ const CONTRACT_STATUS_BADGE = {
 // 진행 중(ACTIVE·EXPIRING_SOON): 조건 수정 불가(D-13), 갱신 계약 등록 가능(D-14)
 export const isContractInProgress = (status) => status === 'ACTIVE' || status === 'EXPIRING_SOON';
 
-// 매도 등으로 소유 관계가 끝나면 임대인에게는 끝난 계약이다. 서버 status는 임차인도 쓰므로 날짜 기준 그대로 둔다.
-const isEndedByOwnership = ({ status, endReason }) => Boolean(endReason) && (status === 'UPCOMING' || isContractInProgress(status));
+// 매도 등으로 소유 관계가 끝나면 임대인에게는 끝난 계약이다. 판정은 임차인 화면과 같은 shared 규칙(isEndedByOwnership, #295).
 
 export const getContractStatusBadge = (contract) =>
   isEndedByOwnership(contract)

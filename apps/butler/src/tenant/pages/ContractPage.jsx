@@ -2,6 +2,8 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Button, Card, MobileFormLayout } from '@butler/ui';
 import { getDocumentList, postDocumentDownloadUrl } from '@butler/api-client';
 import { ContractTerms } from '../../shared/ContractTerms';
+import { getTenantEndedNotice, isEndedByOwnership } from '../../shared/contractFormat';
+import { NoticeBox } from '../../shared/NoticeBox';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
 import { useGetContract } from '../../shared/useGetContract';
 import { useLoad } from '../hooks/useLoad';
@@ -44,6 +46,7 @@ export const ContractPage = ({ onUnauthorized }) => {
       )}
       {contract.data && (
         <>
+          {isEndedByOwnership(contract.data) && <NoticeBox tone="warn">{getTenantEndedNotice(contract.data.endReason)}</NoticeBox>}
           <ContractTerms contract={toContractTerms(contract.data)} />
           {documents.isLoading && (
             <p role="status" className="text-m-sub text-ink-3">

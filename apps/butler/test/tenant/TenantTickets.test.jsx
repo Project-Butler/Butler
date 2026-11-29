@@ -144,6 +144,14 @@ describe('수리 요청 탭(①②⑧)', () => {
     expect(screen.queryByRole('button', { name: /요청하기/ })).not.toBeInTheDocument();
   });
 
+  it('매도로 끝난 계약만 있으면 [요청하기] 대신 안내(#295, 전에는 보내면 404)', async () => {
+    api.getContractList.mockResolvedValue({ data: [{ ...contract(HOME_A, 'ACTIVE'), endReason: 'SOLD' }], meta: {} });
+    api.getTicketList.mockResolvedValue({ data: [], meta: { total: 0 } });
+    renderAt('/tenant/tickets');
+    expect(await screen.findByText('수리 요청을 보낼 집이 없어요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /요청하기/ })).not.toBeInTheDocument();
+  });
+
   it('위 막대 종에 안 읽은 수, 누르면 알림 목록', async () => {
     renderAt('/tenant/tickets');
     const bell = await within(screen.getByRole('banner')).findByRole('button', { name: '알림, 안 읽은 알림 2개' });

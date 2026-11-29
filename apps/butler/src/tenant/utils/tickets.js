@@ -1,4 +1,5 @@
 // 임차인 수리 요청 화면의 표시 계산(시안 v2.2, docs/10 D7·D15). 화면 밖에서 테스트할 수 있게 순수 함수로 둔다.
+import { isEndedByOwnership } from '../../shared/contractFormat';
 import { getTicketStatusLabel } from '../../shared/ticketLabels';
 
 // 요청할 수 있는 계약 상태(서버 TICKET_REQUESTABLE_CONTRACT_STATUSES와 같다): 시작 전·진행 중·만료 임박.
@@ -19,7 +20,8 @@ export const canChangeTicket = (ticket) => ticket?.status === 'OPEN' && !ticket.
 export const toRequestableHomes = (contracts = []) => {
   const homes = new Map();
   for (const contract of contracts) {
-    if (!REQUESTABLE_CONTRACT_STATUSES.includes(contract.status) || !contract.property?.id) continue;
+    // 소유 관계가 끝난 계약(매도 등)은 서버도 받지 않는다(tickets service의 ownership.endedAt: null, #295).
+    if (!REQUESTABLE_CONTRACT_STATUSES.includes(contract.status) || isEndedByOwnership(contract) || !contract.property?.id) continue;
     if (!homes.has(contract.property.id)) homes.set(contract.property.id, { propertyId: contract.property.id, displayName: contract.property.displayName });
   }
   return [...homes.values()];
