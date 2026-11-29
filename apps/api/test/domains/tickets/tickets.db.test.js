@@ -300,4 +300,90 @@ describe('티켓 서비스', { skip: dbTestSkip }, () => {
     await updateTicket(landlord, ticket.id, { status: 'DONE' });
     await rejectsWith(prisma.$transaction((tx) => lockWritableTicket(tx, landlord, ticket.id)), 'TICKET_READ_ONLY');
   });
+
+  // #284 수리 요청 카드: 계약 대화방에 남는 카드 메시지(kind TICKET_EVENT)
+  const contractThreadOf = (contract) =>
+    prisma.thread.findUnique({
+      where: { contextType_contextId: { contextType: 'CONTRACT', contextId: contract.id } },
+      include: { participants: true },
+    });
+  const cardsOf = (threadId) =>
+    prisma.threadMessage.findMany({ where: { threadId, kind: 'TICKET_EVENT' }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] });
+
+  test('카드: 임차인 요청 → 계약 대화방(없으면 생성)에 접수 카드, 상태가 바뀔 때마다 카드', async () => {
+    const { landlord, tenant, property, contract } = await setup();
+    assert.equal(await contractThreadOf(contract), null);
+
+    const ticket = await createTicket(tenant, input(property.id));
+    const thread = await contractThreadOf(contract);
+    assert.deepEqual(thread.participants.map((participant) => participant.userId).sort(), [landlord.id, tenant.id].sort());
+    assert.notEqual(thread.lastMessageAt, null);
+
+    await updateTicket(landlord, ticket.id, { status: 'IN_PROGRESS' });
+    await updateTicket(landlord, ticket.id, { status: 'DONE', resolutionNote: '배관 교체' });
+
+    const cards = await cardsOf(thread.id);
+    assert.deepEqual(
+      cards.map((card) => [card.ticketStatus, card.senderId, card.ticketId, card.body]),
+      [
+        ['OPEN', tenant.id, ticket.id, '수리 요청 접수: 보일러 누수'],
+        ['IN_PROGRESS', landlord.id, ticket.id, '수리 처리 중: 보일러 누수'],
+        ['DONE', landlord.id, ticket.id, '수리 완료: 보일러 누수'],
+      ],
+    );
+    // 마지막 메시지 시각이 마지막 카드 시각으로 옮겨진다(대화 목록 정렬)
+    assert.equal((await contractThreadOf(contract)).lastMessageAt.getTime(), cards.at(-1).createdAt.getTime());
+  });
+
+  test('카드: 이미 있는 계약 대화방을 쓰고, 요청이 여러 개여도 방은 하나, 임차인 취소도 카드', async () => {
+    const { landlord, tenant, property, contract } = await setup();
+    const existing = await prisma.thread.create({
+      data: { contextType: 'CONTRACT', contextId: contract.id, participants: { create: [{ userId: landlord.id }, { userId: tenant.id }] } },
+    });
+
+    const boiler = await createTicket(tenant, input(property.id));
+    const bath = await createTicket(tenant, input(property.id, { title: '욕실 누수' }));
+    await updateTicket(tenant, bath.id, { status: 'CANCELED' });
+
+    assert.equal(await prisma.thread.count({ where: { contextType: 'CONTRACT', contextId: contract.id } }), 1);
+    const cards = await cardsOf(existing.id);
+    assert.deepEqual(
+      cards.map((card) => [card.ticketId, card.ticketStatus, card.senderId]),
+      [
+        [boiler.id, 'OPEN', tenant.id],
+        [bath.id, 'OPEN', tenant.id],
+        [bath.id, 'CANCELED', tenant.id],
+      ],
+    );
+  });
+
+  test('카드 없음: 임대인 직접 등록(계약 없음), 상태가 아닌 칸만 수정', async () => {
+    const { landlord, tenant, property, contract } = await setup();
+    const own = await createTicket(landlord, input(property.id, { category: 'INSPECTION' }));
+    await updateTicket(landlord, own.id, { status: 'IN_PROGRESS' });
+    assert.equal(await prisma.threadMessage.count({ where: { ticketId: own.id } }), 0);
+    assert.equal(await contractThreadOf(contract), null);
+
+    const ticket = await createTicket(tenant, input(property.id));
+    await updateTicket(tenant, ticket.id, { title: '보일러 누수(수정)' });
+    await updateTicket(landlord, ticket.id, { room: 'UTILITY' });
+    assert.equal(await prisma.threadMessage.count({ where: { ticketId: ticket.id } }), 1);
+  });
+
+  test('카드는 보낸 사람의 읽은 위치를 옮기지 않는다(안 본 상대 메시지가 읽음이 되지 않게)', async () => {
+    const { landlord, tenant, property, contract } = await setup();
+    const ticket = await createTicket(tenant, input(property.id));
+    const thread = await contractThreadOf(contract);
+    // 임차인이 글을 보낸 뒤, 임대인이 대화방을 열지 않고 요청 화면에서 처리를 시작한다.
+    await prisma.threadMessage.create({ data: { threadId: thread.id, senderId: tenant.id, body: '언제 오시나요?' } });
+    await updateTicket(landlord, ticket.id, { status: 'IN_PROGRESS' });
+    const participant = await prisma.threadParticipant.findUnique({ where: { threadId_userId: { threadId: thread.id, userId: landlord.id } } });
+    assert.equal(participant.lastReadMessageId, null);
+  });
+
+  test('카드도 요청 저장과 함께 롤백된다(첨부 실패)', async () => {
+    const { tenant, property, contract } = await setup();
+    await assert.rejects(createTicket(tenant, input(property.id, { attachmentDocumentIds: ['00000000-0000-4000-8000-000000000000'] })));
+    assert.equal(await contractThreadOf(contract), null);
+  });
 });

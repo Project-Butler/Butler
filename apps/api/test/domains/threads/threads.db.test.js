@@ -212,7 +212,7 @@ describe('소통 서비스', { skip: dbTestSkip }, () => {
     await rejectsWith(prisma.$transaction((tx) => lockWritableMessage(tx, stranger, visible.id)), 'MESSAGE_NOT_FOUND');
   });
 
-  // #282 카드 메시지. 카드를 남기는 쪽(티켓 서비스)은 다음 이슈라, 여기서는 행을 직접 넣어 응답 모양만 본다.
+  // #282 카드 메시지 응답 모양. 임차인 요청(createTicket)이 접수 카드를 남기므로(#284), 여기서는 그 카드와 직접 넣은 카드 한 장을 함께 본다.
   test('메시지 종류: 보낸 글은 TEXT(ticket null), 수리 요청 카드는 TICKET_EVENT + 요청 id·제목·남긴 때의 상태', async () => {
     const { landlord, tenant, contract, property } = await setup();
     const { thread } = await contractThread(tenant, contract);
@@ -235,7 +235,10 @@ describe('소통 서비스', { skip: dbTestSkip }, () => {
 
     // 새 메시지 폴링(after)과 대화 목록의 마지막 메시지에도 같은 모양으로 나온다.
     const newer = await findMessages(landlord, thread.id, { cursor: null, after: text.id, size: 30 });
-    assert.deepEqual(newer.items.map((item) => item.ticket?.title), ['보일러 고장']);
+    assert.deepEqual(newer.items.map((item) => [item.kind, item.ticket?.title, item.ticket?.status]), [
+      ['TICKET_EVENT', '보일러 고장', 'OPEN'], // createTicket이 남긴 접수 카드
+      ['TICKET_EVENT', '보일러 고장', 'OPEN'], // 직접 넣은 카드
+    ]);
     const view = await findThreadForUser(landlord, thread.id);
     assert.equal(view.lastMessage.kind, 'TICKET_EVENT');
     assert.equal(view.lastMessage.ticket.title, '보일러 고장');
