@@ -9,6 +9,7 @@ import { notify } from '../../platform/notify.js';
 import { lockOwnershipRow } from '../../platform/ownershipLock.js';
 import { prisma } from '../../platform/prismaClient.js';
 import { toRoomWhere } from '../../platform/roomRules.js';
+import { postTicketCard } from '../../platform/ticketThreadCard.js';
 import { appendPropertyHistory } from '../../platform/propertyHistory.js';
 import { toPropertySummary } from '../../platform/propertySerializer.js';
 import {
@@ -112,6 +113,8 @@ export const createTicket = async (user, { propertyId, attachmentDocumentIds = [
     });
     // 임차인이 만들면 그 소유 관계 사용자(임대인)에게. 임대인이 직접 등록하면 받는 사람이 없다.
     await notifyTicketEvent(tx, ticket, user, 'CREATED');
+    // 계약 대화방에 '수리 요청 접수' 카드(#284). 임대인이 직접 등록한 요청은 계약이 없어 남기지 않는다.
+    await postTicketCard(tx, ticket, user);
     return ticket;
   });
   return respondOne(prisma, created, user);
@@ -251,6 +254,8 @@ export const updateTicket = async (user, ticketId, { status, ...fields }, req) =
       });
       // 소유자가 바꾸면 요청자에게, 요청자가 취소하면 소유 관계 사용자에게.
       await notifyTicketEvent(tx, row, user, 'STATUS_CHANGED');
+      // 계약 대화방에 바뀐 상태 카드(처리 중·완료·취소, #284).
+      await postTicketCard(tx, row, user);
     }
     return row;
   });
