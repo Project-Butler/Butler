@@ -9,7 +9,8 @@ import path from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import app from '../../../src/app.js';
 import { signAccessToken } from '../../../src/domains/auth/service.js';
-import { cleanupExpiredUploads } from '../../../src/domains/documents/service.js';
+import { cleanupExpiredUploads, registerDocument } from '../../../src/domains/documents/service.js';
+import { openThread, sendMessage } from '../../../src/domains/threads/service.js';
 import { createManagementLog } from '../../../src/domains/managementLogs/service.js';
 import { createTicket } from '../../../src/domains/tickets/service.js';
 import { getTodayKST } from '../../../src/platform/dateUtils.js';
@@ -344,6 +345,83 @@ describe('동영상 업로드', { skip: dbTestSkip }, () => {
       ),
       'DOCUMENT_NOT_FOUND',
     );
+  });
+
+  // 큰 파일은 실제로 올리지 않고 업로드·문서 행만 만든다(붙이기 검사는 DB 값만 본다).
+  const bigUpload = (user, { mimeType = 'image/jpeg', sizeBytes }) =>
+    prisma.upload.create({
+      data: {
+        userId: user.id,
+        fileName: mimeType === 'application/pdf' ? 'big.pdf' : 'big.jpg',
+        mimeType,
+        sizeBytes: BigInt(sizeBytes),
+        type: 'PHOTO',
+        storagePath: `test/${randomUUID()}`,
+        expiresAt: new Date(Date.now() + 15 * 60 * 1000),
+        completedAt: new Date(),
+      },
+    });
+  const bigDocument = async (user, options) => {
+    const upload = await bigUpload(user, options);
+    return prisma.document.create({
+      data: { uploadId: upload.id, uploaderId: user.id, type: 'PHOTO', storagePath: upload.storagePath, fileName: upload.fileName, mimeType: upload.mimeType, sizeBytes: upload.sizeBytes },
+    });
+  };
+
+  test('대화 메시지 첨부는 사진·PDF 10MB(#280): 세션과 메시지 붙이기에서 막는다', async () => {
+    const { landlord, contract } = await setup();
+    const photo = { fileName: '누수.jpg', mimeType: 'image/jpeg', documentType: 'PHOTO' };
+    // 세션: 대화 10MB, 다른 곳은 20MB 그대로, 동영상은 50MB 그대로
+    assert.equal((await createSession(landlord, { ...photo, sizeBytes: 10 * MB, targetResourceType: 'THREAD_MESSAGE' })).status, 201);
+    const tooLarge = await createSession(landlord, { ...photo, sizeBytes: 10 * MB + 1, targetResourceType: 'THREAD_MESSAGE' });
+    assert.equal(tooLarge.status, 422);
+    assert.equal(tooLarge.body.error.code, 'FILE_TOO_LARGE');
+    assert.equal(tooLarge.body.error.message, '대화에는 파일을 10MB까지 올릴 수 있습니다.');
+    const pdf = { fileName: '견적.pdf', mimeType: 'application/pdf', documentType: 'OTHER', sizeBytes: 10 * MB + 1, targetResourceType: 'THREAD_MESSAGE' };
+    assert.equal((await createSession(landlord, pdf)).body.error.code, 'FILE_TOO_LARGE');
+    assert.equal((await createSession(landlord, { ...photo, sizeBytes: 15 * MB, targetResourceType: 'TICKET' })).status, 201);
+    assert.equal((await createSession(landlord, { ...photo, sizeBytes: 15 * MB, targetResourceType: undefined })).status, 201);
+    assert.equal((await createSession(landlord, { sizeBytes: 30 * MB, targetResourceType: 'THREAD_MESSAGE' })).status, 201);
+
+    // 메시지 붙이기: 붙일 곳 없이 올린 11MB 사진은 보낼 때 422, 문서는 미연결로 남는다
+    const { thread } = await openThread(landlord, { contextType: 'CONTRACT', contextId: contract.id });
+    const big = await bigDocument(landlord, { sizeBytes: 11 * MB });
+    await rejectsWith(sendMessage(landlord, thread.id, { body: '사진', attachmentDocumentIds: [big.id] }), 'FILE_TOO_LARGE');
+    assert.equal((await prisma.document.findUnique({ where: { id: big.id } })).resourceType, null);
+    // 10MB 사진은 보낸다
+    const ok = await bigDocument(landlord, { sizeBytes: 10 * MB });
+    const sent = await sendMessage(landlord, thread.id, { body: '사진', attachmentDocumentIds: [ok.id] });
+    // 같은 11MB 사진은 하우스 로그 등 다른 곳에는 붙는다(한도 20MB)
+    await prisma.$transaction((tx) =>
+      attachDocumentsInTx(tx, landlord, { resourceType: MANAGEMENT_LOG_RESOURCE, resourceId: randomUUID(), documentIds: [big.id], now: new Date() }),
+    );
+
+    // POST /documents로는 보낸 메시지에 첨부를 붙일 수 없다(메시지 수정 불가 — 크기보다 먼저 막힌다).
+    // POST /documents의 붙일 곳별 크기 검사는 한도가 생기는 다른 곳을 위해 같은 함수로 둔다.
+    const messageId = sent.id ?? sent.message?.id;
+    assert.ok(messageId, JSON.stringify(sent));
+    const bigPdf = await bigUpload(landlord, { mimeType: 'application/pdf', sizeBytes: 11 * MB });
+    await rejectsWith(registerDocument(landlord, { uploadSessionId: bigPdf.id, resourceType: 'THREAD_MESSAGE', resourceId: messageId }), 'THREAD_READ_ONLY');
+  });
+
+  test('대화 한도는 UPLOAD_MAX_THREAD_MESSAGE_MB로 바꾸고, 묶음 한도보다 크게 주면 묶음 한도', async () => {
+    const landlord = await createUser('LANDLORD');
+    const photo = { fileName: 'a.jpg', mimeType: 'image/jpeg', documentType: 'PHOTO', targetResourceType: 'THREAD_MESSAGE' };
+    const originalWarn = console.warn;
+    console.warn = () => {};
+    try {
+      process.env.UPLOAD_MAX_THREAD_MESSAGE_MB = '15';
+      assert.equal((await createSession(landlord, { ...photo, sizeBytes: 15 * MB })).status, 201);
+      process.env.UPLOAD_MAX_THREAD_MESSAGE_MB = '30';
+      assert.equal((await createSession(landlord, { ...photo, sizeBytes: 20 * MB })).status, 201);
+      const over = await createSession(landlord, { ...photo, sizeBytes: 20 * MB + 1 });
+      assert.equal(over.body.error.message, '파일은 20MB까지 올릴 수 있습니다.');
+      const rules = await json(await api(landlord, '/files/upload-rules'));
+      assert.deepEqual(rules.body.data.resourceMaxBytes, { THREAD_MESSAGE: { IMAGE: 20 * MB, PDF: 20 * MB } });
+    } finally {
+      delete process.env.UPLOAD_MAX_THREAD_MESSAGE_MB;
+      console.warn = originalWarn;
+    }
   });
 
   test('정리: 미연결 동영상은 6시간, 미연결 사진은 24시간 뒤에 정리한다', async () => {

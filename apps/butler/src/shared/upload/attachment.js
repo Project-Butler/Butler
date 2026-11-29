@@ -13,6 +13,8 @@ export const DEFAULT_UPLOAD_RULES = {
     VIDEO: { mimeTypes: ['video/mp4', 'video/quicktime'], extensions: ['mp4', 'mov', 'm4v'], maxBytes: 50 * MB },
   },
   resourceKinds: {},
+  // 붙일 곳별 한 파일 한도(서버 RESOURCE_SIZE_LIMITS와 같은 기본값, #280).
+  resourceMaxBytes: { THREAD_MESSAGE: { IMAGE: 10 * MB, PDF: 10 * MB } },
   uploadSessionTtlMs: { IMAGE: 15 * 60 * 1000, PDF: 15 * 60 * 1000, VIDEO: 30 * 60 * 1000 },
   viewUrlTtlMs: { IMAGE: 5 * 60 * 1000, PDF: 5 * 60 * 1000, VIDEO: 60 * 60 * 1000 },
 };
@@ -75,9 +77,10 @@ export const describeFileKinds = (kinds) => {
   return `${labels.slice(0, -1).join(', ')}, ${labels.at(-1)}만`;
 };
 
-// 그 곳(resourceType)에 올릴 수 있는 한 파일 최대 크기. 지금은 묶음(kind)별 한도이고,
-// 붙일 곳별 한도(채팅 10MB, #280 PR 2)는 여기서 resourceType을 보고 더한다.
-export const maxBytesFor = (rules = DEFAULT_UPLOAD_RULES, resourceType, kind) => kindRules(rules, kind).maxBytes;
+// 그 곳(resourceType)에 올릴 수 있는 한 파일 최대 크기. 붙일 곳별 한도(대화 10MB 등)가 있으면 그 값, 없으면 묶음 한도.
+// 서버 규칙에 resourceMaxBytes가 없으면(옛 서버) 묶음 한도만 본다.
+export const maxBytesFor = (rules = DEFAULT_UPLOAD_RULES, resourceType, kind) =>
+  rules?.resourceMaxBytes?.[resourceType]?.[kind] ?? kindRules(rules, kind).maxBytes;
 
 // 크기를 넘은 파일의 안내 문구
 export const describeSizeProblem = (fileName, kind, maxBytes) =>

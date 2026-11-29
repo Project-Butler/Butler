@@ -53,6 +53,16 @@ describe('checkUploadType — 계약서 옵션 (옮겨 온 checkContractFile 케
   });
 });
 
+describe('붙일 곳별 한도 (#280 PR 2)', () => {
+  it('대화 메시지는 PDF·줄이지 못한 사진이 10MB까지, 다른 곳은 20MB', async () => {
+    expect(checkUploadType(fakeFile('a.pdf', 'application/pdf', 11 * MB), { resourceType: 'THREAD_MESSAGE' })).toBe('a.pdf: 한 파일은 10MB까지 올릴 수 있어요.');
+    expect(checkUploadType(fakeFile('a.pdf', 'application/pdf', 11 * MB), { resourceType: 'TICKET' })).toBeNull();
+    shrink.shrinkImage.mockImplementation(async (file) => file);
+    const result = await prepareUpload(fakeFile('a.jpg', 'image/jpeg', 11 * MB), { resourceType: 'THREAD_MESSAGE', imagePolicy: 'photo' });
+    expect(result).toEqual({ ok: false, error: 'a.jpg: 한 파일은 10MB까지 올릴 수 있어요.' });
+  });
+});
+
 describe('willShrink — 줄일 파일 판단', () => {
   it('JPEG·PNG·WEBP이고 기준이 있으며 50MB 이하일 때만', () => {
     expect(willShrink(fakeFile('a.jpg', 'image/jpeg'), 'photo')).toBe(true);
