@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { buildLocation, resolveViewKey } from '../../src/landlord/web/routes';
 import { formatActivity } from '../../src/landlord/web/utils/activity';
 import { getEndedOwnershipNotice } from '../../src/landlord/web/utils/contract';
+import { getVerificationPanelState } from '../../src/landlord/web/components/VerificationPanel/VerificationPanel';
 import {
   buildRenewalMessage,
   getDaysUntilExpiry,
+  getPropertyLimitMessage,
+  getQueuedMessage,
   getVerificationAction,
   isAttemptActive,
+  isAttemptQueued,
   isSoldReason,
   losesCommunityAccess,
   toOwnershipEndBody,
@@ -150,5 +154,32 @@ describe('라우트', () => {
     const location = buildLocation('propertyVerify', { propertyId: 'p1', notice: '안내' });
     expect(location.search).toBeUndefined();
     expect(location.state).toEqual({ notice: '안내' });
+  });
+});
+
+// #292 발급 한도·대기 큐
+describe('발급 대기·부동산별 한도 문구', () => {
+  it('발급 대기도 진행 중으로 본다', () => {
+    expect(isAttemptActive({ status: 'QUEUED' })).toBe(true);
+    expect(isAttemptQueued({ status: 'QUEUED' })).toBe(true);
+    expect(isAttemptQueued({ status: 'RUNNING' })).toBe(false);
+  });
+
+  it('대기 안내는 보낼 예정 시각을 한국 시간 MM-DD HH:mm으로 보여 준다', () => {
+    expect(getQueuedMessage({ status: 'QUEUED', scheduledAt: '2026-11-30T01:05:00.000Z' })).toBe(
+      '하루 발급 한도가 차서 기다리는 중이에요. 11-30 10:05 이후 순서대로 확인해요.',
+    );
+    expect(getQueuedMessage({ status: 'QUEUED', scheduledAt: null })).toBe('하루 발급 한도가 차서 기다리는 중이에요. 자리가 나면 순서대로 확인해요.');
+  });
+
+  it('부동산별 하루 2번 안내', () => {
+    expect(getPropertyLimitMessage('2026-11-30T15:00:00.000Z')).toBe('이 호실은 하루에 2번까지 인증할 수 있어요. 12-01 00:00 이후에 다시 시도해 주세요.');
+    expect(getPropertyLimitMessage(null)).toBe('이 호실은 하루에 2번까지 인증할 수 있어요. 내일 다시 시도해 주세요.');
+  });
+
+  it('권리자 인증 카드: 진행 중 시도가 대기면 QUEUED', () => {
+    const ownership = { isActive: true, verificationStatus: 'UNVERIFIED' };
+    expect(getVerificationPanelState({ ownership, attempt: { status: 'QUEUED' }, isAttemptRunning: true })).toBe('QUEUED');
+    expect(getVerificationPanelState({ ownership, attempt: { status: 'RUNNING' }, isAttemptRunning: true })).toBe('RUNNING');
   });
 });

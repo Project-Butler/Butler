@@ -1,7 +1,10 @@
 // 권리자 인증 판정·변환 순수 함수(DB·네트워크 의존 없음). 판정 절차는 ownershipVerification.js.
 
-export const ACTIVE_ATTEMPT_STATUSES = Object.freeze(['PENDING', 'RUNNING']);
-export const ATTEMPT_STATUSES = Object.freeze(['PENDING', 'RUNNING', 'VERIFIED', 'FAILED']);
+// 진행 중 = 대기(QUEUED, #292) · 시작 전 · 실행 중. 소유 관계마다 1건만 있을 수 있다(uq_verification_attempt_active).
+export const ACTIVE_ATTEMPT_STATUSES = Object.freeze(['QUEUED', 'PENDING', 'RUNNING']);
+// 10분이 지나면 시간 초과로 끝내는 상태. 대기(QUEUED)는 하루 넘게 기다릴 수 있어 넣지 않는다.
+export const TIMEOUT_ATTEMPT_STATUSES = Object.freeze(['PENDING', 'RUNNING']);
+export const ATTEMPT_STATUSES = Object.freeze(['QUEUED', 'PENDING', 'RUNNING', 'VERIFIED', 'FAILED']);
 export const VERIFICATION_REASON_CODES = Object.freeze([
   'NOT_MATCHED',
   'UNREADABLE',

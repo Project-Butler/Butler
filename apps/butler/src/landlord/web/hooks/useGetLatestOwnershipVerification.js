@@ -5,6 +5,8 @@ import { useApiQuery } from '../../../shared/useApiQuery';
 import { isAttemptActive } from '../utils/ownershipVerification';
 
 const POLL_INTERVAL_MS = 3000;
+// 발급 대기(QUEUED, #292)는 몇 시간씩 기다리므로 드물게 읽는다(읽을 때 서버가 자리가 난 대기를 보낸다).
+const QUEUED_POLL_INTERVAL_MS = 60000;
 
 // 이 소유 관계의 내 최근 인증 시도(GET /ownership-verifications?ownershipId=). 진행 중이면 끝날 때까지 다시 읽는다.
 // 화면을 나가면 폴링만 멈추고 인증은 서버에서 계속된다. 돌아오면 최근 시도를 다시 읽어 이어 보여 준다.
@@ -24,7 +26,11 @@ export const useGetLatestOwnershipVerification = (ownershipId, { onFinished, onU
     queryFn: () => getLatestOwnershipVerification(ownershipId),
     enabled: Boolean(ownershipId),
     // 진행 중이면 3초마다 다시 읽는다. 잠깐의 네트워크 오류가 나도 다음 차례에 다시 읽는다.
-    refetchInterval: (current) => (isAttemptActive(current.state.data) ? POLL_INTERVAL_MS : false),
+    refetchInterval: (current) => {
+      const data = current.state.data;
+      if (!isAttemptActive(data)) return false;
+      return data.status === 'QUEUED' ? QUEUED_POLL_INTERVAL_MS : POLL_INTERVAL_MS;
+    },
     onUnauthorized,
   });
 

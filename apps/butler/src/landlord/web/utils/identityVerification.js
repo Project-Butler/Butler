@@ -2,6 +2,8 @@
 // 권리자 인증 시작 전 본인인증(포트원 V2 · KG이니시스 통합인증) 창 열기.
 // 인증 결과(이름·생년월일)는 화면에서 다루지 않는다. 서버가 identityVerificationId로 포트원에 직접 조회해 회원 정보와 비교한다.
 import { requestIdentityVerification } from '@portone/browser-sdk/v2';
+import { getOwnershipVerificationAvailability } from '@butler/api-client';
+import { getPropertyLimitMessage } from './ownershipVerification';
 
 const STORE_ID = import.meta.env.VITE_PORTONE_STORE_ID;
 const CHANNEL_KEY = import.meta.env.VITE_PORTONE_IDENTITY_CHANNEL_KEY;
@@ -40,6 +42,17 @@ export const clearPendingIdentityVerification = () => {
     window.sessionStorage.removeItem(PENDING_KEY);
   } catch {
     // 지우지 못해도 다음 요청이 덮어쓰고, 오래된 값은 쓰지 않는다.
+  }
+};
+
+// 본인인증 창을 열기 전에 이 호실을 오늘 더 인증할 수 있는지 본다(#292 부동산별 하루 2번). 본인인증 비용을 아끼려고 먼저 확인한다.
+// 막혔으면 { error: { message } }, 아니면 {}. 확인 자체가 실패하면 막지 않는다(서버가 인증 요청 때 다시 막는다).
+export const checkVerificationAvailability = async (ownershipId) => {
+  try {
+    const { available, retryAt } = await getOwnershipVerificationAvailability(ownershipId);
+    return available ? {} : { error: { message: getPropertyLimitMessage(retryAt) } };
+  } catch {
+    return {};
   }
 };
 

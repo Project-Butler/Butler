@@ -1,6 +1,6 @@
 // Created: 2026-11-23 15:27
 import { Badge, Button } from '@butler/ui';
-import { Phone, Shield, ShieldAlert } from 'lucide-react';
+import { Clock, Phone, Shield, ShieldAlert } from 'lucide-react';
 import { IconTile } from '../../../web/components/IconTile/IconTile';
 import { ProgressRing } from '../../../web/components/ProgressRing/ProgressRing';
 import { getVerificationPanelState } from '../../../web/components/VerificationPanel/VerificationPanel';
@@ -9,6 +9,7 @@ import {
   VERIFICATION_FAILED_MESSAGE,
   VERIFICATION_REVOKED_MESSAGE,
   VERIFICATION_RUNNING_MESSAGE,
+  getQueuedMessage,
 } from '../../../web/utils/ownershipVerification';
 
 // 앱 부동산 상세(M06)의 권리자 인증 카드. 상태 판단은 웹 호실 상세 카드(VerificationPanel)와 같다.
@@ -63,14 +64,16 @@ export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewal
     },
     REVOKED: { icon: ShieldAlert, tone: 'crit', title: '권리자 인증 취소', chip: '취소', text: VERIFICATION_REVOKED_MESSAGE, alert: true, actions: inquiryButton },
     RUNNING: { title: '권리자 인증 진행 중', text: VERIFICATION_RUNNING_MESSAGE },
+    // 발급 대기(#292): 시계 아이콘 + 언제 확인하는지 안내만
+    QUEUED: { icon: Clock, tone: 'seal', title: '권리자 인증 발급 대기', text: getQueuedMessage(attempt) },
   }[state];
 
-  // 진행 중은 남색 연한 바탕(design.md §2-4 안내(인증))으로 눈에 띄게 한다.
-  const isRunning = state === 'RUNNING';
+  // 진행 중·발급 대기는 남색 연한 바탕(design.md §2-4 안내(인증))으로 눈에 띄게 한다.
+  const isRunning = state === 'RUNNING' || state === 'QUEUED';
   return (
     <section aria-label="권리자 인증" className={`flex flex-col gap-3 rounded-card border border-line p-4 ${isRunning ? 'bg-seal-soft' : 'bg-surface'}`}>
       <div className="flex items-start gap-3">
-        {isRunning ? <ProgressRing surface="surface" label="권리자 인증 진행 중" /> : <IconTile icon={view.icon} tone={view.tone} />}
+        {state === 'RUNNING' ? <ProgressRing surface="surface" label="권리자 인증 진행 중" /> : <IconTile icon={view.icon} tone={view.tone} />}
         <div className="min-w-0 flex-1">
           <p className={`flex items-center gap-2 text-m-card font-semibold ${isRunning ? 'text-seal-ink' : 'text-ink'}`}>
             {view.title}

@@ -11,6 +11,7 @@ import {
   DEFAULT_VALIDITY_YEARS,
   parseValidityYears,
   STALE_ATTEMPT_MS,
+  TIMEOUT_ATTEMPT_STATUSES,
   UNVERIFIED_RETENTION_DAYS,
 } from './ownershipVerificationRules.js';
 import { prisma } from './prismaClient.js';
@@ -96,10 +97,15 @@ export const failAttemptInTx = async (tx, attemptId, expectedStatus, reasonCode,
   return true;
 };
 
-// 10분이 지난 진행 중 시도를 TIMED_OUT으로 끝낸다(전역). 조건 갱신이라 동시에 돌아도 한 번만 끝난다.
+// 10분이 지난 시작 전·실행 중 시도를 TIMED_OUT으로 끝낸다(전역). 조건 갱신이라 동시에 돌아도 한 번만 끝난다.
+// 대기(QUEUED, #292)는 넣지 않는다. 대기에서 나온 시도는 만든 시각이 오래돼서, 발급을 보낸 시각(dispatchedAt)부터 센다.
 export const expireStaleAttempts = async ({ client = prisma, now = getNow() } = {}) => {
+  const cutoff = new Date(now.getTime() - STALE_ATTEMPT_MS);
   const stale = await client.ownershipVerificationAttempt.findMany({
-    where: { status: { in: [...ACTIVE_ATTEMPT_STATUSES] }, createdAt: { lt: new Date(now.getTime() - STALE_ATTEMPT_MS) } },
+    where: {
+      status: { in: [...TIMEOUT_ATTEMPT_STATUSES] },
+      OR: [{ dispatchedAt: { lt: cutoff } }, { dispatchedAt: null, createdAt: { lt: cutoff } }],
+    },
     select: { id: true, status: true },
     orderBy: { createdAt: 'asc' },
     take: STALE_SWEEP_LIMIT,

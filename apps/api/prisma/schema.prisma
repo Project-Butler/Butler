@@ -68,11 +68,13 @@ enum UnverifiedReason {
 }
 
 // 권리자 인증 시도 상태. PENDING → RUNNING → VERIFIED | FAILED
+// QUEUED(#292): 사용자당 하루 발급 한도(최근 24시간 10건)를 넘어 대기 중. 자리가 나면 PENDING으로 바뀐다.
 enum VerificationAttemptStatus {
   PENDING
   RUNNING
   VERIFIED
   FAILED
+  QUEUED
 
   @@map("verification_attempt_status")
 }
@@ -927,12 +929,18 @@ model OwnershipVerificationAttempt {
   ownerCount   Int?                      @map("owner_count")
   // 인증에 성공한 방법(#290). LEDGER: 대장 발급본, SNAPSHOT: 대장 스냅숏 대조. 성공 전·실패는 null.
   verifiedVia  String?                   @map("verified_via") @db.VarChar(20)
+  // #292 대기(QUEUED) 중이면 자리가 나서 보낼 예정 시각. 보내면 비운다.
+  scheduledAt  DateTime?                 @map("scheduled_at") @db.Timestamptz(3)
+  // #292 대장 발급을 보낸 시각. 발급 한도(사용자당·부동산별 최근 24시간)는 이 칸으로 센다. 발급 없이 끝난 시도는 null.
+  dispatchedAt DateTime?                 @map("dispatched_at") @db.Timestamptz(3)
   createdAt    DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime                  @default(now()) @map("updated_at") @db.Timestamptz(3)
   finishedAt   DateTime?                 @map("finished_at") @db.Timestamptz(3)
 
   @@index([ownershipId, createdAt(sort: Desc)])
   @@index([createdAt(sort: Desc)])
+  // #292 발급 한도 계산(사용자의 최근 24시간 발급)
+  @@index([requestedBy, dispatchedAt])
   @@map("ownership_verification_attempts")
 }
 

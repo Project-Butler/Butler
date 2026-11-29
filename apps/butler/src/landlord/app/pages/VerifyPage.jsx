@@ -14,12 +14,14 @@ import { usePostOwnershipVerification } from '../../web/hooks/usePostOwnershipVe
 import { buildLocation } from '../../web/routes';
 import { formatDateKST } from '../../web/utils/format';
 import {
+  checkVerificationAvailability,
   clearPendingIdentityVerification,
   IDENTITY_VERIFICATION_INCOMPLETE_MESSAGE,
   readIdentityVerificationRedirect,
   requestOwnerIdentityVerification,
 } from '../../web/utils/identityVerification';
 import {
+  getQueuedMessage,
   getVerificationAction,
   RUNNER_UNAVAILABLE_CODE,
   VERIFICATION_CONSENT_ROWS,
@@ -144,6 +146,13 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
     if (!isReady) return;
     setIdentityError(null);
     setIsVerifyingIdentity(true);
+    // 이 호실을 오늘 더 인증할 수 없으면 본인인증 창을 열지 않는다(#292).
+    const availability = await checkVerificationAvailability(ownership.id);
+    if (availability.error) {
+      setIsVerifyingIdentity(false);
+      setIdentityError(availability.error);
+      return;
+    }
     const identity = await requestOwnerIdentityVerification({
       redirectUrl: new URL(buildLocation('propertyVerify', { propertyId }).pathname, window.location.origin).href,
       pending: { ownershipId: ownership.id, testMode: isTestMode },
@@ -177,6 +186,22 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
         <p role="status" className="py-6 text-center text-body text-ink-3">
           불러오는 중입니다
         </p>
+      ),
+      cta: closeButton(),
+    };
+  } else if (latest.isActive && latest.data?.status === 'QUEUED') {
+    // 발급 대기(#292): 하루 발급 한도가 차서 기다리는 중
+    view = {
+      icon: Shield,
+      tone: 'seal',
+      title: '발급을 기다리고 있어요',
+      body: (
+        <>
+          <NoticeBox tone="seal">{getQueuedMessage(latest.data)}</NoticeBox>
+          <p role="status" className="text-m-sub text-ink-2">
+            이 화면을 나가도 순서가 되면 확인해요. 끝나면 부동산 상세의 권리자 인증 카드에서 결과를 볼 수 있어요.
+          </p>
+        </>
       ),
       cta: closeButton(),
     };

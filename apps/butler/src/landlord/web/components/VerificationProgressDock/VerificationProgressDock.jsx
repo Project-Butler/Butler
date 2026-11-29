@@ -2,7 +2,7 @@
 // 화면 오른쪽 아래 권리자 인증 진행 표시. 호실 상세를 나가도 진행 중인 인증을 보여 주고, 누르면 그 호실 상세로 간다.
 // 진행 중: 도는 링 + "권리자 인증 진행 중" / 끝남: 완료 · 실패 + 닫기(×). 보고 있는 호실 상세에서는 그 호실 것을 숨긴다(권리자 인증 카드가 보여 줌).
 import { useEffect, useState } from 'react';
-import { ShieldAlert, ShieldCheck, X } from 'lucide-react';
+import { Clock, ShieldAlert, ShieldCheck, X } from 'lucide-react';
 import { MarqueeText } from '../MarqueeText/MarqueeText';
 import { ProgressRing } from '../ProgressRing/ProgressRing';
 import { useInProgressOwnershipVerifications } from '../../hooks/useInProgressOwnershipVerifications';
@@ -141,11 +141,17 @@ export const VerificationProgressDock = ({ currentPropertyId, refreshKey, onNavi
         onClose: () => dismiss(attempt.id),
       };
     }),
+    // 발급 대기(QUEUED, #292)는 도는 링 대신 시계 아이콘으로 구분한다.
     ...visibleRunning.map((item) => ({
       key: item.id,
       isRunning: true,
-      visual: <ProgressRing surface="surface" label="권리자 인증 진행 중" />,
-      title: '권리자 인증 진행 중',
+      visual:
+        item.status === 'QUEUED' ? (
+          <ResultIcon icon={Clock} iconClass="text-seal-ink" />
+        ) : (
+          <ProgressRing surface="surface" label="권리자 인증 진행 중" />
+        ),
+      title: item.status === 'QUEUED' ? '권리자 인증 발급 대기' : '권리자 인증 진행 중',
       propertyName: item.property.displayName,
       onOpen: () => open(item.property.id),
       onClose: () => hideRunning(item.property.id),

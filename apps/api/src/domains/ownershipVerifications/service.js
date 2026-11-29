@@ -28,7 +28,8 @@ import {
   IDENTITY_VERIFICATION_USE_RETENTION_MS,
   identityVerificationError,
 } from './identityVerification.js';
-import { findValidSnapshot, hashOwner, toSnapshotOwners } from './ledgerSnapshot.js';
+import { findPropertyRetryAt, findUserSlotAt, lockUserQuotaInTx, propertyLimitError } from './issueQuota.js';
+import { findValidSnapshot, hashOwner, loadUserOwnerHash, toSnapshotOwners } from './ledgerSnapshot.js';
 import { selectRunner as defaultSelectRunner } from './runners/index.js';
 
 export const CONSENT_TYPE = 'OWNERSHIP_VERIFICATION';
@@ -38,10 +39,12 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const START_TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
 
 // 임대인 응답. 다른 사람의 존재가 드러나지 않게 상세 사유·읽은 소유자 수를 넣지 않는다.
+// scheduledAt(#292): 대기(QUEUED) 중이면 발급을 보낼 예정 시각, 아니면 null.
 const toAttemptResponse = (attempt) => ({
   id: attempt.id,
   ownershipId: attempt.ownershipId,
   status: attempt.status,
+  scheduledAt: attempt.status === 'QUEUED' ? (attempt.scheduledAt?.toISOString() ?? null) : null,
   createdAt: attempt.createdAt.toISOString(),
   finishedAt: attempt.finishedAt?.toISOString() ?? null,
 });
@@ -125,6 +128,8 @@ export const runAttempt = async (attemptId, runner, deps = {}) => {
     });
     const target = buildLedgerTarget(attempt.ownership.property);
     if (!target) {
+      // 시작 단계에서 끝나 대장을 보내지 않았으므로 발급 한도에서 뺀다(#292).
+      await prisma.ownershipVerificationAttempt.update({ where: { id: attemptId }, data: { dispatchedAt: null } });
       await failRunningAttempt(attemptId, 'NO_JIBUN_ADDRESS');
       return;
     }
@@ -167,7 +172,7 @@ const findSnapshotMatch = async (tx, property, ownerHash, now) => {
 };
 
 // ownerHash: 회원 정보로 만든 요청자 해시(대장 스냅숏 대조용, #290).
-// 돌려주는 값의 created가 true일 때만 실행기에 넘긴다(대장 발급). 스냅숏으로 인증했거나 막혔으면 false.
+// 돌려주는 값의 created가 true일 때만 실행기에 넘긴다(대장 발급). 스냅숏으로 인증했거나, 막혔거나, 대기에 넣었으면 false.
 const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId, testMode, ownerHash }, req) => {
   // 소유 종료·계약 쓰기와 같은 행 잠금으로 줄을 세운다. 이중 POST도 여기서 줄을 선다.
   const ownership = await lockOwnershipRow(tx, ownershipId);
@@ -231,7 +236,111 @@ const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId
     await applySnapshotVerificationInTx(tx, { attemptId: attempt.id, ...match });
     return { attempt, created: false };
   }
+
+  // 발급 한도(#292). 같은 사용자의 결정을 줄 세운 뒤, 최근 24시간 10건이 찼으면 대기에 넣는다.
+  // 보내기로 정한 시각을 발급 시각(dispatchedAt)으로 남겨 한도를 센다.
+  await lockUserQuotaInTx(tx, user.id);
+  const slotAt = await findUserSlotAt(tx, user.id, now);
+  if (slotAt) {
+    await tx.ownershipVerificationAttempt.update({ where: { id: attempt.id }, data: { status: 'QUEUED', scheduledAt: slotAt } });
+    return { attempt, created: false };
+  }
+  await tx.ownershipVerificationAttempt.update({ where: { id: attempt.id }, data: { dispatchedAt: now } });
   return { attempt, created: true };
+};
+
+// ── 대기 큐(#292) ──
+// 대기(QUEUED) 중인 시도 하나를 자리가 있으면 꺼낸다(오래된 대기부터).
+// 돌려주는 값: null(대기가 없거나 아직 자리가 없음) | { attemptId, dispatch }. dispatch가 true면 호출하는 쪽이 실행기에 넘긴다.
+// 꺼낼 때 다시 확인한다: 그사이 소유 관계가 끝났거나 철회됐으면 발급 없이 OWNERSHIP_CHANGED로 끝내고,
+// 그사이 대장 스냅숏에 들어왔으면 발급 없이 바로 인증한다.
+const releaseNextInTx = async (tx, userId, now) => {
+  await lockUserQuotaInTx(tx, userId);
+  const queued = await tx.ownershipVerificationAttempt.findFirst({
+    where: { requestedBy: userId, status: 'QUEUED' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, ownershipId: true },
+  });
+  if (!queued) return null;
+
+  const slotAt = await findUserSlotAt(tx, userId, now);
+  if (slotAt) {
+    // 아직 자리가 없다. 보낼 수 있는 가장 이른 시각으로 맞춰 둔다(화면 안내·cron 대상).
+    await tx.ownershipVerificationAttempt.updateMany({ where: { requestedBy: userId, status: 'QUEUED' }, data: { scheduledAt: slotAt } });
+    return null;
+  }
+
+  const ownership = await lockOwnershipRow(tx, queued.ownershipId);
+  if (!ownership || ownership.endedAt || ownership.verificationStatus === 'REVOKED') {
+    await failAttemptInTx(tx, queued.id, 'QUEUED', 'OWNERSHIP_CHANGED');
+    return { attemptId: queued.id, dispatch: false };
+  }
+
+  await tx.ownershipVerificationAttempt.update({ where: { id: queued.id }, data: { status: 'PENDING', scheduledAt: null } });
+  const property = await tx.property.findUnique({ where: { id: ownership.propertyId }, select: { id: true, complexId: true, buildingNo: true } });
+  const match = await findSnapshotMatch(tx, property, await loadUserOwnerHash(tx, userId), now);
+  if (match) {
+    await applySnapshotVerificationInTx(tx, { attemptId: queued.id, ...match });
+    return { attemptId: queued.id, dispatch: false };
+  }
+  await tx.ownershipVerificationAttempt.update({ where: { id: queued.id }, data: { dispatchedAt: now } });
+  return { attemptId: queued.id, dispatch: true };
+};
+
+const QUEUE_SWEEP_USER_LIMIT = 200;
+
+// 대기 중인 시도를 자리가 나는 만큼 보낸다(#292). userId를 주면 그 사용자만(인증 요청·진행 상황 조회 때),
+// 없으면 보낼 때가 된 대기가 있는 사용자 전부(하루 한 번 cron). 실행기를 쓸 수 없으면 보내지 않는다.
+// 돌려주는 값: { released } — 대기에서 꺼낸 시도 수(발급·스냅숏 인증·OWNERSHIP_CHANGED 포함).
+export const releaseQueuedAttempts = async ({ userId = null, selectRunner = defaultSelectRunner, schedule = setImmediate } = {}) => {
+  const runner = selectRunner();
+  if (!runner) return { released: 0 };
+  const userIds = userId
+    ? [userId]
+    : (
+        await prisma.ownershipVerificationAttempt.findMany({
+          where: { status: 'QUEUED', scheduledAt: { lte: getNow() } },
+          distinct: ['requestedBy'],
+          select: { requestedBy: true },
+          take: QUEUE_SWEEP_USER_LIMIT,
+        })
+      ).map((row) => row.requestedBy);
+
+  let released = 0;
+  for (const id of userIds) {
+    for (;;) {
+      const next = await prisma.$transaction((tx) => releaseNextInTx(tx, id, getNow()), START_TX_OPTIONS);
+      if (!next) break;
+      released += 1;
+      if (!next.dispatch) continue;
+      if (runner.awaitDispatch) await runAttempt(next.attemptId, runner);
+      else schedule(() => runAttempt(next.attemptId, runner));
+    }
+  }
+  return { released };
+};
+
+// 조회 중에 부르는 큐 보내기. 실패해도 조회는 그대로 답한다(원문 보호를 위해 코드만 남긴다).
+const releaseQuietly = (userId, deps) =>
+  releaseQueuedAttempts({ userId, ...deps }).catch((error) => logFailure('대기 보내기 실패', userId, error));
+
+// 부동산별 하루 2번(#292). 다시 시도할 수 있는 시각, 시도할 수 있으면 null.
+// 이 소유 관계에 진행 중 시도(대기 포함)가 있으면 새 시도를 만들지 않고 그 시도를 돌려주므로 막지 않는다.
+// 내 소유 관계가 아니면 판단하지 않는다(시작 트랜잭션이 404로 거절한다).
+const findPropertyBlock = async (user, ownershipId, now) => {
+  const ownership = await prisma.ownership.findUnique({ where: { id: ownershipId }, select: { userId: true, propertyId: true } });
+  if (!ownership || ownership.userId !== user.id) return null;
+  if (await findActiveAttempt(prisma, ownershipId)) return null;
+  return findPropertyRetryAt(prisma, user.id, ownership.propertyId, now);
+};
+
+// GET /ownership-verifications/availability?ownershipId= (#292). 화면이 본인인증을 띄우기 전에 부른다.
+// 돌려주는 값: { available, retryAt(ISO|null) }. 내 소유 관계가 아니면 404.
+export const findIssueAvailability = async (user, ownershipId) => {
+  const ownership = await prisma.ownership.findUnique({ where: { id: ownershipId }, select: { userId: true } });
+  if (!ownership || ownership.userId !== user.id) throw new AppError('OWNERSHIP_NOT_FOUND', 404, '소유 관계를 찾을 수 없습니다.');
+  const retryAt = await findPropertyBlock(user, ownershipId, getNow());
+  return { available: !retryAt, retryAt: retryAt?.toISOString() ?? null };
 };
 
 // POST /ownership-verifications. 러너 확인 → 본인인증 확인 → 시도 저장 → 실행. 진행 중 시도가 있으면 그 시도를 돌려준다.
@@ -243,12 +352,18 @@ export const startOwnershipVerification = async (user, input, req, deps = {}) =>
   if (!runner) throw new AppError('VERIFICATION_RUNNER_UNAVAILABLE', 503, '권리자 인증을 준비 중입니다. 잠시 후 다시 시도해 주세요.');
 
   await expireStaleAttempts();
+  // 먼저 기다리던 대기부터 자리를 준다(#292).
+  await releaseQuietly(user.id, { selectRunner, schedule });
 
   // 회원가입 때 생년월일을 받기 전에 가입한 회원은 비교할 값이 없다.
   const identity = await loadIdentity(user.id);
   if (!identity.birthDate) {
     throw new AppError('OWNERSHIP_VERIFICATION_BIRTH_DATE_REQUIRED', 422, '회원 정보에 생년월일이 없어 인증할 수 없습니다. 관리자에게 문의해 주세요.');
   }
+
+  // 부동산별 하루 2번(#292). 본인인증 기록을 쓰기 전에 거절한다(대기에 넣지 않는다).
+  const retryAt = await findPropertyBlock(user, input.ownershipId, getNow());
+  if (retryAt) throw propertyLimitError(retryAt);
 
   const testMode = input.testMode === true;
   await assertIdentityVerified({
@@ -293,8 +408,10 @@ export const findAttemptForUser = async (user, attemptId) => {
 };
 
 // GET /ownership-verifications?ownershipId= 호실 상세의 진행 표시용. 내 시도 중 최신 1건, 없으면 null.
-export const findLatestAttempt = async (user, ownershipId) => {
+// 조회할 때 내 대기 중인 시도를 자리가 나는 만큼 보낸다(#292).
+export const findLatestAttempt = async (user, ownershipId, deps = {}) => {
   await expireStaleAttempts();
+  await releaseQuietly(user.id, deps);
   const attempt = await prisma.ownershipVerificationAttempt.findFirst({
     where: { ownershipId, requestedBy: user.id },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -304,8 +421,10 @@ export const findLatestAttempt = async (user, ownershipId) => {
 
 // GET /ownership-verifications/in-progress. 화면 오른쪽 아래 진행 표시용. 내 진행 중(PENDING·RUNNING) 시도 전부, 오래된 순.
 // 시도 응답에 호실 요약(id·displayName)을 더한다(호실 상세로 바로 이동하고 이름을 보여 주려고).
-export const findInProgressAttempts = async (user) => {
+// 대기(QUEUED, #292)도 진행 중으로 함께 돌려준다. 조회할 때 내 대기 중인 시도를 자리가 나는 만큼 보낸다.
+export const findInProgressAttempts = async (user, deps = {}) => {
   await expireStaleAttempts();
+  await releaseQuietly(user.id, deps);
   const attempts = await prisma.ownershipVerificationAttempt.findMany({
     where: { requestedBy: user.id, status: { in: [...ACTIVE_ATTEMPT_STATUSES] } },
     include: { ownership: { include: { property: { include: { complex: true } } } } },
