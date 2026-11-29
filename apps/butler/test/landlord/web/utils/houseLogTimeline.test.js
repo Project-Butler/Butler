@@ -302,9 +302,16 @@ describe('앞으로 할 일 (U-16)', () => {
     expect(items[2].action).toBeUndefined();
   });
 
-  it('통지 기간 전이면 "아직 멀었어요"', () => {
-    const items = buildTodoItems({ current: contract({ renewalNotice: notice({ phase: 'BEFORE_WINDOW', windowStart: '2028-03-31', safeDeadline: '2028-07-29' }) }), today: TODAY });
-    expect(items[0]).toMatchObject({ id: 'notice-window', title: '갱신 거절 통지 기간 · 2028-03-31 ~ 2028-07-29', description: '아직 멀었어요.' });
+  it('통지 기간 전이면 "아직 멀었어요". 기간 끝은 법정 마감, 권장 마감은 따로(B6)', () => {
+    const items = buildTodoItems({
+      current: contract({ renewalNotice: notice({ phase: 'BEFORE_WINDOW', windowStart: '2028-03-31', deadline: '2028-07-30', safeDeadline: '2028-07-29' }) }),
+      today: TODAY,
+    });
+    expect(items[0]).toMatchObject({
+      id: 'notice-window',
+      title: '갱신 거절 통지 기간 · 2028-03-31 ~ 2028-07-30',
+      description: '아직 멀었어요. 권장 마감은 2028-07-29(마감 하루 전)이에요.',
+    });
   });
 
   it('통지 없이 마감이 지나면 묵시적 갱신 안내와 [갱신 계약 등록]', () => {
@@ -324,7 +331,8 @@ describe('앞으로 할 일 (U-16)', () => {
     const items = buildTodoItems({ current: contract(), next, nextKind: 'RENEWAL', today: TODAY });
     expect(ids(items)).toEqual(['renewed', 'next-window']);
     expect(items[0]).toMatchObject({ title: '갱신 계약 등록됨 · 2027-03-01부터 2년', action: { kind: 'CONTRACT', contractId: 'c2' } });
-    expect(items[1].title).toBe('다음 통지 기간 · 2028-08-28 ~ 2028-12-27');
+    // 기간 끝은 법정 마감(만료 2개월 전, 12-28). 권장 마감 12-27이 아니다(B6).
+    expect(items[1].title).toBe('다음 통지 기간 · 2028-08-28 ~ 2028-12-28');
   });
 
   it('새 임차인: 지금 임차인 통지 → 퇴거 점검 → 입주 인수인계(둘은 알림만)', () => {

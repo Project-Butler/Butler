@@ -304,7 +304,8 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'next-window',
       tone: 'later',
       icon: 'window',
-      title: `다음 통지 기간 · ${window.windowStart} ~ ${window.safeDeadline}`,
+      // 통지 기간의 끝은 법정 마감(deadline). 권장 마감(safeDeadline, 하루 전)은 이름을 붙여 따로 쓴다 — 타임라인·앱 카드와 같은 표기(B6).
+      title: `다음 통지 기간 · ${window.windowStart} ~ ${window.deadline}`,
       description: '갱신 계약이 시작되면 그 계약 기준으로 다시 계산해요.',
     });
     return items;
@@ -336,8 +337,8 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'notice-window',
       tone: 'later',
       icon: 'window',
-      title: `갱신 거절 통지 기간 · ${notice.windowStart} ~ ${notice.safeDeadline}`,
-      description: '아직 멀었어요.',
+      title: `갱신 거절 통지 기간 · ${notice.windowStart} ~ ${notice.deadline}`,
+      description: `아직 멀었어요. 권장 마감은 ${notice.safeDeadline}(마감 하루 전)이에요.`,
     });
   } else {
     items.push({
