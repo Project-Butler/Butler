@@ -52,6 +52,51 @@ describe('MessageList · MessageBubble', () => {
   });
 });
 
+// #286 수리 요청 카드(kind TICKET_EVENT)
+const card = (id, status, overrides = {}) =>
+  msg(id, {
+    kind: 'TICKET_EVENT',
+    body: `카드 본문 ${id}`,
+    ticket: { id: `ticket-${id}`, title: '보일러 누수', status },
+    ...overrides,
+  });
+
+describe('MessageList · TicketEventCard', () => {
+  it('카드 메시지는 말풍선 대신 카드(머리글·요청 제목·지금 단계), 일반 글은 그대로 말풍선', () => {
+    render(<MessageList myUserId={ME} messages={[card('c1', 'IN_PROGRESS'), msg('m1', { kind: 'TEXT', ticket: null, body: '언제 오세요?' })]} />);
+    const section = screen.getByRole('region', { name: '수리 처리 중: 보일러 누수' });
+    expect(within(section).getByText('보일러 누수')).toBeInTheDocument();
+    expect(within(section).queryByText('카드 본문 c1')).not.toBeInTheDocument();
+    const steps = within(section).getByRole('list', { name: '진행 단계' });
+    expect(within(steps).getByText('처리 중').closest('li')).toHaveAttribute('aria-current', 'step');
+    expect(within(steps).getByText('요청').closest('li')).not.toHaveAttribute('aria-current');
+    expect(screen.getByText('언제 오세요?').closest('li').className).toMatch(/items-start/);
+  });
+
+  it('취소된 요청은 단계 대신 "취소됨"', () => {
+    render(<MessageList myUserId={ME} messages={[card('c1', 'CANCELED')]} />);
+    const section = screen.getByRole('region', { name: '수리 요청 취소: 보일러 누수' });
+    expect(within(section).getByText('취소됨')).toBeInTheDocument();
+    expect(within(section).queryByRole('list', { name: '진행 단계' })).not.toBeInTheDocument();
+  });
+
+  it('onOpenTicket 이 있으면 [요청 상세 보기]로 요청 id를 넘기고, 없으면 버튼이 없다', async () => {
+    const onOpenTicket = vi.fn();
+    const { rerender } = render(<MessageList myUserId={ME} messages={[card('c1', 'OPEN')]} onOpenTicket={onOpenTicket} />);
+    await userEvent.click(screen.getByRole('button', { name: '요청 상세 보기' }));
+    expect(onOpenTicket).toHaveBeenCalledWith('ticket-c1');
+
+    rerender(<MessageList myUserId={ME} messages={[card('c1', 'OPEN')]} />);
+    expect(screen.queryByRole('button', { name: '요청 상세 보기' })).not.toBeInTheDocument();
+  });
+
+  it('숨긴 카드(ticket null)는 카드가 아니라 숨김 안내 말풍선', () => {
+    render(<MessageList myUserId={ME} messages={[card('c1', 'OPEN', { isHidden: true, body: null, ticket: null })]} />);
+    expect(screen.getByText('운영자가 숨긴 메시지입니다')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: /수리 요청/ })).not.toBeInTheDocument();
+  });
+});
+
 const thread = (overrides = {}) => ({
   id: 't1',
   title: '101동 1001호 · 싱크대 누수',
