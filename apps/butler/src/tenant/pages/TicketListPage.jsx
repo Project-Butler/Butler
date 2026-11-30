@@ -1,5 +1,5 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Badge, Button, Card } from '@butler/ui';
+import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { getContractList, getTicketList } from '@butler/api-client';
 import { Paperclip, Plus } from 'lucide-react';
 import { getRoomLabel } from '../../shared/room';
@@ -128,9 +128,7 @@ export const TicketListPage = ({ onUnauthorized }) => {
       )}
 
       {tickets.isLoading && (
-        <p role="status" className="py-6 text-center text-body text-ink-3">
-          요청을 불러오는 중이에요
-        </p>
+        <PageSkeleton variant="list" rows={3} className="py-2" />
       )}
       {tickets.error && (
         <Card>

@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react';
-import { BRIEFING_LOADING_TEXT } from '../../web/components/CommunityBriefing/BriefingNote';
+import { BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { CATEGORY_FILTERS, usePostListState } from '../../web/pages/CommunityPostListPage';
 import { getBlockedMessage } from '../../web/utils/communityBoardLabels';
 import { getErrorMessage } from '../../web/utils/getErrorMessage';
@@ -25,7 +25,7 @@ export const CommunityAppBoardPage = ({ frame, building }) => {
       </div>
 
       <div className="overflow-hidden rounded-card border border-line bg-surface">
-        {list.isPending && <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>}
+        {list.isPending && <BriefingLoading className="px-4 py-3.5" />}
         {list.isError && <AppNote tone="error">{getErrorMessage(list.error)}</AppNote>}
         {list.isSuccess &&
           (posts.length === 0 ? (

@@ -24,22 +24,29 @@ const VACANT_NAMES = 3;
 // 월세 카드 아래 목록은 입금일이 늦은 것부터(최신순) 이 수만큼. 나머지는 [모두 보기] → 계약 목록.
 const RENT_ROWS = 4;
 
-const getHeadline = (taskCount) => {
-  if (taskCount == null) return '오늘 확인할 일을 불러오고 있어요';
-  return taskCount === 0 ? '오늘 확인할 일이 없어요' : `오늘 확인할 일 ${taskCount}건이 있어요`;
-};
+const getHeadline = (taskCount) => (taskCount === 0 ? '오늘 확인할 일이 없어요' : `오늘 확인할 일 ${taskCount}건이 있어요`);
 
 // 초록 배너: 날짜 → 한 줄 → 수치 3개(이름 · 숫자). 오른쪽 아래 건물 4개는 장식이다.
-const HeroBanner = ({ today, board }) => {
+// 수리·점검 수는 목록을 받은 뒤에야 안다(받기 전에 0 으로 보이지 않게 ticketsReady 로 가른다).
+const HeroBanner = ({ today, board, ticketsReady }) => {
   const stats = [
-    ['수리·점검', board.tickets.length],
+    ['수리·점검', ticketsReady ? board.tickets.length : null],
     ['통지 기한', board.noticeCount],
     [`${Number(today.slice(5, 7))}월 월세`, board.rent?.count],
   ];
   return (
     <section aria-label="오늘 확인할 일" className="relative overflow-hidden rounded-panel bg-hero px-7 py-4 text-white">
       <p className="text-label text-hero-sub">{formatHomeDate(today)}</p>
-      <h1 className="mb-2 mt-1 text-page font-bold">{getHeadline(board.taskCount)}</h1>
+      <h1 className="mb-2 mt-1 text-page font-bold">
+        {board.taskCount == null ? (
+          <>
+            <span aria-hidden="true" className="inline-block h-7 w-72 max-w-full animate-pulse rounded-btn bg-white/20 align-middle motion-reduce:animate-none" />
+            <span className="sr-only">오늘 확인할 일을 불러오는 중입니다</span>
+          </>
+        ) : (
+          getHeadline(board.taskCount)
+        )}
+      </h1>
       <dl className="flex items-baseline">
         {stats.map(([label, value]) => (
           <div key={label} className="flex items-baseline gap-2 border-l border-white/25 px-4 first:border-l-0 first:pl-0">
@@ -129,9 +136,11 @@ const NoticePanel = ({ board, isLoading, error, onNavigate }) => {
       ) : (
         <>
           <h2 className="text-section font-bold text-ink">갱신 거절 통지</h2>
-          <p className={`mt-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>
-            {error?.message ?? (isLoading ? '불러오는 중입니다' : '지금 챙길 통지가 없어요')}
-          </p>
+          {isLoading && !error ? (
+            <PageSkeleton variant="text" rows={2} className="mt-2" />
+          ) : (
+            <p className={`mt-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '지금 챙길 통지가 없어요'}</p>
+          )}
         </>
       )}
     </Card>
@@ -170,7 +179,7 @@ const OccupancyPanel = ({ occupancy, error }) => (
         <p className="truncate text-label text-ink-3">{formatVacant(occupancy.vacant)}</p>
       </>
     ) : (
-      <p className={`mt-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '불러오는 중입니다'}</p>
+      <>{error ? <p className="mt-2 text-body text-crit-ink">{error.message}</p> : <PageSkeleton variant="text" rows={3} className="mt-2" />}</>
     )}
   </Card>
 );
@@ -183,7 +192,7 @@ const RentPanel = ({ rent, today, error, onNavigate, className = '' }) => (
       note={rent && rent.count > 0 ? `${rent.count}건 · ${formatManwon(rent.total)}` : null}
       action={<AllLink onClick={() => onNavigate('contracts')} />}
     />
-    {!rent && <p className={`text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '불러오는 중입니다'}</p>}
+    {!rent && (error ? <p className="text-body text-crit-ink">{error.message}</p> : <PageSkeleton variant="text" rows={4} />)}
     {rent && rent.count === 0 && <p className="text-body text-ink-3">이번 달 월세 입금이 없어요</p>}
     {rent && rent.count > 0 && (
       <>
@@ -216,7 +225,7 @@ export const LandlordDashboard = ({ onNavigate, onUnauthorized }) => {
 
   return (
     <div className="space-y-5">
-      <HeroBanner today={today} board={board} />
+      <HeroBanner today={today} board={board} ticketsReady={Boolean(ticketList.data)} />
 
       <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-home xl:gap-x-6">
         <section aria-label="수리·점검">

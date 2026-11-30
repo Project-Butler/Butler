@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bell, CalendarCheck, ChevronLeft, ChevronRight, FileWarning, Wallet } from 'lucide-react';
-import { Badge, MobileFormLayout } from '@butler/ui';
+import { Badge, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { useNavigate } from 'react-router-dom';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { addDays, formatDday, formatManwon, getDdayTone, getTodayKST } from '../../web/utils/contract';
@@ -36,9 +36,7 @@ const KIND_ICONS = {
 };
 
 const Loading = () => (
-  <p role="status" className="py-6 text-center text-body text-ink-3">
-    불러오는 중입니다
-  </p>
+  <PageSkeleton variant="list" rows={3} className="py-3" />
 );
 
 // 주 띠: 월 이름 · 지난 주/다음 주 · 7일. 일정이 있는 날은 점을 찍고, 누르면 그날 일정만 본다(다시 누르면 전체).
@@ -283,7 +281,7 @@ const NotificationPanel = ({ notifications }) => {
       )}
       {hasNext && (
         <button type="button" disabled={isLoading} onClick={loadMore} className="py-3 text-body text-ink-2 disabled:opacity-50">
-          {isLoading ? '불러오는 중' : '더 보기'}
+          더 보기
         </button>
       )}
       {items && !hasNext && <div className="pb-1" />}

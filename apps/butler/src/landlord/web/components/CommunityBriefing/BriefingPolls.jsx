@@ -1,6 +1,6 @@
 import { useGetCommunityPollList } from '../../hooks/useGetCommunityPollList';
 import { PollCard } from '../CommunityPoll/PollCard';
-import { BRIEFING_ERROR_TEXT, BRIEFING_LOADING_TEXT, BriefingNote } from './BriefingNote';
+import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
 export const BRIEFING_POLL_SIZE = 3;
@@ -23,7 +23,7 @@ export const BriefingPolls = ({ building, dongName, onOpen, onMore, className = 
   const { polls, isLoading, isError } = useBriefingPolls({ building });
 
   let body;
-  if (isLoading) body = <BriefingNote>{BRIEFING_LOADING_TEXT}</BriefingNote>;
+  if (isLoading) body = <BriefingLoading />;
   else if (isError) body = <BriefingNote tone="error">{BRIEFING_ERROR_TEXT}</BriefingNote>;
   else if (polls.length === 0) body = <BriefingNote>{BRIEFING_POLLS_EMPTY_TEXT}</BriefingNote>;
   else {

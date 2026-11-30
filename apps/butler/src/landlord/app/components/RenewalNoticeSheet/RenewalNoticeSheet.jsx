@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, FilterChip } from '@butler/ui';
+import { Badge, Button, FilterChip, PageSkeleton } from '@butler/ui';
 import { toFieldErrors } from '../../../../shared/apiError';
 import { AttachmentPicker } from '../../../web/components/AttachmentPicker/AttachmentPicker';
 import { NoticeBox } from '../../../web/components/NoticeBox/NoticeBox';
@@ -136,9 +136,7 @@ export const RenewalNoticeSheet = ({ contractId, readOnly = false, onChanged, on
       <section aria-label="저장된 기록" className="flex flex-col">
         {notices.error && <NoticeBox>{notices.error.message}</NoticeBox>}
         {!notices.data && !notices.error && (
-          <p role="status" className="py-3 text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="text" rows={2} className="py-2" />
         )}
         {notices.data?.length === 0 && <p className="text-body text-ink-3">아직 남긴 기록이 없어요.</p>}
         {notices.data?.length > 0 && (

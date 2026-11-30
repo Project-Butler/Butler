@@ -96,6 +96,32 @@ describe('웹 홈: 초록 배너', () => {
   });
 });
 
+// 대기 중에는 글자 대신 뼈대가 보이고, 받기 전의 수는 0 이 아니라 —(#314). 0 이 보였다가 실제 값으로 바뀌는 따닥을 막는다.
+// 실패 조건: 대기 중 "불러오는 중" 글자가 보임 · 수리·점검 수가 받기 전에 0 으로 보임 · 대기가 끝나도 뼈대가 남음.
+describe('웹 홈: 데이터를 받는 동안', () => {
+  const pending = () => new Promise(() => {});
+
+  it('글자 없이 뼈대만 보이고, 수리·점검 수는 0 이 아니라 —', () => {
+    api.getPropertyList.mockReturnValue(pending());
+    api.getContractList.mockReturnValue(pending());
+    api.getTicketList.mockReturnValue(pending());
+    const { container } = render(<LandlordDashboard onNavigate={vi.fn()} onUnauthorized={vi.fn()} />);
+    const visible = [...container.querySelectorAll('*')].filter((el) => !el.closest('.sr-only') && el.children.length === 0).map((el) => el.textContent);
+    expect(visible.join(' ')).not.toMatch(/불러오/);
+    const banner = screen.getByRole('region', { name: '오늘 확인할 일' });
+    expect(within(banner).getByText('수리·점검').nextElementSibling).toHaveTextContent('—');
+    expect(banner).not.toHaveTextContent('오늘 확인할 일이 없어요'); // 받기 전에 "없어요"가 먼저 보이지 않는다
+    expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(3); // 수리·점검 · 통지 · 계약 중 · 월세
+  });
+
+  it('받으면 뼈대는 사라지고 실제 값이 들어온다', async () => {
+    withData();
+    const { container } = render(<LandlordDashboard onNavigate={vi.fn()} onUnauthorized={vi.fn()} />);
+    expect(await screen.findByText('욕실 천장 누수')).toBeInTheDocument();
+    expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+  });
+});
+
 describe('웹 홈: 왼쪽 수리·점검 목록', () => {
   it('새로 들어온 것부터 제목·설명·호실·요청자·접수일·상태. 줄을 누르면 그 요청 상세로', async () => {
     withData();

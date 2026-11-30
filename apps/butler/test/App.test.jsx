@@ -4,7 +4,7 @@
 // 역할 화면은 가벼운 대역으로 바꾸고, "렌더된 횟수"와 "모듈이 로드된 횟수"를 센다. 보호 화면이 잠깐이라도 그려지거나
 // 다른 역할 청크가 로드되면 0이 아니게 되어 실패한다. 테스트마다 vi.resetModules()로 모듈 그래프를 새로 만든다.
 import { useState } from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -178,12 +178,14 @@ describe('T1 로그인 전 접근', () => {
     expect(where()).toBe('/login');
   });
 
-  it('세션을 확인하는 동안에는 로그인 화면도 보호 화면도 그리지 않는다', async () => {
+  it('세션을 확인하는 동안에는 로그인 화면도 보호 화면도 그리지 않고, 안내 글자 없이 배경만 깐다 (#314)', async () => {
     const App = await importApp();
     let finish;
     api.getMe.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
     render(<MemoryRouter initialEntries={['/admin/users']} useTransitions={false}><App /><LocationProbe /></MemoryRouter>);
-    expect(screen.getByText('불러오는 중입니다')).toBeInTheDocument();
+    // 글자가 그려지면 브라우저가 새로고침 전 화면을 내리고 그 글자를 보여 준다(paint holding 이 끝난다).
+    expect(screen.queryByText(/불러오는 중/)).not.toBeInTheDocument();
+    expect(document.querySelector('[role="status"]'), '뼈대·안내가 처음부터 그려졌다').toBeNull(); // <output>(LocationProbe)은 빼고 본다
     expect(screen.queryByLabelText('로그인 화면')).not.toBeInTheDocument();
     expect(where()).toBe('/admin/users');
     finish({ user: USERS.ADMIN, verifiedLegalDongCodes: [] });
@@ -350,6 +352,85 @@ describe('T5 세션', () => {
     await open('/landlord/home');
     expect(await screen.findByLabelText('로그인 화면')).toBeInTheDocument();
     expect(where()).toBe('/login');
+  });
+});
+
+// 새로고침 = 같은 탭에서 앱을 다시 연다. sessionStorage 는 남고 모듈(스토어)은 새로 만들어진다.
+// getMe 가 끝나지 않게 붙잡아 두고, 그래도 화면이 나오는지(= 세션 확인을 기다리지 않는지) 본다.
+describe('새로고침 때 세션 확인을 기다리지 않는다 (#314)', () => {
+  const pending = () => new Promise(() => {});
+  const reload = async (path, getMe) => {
+    cleanup();
+    const App = await importApp();
+    api.getMe.mockReset();
+    getMe();
+    render(<MemoryRouter initialEntries={[path]} useTransitions={false}><App /><LocationProbe /></MemoryRouter>);
+  };
+  const loggedInThenReload = async (path, getMe = () => api.getMe.mockReturnValue(pending())) => {
+    await open(path, { user: USERS.LANDLORD });
+    await screen.findByLabelText('임대인 웹 화면');
+    markTabOpen();
+    await reload(path, getMe);
+  };
+
+  it('이 탭에서 확인한 세션이 있으면, 세션 확인이 끝나기 전에 그 사람의 화면을 그린다', async () => {
+    await loggedInThenReload('/landlord/contracts/c-1');
+    expect(await screen.findByLabelText('임대인 웹 화면')).toHaveTextContent('김집주');
+    expect(where()).toBe('/landlord/contracts/c-1');
+    expect(api.getMe).toHaveBeenCalled(); // 확인은 뒤에서 그대로 한다
+  });
+
+  it('뒤에서 한 확인이 401이면 /login 으로 가고, 보던 경로를 from 으로 기억한다', async () => {
+    await loggedInThenReload('/landlord/home', () => api.getMe.mockRejectedValue(Object.assign(new Error('401'), { response: { status: 401 } })));
+    expect(await screen.findByLabelText('로그인 화면')).toBeInTheDocument();
+    expect(where()).toBe('/login');
+    expect(from()).toBe('/landlord/home');
+  });
+
+  it('401로 끝난 뒤 다시 새로고침하면 지난 세션으로 그리지 않는다', async () => {
+    await loggedInThenReload('/landlord/home', () => api.getMe.mockRejectedValue(Object.assign(new Error('401'), { response: { status: 401 } })));
+    await screen.findByLabelText('로그인 화면');
+    await reload('/landlord/home', () => api.getMe.mockReturnValue(pending()));
+    await act(async () => {});
+    expect(screen.queryByLabelText('임대인 웹 화면')).not.toBeInTheDocument();
+    expect(where()).toBe('/landlord/home');
+  });
+
+  it('확인해 보니 다른 사람(역할)이면 그 사람의 홈으로 바꾼다', async () => {
+    await loggedInThenReload('/landlord/home', () => api.getMe.mockResolvedValue({ user: USERS.TENANT, verifiedLegalDongCodes: [] }));
+    expect(await screen.findByLabelText('임차인 화면')).toHaveTextContent('이세입');
+    expect(where()).toBe('/tenant/home');
+  });
+
+  it('로그아웃한 탭은 새로고침해도 지난 세션으로 그리지 않는다', async () => {
+    await open('/landlord/home', { user: USERS.LANDLORD });
+    await userEvent.click(await screen.findByRole('button', { name: '로그아웃' }));
+    await screen.findByLabelText('로그인 화면');
+    await reload('/landlord/home', () => api.getMe.mockReturnValue(pending()));
+    await act(async () => {});
+    expect(screen.queryByLabelText('임대인 웹 화면')).not.toBeInTheDocument();
+  });
+
+  it('30분 넘게 조작이 없었으면 지난 세션으로 그리지 않는다 (서버 세션부터 끊는다)', async () => {
+    await loggedInThenReload('/landlord/home', () => {
+      localStorage.setItem('butler.lastActiveAt', String(Date.now() - 31 * 60 * 1000));
+      // 서버 로그아웃이 끝나기 전에 화면 코드가 먼저 도착해도(실제 순서) 그 사람 화면이 그려지면 안 된다
+      api.postLogout.mockImplementation(() => new Promise((resolve) => { setTimeout(resolve, 100); }));
+      api.getMe.mockRejectedValue(Object.assign(new Error('401'), { response: { status: 401 } }));
+    });
+    expect(await screen.findByLabelText('로그인 화면')).toBeInTheDocument();
+    expect(api.postLogout).toHaveBeenCalled();
+    expect(rendered.landlordWeb).toBe(0);
+  });
+
+  it('로그인 화면을 새로고침하면 지난 세션으로 홈에 보내지 않는다 (확인이 끝날 때까지 기다린다)', async () => {
+    await open('/landlord/home', { user: USERS.LANDLORD });
+    await screen.findByLabelText('임대인 웹 화면');
+    markTabOpen();
+    await reload('/login', () => api.getMe.mockReturnValue(pending()));
+    await act(async () => {});
+    expect(where()).toBe('/login');
+    expect(rendered.landlordWeb).toBe(0);
   });
 });
 

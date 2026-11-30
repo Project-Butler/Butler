@@ -57,13 +57,14 @@ const setTabMark = () => {
 };
 
 let preparing = null;
+let endingSession = false;
 
 // 앱을 열 때 한 번(페이지 로드당 한 번만: 개발 모드에서 effect 가 두 번 돌아도 같은 결과를 돌려준다).
 // 남아 있는 쿠키 세션을 서버에서 끊는 경우는 둘이다. 이어지는 restoreSession(GET /auth/me)이 401을 받아 로그인 화면으로 간다.
 //  - 창을 모두 닫았다 다시 옴: 열린 탭이 없고(heartbeat 가 15초 넘게 끊김) 이 탭도 처음이다(탭 표식 없음).
 //    같은 탭의 새로고침이나 소셜 로그인 갔다 오기는 표식이 남아 있어 해당하지 않는다(방금 만든 세션을 끊으면 안 된다).
 //  - 마지막 조작이 30분 넘게 지남(브라우저가 탭을 복원한 경우 등)
-// 끝난 뒤에만 restoreSession 을 불러야 한다.
+// 끝난 뒤에만 restoreSession 을 불러야 한다. 끊을지는 부르는 즉시 정해진다(isEndingSession).
 export const prepareSession = () => {
   preparing ??= (async () => {
     const now = Date.now();
@@ -76,7 +77,8 @@ export const prepareSession = () => {
     writeTime(ALIVE_KEY); // 이 탭도 열린 탭이다. 동시에 열린 다른 탭이 이 탭을 보고 로그아웃시키지 않게 판단 직후 바로 쓴다.
     setTabMark();
 
-    if (!freshBrowsing && !idle) return;
+    endingSession = freshBrowsing || idle;
+    if (!endingSession) return;
     try {
       await postLogout();
     } catch {
@@ -85,6 +87,10 @@ export const prepareSession = () => {
   })();
   return preparing;
 };
+
+// 이번 열기에서 prepareSession 이 남은 세션을 끊기로 했는지. 끊을 세션으로 화면을 먼저 그리지 않게(resumeSession) 본다.
+// prepareSession 을 부른 뒤에만 의미가 있다.
+export const isEndingSession = () => endingSession;
 
 // 이 탭이 열려 있음을 5초마다 알린다. 탭을 닫으면 갱신이 멈춰 15초 뒤 "열린 탭 없음"이 된다.
 export const useTabHeartbeat = () => {

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, MessageCircle } from 'lucide-react';
-import { Badge, Button } from '@butler/ui';
+import { Badge, Button, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetComplex } from '../../web/hooks/useGetComplex';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
@@ -45,9 +45,7 @@ const TAB_OPTIONS = [
 ];
 
 const Loading = () => (
-  <p role="status" className="py-6 text-center text-body text-ink-3">
-    불러오는 중입니다
-  </p>
+  <PageSkeleton variant="text" rows={4} className="py-3" />
 );
 
 const EmptyText = ({ children }) => <p className="py-6 text-center text-body text-ink-3">{children}</p>;

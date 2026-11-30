@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Badge, Button } from '@butler/ui';
+import { Badge, Button, PageSkeleton } from '@butler/ui';
 import { CalendarCheck, CalendarDays, CheckCircle2, ClipboardList, Coins, MessageCircle, User, Wrench, X } from 'lucide-react';
 import { getTicketThreadContext } from '../../../../shared/threads/ticketCard';
 import { getTicketCategoryLabel } from '../../../../shared/ticketLabels';
@@ -81,7 +81,7 @@ export const TicketInspector = ({ ticketId, canProcess = () => false, onClose, o
   if (!ticket) {
     return frame(
       <div className="p-5">
-        {error ? <NoticeBox>{error.status === 404 ? '요청을 찾을 수 없어요.' : error.message}</NoticeBox> : <p className="py-6 text-center text-body text-ink-3">불러오는 중입니다</p>}
+        {error ? <NoticeBox>{error.status === 404 ? '요청을 찾을 수 없어요.' : error.message}</NoticeBox> : <PageSkeleton variant="text" rows={6} className="py-4" />}
       </div>,
     );
   }

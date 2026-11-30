@@ -16,7 +16,7 @@ import { TicketListPage } from './pages/TicketListPage';
 import { UserDetailPage } from './pages/UserDetailPage';
 import { UserListPage } from './pages/UserListPage';
 import { VerificationAttemptListPage } from './pages/VerificationAttemptListPage';
-import { ReadyGate } from '../shared/ReadyGate/ReadyGate';
+import { ReadyGate, useShellHold } from '../shared/ReadyGate/ReadyGate';
 import { buildLocation, HOME_PATH, resolvePageGroup, resolveViewKey, ROUTE_TABLE } from './routes';
 
 // 화면 전환은 react-router로 하고, 경로 표는 routes.js에 있다. 이 컴포넌트는 앱의 /admin/* 아래에 놓인다.
@@ -51,10 +51,13 @@ export const AdminRoutes = ({ user, onLogout, onUnauthorized }) => {
   );
 
   const pageProps = { onNavigate: navigate, onUnauthorized };
+  // 처음 열 때(새로고침 포함)는 사이드바까지 첫 화면과 함께, 데이터가 준비된 뒤 한 번에 나타난다(#314).
+  const { holdProps, onFirstReveal } = useShellHold();
 
   return (
+    <div {...holdProps}>
     <AdminLayout user={user} onLogout={onLogout} activeKey={resolveViewKey(location.pathname)} onNavigate={navigate}>
-      <ReadyGate location={location} group={resolvePageGroup(location.pathname)}>
+      <ReadyGate location={location} group={resolvePageGroup(location.pathname)} holdFirst onFirstReveal={onFirstReveal}>
         <Routes>
           {ROUTE_TABLE.map((route) => {
             const Page = PAGE_BY_KEY[route.key];
@@ -65,5 +68,6 @@ export const AdminRoutes = ({ user, onLogout, onUnauthorized }) => {
         </Routes>
       </ReadyGate>
     </AdminLayout>
+    </div>
   );
 };

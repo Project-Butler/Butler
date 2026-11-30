@@ -1,4 +1,4 @@
-import { Badge, Button, MobileFormLayout } from '@butler/ui';
+import { Badge, Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { ContractForm } from '../../web/components/ContractForm/ContractForm';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
@@ -75,9 +75,7 @@ export const ContractEditPage = ({ contractId, onUnauthorized }) => {
       {contract?.isReadOnly && <NoticeBox tone="warn">끝난 계약이나 소유가 끝난 호실의 계약은 수정할 수 없어요</NoticeBox>}
       {!contract && error && <NoticeBox>{error.message}</NoticeBox>}
       {!contract && !error && (
-        <p role="status" className="py-10 text-center text-body text-ink-3">
-          불러오는 중입니다
-        </p>
+        <PageSkeleton variant="detail" />
       )}
     </MobileFormLayout>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Badge, Button } from '@butler/ui';
+import { Badge, Button, PageSkeleton } from '@butler/ui';
 import { getTicketThreadContext } from '../../../shared/threads/ticketCard';
 import { DocumentThumbnail } from '../../web/components/DocumentThumbnail/DocumentThumbnail';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
@@ -118,9 +118,7 @@ const TicketListSection = ({ propertyId, tab, onUnauthorized }) => {
   if (error && !data) return <NoticeBox>{error.message}</NoticeBox>;
   if (!data) {
     return (
-      <p role="status" className="py-10 text-center text-body text-ink-3">
-        불러오는 중입니다
-      </p>
+      <PageSkeleton variant="list" rows={4} className="py-2" />
     );
   }
   if (data.items.length === 0) {
@@ -147,7 +145,7 @@ const TicketListSection = ({ propertyId, tab, onUnauthorized }) => {
       {error && <NoticeBox>{error.message}</NoticeBox>}
       {data.meta.hasNext && (
         <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
-          {isLoading ? '불러오는 중' : error ? '다시 시도' : '더 보기'}
+          {error ? '다시 시도' : '더 보기'}
         </Button>
       )}
     </div>

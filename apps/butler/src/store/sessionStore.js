@@ -6,6 +6,32 @@ import { create } from 'zustand';
 import { getMe, postLogout } from '@butler/api-client';
 import { queryClient } from '../queryClient';
 
+// 이 탭에서 마지막으로 확인한 세션(#314). 새로고침 때 세션 확인(GET /auth/me)을 기다리지 않고 바로 그리는 데만 쓴다.
+// sessionStorage 라 탭을 닫으면 사라진다. 휴대폰 번호는 화면을 그리는 데 필요 없어 남기지 않는다(확인이 끝나면 다시 채워진다).
+// 실제 인증은 여전히 서버 쿠키다. 남긴 값은 화면 분기용 추측일 뿐이고, 확인 결과가 오면 그것으로 바꾼다.
+export const SESSION_CACHE_KEY = 'butler.session';
+
+const readCachedSession = () => {
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(SESSION_CACHE_KEY));
+    return cached?.user?.id && cached.user.role ? cached : null;
+  } catch {
+    return null; // 저장소를 못 쓰거나 값이 깨졌으면 확인을 기다리는 원래 흐름으로 간다
+  }
+};
+const writeCachedSession = (user, verifiedLegalDongCodes) => {
+  try {
+    if (!user) {
+      sessionStorage.removeItem(SESSION_CACHE_KEY);
+      return;
+    }
+    const { phone: _phone, ...rest } = user;
+    sessionStorage.setItem(SESSION_CACHE_KEY, JSON.stringify({ user: rest, verifiedLegalDongCodes }));
+  } catch {
+    /* 저장소를 못 쓰면 새로고침 때 확인을 기다릴 뿐이다 */
+  }
+};
+
 export const useSessionStore = create((set, get) => ({
   user: null,
   verifiedLegalDongCodes: [],
@@ -13,13 +39,24 @@ export const useSessionStore = create((set, get) => ({
   isRestoring: true,
 
   // 새로고침해도 로그인이 풀리지 않게 쿠키 세션으로 복원한다. 401 등 실패는 로그아웃 상태로 두고 화면 판단은 호출부 몫이다.
+  // resumeSession 으로 먼저 그린 사람과 다른 사람이면 그 사람의 서버 데이터가 섞이지 않게 캐시를 비운다.
   restoreSession: async () => {
     try {
       const { user, verifiedLegalDongCodes } = await getMe();
+      if (get().user && get().user.id !== user.id) queryClient.clear();
       set({ user, verifiedLegalDongCodes: verifiedLegalDongCodes ?? [], isRestoring: false });
     } catch {
+      if (get().user) queryClient.clear();
       set({ user: null, verifiedLegalDongCodes: [], isRestoring: false });
     }
+  },
+
+  // 이 탭에서 마지막으로 확인한 세션이 있으면 그것으로 복원을 끝낸다(#314). restoreSession 은 그대로 뒤에서 확인한다.
+  // 남긴 세션이 없으면 아무것도 바꾸지 않는다(확인을 기다린다).
+  resumeSession: () => {
+    if (!get().isRestoring) return;
+    const cached = readCachedSession();
+    if (cached) set({ user: cached.user, verifiedLegalDongCodes: cached.verifiedLegalDongCodes ?? [], isRestoring: false });
   },
 
   login: ({ user, verifiedLegalDongCodes }) => set({ user, verifiedLegalDongCodes: verifiedLegalDongCodes ?? [], isRestoring: false }),
@@ -48,3 +85,9 @@ export const useSessionStore = create((set, get) => ({
     }
   },
 }));
+
+// 세션이 바뀔 때마다(로그인·확인·권한 다시 읽기·로그아웃) 이 탭의 기억도 맞춘다.
+useSessionStore.subscribe((state, previous) => {
+  if (state.user === previous.user && state.verifiedLegalDongCodes === previous.verifiedLegalDongCodes) return;
+  writeCachedSession(state.user, state.verifiedLegalDongCodes);
+});

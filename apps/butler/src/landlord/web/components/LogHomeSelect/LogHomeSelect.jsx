@@ -51,7 +51,14 @@ const HomeCard = ({ property, openCount, today, onOpen, onUnauthorized }) => {
             <span className="font-num tabular-nums text-ink-3">{formatLogDate(latestLog.occurredOn)}</span> · {latestLog.title}
           </>
         ) : (
-          <span className="text-ink-3">{latest.data ? '아직 기록이 없어요' : latest.error ? '최근 기록을 불러오지 못했어요' : '불러오는 중'}</span>
+          latest.data || latest.error ? (
+            <span className="text-ink-3">{latest.data ? '아직 기록이 없어요' : '최근 기록을 불러오지 못했어요'}</span>
+          ) : (
+            <span role="status" aria-busy="true" className="block">
+              <span aria-hidden="true" className="block h-4 w-2/3 animate-pulse rounded-btn bg-line motion-reduce:animate-none" />
+              <span className="sr-only">최근 기록을 불러오는 중입니다</span>
+            </span>
+          )
         )}
       </span>
     </button>

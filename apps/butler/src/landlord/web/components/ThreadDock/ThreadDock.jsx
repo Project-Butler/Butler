@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@butler/ui';
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ChevronUp, Lock, Minus, X } from 'lucide-react';
 import { NoticeBox } from '../../../../shared/NoticeBox';
@@ -54,9 +55,7 @@ const DockList = ({ dock, threads }) => (
       {threads.error ? (
         <NoticeBox>{threads.error.message}</NoticeBox>
       ) : threads.isLoading ? (
-        <p role="status" className="py-10 text-center text-body text-ink-3">
-          불러오는 중입니다
-        </p>
+        <PageSkeleton variant="text" rows={5} className="py-4" />
       ) : (
         <ThreadList threads={threads.items} myUserId={dock.userId} emptyText={LIST_EMPTY_TEXT} onOpen={(thread) => dock.openThread(thread.id)} />
       )}
@@ -115,16 +114,14 @@ const DockConversation = ({ dock, threadId, active }) => {
           error ? (
             <NoticeBox>{error.message}</NoticeBox>
           ) : (
-            <p role="status" className="py-10 text-center text-body text-ink-3">
-              불러오는 중입니다
-            </p>
+            <PageSkeleton variant="text" rows={5} className="py-4" />
           )
         ) : (
           <>
             <p className="rounded-input bg-surface-2 px-3.5 py-2.5 text-sub text-ink-2">{IMMUTABLE_NOTICE}</p>
             {hasOlder && (
               <button type="button" disabled={isLoadingOlder} onClick={loadOlder} className="mx-auto text-sub text-ink-3 underline disabled:opacity-50">
-                {isLoadingOlder ? '불러오는 중' : olderError ? '다시 시도' : '이전 메시지 더 보기'}
+                {olderError ? '다시 시도' : '이전 메시지 더 보기'}
               </button>
             )}
             {olderError && <NoticeBox>{olderError.message}</NoticeBox>}

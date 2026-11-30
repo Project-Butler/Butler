@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { BuildingArt, Button, Card, TicketPictogram } from '@butler/ui';
+import { BuildingArt, Button, Card, PageSkeleton, TicketPictogram } from '@butler/ui';
 import { ChevronRight } from 'lucide-react';
 import { getTicketCategoryLabel } from '../../../shared/ticketLabels';
 import { formatDotDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../../web/components/HomeBoard/HomeBoard';
@@ -100,9 +100,13 @@ const NoticeCard = ({ notice, isLoading, error, goTo }) => (
         </Button>
       </>
     ) : (
-      <p className={`py-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>
-        {error?.message ?? (isLoading ? '불러오는 중입니다' : '지금 챙길 통지가 없어요')}
-      </p>
+      <>
+        {isLoading && !error ? (
+          <PageSkeleton variant="text" rows={2} className="py-2" />
+        ) : (
+          <p className={`py-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '지금 챙길 통지가 없어요'}</p>
+        )}
+      </>
     )}
   </Card>
 );
@@ -110,7 +114,7 @@ const NoticeCard = ({ notice, isLoading, error, goTo }) => (
 const RentCard = ({ rent, today, error }) => (
   <Card tone="app">
     <CardHead title={`${Number(today.slice(5, 7))}월 월세 입금 예정`} aside={rent && rent.count > 0 ? `${rent.count}건 · ${formatManwon(rent.total)}` : null} />
-    {!rent && <p className={`py-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '불러오는 중입니다'}</p>}
+    {!rent && (error ? <p className="py-2 text-body text-crit-ink">{error.message}</p> : <PageSkeleton variant="text" rows={3} className="py-2" />)}
     {rent && rent.count === 0 && <p className="py-2 text-body text-ink-3">이번 달 월세 입금이 없어요</p>}
     {rent && rent.count > 0 && (
       <>

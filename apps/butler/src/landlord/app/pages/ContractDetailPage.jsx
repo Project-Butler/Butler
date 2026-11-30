@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MessageCircle, Plus } from 'lucide-react';
-import { Badge, Button, MobileFormLayout } from '@butler/ui';
+import { Badge, Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetContractThread } from '../../web/hooks/useGetContractThread';
@@ -44,9 +44,7 @@ export const ContractDetailPage = ({ contractId, onUnauthorized }) => {
         {error ? (
           <NoticeBox>{error.message}</NoticeBox>
         ) : (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="detail" />
         )}
       </MobileFormLayout>
     );

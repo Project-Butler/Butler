@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useBriefingDeals } from '../../web/components/CommunityBriefing/BriefingDeals';
 import { useBriefingMarket } from '../../web/components/CommunityBriefing/BriefingMarket';
 import { BRIEFING_NEWS_EMPTY_TEXT, useBriefingNews } from '../../web/components/CommunityBriefing/BriefingNews';
-import { BRIEFING_ERROR_TEXT, BRIEFING_LOADING_TEXT } from '../../web/components/CommunityBriefing/BriefingNote';
+import { BRIEFING_ERROR_TEXT, BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { BRIEFING_POLLS_EMPTY_TEXT, useBriefingPolls } from '../../web/components/CommunityBriefing/BriefingPolls';
 import { BRIEFING_POSTS_EMPTY_TEXT, useBriefingPosts } from '../../web/components/CommunityBriefing/BriefingPosts';
 import { AppCollectingDescription } from '../components/CommunityApp/AppCollectingDescription';
@@ -42,7 +42,7 @@ const MarketCard = ({ building, band, onMore }) => {
   const { prices, data, state, emptyText, summary, months, line } = useBriefingMarket({ building, band });
   const series = [{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', dotClass: 'bg-accent', ...line }];
   let body;
-  if (prices.isPending) body = <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>;
+  if (prices.isPending) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (prices.isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
   else if (state === 'COLLECTING') body = <CollectingNote prices={data} />;
   else if (state === 'EMPTY') body = <AppNote>{emptyText}</AppNote>;
@@ -73,7 +73,7 @@ const MarketCard = ({ building, band, onMore }) => {
 const DealsCard = ({ building, band, onMore }) => {
   const { prices, deals, state, emptyText } = useBriefingDeals({ building, band });
   let body;
-  if (prices.isPending) body = <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>;
+  if (prices.isPending) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (prices.isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
   // 하나도 못 모았으면 시세 카드와 같은 안내. 거래 0건이면 다 모았을 때만 "최근 거래가 없습니다", 일부 모음이면 "모은 N개월 동안 거래가 없습니다"(PC 와 같다)
   else if (state === 'COLLECTING') body = <CollectingNote prices={prices.data} />;
@@ -101,7 +101,7 @@ const DealsCard = ({ building, band, onMore }) => {
 const PostsCard = ({ building, dongName, onOpen, onMore }) => {
   const { list, posts } = useBriefingPosts({ building });
   let body;
-  if (list.isPending) body = <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>;
+  if (list.isPending) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (list.isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
   else if (posts.length === 0) body = <AppNote>{BRIEFING_POSTS_EMPTY_TEXT}</AppNote>;
   else {
@@ -123,7 +123,7 @@ const PostsCard = ({ building, dongName, onOpen, onMore }) => {
 const NewsCard = ({ building, sigunguName, onMore }) => {
   const { items, sigungu, isLoading, isError } = useBriefingNews({ building, sigunguName });
   let body;
-  if (isLoading) body = <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>;
+  if (isLoading) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
   else if (items.length === 0) body = <AppNote>{BRIEFING_NEWS_EMPTY_TEXT}</AppNote>;
   else {
@@ -145,7 +145,7 @@ const NewsCard = ({ building, sigunguName, onMore }) => {
 const PollsCard = ({ building, dongName, onOpen, onMore }) => {
   const { polls, isLoading, isError } = useBriefingPolls({ building });
   let body;
-  if (isLoading) body = <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>;
+  if (isLoading) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
   else if (polls.length === 0) body = <AppNote>{BRIEFING_POLLS_EMPTY_TEXT}</AppNote>;
   else {

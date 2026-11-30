@@ -1,5 +1,5 @@
 import { Plus } from 'lucide-react';
-import { BRIEFING_LOADING_TEXT } from '../../web/components/CommunityBriefing/BriefingNote';
+import { BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { PollDisclaimer } from '../../web/components/CommunityPoll/PollDisclaimer';
 import { POLL_STATUSES } from '../../web/components/CommunityPoll/StatusSegment';
 import { usePollListState } from '../../web/pages/CommunityPollListPage';
@@ -29,7 +29,7 @@ export const CommunityAppPollsPage = ({ frame, building }) => {
       </div>
 
       <div className="overflow-hidden rounded-card border border-line bg-surface">
-        {list.isPending && <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>}
+        {list.isPending && <BriefingLoading className="px-4 py-3.5" />}
         {list.isError && <AppNote tone="error">{getErrorMessage(list.error)}</AppNote>}
         {list.isSuccess &&
           (polls.length === 0 ? (
