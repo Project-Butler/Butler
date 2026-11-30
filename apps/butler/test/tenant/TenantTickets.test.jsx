@@ -125,7 +125,9 @@ describe('수리 요청 탭(①②⑧)', () => {
     );
     await userEvent.click(screen.getByRole('tab', { name: /완료/ }));
     expect(screen.queryByText('싱크대 아래 물이 새요')).toBeNull();
-    expect(screen.getByText('요청을 불러오는 중이에요')).toBeInTheDocument();
+    // 글자 대신 뼈대가 자리를 잡는다(스크린 리더에는 "불러오는 중입니다" 한 줄). 눈에 보이는 안내 문구는 없다.
+    expect(screen.getByRole('status', { busy: true })).toHaveTextContent('불러오는 중입니다');
+    expect(screen.queryByText('요청을 불러오는 중이에요')).toBeNull();
     finish({ data: [ticket({ id: 'tk-3', title: '베란다 창문', status: 'DONE' })], meta: {} });
     expect(await screen.findByText('베란다 창문')).toBeInTheDocument();
   });

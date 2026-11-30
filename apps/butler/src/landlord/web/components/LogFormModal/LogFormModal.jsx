@@ -116,7 +116,7 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
         className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
       >
         <option value="" disabled>
-          {propertyList.data ? '기록할 호실을 선택해 주세요' : '불러오는 중'}
+          기록할 호실을 선택해 주세요
         </option>
         {properties.map((item) => (
           <option key={item.id} value={item.id}>

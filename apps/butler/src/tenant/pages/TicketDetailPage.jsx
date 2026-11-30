@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card, MobileFormLayout, MobileShell } from '@butler/ui';
+import { Badge, Button, Card, MobileFormLayout, MobileShell, PageSkeleton } from '@butler/ui';
 import { getTicket, patchTicket, postDocumentDownloadUrl } from '@butler/api-client';
 import { Check, Wrench } from 'lucide-react';
 import { isUnauthorizedError, toApiError } from '../../shared/apiError';
@@ -124,9 +124,7 @@ export const TicketDetailPage = ({ onUnauthorized }) => {
   const content = (
     <>
       {ticket.isLoading && !ticket.data && (
-        <p role="status" className="text-body text-ink-3">
-          요청을 불러오는 중이에요
-        </p>
+        <PageSkeleton variant="detail" />
       )}
       {ticket.error && (
         <Card>

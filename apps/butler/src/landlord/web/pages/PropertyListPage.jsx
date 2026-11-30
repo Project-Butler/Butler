@@ -74,7 +74,7 @@ const FormerOwnerTable = ({ onNavigate, onUnauthorized, onTotal }) => {
       {data.meta.hasNext && (
         <div className="border-t border-line p-4 text-center">
           <Button variant="secondary" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
-            {isLoading ? '불러오는 중' : error ? '다시 시도' : '더 보기'}
+            {error ? '다시 시도' : '더 보기'}
           </Button>
         </div>
       )}

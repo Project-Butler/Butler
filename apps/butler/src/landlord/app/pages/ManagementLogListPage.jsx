@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SlidersHorizontal } from 'lucide-react';
-import { Button, FilterChip } from '@butler/ui';
+import { Button, FilterChip, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetManagementLogList } from '../../web/hooks/useGetManagementLogList';
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
@@ -47,9 +47,7 @@ const LogListSection = ({ propertyId, type, room, onOpen, onUnauthorized }) => {
   if (error && !data) return <NoticeBox>{error.message}</NoticeBox>;
   if (!data) {
     return (
-      <p role="status" className="py-10 text-center text-body text-ink-3">
-        불러오는 중입니다
-      </p>
+      <PageSkeleton variant="list" rows={4} className="py-2" />
     );
   }
   if (data.items.length === 0) {
@@ -76,7 +74,7 @@ const LogListSection = ({ propertyId, type, room, onOpen, onUnauthorized }) => {
       {data.meta.hasNext && (
         // 다음 페이지 로드가 실패했으면 page 는 이미 N이므로 N+1로 건너뛰지 않고 같은 페이지를 다시 불러온다.
         <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
-          {isLoading ? '불러오는 중' : error ? '다시 시도' : '더 보기'}
+          {error ? '다시 시도' : '더 보기'}
         </Button>
       )}
     </div>

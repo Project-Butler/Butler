@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../Skeleton/Skeleton';
 import { Home } from 'lucide-react';
 import { Button } from '../Button/Button';
 import { Card } from '../Card/Card';
@@ -37,9 +38,7 @@ export const OAuthSignupScreen = ({ brand = 'Butler', subtitle, footer, loadInfo
               {loadError}
             </p>
           ) : (
-            <p role="status" className="text-center text-body text-ink-3">
-              불러오는 중입니다
-            </p>
+            <PageSkeleton variant="text" rows={5} className="py-2" />
           )}
         </Card>
         {footer}

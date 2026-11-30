@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
-import { Badge, Button, MobileFormLayout } from '@butler/ui';
+import { Badge, Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { DocumentViewer } from '../../../shared/documentViewer/DocumentViewer';
 import { isVideoDocument } from '../../../shared/documentViewer/documentFiles';
 import { useDocumentUrls } from '../../../shared/documentViewer/useDocumentUrls';
@@ -137,9 +137,7 @@ export const TicketDetailPage = ({ ticketId, openComplete = false, onUnauthorize
         {error ? (
           <NoticeBox>{error.message}</NoticeBox>
         ) : (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="detail" />
         )}
       </MobileFormLayout>
     );

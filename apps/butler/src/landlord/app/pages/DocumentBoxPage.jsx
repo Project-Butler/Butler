@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, FileText, FileVideo, Image, ShieldCheck, Upload, Wrench } from 'lucide-react';
-import { Button } from '@butler/ui';
+import { Button, PageSkeleton } from '@butler/ui';
 import { postDocumentDownloadUrl } from '@butler/api-client';
 import { DocumentViewer } from '../../../shared/documentViewer/DocumentViewer';
 import { isImageDocument, isVideoDocument } from '../../../shared/documentViewer/documentFiles';
@@ -27,9 +27,7 @@ const CARD_CLASS = 'rounded-card border border-line bg-surface';
 const CATEGORY_ICONS = { contract: FileText, registry: ShieldCheck, receipt: Wrench, photo: Image };
 
 const Loading = () => (
-  <p role="status" className="py-10 text-center text-body text-ink-3">
-    불러오는 중입니다
-  </p>
+  <PageSkeleton variant="list" rows={4} className="py-2" />
 );
 
 const DocumentRow = ({ document, onOpen }) => {

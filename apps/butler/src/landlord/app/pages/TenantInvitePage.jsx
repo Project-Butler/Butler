@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, ChevronRight, X } from 'lucide-react';
-import { Button, MobileFormLayout, TextField } from '@butler/ui';
+import { Button, MobileFormLayout, TextField, PageSkeleton } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
@@ -43,9 +43,7 @@ const SEND_RESULT_MESSAGE = {
 };
 
 const Loading = () => (
-  <p role="status" className="py-10 text-center text-body text-ink-3">
-    불러오는 중입니다
-  </p>
+  <PageSkeleton variant="detail" />
 );
 
 const VisibilityCard = () => (

@@ -380,3 +380,30 @@ describe('useSessionSync: 탭 간 로그인·로그아웃', () => {
     }).not.toThrow();
   });
 });
+
+describe('isEndingSession: prepareSession 이 이번 열기에서 남은 세션을 끊기로 했는지 (#314)', () => {
+  it('새 방문(열린 탭 없음)이면 true', async () => {
+    mod.prepareSession();
+    expect(mod.isEndingSession()).toBe(true);
+  });
+
+  it('30분 넘게 조작이 없었으면 true', async () => {
+    setStored(mod.ALIVE_KEY, 1000);
+    setStored(mod.ACTIVE_KEY, 31 * MIN);
+    mod.prepareSession();
+    expect(mod.isEndingSession()).toBe(true);
+  });
+
+  it('열린 탭이 있고 조작이 최근이면 false', async () => {
+    setStored(mod.ALIVE_KEY, 1000);
+    setStored(mod.ACTIVE_KEY, 2 * MIN);
+    mod.prepareSession();
+    expect(mod.isEndingSession()).toBe(false);
+  });
+
+  it('prepareSession 을 부르자마자(서버 로그아웃 응답 전에) 판단이 정해진다', () => {
+    api.postLogout.mockReturnValue(new Promise(() => {}));
+    mod.prepareSession();
+    expect(mod.isEndingSession()).toBe(true);
+  });
+});

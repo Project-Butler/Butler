@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Building2, ChevronDown, Paperclip, Plus, SearchX, Wrench } from 'lucide-react';
-import { Badge, Button } from '@butler/ui';
+import { Badge, Button, PageSkeleton } from '@butler/ui';
 import { ROOM_FILTER_OPTIONS } from '../../../shared/room';
 import { getTicketCategoryLabel, TICKET_CATEGORY_OPTIONS } from '../../../shared/ticketLabels';
 import { EmptyState } from '../components/EmptyState/EmptyState';
@@ -56,9 +56,7 @@ const TicketTable = ({ propertyId, status, category, room, compactProperty, sele
   if (error && !data) return <NoticeBox className="m-5">{error.message}</NoticeBox>;
   if (isLoading && !data) {
     return (
-      <p role="status" className="py-10 text-center text-body text-ink-3">
-        불러오는 중입니다
-      </p>
+      <PageSkeleton variant="list" rows={5} className="py-2" />
     );
   }
   if (items.length === 0) {
@@ -135,7 +133,7 @@ const TicketTable = ({ propertyId, status, category, room, compactProperty, sele
       {data.meta.hasNext && (
         <div className="border-t border-line p-4 text-center">
           <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
-            {isLoading ? '불러오는 중' : error ? '다시 시도' : '더 보기'}
+            {error ? '다시 시도' : '더 보기'}
           </Button>
         </div>
       )}

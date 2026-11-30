@@ -1,5 +1,5 @@
 // Created: 2026-11-24
-import { Button, MobileFormLayout, RequiredMark } from '@butler/ui';
+import { Button, MobileFormLayout, RequiredMark, PageSkeleton } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { ContractForm } from '../../web/components/ContractForm/ContractForm';
 import { ContractOcrFill } from '../../web/components/ContractOcrFill/ContractOcrFill';
@@ -55,7 +55,7 @@ const ContractRegisterForm = ({ title, initialPropertyId, previous, goBack, onUn
         className={SELECT_CLASS}
       >
         <option value="" disabled>
-          {propertyList.data ? '계약할 호실을 선택해 주세요' : '불러오는 중'}
+          계약할 호실을 선택해 주세요
         </option>
         {properties.map((item) => (
           <option key={item.id} value={item.id}>
@@ -131,9 +131,7 @@ export const ContractRegisterPage = ({ propertyId, renewFrom, onUnauthorized }) 
         {renewQuery.error ? (
           <NoticeBox>{renewQuery.error.message}</NoticeBox>
         ) : (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="detail" />
         )}
       </MobileFormLayout>
     );

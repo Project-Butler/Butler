@@ -84,7 +84,7 @@ export const TicketRegisterPage = ({ propertyId: initialPropertyId, onUnauthoriz
           className={SELECT_CLASS}
         >
           <option value="" disabled>
-            {owned.data ? '호실 선택' : '불러오는 중'}
+            호실 선택
           </option>
           {properties.map((property) => (
             <option key={property.id} value={property.id}>

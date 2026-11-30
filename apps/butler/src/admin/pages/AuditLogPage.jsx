@@ -238,7 +238,7 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
       {data?.meta.hasNext && (
         <div className="flex justify-center">
           <Button variant="secondary" onClick={loadMore} disabled={isLoadingMore}>
-            {isLoadingMore ? '불러오는 중…' : '더 보기'}
+            더 보기
           </Button>
         </div>
       )}

@@ -46,6 +46,6 @@ export const AppMoreButton = ({ list }) =>
       disabled={list.isFetchingNextPage}
       className="flex h-11 w-full items-center justify-center border-t border-line text-m-label font-semibold text-ink-2 disabled:text-ink-3"
     >
-      {list.isFetchingNextPage ? '불러오는 중' : '더 보기'}
+      더 보기
     </button>
   ) : null;

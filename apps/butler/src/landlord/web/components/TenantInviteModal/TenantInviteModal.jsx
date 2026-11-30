@@ -220,7 +220,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
                   {url ? (
                     <img src={url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full items-center justify-center text-chip text-ink-3">불러오는 중</span>
+                    <span aria-hidden="true" className="block h-full w-full animate-pulse bg-line motion-reduce:animate-none" />
                   )}
                   <span className="absolute left-1 top-1">
                     <Checkbox checked={checked} />

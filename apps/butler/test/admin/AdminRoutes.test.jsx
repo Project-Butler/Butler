@@ -50,9 +50,27 @@ const renderAdmin = (url = '/admin/users') =>
     </MemoryRouter>,
   );
 const wait = (ms) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+// 처음 열 때도 데이터가 준비된 뒤에 한 번에 나타나므로(#314), 찾는 것만으로는 부족하고 보일 때까지 기다린다.
+const findVisibleText = (text) => waitFor(() => expect(screen.getByText(text)).toBeVisible());
 
 beforeEach(() => {
   vi.resetAllMocks();
+});
+
+describe('관리자 처음 열기 (#314)', () => {
+  it('사이드바도 표도 데이터가 준비될 때까지 보이지 않고, 준비되면 함께 한 번에 나타난다', async () => {
+    const users = deferred();
+    api.getAdminUserList.mockReturnValue(users.promise);
+    renderAdmin('/admin/users');
+    await wait(300);
+
+    expect(screen.queryByRole('button', { name: '소유 관계' }), '사이드바가 먼저 나타났다').not.toBeInTheDocument();
+    expect(api.getAdminUserList).toHaveBeenCalled(); // 숨은 채로 데이터를 받고 있다
+
+    await act(async () => users.resolve(usersPage(['김집주'])));
+    await findVisibleText('김집주');
+    expect(screen.getByRole('button', { name: '소유 관계' })).toBeVisible();
+  });
 });
 
 describe('관리자 메뉴 전환', () => {
@@ -61,7 +79,7 @@ describe('관리자 메뉴 전환', () => {
     api.getAdminUserList.mockResolvedValue(usersPage(['김집주']));
     api.getAdminOwnershipList.mockReturnValue(ownerships.promise);
     renderAdmin('/admin/users');
-    expect(await screen.findByText('김집주')).toBeVisible();
+    await findVisibleText('김집주');
 
     await userEvent.click(screen.getByRole('button', { name: '소유 관계' }));
     await wait(300); // ReadyGate 가 "준비됨"으로 보는 시간(80ms)보다 충분히 길게
@@ -84,7 +102,8 @@ describe('관리자 메뉴 전환', () => {
     api.getAdminUser.mockReturnValue(detail.promise);
     renderAdmin('/admin/users');
 
-    await userEvent.click(await screen.findByText('김집주'));
+    await findVisibleText('김집주');
+    await userEvent.click(screen.getByText('김집주'));
     await wait(300);
 
     expect(screen.getByText('김집주')).toBeVisible();
@@ -102,7 +121,7 @@ describe('관리자 메뉴 전환', () => {
     const suspended = deferred();
     api.getAdminUserList.mockResolvedValueOnce(usersPage(['김집주'])).mockReturnValueOnce(suspended.promise);
     renderAdmin('/admin/users');
-    await screen.findByText('김집주');
+    await findVisibleText('김집주');
 
     await userEvent.click(within(screen.getByRole('group', { name: '상태' })).getByRole('button', { name: '정지' }));
 
@@ -124,7 +143,7 @@ describe('관리자 메뉴 전환', () => {
       api.getAdminUserList.mockResolvedValue(usersPage(['김집주']));
       api.getAdminOwnershipList.mockReturnValue(new Promise(() => {}));
       renderAdmin('/admin/users');
-      await screen.findByText('김집주');
+      await findVisibleText('김집주');
 
       await userEvent.click(screen.getByRole('button', { name: '소유 관계' }));
       await act(async () => vi.advanceTimersByTime(900));

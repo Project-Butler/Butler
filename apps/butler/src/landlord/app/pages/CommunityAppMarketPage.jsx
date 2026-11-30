@@ -1,4 +1,4 @@
-import { BRIEFING_LOADING_TEXT } from '../../web/components/CommunityBriefing/BriefingNote';
+import { BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { AppCollectingDescription } from '../components/CommunityApp/AppCollectingDescription';
 import { MarketSource } from '../../web/components/CommunityMarket/MarketSource';
 import { PartialBasis } from '../../web/components/CommunityMarket/PartialBasis';
@@ -80,7 +80,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
       {(prices.isPending || prices.isError || collecting || isEmpty) && (
         <div className="overflow-hidden rounded-card border border-line bg-surface">
-          {prices.isPending && <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>}
+          {prices.isPending && <BriefingLoading className="px-4 py-3.5" />}
           {prices.isError && <AppNote tone="error">{getErrorMessage(prices.error)}</AppNote>}
           {/* 하나도 못 모은 시군구(일부 모음이면 아래 데이터) — 받기 실패 · 시도 전 PC 와 같은 문구(utils/communityMarketCollecting) */}
           {collecting && (
