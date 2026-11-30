@@ -241,3 +241,15 @@ describe('전체 호실 (H-28)', () => {
     expect(within(lanes[0]).getAllByTestId('lane-contract-dot')).toHaveLength(1);
   });
 });
+
+describe('머리 부제 (QA U14)', () => {
+  it('전체 호실은 집 수와 "한 달력", 한 호실은 "이 집에서"', async () => {
+    renderPage({ showAll: true });
+    expect(await screen.findByText('집 2채의 계약·수리·점검·통지를 한 달력에서 봐요.')).toBeInTheDocument();
+  });
+
+  it('한 호실은 지금 문구 그대로', async () => {
+    renderPage({ propertyId: 'p1' });
+    expect(await screen.findByText('이 집에서 있었던 일(계약·수리·점검·통지)을 한곳에서 봐요.')).toBeInTheDocument();
+  });
+});

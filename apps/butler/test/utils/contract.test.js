@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_CONTRACT_FORM, validateContractForm } from '../../src/landlord/web/components/ContractForm/ContractForm';
 import { buildLocation, resolveViewKey } from '../../src/landlord/web/routes';
 import {
@@ -83,6 +83,35 @@ describe('D-day', () => {
   it('끝난 계약에는 D-day 칩을 붙이지 않는다', () => {
     expect(getContractDdayBadge({ status: 'EXPIRING_SOON', daysUntilEnd: 5 })).toEqual({ tone: 'danger', label: 'D-5' });
     expect(getContractDdayBadge({ status: 'TERMINATED', daysUntilEnd: 5 })).toBeNull();
+  });
+
+  describe('시작 전 계약은 입주까지 센다', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date('2026-11-30T03:00:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it('입주 D-n, 시작일은 입주 D-day, 7일 이내여도 danger가 아니다', () => {
+      const upcoming = { status: 'UPCOMING', daysUntilEnd: 740 };
+      expect(getContractDdayBadge({ ...upcoming, startDate: '2026-12-12' })).toEqual({ tone: 'verified', label: '입주 D-12', isMoveIn: true, shortLabel: 'D-12' });
+      expect(getContractDdayBadge({ ...upcoming, startDate: '2026-11-30' })).toEqual({ tone: 'verified', label: '입주 D-day', isMoveIn: true, shortLabel: 'D-day' });
+      expect(getContractDdayBadge({ ...upcoming, startDate: '2026-12-03' }).tone).not.toBe('danger');
+    });
+
+    it('한국 날짜로 센다: 2026-11-30 15:30Z는 한국 12-01이라 12-12까지 D-11', () => {
+      vi.setSystemTime(new Date('2026-11-30T15:30:00Z'));
+      expect(getContractDdayBadge({ status: 'UPCOMING', daysUntilEnd: 740, startDate: '2026-12-12' }).label).toBe('입주 D-11');
+    });
+
+    it('시작일이 이미 지났으면 종료 기준 표기로 돌아가고, 진행 중 계약은 그대로다', () => {
+      expect(getContractDdayBadge({ status: 'UPCOMING', startDate: '2026-11-20', daysUntilEnd: 30 })).toEqual({ tone: 'default', label: 'D-30' });
+      expect(getContractDdayBadge({ status: 'ACTIVE', startDate: '2026-12-12', daysUntilEnd: 5 })).toEqual({ tone: 'danger', label: 'D-5' });
+    });
+
+    it('소유가 끝난 시작 전 계약은 null', () => {
+      expect(getContractDdayBadge({ status: 'UPCOMING', endReason: 'SOLD', startDate: '2026-12-12', daysUntilEnd: 740 })).toBeNull();
+    });
   });
 
   it('상태 칩은 Badge tone만 쓴다', () => {

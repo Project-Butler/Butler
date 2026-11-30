@@ -147,6 +147,16 @@ describe('P1 목록 · P2 대화', () => {
     expect(api.postThreadMessage).toHaveBeenCalledWith('a', { body: '', attachmentDocumentIds: ['doc-1'] });
   });
 
+  it('PC 팝업은 Enter 로 보낸다(Shift+Enter 는 줄바꿈)', async () => {
+    renderDock();
+    await userEvent.click(screen.getByRole('button', { name: '말풍선' }));
+    await userEvent.click(await screen.findByRole('button', { name: /요청 a/ }));
+    const input = await screen.findByLabelText('메시지');
+    await userEvent.type(input, '내일{Shift>}{Enter}{/Shift}3시{Enter}');
+    expect(api.postThreadMessage).toHaveBeenCalledWith('a', { body: '내일\n3시' });
+    await waitFor(() => expect(input).toHaveValue(''));
+  });
+
   it('대화 A에서 사진을 고른 뒤 대화 B로 바꾸면 B의 입력칸·첨부 줄은 비어 있다(key=threadId)', async () => {
     renderDock();
     await userEvent.click(screen.getByRole('button', { name: '말풍선' }));

@@ -462,7 +462,12 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
         description={
           isHomeSelect
             ? `집 ${activeHomes.length}채 · 진행 중인 수리 요청이 많은 집부터 보여요.`
-            : '이 집에서 있었던 일(계약·수리·점검·통지)을 한곳에서 봐요.'
+            : showAll && !propertyId
+              ? // 전체 호실 타임라인(?all=1)은 여러 집을 한 달력에 그린다(QA U14). 집 수는 매도한 호실을 포함한 타임라인 줄 수.
+                properties.length > 0
+                ? `집 ${properties.length}채의 계약·수리·점검·통지를 한 달력에서 봐요.`
+                : '모든 집의 계약·수리·점검·통지를 한 달력에서 봐요.'
+              : '이 집에서 있었던 일(계약·수리·점검·통지)을 한곳에서 봐요.'
         }
         actions={
           <>

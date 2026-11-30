@@ -76,6 +76,14 @@ describe('임대인 앱 ThreadPage (공용 부품)', () => {
     expect(screen.getByText('내일 3시에 갈게요')).toBeInTheDocument();
   });
 
+  it('앱에서는 Enter 가 줄바꿈이고 보내지 않는다', async () => {
+    renderPage();
+    const input = await screen.findByLabelText('메시지');
+    await userEvent.type(input, '첫 줄{Enter}둘째 줄');
+    expect(api.postThreadMessage).not.toHaveBeenCalled();
+    expect(input).toHaveValue('첫 줄\n둘째 줄');
+  });
+
   it('처음 들어오면 마지막 메시지까지 읽음 처리한다', async () => {
     renderPage();
     await waitFor(() => expect(api.postThreadRead).toHaveBeenCalledWith('t1', 'm2'));

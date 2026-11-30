@@ -105,6 +105,8 @@ describe('부동산 상세 (M06)', () => {
 
   it('요약 수치: 월세·전세·계약 없음', () => {
     expect(toSummaryStats(contract())).toEqual({ deposit: '5,000만', rent: '50만', dday: { tone: 'danger', label: 'D-7' } });
+    // 시작 전 계약은 칸 이름을 '입주까지'로 바꾸고 D-n만 쓴다(QA G4).
+    expect(toSummaryStats(contract({ status: 'UPCOMING', startDate: '2099-01-01' })).dday).toMatchObject({ isMoveIn: true, tone: 'verified' });
     expect(toSummaryStats(contract({ leaseType: 'JEONSE', monthlyRent: 0, daysUntilEnd: 100, status: 'ACTIVE' })).rent).toBe('전세');
     expect(toSummaryStats(null)).toEqual({ deposit: '—', rent: '—', dday: { label: '—', tone: 'default' } });
   });
