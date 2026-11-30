@@ -1,7 +1,7 @@
 import { PageSkeleton } from '../Skeleton/Skeleton';
-import { Home } from 'lucide-react';
 import { Button } from '../Button/Button';
 import { Card } from '../Card/Card';
+import { LogoTile } from '../LogoTile/LogoTile';
 import { TextField } from '../TextField/TextField';
 import { AgreementCheckbox, BIRTH_YEAR_MIN, NAME_MAX_LENGTH, todayString } from '../RegisterScreen/registerShared';
 import { useOAuthSignupForm } from './useOAuthSignupForm';
@@ -20,9 +20,7 @@ export const OAuthSignupScreen = ({ brand = 'Butler', subtitle, footer, loadInfo
 
   const header = (
     <div className="flex flex-col items-center gap-2 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-btn bg-accent text-white">
-        <Home size={22} strokeWidth={2.25} />
-      </span>
+      <LogoTile />
       <p className="text-section font-bold text-seal-ink">{brand}</p>
       {subtitle && <p className="text-body text-ink-2">{subtitle}</p>}
     </div>
