@@ -405,7 +405,16 @@ const buildProximityScore = (terms, termWeights) =>
 // 판례가 7,365건(93%)이라 상위를 판례가 채우기 쉬운데, 임대인에게는 사례·상담이 읽기 쉽다. 배율이 작아서 관련도가 크게 높은
 // 판례는 그대로 위에 남는다(판례 15점 > 사례 9점 × 1.2). 사건번호·조문 정확 일치 점수에는 곱하지 않는다(그건 종류와 상관없이 맨 위).
 const EASY_TYPE_FACTOR = 1.2;
-const TYPE_FACTOR_SQL = Prisma.sql`(CASE WHEN type = 'PRECEDENT' THEN 1 ELSE ${EASY_TYPE_FACTOR} END)`;
+// 판결요지가 없어 제목·요약이 사건명뿐인 판례("건물인도", "보증금반환등", "손해배상(기)" — 제목에 띄어쓰기가 없다)는 0.5배.
+// 화면에서 무슨 내용인지 알 수 없는데, 긴 본문에 검색어가 많이 들어 있어 긴 문장 검색의 1위에 오르곤 했다.
+// 빼지는 않는다 — 다른 자료가 없으면 그대로 나온다. 사례·가이드 제목에는 띄어쓰기 없는 것이 없다(titlePositionScore와 같은 기준).
+const CASE_NAME_ONLY_FACTOR = 0.5;
+const IS_CASE_NAME_ONLY_SQL = Prisma.sql`(type = 'PRECEDENT' AND title !~ '\\s')`;
+const TYPE_FACTOR_SQL = Prisma.sql`(CASE WHEN ${IS_CASE_NAME_ONLY_SQL} THEN ${CASE_NAME_ONLY_FACTOR} WHEN type = 'PRECEDENT' THEN 1 ELSE ${EASY_TYPE_FACTOR} END)`;
+// 조건 완화 때는 들어 있는 단어 수를 점수보다 먼저 봐서 위 배율이 안 먹는다 — 사건명뿐인 판례는 단어가 전문 앞부분(2,000자)에
+// 우연히 흩어져 맞은 것이라 단어 하나 덜 맞은 것으로 친다(긴 문장 질문에서 "건물인도"가 혼자 6단어로 1위였다).
+// 화면에 보이는 "N개 중 최대 M개"(matchedTermCount)는 실제 단어 수 그대로다.
+const MATCHED_RANK_SQL = Prisma.sql`(counted.matched - CASE WHEN ${IS_CASE_NAME_ONLY_SQL} THEN 1 ELSE 0 END)`;
 
 // 단어별 점수 × 그 단어의 가중치. 띄어 쓴 그대로 붙어 있을 때 점수는 단어 가중치의 평균을 곱한다.
 const buildRelevanceScore = (keyword, termWeights) => {
@@ -440,7 +449,7 @@ const findPageIdsByRelevance = async (ids, keyword, direction, page, size, match
     ? await prisma.$queryRaw`
         SELECT id FROM dispute_references
         JOIN unnest(${ids}::uuid[], ${ids.map((id) => matchedCountById.get(id))}::int[]) AS counted(id, matched) USING (id)
-        ORDER BY counted.matched ${order}, ${relevanceScore} ${order}, id ASC
+        ORDER BY ${MATCHED_RANK_SQL} ${order}, ${relevanceScore} ${order}, id ASC
         LIMIT ${size} OFFSET ${(page - 1) * size}`
     : await prisma.$queryRaw`
         SELECT id FROM dispute_references
