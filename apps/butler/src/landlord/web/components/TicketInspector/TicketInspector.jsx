@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Badge, Button } from '@butler/ui';
 import { CalendarCheck, CalendarDays, CheckCircle2, ClipboardList, Coins, MessageCircle, User, Wrench, X } from 'lucide-react';
+import { getTicketThreadContext } from '../../../../shared/threads/ticketCard';
 import { getTicketCategoryLabel } from '../../../../shared/ticketLabels';
 import { DocumentThumbnail } from '../DocumentThumbnail/DocumentThumbnail';
 import { EmptyState } from '../EmptyState/EmptyState';
@@ -89,6 +90,8 @@ export const TicketInspector = ({ ticketId, canProcess = () => false, onClose, o
   // 처리 시작·완료는 지금 소유 중인 호실의 요청만(직접 등록한 요청은 소유가 끝나도 취소만 할 수 있다).
   const action = canProcess(ticket) ? getPrimaryTicketAction(ticket) : null;
   const isDone = ticket.status === 'DONE';
+  // [임차인과 대화]로 열 대화방: 계약이 있으면 계약 대화방(#303)
+  const threadContext = getTicketThreadContext(ticket);
   const change = async (body) => {
     const result = await updateTicket(ticket.id, body);
     if (result.data) {
@@ -165,11 +168,11 @@ export const TicketInspector = ({ ticketId, canProcess = () => false, onClose, o
       </div>
       {dock && canOpenTicketThread(ticket) && (
         <div className="mx-5 mb-4 space-y-1.5">
-          <Button variant="secondary" className="w-full" disabled={dock.isOpening} onClick={() => dock.openContext('TICKET', ticket.id)}>
+          <Button variant="secondary" className="w-full" disabled={dock.isOpening} onClick={() => dock.openContext(threadContext.contextType, threadContext.contextId)}>
             <MessageCircle size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
             임차인과 대화
           </Button>
-          {dock.openError?.contextId === ticket.id && <NoticeBox>{THREAD_OPEN_ERROR_TEXT[dock.openError.code] ?? dock.openError.message}</NoticeBox>}
+          {dock.openError?.contextId === threadContext.contextId && <NoticeBox>{THREAD_OPEN_ERROR_TEXT[dock.openError.code] ?? dock.openError.message}</NoticeBox>}
         </div>
       )}
       {isDone && ticket.cost != null && <p className="px-5 pb-4 text-sub text-ink-3">비용은 임대인에게만 보여요.</p>}

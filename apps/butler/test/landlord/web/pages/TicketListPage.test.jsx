@@ -169,6 +169,30 @@ describe('상세 패널과 처리', () => {
     window.sessionStorage.clear();
   });
 
+  it('계약이 있는 임차인 요청이면 [임차인과 대화]는 그 계약 대화방을 연다(#303)', async () => {
+    window.sessionStorage.clear();
+    vi.mocked(getTicket).mockResolvedValue(ticket({ contractId: 'c1' }));
+    vi.mocked(postThread).mockResolvedValue({ id: 'th-c' });
+    vi.mocked(getThread).mockResolvedValue({
+      id: 'th-c',
+      contextType: 'CONTRACT',
+      contextId: 'c1',
+      title: '101동 1001호 계약',
+      isReadOnly: false,
+      participants: [{ id: 'l-1', name: '김주인', role: 'LANDLORD' }, { id: 'tn', name: '큐에이', role: 'TENANT' }],
+    });
+    vi.mocked(getThreadMessageList).mockResolvedValue({ data: [], meta: { nextCursor: null, hasNext: false } });
+    vi.mocked(postThreadRead).mockResolvedValue({});
+    vi.mocked(getThreadList).mockResolvedValue({ data: [], meta: { page: 1, size: 100, total: 0, hasNext: false } });
+    renderPage();
+    await userEvent.click(await screen.findByText('싱크대 아래 물이 새요'));
+    const panel = await screen.findByRole('complementary', { name: '요청 상세' });
+    await userEvent.click(await within(panel).findByRole('button', { name: '임차인과 대화' }));
+    expect(postThread).toHaveBeenCalledWith({ contextType: 'CONTRACT', contextId: 'c1' });
+    expect(await screen.findByRole('dialog', { name: /큐에이/ })).toBeInTheDocument();
+    window.sessionStorage.clear();
+  });
+
   it('행을 누르면 패널: 요청자·내용·대화 버튼, [처리 시작]이면 처리 중으로 바꾼다', async () => {
     vi.mocked(patchTicket).mockResolvedValue(ticket({ status: 'IN_PROGRESS' }));
     renderPage();

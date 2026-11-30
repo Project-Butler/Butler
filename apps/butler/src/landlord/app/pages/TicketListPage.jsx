@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { Badge, Button } from '@butler/ui';
+import { getTicketThreadContext } from '../../../shared/threads/ticketCard';
 import { DocumentThumbnail } from '../../web/components/DocumentThumbnail/DocumentThumbnail';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetTicketList } from '../../web/hooks/useGetTicketList';
@@ -105,7 +106,8 @@ const TicketListSection = ({ propertyId, tab, onUnauthorized }) => {
 
   const handleChat = async (ticket) => {
     setActionError(null);
-    const result = await openThread('TICKET', ticket.id);
+    const { contextType, contextId } = getTicketThreadContext(ticket);
+    const result = await openThread(contextType, contextId);
     if (result.error) {
       setActionError(result.error.message);
       return;
