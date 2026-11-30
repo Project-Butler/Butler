@@ -12,6 +12,9 @@ export const NOTIFICATIONS_PATH = `${BASE_PATH}/notifications`;
 export const SEARCH_PATH = `${BASE_PATH}/search`;
 export const CONTRACTS_PATH = `${BASE_PATH}/contracts`;
 export const contractPath = (contractId) => `${CONTRACTS_PATH}/${encodeURIComponent(contractId)}`;
+// 임대인과의 대화(#305). 위 막대 말풍선 → 목록 → 대화.
+export const THREADS_PATH = `${BASE_PATH}/threads`;
+export const threadPath = (threadId) => `${THREADS_PATH}/${encodeURIComponent(threadId)}`;
 
 // 알림 link('/tickets/:id')는 역할 접두어 없는 앱 경로다(계약 7장). 임차인 화면 주소로 바꾼다.
 // 앱 밖 주소·'//'·임차인 앱에 없는 화면은 null(누르면 읽음만 하고 옮기지 않는다).

@@ -14,6 +14,8 @@ const api = vi.hoisted(() => ({
   postDocumentDownloadUrl: vi.fn(),
   getTicketList: vi.fn(),
   getNotificationUnreadCount: vi.fn(),
+  // 위 막대 말풍선(#305)이 대화 목록으로 안 읽은 대화 수를 센다.
+  getThreadList: vi.fn(async () => ({ data: [], meta: {} })),
 }));
 vi.mock('@butler/api-client', () => api);
 
