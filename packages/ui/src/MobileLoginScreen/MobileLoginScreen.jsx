@@ -5,7 +5,7 @@ import { SocialLoginButtons } from '../SocialLoginButtons/SocialLoginButtons';
 import { TextField } from '../TextField/TextField';
 import eyeIcon from './assets/icon-eye.svg';
 import lockIcon from './assets/icon-lock.svg';
-import logoMark from './assets/logo-mark-44.svg';
+import logoMark from '../MobileShell/assets/logo-mark.svg';
 
 // 앱 로그인 화면 (Figma M01 / 로그인, 3:11). 입력·제출은 웹 LoginScreen 과 같은 useLoginForm 이고 모양만 다르다.
 // Figma 의 "비밀번호 찾기"는 연결할 API 가 없어 두지 않는다. 소셜 로그인은 웹과 같은 링크를 카드 아래쪽에 둔다.
