@@ -7,6 +7,7 @@ import { isUnauthorizedError, toApiError } from '../../shared/apiError';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
 import { getRoomLabel } from '../../shared/room';
 import { getTicketCategoryLabel } from '../../shared/ticketLabels';
+import { TicketChatButton } from '../components/TicketChatButton/TicketChatButton';
 import { TicketStepBar } from '../components/TicketStepBar/TicketStepBar';
 import { useLoad } from '../hooks/useLoad';
 import { useTenantTabs } from '../hooks/useTenantTabs';
@@ -139,6 +140,7 @@ export const TicketDetailPage = ({ onUnauthorized }) => {
         </Card>
       )}
       {ticket.data && <TicketBody ticket={ticket.data} />}
+      {ticket.data && <TicketChatButton ticket={ticket.data} onUnauthorized={onUnauthorized} />}
       {cancel.error && (
         <p role="alert" className="text-m-sub text-crit-ink">
           {cancel.error.message}
