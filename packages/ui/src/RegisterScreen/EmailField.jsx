@@ -29,7 +29,7 @@ export const EmailField = ({ email, mobile = false, className = '', ...fieldProp
   const chevron = <ChevronDown size={16} strokeWidth={2.25} aria-hidden="true" />;
 
   const options = (
-    <ListboxOptions className="absolute right-0 top-[calc(100%+10px)] z-30 max-h-64 w-44 overflow-y-auto rounded-input border border-line bg-surface p-1 shadow-lg outline-none">
+    <ListboxOptions className="absolute right-0 top-[calc(100%+10px)] z-30 max-h-64 w-44 overflow-y-auto rounded-input border border-dash bg-surface p-1 shadow-lg outline-none">
       {EMAIL_DOMAINS.map((item) => (
         <ListboxOption key={item} value={item} className={optionClass}>
           {({ selected }) => (

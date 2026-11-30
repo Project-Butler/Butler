@@ -11,10 +11,10 @@ export const MineToggle = ({ checked, onChange }) => (
     <span>내 글</span>
     <i
       aria-hidden="true"
-      className={`relative block h-5 w-[34px] rounded-full border ${checked ? 'border-accent bg-accent' : 'border-line bg-surface-2'}`}
+      className={`relative block h-5 w-[34px] rounded-full border ${checked ? 'border-accent bg-accent' : 'border-dash bg-surface-2'}`}
     >
       <i
-        className={`absolute top-0.5 block h-3.5 w-3.5 rounded-full border border-line bg-surface transition-[left] ${
+        className={`absolute top-0.5 block h-3.5 w-3.5 rounded-full border border-dash bg-surface transition-[left] ${
           checked ? 'left-[16px]' : 'left-0.5'
         }`}
       />

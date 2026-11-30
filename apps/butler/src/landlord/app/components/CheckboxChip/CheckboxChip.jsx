@@ -3,7 +3,7 @@
 export const CheckboxChip = ({ checked, onChange, label, disabled }) => (
   <label
     className={`flex h-10 cursor-pointer items-center gap-2 rounded-input border px-3 text-body transition-colors ${
-      checked ? 'border-accent bg-accent-soft text-accent-strong' : 'border-line bg-surface text-ink-2'
+      checked ? 'border-accent bg-accent-soft text-accent-strong' : 'border-dash bg-surface text-ink-2'
     } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
   >
     <input type="checkbox" className="accent-accent" checked={checked} onChange={onChange} disabled={disabled} />

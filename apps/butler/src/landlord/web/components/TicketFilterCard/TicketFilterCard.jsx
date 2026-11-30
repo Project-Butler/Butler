@@ -13,7 +13,7 @@ const SegmentButton = ({ label, count, selected, tabIndex, onClick, onKeyDown })
     onClick={onClick}
     onKeyDown={onKeyDown}
     className={`inline-flex h-10 items-center gap-1.5 rounded-btn border px-4 text-card-sm ${
-      selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-line bg-surface font-medium text-ink-2 hover:bg-surface-2'
+      selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface font-medium text-ink-2 hover:bg-surface-2'
     }`}
   >
     {label}

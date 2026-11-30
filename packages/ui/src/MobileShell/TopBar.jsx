@@ -1,6 +1,7 @@
 import logoMark from './assets/logo-mark.svg';
 
-// 모바일 상단 바 (Figma TopBar, 홈형): 왼쪽 로고 마크 24px + 브랜드(card), 오른쪽 아바타 32px. 위아래 10px · 양옆 20px, 아래 선은 line.
+// 모바일 상단 바 (홈형, docs/design/design.md §7-9): 왼쪽 로고 마크 26px + 로고 글자(Plus Jakarta Sans 18), 오른쪽 아바타 32px(회색 원).
+// 바탕은 화면 바탕(ground)과 같고 아래 선이 없다. 높이 56 · 양옆 20px.
 // avatar: { name, label, onClick } — 이름의 첫 글자를 보여 주는 원형 버튼. 주지 않으면 버튼을 두지 않는다.
 // notification: { count, onClick } — 아바타 왼쪽 종 버튼. count(안 읽은 수)가 1 이상이면 빨간 숫자를 붙인다(99개 넘으면 99+). 주지 않으면 두지 않는다.
 // message: { count, onClick } — 종 왼쪽 말풍선 버튼(임대인·임차인 대화 목록). count(안 읽은 메시지가 있는 대화 수)가 1 이상이면 빨간 숫자(99개 넘으면 99+). 주지 않으면 두지 않는다.
@@ -85,13 +86,13 @@ const MessageButton = ({ count = 0, onClick }) => (
 );
 
 export const TopBar = ({ brand = 'Butler', avatar, message, notification, search, left }) => (
-  <header className="sticky top-0 z-10 flex min-h-[53px] items-center justify-between border-b border-line bg-surface px-5 py-2.5">
+  <header className="sticky top-0 z-10 flex min-h-14 items-center justify-between bg-ground px-5 py-2">
     {left ? (
       <div className="min-w-0 flex-1">{left}</div>
     ) : (
       <div className="flex items-center gap-2">
-        <img src={logoMark} alt="" width={24} height={24} />
-        <p className="text-m-card font-semibold text-ink">{brand}</p>
+        <img src={logoMark} alt="" width={26} height={26} />
+        <p className="font-logo text-section font-extrabold tracking-logo text-ink">{brand}</p>
       </div>
     )}
     <div className="flex items-center gap-1.5">
@@ -107,7 +108,7 @@ export const TopBar = ({ brand = 'Butler', avatar, message, notification, search
           type="button"
           aria-label={avatar.label ?? '내 계정'}
           onClick={avatar.onClick}
-          className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft text-m-chip font-semibold text-accent-strong"
+          className="ml-1 flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-m-chip font-semibold text-ink-2"
         >
           {avatar.name?.trim()?.[0] ?? '○'}
         </button>

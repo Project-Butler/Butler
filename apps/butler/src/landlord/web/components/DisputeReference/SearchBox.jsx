@@ -13,7 +13,7 @@ export const SearchBox = ({ value, onChange, onSubmit, onClear }) => (
         event.preventDefault();
         onSubmit?.(value.trim());
       }}
-      className="flex h-12 items-center gap-2 rounded-input border border-line bg-surface pl-3.5 pr-1 transition-colors focus-within:border-accent"
+      className="flex h-12 items-center gap-2 rounded-input border border-dash bg-surface pl-3.5 pr-1 transition-colors focus-within:border-accent"
     >
       <Search size={18} className="shrink-0 text-ink-3" />
       <label htmlFor="dispute-search" className="sr-only">

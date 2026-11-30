@@ -83,7 +83,7 @@ export const BuildingListPage = ({ topBar, onUnauthorized }) => {
           </Button>
         </div>
 
-        <label className="flex h-12 items-center gap-2 rounded-full border border-line bg-surface px-4 focus-within:border-accent">
+        <label className="flex h-12 items-center gap-2 rounded-full border border-dash bg-surface px-4 focus-within:border-accent">
           <input
             type="search"
             aria-label="주소·단지명 검색"

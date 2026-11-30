@@ -30,7 +30,7 @@ export const LoginScreen = ({ brand = 'Butler', subtitle, devHint, footer, onSub
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
-              className="rounded-input border border-line px-3 py-2 text-body text-ink outline-none focus:border-accent"
+              className="rounded-input border border-dash px-3 py-2 text-body text-ink outline-none focus:border-accent"
             />
           </label>
 
@@ -43,7 +43,7 @@ export const LoginScreen = ({ brand = 'Butler', subtitle, devHint, footer, onSub
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               placeholder="••••••••"
-              className="rounded-input border border-line px-3 py-2 text-body text-ink outline-none focus:border-accent"
+              className="rounded-input border border-dash px-3 py-2 text-body text-ink outline-none focus:border-accent"
             />
           </label>
 

@@ -41,7 +41,7 @@ export const ContractLookupPage = ({ onNavigate }) => {
               }}
               placeholder="00000000-0000-0000-0000-000000000000"
               aria-invalid={Boolean(inputError)}
-              className={`${inputClass} ${inputError ? 'border-crit-ink' : 'border-line'}`}
+              className={`${inputClass} ${inputError ? 'border-crit-ink' : 'border-dash'}`}
             />
             {inputError && (
               <span role="alert" className="text-chip text-crit-ink">

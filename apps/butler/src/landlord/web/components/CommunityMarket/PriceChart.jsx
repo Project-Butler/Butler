@@ -202,7 +202,7 @@ export const hasMissingMonths = (series) => Boolean(series[0]?.missing?.some(Boo
 export const MissingLegend = ({ series }) =>
   hasMissingMonths(series) ? (
     <span className="inline-flex items-center gap-1.5 text-sub leading-tight text-ink-3">
-      <i aria-hidden="true" className="block h-[9px] w-[12px] rounded-[2px] border border-line bg-surface-2" />
+      <i aria-hidden="true" className="block h-[9px] w-[12px] rounded-[2px] border border-dash bg-surface-2" />
       {missingLabelOf(series)}
     </span>
   ) : null;

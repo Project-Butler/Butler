@@ -8,7 +8,7 @@ const TABS = [
 ];
 
 export const OwnershipTabs = ({ active, counts = {}, onNavigate }) => (
-  <div role="tablist" aria-label="소유 구분" className="flex rounded-btn border border-line bg-surface-2 p-1">
+  <div role="tablist" aria-label="소유 구분" className="flex rounded-btn border border-dash bg-surface-2 p-1">
     {TABS.map(({ relation, label, icon: Icon, key }) => {
       const isSelected = relation === active;
       return (

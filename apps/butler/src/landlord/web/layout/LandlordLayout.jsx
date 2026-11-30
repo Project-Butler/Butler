@@ -23,7 +23,8 @@ const SETTINGS_ITEM = { key: 'settings', label: '설정', icon: Settings };
 export const LandlordLayout = ({ children, user, onLogout, activeKey, onNavigate, subTitle, navBadges = {}, notifications, messages }) => {
   const { settings } = useDisplaySettings();
   const active = [...NAV_ITEMS, SETTINGS_ITEM].find((item) => item.key === activeKey);
-  const breadcrumb = ['버틀러의 자산', active?.label, subTitle].filter(Boolean);
+  // 상단 바는 화면 이름만 보인다(#311, 시안 B안). 자산 이름은 사이드바 로고 아래(brandSubtitle)에 있다.
+  const breadcrumb = [active?.label, subTitle].filter(Boolean);
 
   return (
     <AppShell

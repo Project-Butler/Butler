@@ -5,7 +5,7 @@ const TONE_CLASS = {
   warning: 'bg-warn-soft text-warn-ink',
   danger: 'bg-crit-soft text-crit-ink',
   verified: 'bg-seal-soft text-seal-ink',
-  pending: 'border border-dashed border-line bg-surface-2 text-ink-2',
+  pending: 'border border-dashed border-dash bg-surface-2 text-ink-2',
   rejected: 'bg-crit-soft text-crit-ink',
 };
 

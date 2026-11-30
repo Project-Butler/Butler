@@ -17,7 +17,7 @@ export const AppChipGroup = ({ label, options, value, onChange, dotKeys }) => (
           aria-checked={isActive}
           onClick={() => onChange(option.value)}
           className={`flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-m-label font-semibold ${
-            isActive ? 'border-accent bg-accent-soft text-accent-strong' : 'border-line bg-surface text-ink-2'
+            isActive ? 'border-accent bg-accent-soft text-accent-strong' : 'border-dash bg-surface text-ink-2'
           }`}
         >
           {dotKeys?.has(option.value) && (
@@ -32,7 +32,7 @@ export const AppChipGroup = ({ label, options, value, onChange, dotKeys }) => (
 
 // 두세 칸 중 하나(시세 거래 유형 · 투표 진행중/마감) — PC Segment 와 같은 모양, 칸 높이 44px · 폭 전체를 나눈다
 export const AppSegment = ({ label, options, value, onChange }) => (
-  <div role="radiogroup" aria-label={label} className="flex rounded-btn border border-line bg-surface-2 p-1">
+  <div role="radiogroup" aria-label={label} className="flex rounded-btn border border-dash bg-surface-2 p-1">
     {options.map((option) => {
       const isActive = option.value === value;
       return (
@@ -43,7 +43,7 @@ export const AppSegment = ({ label, options, value, onChange }) => (
           aria-checked={isActive}
           onClick={() => onChange(option.value)}
           className={`flex min-h-11 flex-1 items-center justify-center rounded-[9px] text-m-label font-semibold ${
-            isActive ? 'border border-line bg-surface text-ink' : 'text-ink-3'
+            isActive ? 'border border-dash bg-surface text-ink' : 'text-ink-3'
           }`}
         >
           {option.label}
@@ -64,9 +64,9 @@ export const AppMineToggle = ({ checked, onChange }) => (
     className="flex min-h-11 flex-none items-center gap-2 whitespace-nowrap px-1 text-m-label font-semibold text-ink-2"
   >
     <span>내 글</span>
-    <i aria-hidden="true" className={`relative block h-5 w-[34px] rounded-full border ${checked ? 'border-accent bg-accent' : 'border-line bg-surface-2'}`}>
+    <i aria-hidden="true" className={`relative block h-5 w-[34px] rounded-full border ${checked ? 'border-accent bg-accent' : 'border-dash bg-surface-2'}`}>
       <i
-        className={`absolute top-0.5 block h-3.5 w-3.5 rounded-full border border-line bg-surface transition-[left] ${checked ? 'left-[16px]' : 'left-0.5'}`}
+        className={`absolute top-0.5 block h-3.5 w-3.5 rounded-full border border-dash bg-surface transition-[left] ${checked ? 'left-[16px]' : 'left-0.5'}`}
       />
     </i>
   </button>

@@ -26,14 +26,14 @@ const OpenSteps = ({ createdAt }) => (
       </div>
     </li>
     <li className="flex gap-3">
-      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-line bg-surface" aria-hidden="true" />
+      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-dash bg-surface" aria-hidden="true" />
       <div className="pb-4">
         <p className="text-m-label text-ink-3">처리 중</p>
         <p className="text-m-sub text-ink-3">임대인이 확인하면 바뀌어요</p>
       </div>
     </li>
     <li className="flex gap-3">
-      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-line bg-surface" aria-hidden="true" />
+      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-dash bg-surface" aria-hidden="true" />
       <p className="text-m-label text-ink-3">완료</p>
     </li>
   </ol>
@@ -51,7 +51,7 @@ const TicketBody = ({ ticket }) => {
             {badge.label}
           </Badge>
           <Badge mobile>{getTicketCategoryLabel(ticket.category)}</Badge>
-          {roomLabel && <span className="rounded-chip border border-line bg-surface px-2 py-0.5 text-chip font-semibold text-ink-2">{roomLabel}</span>}
+          {roomLabel && <span className="rounded-chip border border-dash bg-surface px-2 py-0.5 text-chip font-semibold text-ink-2">{roomLabel}</span>}
         </div>
         <h1 className="mt-2 text-[18px] font-bold leading-snug text-ink">{ticket.title}</h1>
         <p className="mt-1 text-m-sub text-ink-3">

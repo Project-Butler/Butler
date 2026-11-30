@@ -24,3 +24,4 @@ export { SegmentedControl } from './SegmentedControl/SegmentedControl';
 export { FilterChip } from './FilterChip/FilterChip';
 export { Pagination } from './Pagination/Pagination';
 export { PageSkeleton, Skeleton, SkeletonLines, SkeletonStatus } from './Skeleton/Skeleton';
+export { BuildingArt, getBuildingTone, TicketPictogram } from './Pictogram/Pictogram';

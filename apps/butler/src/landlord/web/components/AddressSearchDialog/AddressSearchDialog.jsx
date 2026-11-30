@@ -113,7 +113,7 @@ export const AddressSearchDialog = ({ initialQuery = '', onResolved, onClose, on
                       type="button"
                       onClick={() => handleSelect(item)}
                       disabled={resolve.isLoading}
-                      className="flex w-full items-center justify-between gap-3 rounded-btn border border-line bg-surface px-4 py-3 text-left transition-colors hover:border-accent hover:bg-surface-2 disabled:cursor-not-allowed disabled:hover:border-line disabled:hover:bg-surface"
+                      className="flex w-full items-center justify-between gap-3 rounded-btn border border-dash bg-surface px-4 py-3 text-left transition-colors hover:border-accent hover:bg-surface-2 disabled:cursor-not-allowed disabled:hover:border-dash disabled:hover:bg-surface"
                     >
                       <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-1.5">

@@ -95,7 +95,7 @@ export const ReportDialog = ({ postId, onDone, onClose }) => {
           maxLength={MAX_DETAIL_LENGTH}
           value={detail}
           onChange={(event) => setDetail(event.target.value)}
-          className="rounded-input border border-line px-4 py-3 text-card text-ink outline-none focus:border-accent"
+          className="rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent"
         />
       </div>
 

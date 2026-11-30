@@ -211,7 +211,7 @@ export const ContractForm = ({ form, onChange, fieldError, disabled = false, loc
                 value={form.rentPaymentDay}
                 onChange={(event) => onChange('rentPaymentDay', event.target.value)}
                 disabled={isLocked('rentPaymentDay')}
-                className="h-12 rounded-input border border-line bg-surface px-3 font-num text-card tabular-nums text-ink outline-none focus:border-accent disabled:bg-surface-2"
+                className="h-12 rounded-input border border-dash bg-surface px-3 font-num text-card tabular-nums text-ink outline-none focus:border-accent disabled:bg-surface-2"
               >
                 <option value="" disabled>
                   매월 며칠인지 선택해 주세요
@@ -298,7 +298,7 @@ export const ContractForm = ({ form, onChange, fieldError, disabled = false, loc
             value={form.memo}
             onChange={(event) => onChange('memo', event.target.value)}
             disabled={isLocked('memo')}
-            className="rounded-input border border-line bg-surface px-4 py-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3"
+            className="rounded-input border border-dash bg-surface px-4 py-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3"
           />
           {fieldError('memo') && <p className="text-chip text-crit-ink">{fieldError('memo')}</p>}
         </div>

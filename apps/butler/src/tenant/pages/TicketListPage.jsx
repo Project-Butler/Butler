@@ -15,7 +15,7 @@ const LIST_SIZE = 100;
 
 const RoomChip = ({ room }) => {
   const label = getRoomLabel(room);
-  return label ? <span className="rounded-chip border border-line bg-surface px-2 py-0.5 text-chip font-semibold text-ink-2">{label}</span> : null;
+  return label ? <span className="rounded-chip border border-dash bg-surface px-2 py-0.5 text-chip font-semibold text-ink-2">{label}</span> : null;
 };
 
 // 요청 카드(시안 v2.2 ①·②). 누르면 상세. 진행 중이면 단계 막대, 완료면 처리 내용 한 줄.

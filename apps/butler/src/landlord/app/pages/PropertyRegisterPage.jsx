@@ -12,7 +12,7 @@ import { CheckboxChip } from '../components/CheckboxChip/CheckboxChip';
 
 const REGISTERED_NOTICE = '부동산을 등록했어요';
 const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
+  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
 
 const FieldLabel = ({ children, htmlFor, required = false }) => (
   <label htmlFor={htmlFor} className="text-m-label font-semibold text-ink">
@@ -87,7 +87,7 @@ export const PropertyRegisterPage = ({ onUnauthorized }) => {
             type="button"
             onClick={openDialog}
             disabled={isSubmitting}
-            className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-input border border-line bg-surface px-3.5 py-2 text-left text-body"
+            className="flex min-h-12 min-w-0 flex-1 items-center gap-2 rounded-input border border-dash bg-surface px-3.5 py-2 text-left text-body"
           >
             <span className={`min-w-0 flex-1 text-body ${complex ? 'text-ink' : 'text-ink-3'}`}>
               {complex ? complex.roadAddress ?? complex.jibunAddress : '도로명·지번 주소'}

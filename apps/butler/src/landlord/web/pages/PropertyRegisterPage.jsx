@@ -21,7 +21,7 @@ const FieldLabel = ({ children, htmlFor, required = false }) => (
 const CheckboxChip = ({ checked, onChange, label, disabled }) => (
   <label
     className={`flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-input border px-3 text-body transition-colors ${
-      checked ? 'border-accent bg-accent-soft text-accent-strong' : 'border-line text-ink-2 hover:bg-surface-2'
+      checked ? 'border-accent bg-accent-soft text-accent-strong' : 'border-dash text-ink-2 hover:bg-surface-2'
     } ${disabled ? 'cursor-not-allowed opacity-60' : ''}`}
   >
     <input type="checkbox" className="accent-accent" checked={checked} onChange={onChange} disabled={disabled} />
@@ -36,7 +36,7 @@ const AddressField = ({ complex, onOpen, error, disabled }) => (
       <RequiredMark />
     </p>
     {complex ? (
-      <div className="flex items-start justify-between gap-4 rounded-input border border-line px-4 py-3">
+      <div className="flex items-start justify-between gap-4 rounded-input border border-dash px-4 py-3">
         <div className="min-w-0 space-y-0.5">
           <p className="text-card font-medium text-ink">{complex.roadAddress ?? complex.jibunAddress}</p>
           {complex.roadAddress && complex.jibunAddress && <p className="text-sub text-ink-2">지번 {complex.jibunAddress}</p>}
@@ -51,7 +51,7 @@ const AddressField = ({ complex, onOpen, error, disabled }) => (
         type="button"
         onClick={onOpen}
         disabled={disabled}
-        className="flex h-12 items-center gap-2 rounded-input border border-line px-4 text-left text-card text-ink-3 transition-colors hover:border-accent hover:text-ink disabled:opacity-60"
+        className="flex h-12 items-center gap-2 rounded-input border border-dash px-4 text-left text-card text-ink-3 transition-colors hover:border-accent hover:text-ink disabled:opacity-60"
       >
         <Search size={18} className="shrink-0" />
         도로명, 건물명, 지번으로 주소를 검색해 주세요
@@ -166,7 +166,7 @@ export const PropertyRegisterPage = ({ onNavigate, onUnauthorized }) => {
                       value={form.dongChoice}
                       onChange={(event) => chooseDong(event.target.value)}
                       disabled={disabled}
-                      className="h-12 rounded-input border border-line bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
+                      className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
                     >
                       <option value="" disabled>
                         동을 선택해 주세요
@@ -264,7 +264,7 @@ export const PropertyRegisterPage = ({ onNavigate, onUnauthorized }) => {
                 value={form.unitType}
                 onChange={(event) => updateField('unitType', event.target.value)}
                 disabled={disabled}
-                className="h-12 rounded-input border border-line bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
+                className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
               >
                 <option value="">선택 안 함</option>
                 {UNIT_TYPE_OPTIONS.map((option) => (

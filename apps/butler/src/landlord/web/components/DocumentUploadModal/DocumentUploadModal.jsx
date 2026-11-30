@@ -30,7 +30,7 @@ const SECTION_LABEL = 'text-label font-semibold text-ink';
 const FileRow = ({ item, isSaving, onRemove }) => {
   const isUploading = item.status === 'uploading';
   return (
-    <li className="rounded-input border border-line p-2.5">
+    <li className="rounded-input border border-dash p-2.5">
       <div className="flex items-center gap-2.5">
         <IconTile icon={item.mimeType?.startsWith('image/') ? Image : isVideoMimeType(item.mimeType) ? FileVideo : FileText} tone="mute" size="sm" />
         <span className="min-w-0 flex-1 text-body text-ink">
@@ -152,7 +152,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                     disabled={isDisabled || isSaving}
                     onClick={() => handleSelectTarget(card.target)}
                     className={`flex items-start gap-2.5 rounded-input border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                      isSelected ? 'border-2 border-accent bg-accent-soft' : 'border-line bg-surface hover:bg-surface-2'
+                      isSelected ? 'border-2 border-accent bg-accent-soft' : 'border-dash bg-surface hover:bg-surface-2'
                     }`}
                   >
                     <IconTile icon={card.icon} tone="accent" size="sm" />
@@ -172,7 +172,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                 계약
               </label>
               {targets.contracts.length === 1 ? (
-                <p id="document-upload-contract" className="rounded-input border border-line bg-surface-2 px-3 py-3 text-body text-ink">
+                <p id="document-upload-contract" className="rounded-input border border-dash bg-surface-2 px-3 py-3 text-body text-ink">
                   {formatContractOption(contract)}
                 </p>
               ) : (
@@ -181,7 +181,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                   value={contract.id}
                   disabled={isSaving}
                   onChange={(event) => setChosenContractId(event.target.value)}
-                  className="h-12 w-full rounded-input border border-line bg-surface px-3 text-card text-ink outline-none focus:border-accent"
+                  className="h-12 w-full rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent"
                 >
                   {targets.contracts.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>

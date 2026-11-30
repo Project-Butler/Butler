@@ -105,7 +105,7 @@ const StatusPanel = ({ user, currentUser, onChanged, onUnauthorized }) => {
                   rows={3}
                   aria-invalid={reasonError ? true : undefined}
                   className={`resize-none rounded-input border bg-surface px-3.5 py-2.5 text-body text-ink outline-none placeholder:text-ink-3 ${
-                    reasonError ? 'border-crit' : 'border-line focus:border-accent'
+                    reasonError ? 'border-crit' : 'border-dash focus:border-accent'
                   }`}
                   placeholder="회원에게 안내할 수 있는 문장으로 적어 주세요."
                 />
