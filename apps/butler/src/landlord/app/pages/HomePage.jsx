@@ -1,94 +1,138 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Badge, Button } from '@butler/ui';
-import { ChevronRight, Wrench } from 'lucide-react';
+import { BuildingArt, Button, Card, TicketPictogram } from '@butler/ui';
+import { ChevronRight } from 'lucide-react';
+import { getTicketCategoryLabel } from '../../../shared/ticketLabels';
+import { formatDotDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../../web/components/HomeBoard/HomeBoard';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
-import { useGetPropertyOwnershipList } from '../../web/hooks/useGetPropertyOwnershipList';
 import { useGetTicketList } from '../../web/hooks/useGetTicketList';
 import { buildLocation } from '../../web/routes';
-import { formatDday, formatManwon, getDdayTone, getTodayKST } from '../../web/utils/contract';
-import { formatNumber } from '../../web/utils/format';
-import fileIcon from '../assets/icon-file.svg';
-import { toHomeSummary } from '../utils/home';
+import { formatManwon, getTodayKST } from '../../web/utils/contract';
+import { formatDateKST } from '../../web/utils/format';
+import { toHomeBoard } from '../../web/utils/homeBoard';
 
-// 웹 대시보드와 같은 크기로 받는다(목록 API 최대 100건). 넘으면 앞 100건으로 센다(서버 집계는 후속).
+// 웹 홈과 같은 크기로 받는다(목록 API 최대 100건). 넘으면 앞 100건으로 센다(서버 집계는 후속).
 const LIST_SIZE = 100;
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
-const EMPTY = '—';
+// 수리·점검 카드에 보여 줄 줄 수(나머지는 [확인 필요 N >] → 수리·점검 목록)
+const TICKET_ROWS = 4;
 
-const getWeekday = (dateString) => WEEKDAYS[new Date(`${dateString}T00:00:00Z`).getUTCDay()];
-const orEmpty = (value) => (value == null ? EMPTY : value);
+// 카드 머리: 제목 왼쪽, 보조 글·꺾쇠 오른쪽(onClick 을 주면 오른쪽이 버튼).
+const CardHead = ({ title, aside, onClick }) => (
+  <div className="flex items-center justify-between gap-2 pb-1">
+    <h2 className="text-section font-bold text-ink">{title}</h2>
+    {aside &&
+      (onClick ? (
+        <button type="button" onClick={onClick} className="flex min-h-11 items-center font-num text-body tabular-nums text-ink-3">
+          {aside}
+          <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      ) : (
+        <span className="min-w-0 truncate text-body text-ink-3">{aside}</span>
+      ))}
+  </div>
+);
 
-const CARD_CLASS = 'rounded-card border border-line bg-surface';
-
-const StatTile = ({ label, value, badge, error }) => (
-  <section aria-label={label} className={`${CARD_CLASS} flex min-w-0 flex-1 flex-col items-start gap-1.5 p-4`}>
-    <p className="text-m-sub text-ink-2">{label}</p>
-    <p className="font-num text-num-lg font-bold tabular-nums text-ink">{value}</p>
-    {error ? <p className="text-m-sub text-crit-ink">{error}</p> : badge && <Badge mobile tone={badge.tone}>{badge.label}</Badge>}
+// 초록 카드: 날짜 → 오늘 확인할 일 N건 → 단지 4칸(건물 그림 · 단지 이름 · 할 일 수).
+const HeroCard = ({ today, board }) => (
+  <section aria-label="오늘 확인할 일" className="rounded-panel bg-hero px-5 pb-3 pt-4 text-white">
+    <p className="text-m-label text-hero-sub">{formatHomeDate(today)}</p>
+    <h1 className="mt-1 text-page-sm font-extrabold tracking-hero">
+      오늘 확인할 일 {board.taskCount == null ? '—' : `${board.taskCount}건`}
+    </h1>
+    {board.complexes.length > 0 && (
+      <ul className="mt-3 grid grid-cols-4 gap-1 border-t border-white/20 pt-3">
+        {board.complexes.map((complex) => (
+          <li key={complex.id} className="flex min-w-0 items-center gap-1.5">
+            <BuildingArt index={complex.index} size={28} />
+            <p className="flex min-w-0 flex-col leading-tight">
+              <small className="truncate text-m-chip text-hero-sub">{complex.name}</small>
+              <b className={`font-num text-section font-extrabold tabular-nums ${complex.count === 0 ? 'text-white/45' : 'text-white'}`}>
+                {complex.count}건
+              </b>
+            </p>
+          </li>
+        ))}
+      </ul>
+    )}
   </section>
 );
 
-// 권리자 인증 칸 칩: 미인증이 있으면 몇 건인지, 모두 인증이면 완료, 부동산이 없으면 없음.
-const getVerificationBadge = (verification) => {
-  if (!verification) return null;
-  if (verification.total === 0) return { tone: 'default', label: '부동산 없음' };
-  return verification.unverified > 0 ? { tone: 'pending', label: `미인증 ${verification.unverified}` } : { tone: 'verified', label: '모두 인증' };
-};
-
-// 확인 필요 수리 요청(D18). 누르면 그 요청 상세로.
-const TicketTaskItem = ({ ticket, onOpen }) => (
-  <li className="border-b border-line last:border-b-0">
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 py-3 text-left">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-input bg-accent-soft text-accent">
-        <Wrench size={18} strokeWidth={1.8} aria-hidden="true" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-body font-medium text-ink">수리 요청 확인</span>
-        <span className="truncate text-m-sub text-ink-2">
-          {ticket.property?.displayName} · {ticket.title}
-        </span>
-      </span>
-      <Badge mobile tone="warning">
-        확인 필요
-      </Badge>
-      <ChevronRight size={16} strokeWidth={1.8} className="shrink-0 text-ink-3" aria-hidden="true" />
-    </button>
-  </li>
+const TicketCard = ({ board, ticketList, goTo }) => (
+  <Card tone="app">
+    <CardHead title="수리·점검" aside={ticketList.data ? `확인 필요 ${board.tickets.length}` : null} onClick={() => goTo('tickets')} />
+    {ticketList.error && <p className="py-3 text-body text-crit-ink">{ticketList.error.message}</p>}
+    {ticketList.data && board.tickets.length === 0 && <p className="py-3 text-body text-ink-3">확인할 수리·점검 요청이 없어요</p>}
+    {board.tickets.length > 0 && (
+      <ul>
+        {board.tickets.slice(0, TICKET_ROWS).map((ticket) => (
+          <li key={ticket.id}>
+            <button type="button" onClick={() => goTo('ticketDetail', { ticketId: ticket.id })} className="flex w-full items-center gap-3 py-1.5 text-left">
+              <TicketPictogram category={ticket.category} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-card-sm font-medium text-ink">{ticket.title}</span>
+                <span className="block truncate font-num text-m-label tabular-nums text-ink-3">
+                  {getTicketCategoryLabel(ticket.category)} · {ticket.property?.displayName} · {formatDotDate(formatDateKST(ticket.createdAt))} 접수
+                </span>
+              </span>
+              <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-slot" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Card>
 );
 
-const TaskItem = ({ task }) => {
-  const { kind, contract } = task;
-  const isRent = kind === 'rent';
-  return (
-    <li className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-input bg-surface-2">
-        <img src={fileIcon} alt="" width={18} height={18} />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-body font-medium text-ink">
-          {contract.property.displayName} {isRent ? '월세 입금일' : '계약 종료'}
-        </span>
-        <span className="font-num text-num-sub font-medium tabular-nums text-ink-2">
-          {isRent ? `오늘 · ${formatManwon(contract.monthlyRent)}` : `갱신·퇴거 준비 · ${contract.endDate}`}
-        </span>
-      </span>
-      {isRent ? (
-        <Badge mobile tone="warning">오늘</Badge>
-      ) : (
-        <Badge tone={getDdayTone(contract.daysUntilEnd)} className="rounded-chip font-num tabular-nums">
-          {formatDday(contract.daysUntilEnd)}
-        </Badge>
-      )}
-    </li>
-  );
-};
+// 갱신 거절 통지: 마감이 가장 가까운 계약 하나. 카드 안에 카드를 두지 않는다(시안 4차).
+const NoticeCard = ({ notice, isLoading, error, goTo }) => (
+  <Card tone="app">
+    <CardHead title="갱신 거절 통지" aside={notice?.contract.property.displayName} />
+    {notice ? (
+      <>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-body text-ink-2">통지 기간</span>
+          <b className="font-num text-card font-extrabold tabular-nums text-accent">{formatMonthDay(notice.safeDeadline)}까지 도달</b>
+        </div>
+        <NoticeProgress notice={notice} variant="app" />
+        <Button size="h44" className="mt-3 w-full" onClick={() => goTo('contractDetail', { contractId: notice.contract.id })}>
+          통지 기록하기
+        </Button>
+      </>
+    ) : (
+      <p className={`py-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>
+        {error?.message ?? (isLoading ? '불러오는 중입니다' : '지금 챙길 통지가 없어요')}
+      </p>
+    )}
+  </Card>
+);
 
-// 임대인 앱 홈 (Figma M03 / 임대인 홈, 3:111). 웹 대시보드(LandlordDashboard)와 같은 API·같은 조건으로 불러와 Figma 칸에 맞게 보여 준다.
-// Figma 에 있지만 연결할 API 가 없는 것(상단 검색·알림, 오늘 할 일 [전체 보기])은 두지 않는다. 확인 필요 수리 요청은 오늘 할 일에 넣는다(docs/10 D18).
+const RentCard = ({ rent, today, error }) => (
+  <Card tone="app">
+    <CardHead title={`${Number(today.slice(5, 7))}월 월세 입금 예정`} aside={rent && rent.count > 0 ? `${rent.count}건 · ${formatManwon(rent.total)}` : null} />
+    {!rent && <p className={`py-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '불러오는 중입니다'}</p>}
+    {rent && rent.count === 0 && <p className="py-2 text-body text-ink-3">이번 달 월세 입금이 없어요</p>}
+    {rent && rent.count > 0 && (
+      <>
+        <RentChart rent={rent} variant="app" />
+        <ul className="mb-1 mt-3 space-y-1">
+          {rent.items.map((item) => (
+            <li key={item.contract.id} className="grid grid-cols-home-rent items-baseline font-num text-m-sub tabular-nums text-ink-2">
+              <b className="font-bold text-ink">{formatDotDate(item.date)}</b>
+              <b className="font-bold text-ink">{formatManwon(item.amount)}</b>
+              <span className="truncate font-sans">{item.contract.property.displayName}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </Card>
+);
+
+// 임대인 앱 홈 (docs/design/design.md §6-3, 시안 앱 C안): 초록 요약 → 수리·점검 → 갱신 거절 통지 → 월세.
+// 숫자는 웹 홈과 같은 계산(utils/homeBoard)을 쓴다. 시안에 없는 칸(등록 안내 등)은 두지 않는다 — 부동산 등록은 내 자산 탭에서.
 // 부동산을 등록하고 오면 history state 의 notice 를 한 번 보여 주고 state 를 바로 비운다(새로고침·뒤로 가기에 다시 안 보임).
-export const HomePage = ({ user, onUnauthorized }) => {
+export const HomePage = ({ onUnauthorized }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const [notice] = useState(() => location.state?.notice ?? null);
@@ -96,106 +140,28 @@ export const HomePage = ({ user, onUnauthorized }) => {
     if (location.state?.notice) navigate(location.pathname, { replace: true, state: null });
   }, [location.pathname, location.state, navigate]);
 
-  const hookOptions = { onUnauthorized };
+  const today = getTodayKST();
   const contracts = useGetContractList(
     { status: 'UPCOMING,ACTIVE,EXPIRING_SOON', sort: 'endDate:asc', size: LIST_SIZE, activeOwnership: 'true' },
-    hookOptions,
+    { onUnauthorized },
   );
-  const properties = useGetPropertyList({ relation: 'OWNER', size: LIST_SIZE }, hookOptions);
-  const ownerships = useGetPropertyOwnershipList({ active: 'true', size: LIST_SIZE }, hookOptions);
-
-  const today = getTodayKST();
-  // 확인 필요(접수) 수리 요청(D18). 웹 사이드바 개수와 같은 크기(최대 100건)로 받는다.
-  const openTickets = useGetTicketList({ status: 'OPEN', size: 100 }, { onUnauthorized });
-  const summary = toHomeSummary({
-    contracts: contracts.data,
-    properties: properties.data,
-    ownerships: ownerships.data,
-    openTickets: openTickets.data?.items ?? [],
-    today,
-  });
-  const { verification } = summary;
+  const properties = useGetPropertyList({ relation: 'OWNER', size: LIST_SIZE }, { onUnauthorized });
+  const ticketList = useGetTicketList({ status: 'OPEN', size: LIST_SIZE }, { onUnauthorized });
+  const board = toHomeBoard({ contracts: contracts.data, properties: properties.data, openTickets: ticketList.data?.items ?? [], today });
 
   const goTo = (key, params) => navigate(buildLocation(key, params));
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-3">
       {notice && (
         <p role="status" className="rounded-input bg-accent-soft px-4 py-3 text-body font-medium text-accent-strong">
           {notice}
         </p>
       )}
-
-      <div className="flex flex-col gap-1">
-        <p className="font-num text-num-sub font-medium tabular-nums text-ink-3">
-          {today} ({getWeekday(today)})
-        </p>
-        <p className="text-body font-medium text-ink-2">안녕하세요, {user.name}님</p>
-        <h1 className="text-page-sm font-bold text-ink">오늘 확인할 일 {summary.taskCount == null ? EMPTY : `${summary.taskCount}건`}</h1>
-      </div>
-
-      <div className="flex gap-2.5">
-        <Button
-          variant="verifyOutline"
-          size="h44"
-          className="flex-1"
-          disabled={!verification?.firstUnverifiedPropertyId}
-          onClick={() => goTo('propertyVerify', { propertyId: verification.firstUnverifiedPropertyId })}
-        >
-          권리자 인증
-        </Button>
-        <Button size="h44" className="flex-1" onClick={() => goTo('propertyRegister')}>
-          + 부동산 등록
-        </Button>
-      </div>
-
-      <section aria-label="총 보증금" className={`${CARD_CLASS} flex flex-col gap-1.5 p-4`}>
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-m-sub text-ink-2">총 보증금</p>
-          <Badge mobile>부동산 {orEmpty(summary.propertyTotal)}</Badge>
-        </div>
-        <p className="font-num text-num-kpi font-bold tabular-nums text-ink">
-          {summary.depositSum == null ? EMPTY : `${formatNumber(summary.depositSum)}원`}
-        </p>
-        {contracts.error || properties.error ? (
-          <p className="text-m-sub text-crit-ink">{contracts.error?.message ?? properties.error.message}</p>
-        ) : (
-          <p className="text-m-sub text-ink-2">
-            계약 중 {orEmpty(summary.contractCount)} · 공실 {orEmpty(summary.vacantCount)}
-          </p>
-        )}
-      </section>
-
-      <div className="flex gap-2.5">
-        <StatTile label="계약 중" value={orEmpty(summary.contractCount)} badge={summary.contractBadge} error={contracts.error?.message} />
-        <StatTile
-          label="권리자 인증"
-          value={verification ? `${verification.verified} / ${verification.total}` : EMPTY}
-          badge={getVerificationBadge(verification)}
-          error={ownerships.error?.message}
-        />
-      </div>
-
-      <section aria-label="오늘 할 일" className={`${CARD_CLASS} flex flex-col px-4 py-2`}>
-        <h2 className="py-1 text-m-card font-semibold text-ink">오늘 할 일</h2>
-        {contracts.error && <p className="py-3 text-body text-crit-ink">{contracts.error.message}</p>}
-        {contracts.data && summary.tasks.length === 0 && <p className="py-4 text-center text-body text-ink-3">오늘 할 일이 없어요</p>}
-        {summary.tasks.length > 0 && (
-          <ul>
-            {summary.tasks.map((task) =>
-              task.kind === 'ticket' ? (
-                <TicketTaskItem
-                  key={`ticket-${task.ticket.id}`}
-                  ticket={task.ticket}
-                  onOpen={() => goTo('ticketDetail', { ticketId: task.ticket.id })}
-                />
-              ) : (
-                <TaskItem key={`${task.kind}-${task.contract.id}`} task={task} />
-              ),
-            )}
-          </ul>
-        )}
-      </section>
+      <HeroCard today={today} board={board} />
+      <TicketCard board={board} ticketList={ticketList} goTo={goTo} />
+      <NoticeCard notice={board.notice} isLoading={contracts.isLoading} error={contracts.error} goTo={goTo} />
+      <RentCard rent={board.rent} today={today} error={contracts.error} />
     </div>
   );
 };
