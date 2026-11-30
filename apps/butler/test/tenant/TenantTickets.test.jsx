@@ -5,6 +5,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
+  queryKey: new Proxy({}, { get: (_, name) => String(name) }),
+  // 위 막대 말풍선(#305)이 대화 목록으로 안 읽은 대화 수를 센다.
+  getThreadList: vi.fn(async () => ({ data: [], meta: {} })),
   getContractList: vi.fn(),
   getContract: vi.fn(),
   getDocumentList: vi.fn(),
