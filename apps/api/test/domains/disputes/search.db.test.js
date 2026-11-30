@@ -38,6 +38,9 @@ const NEAR_B = '훼휘훠테스트어';
 const TYPE_WORD = '쮀쮜쭤테스트어';
 const COMMON_WORD = '노도로테스트어';
 const REL_WORD = '뤠뤼뤄테스트어';
+// 사건명뿐인 판례(제목에 띄어쓰기 없음) 낮추기 확인용
+const CASE_NAME_A = '쀄쀠쀼테스트어';
+const CASE_NAME_B = '쁘삐쁴테스트어';
 // 조건 완화 + 주택·상가 필터 확인용
 const KIND_A = '뭐뮈뭬테스트어';
 const KIND_B = '붜뷔붸테스트어';
@@ -155,6 +158,15 @@ ${SPACE_B} 본문` }),
   // 자료 종류 가산: 같은 자리(제목)에 있으면 사례가 판례보다 앞 / 제목·요약 둘 다에 있는 판례는 사례보다 앞
   reference('type-precedent', { type: 'PRECEDENT', title: `${TYPE_WORD} 판례` }),
   reference('type-case', { type: 'CASE', title: `${TYPE_WORD} 사례` }),
+  // 사건명뿐인 판례는 본문에 검색어가 더 많아도 제목이 있는 판례보다 뒤. 조건 완화 때는 단어 하나 덜 맞은 것으로 친다.
+  reference('case-name-only', {
+    type: 'PRECEDENT',
+    title: '건물인도테스트',
+    summary: '건물인도테스트',
+    content: `${CASE_NAME_A} ${CASE_NAME_A} ${CASE_NAME_A} ${CASE_NAME_B}`,
+  }),
+  reference('case-name-titled', { type: 'PRECEDENT', title: '판례 제목', content: CASE_NAME_A }),
+  reference('case-name-titled-b', { type: 'PRECEDENT', title: `${CASE_NAME_B} 판례 제목` }),
   reference('type-strong-precedent', { type: 'PRECEDENT', title: `${TYPE_WORD} 판례`, summary: `${TYPE_WORD} 요약` }),
   // 흔한 단어 가중치 확인용: 가중치가 없으면 idf-common-title이 앞섬(제목 3 + 요약 2 = 10 > 제목 3 + 본문 1 = 8, 둘 다 ×2)
   reference('idf-rare-title', { title: `${RARE_WORD} 사례`, content: `${COMMON_WORD} 본문` }),
@@ -361,8 +373,9 @@ describe('분쟁 참고자료 검색', { skip: dbTestSkip }, () => {
     assert.equal(meta.countsByType.PRECEDENT, 1);
   });
 
-  test('조건 완화: 한 글자 단어("안")는 셀 때 빼고, 나머지 단어로 찾는다', async () => {
-    const { keys, meta } = await search(`${WORD_H} 안 ${MISSING_WORD}`);
+  // "안"은 불용어가 되어(검색어에서 빠짐) 불용어가 아닌 한 글자 말 "집"으로 본다
+  test('조건 완화: 한 글자 단어("집")는 셀 때 빼고, 나머지 단어로 찾는다', async () => {
+    const { keys, meta } = await search(`${WORD_H} 집 ${MISSING_WORD}`);
     assert.deepEqual(keys, ['partial-h', 'partial-both']);
     assert.deepEqual(meta.partialMatch, { matchedTermCount: 1, termCount: 3 });
   });
@@ -453,6 +466,15 @@ describe('분쟁 참고자료 검색', { skip: dbTestSkip }, () => {
 
   test('자료 종류 가산: 점수가 같으면 사례가 판례보다 앞, 관련도가 크게 높은 판례는 그대로 앞', async () => {
     assert.deepEqual((await search(TYPE_WORD)).keys, ['type-strong-precedent', 'type-case', 'type-precedent']);
+  });
+
+  test('사건명뿐인 판례: 관련도 점수 0.5배, 조건 완화 때는 단어 하나 덜 맞은 것으로 쳐서 제목 있는 판례보다 뒤(보이는 단어 수는 그대로)', async () => {
+    // 본문에 세 번 든 사건명뿐인 판례(1.68점 × 0.5)가 한 번 든 판례(1점)보다 뒤
+    assert.deepEqual((await search(CASE_NAME_A)).keys, ['case-name-titled', 'case-name-only']);
+    // 사건명뿐인 판례만 두 단어가 다 맞지만 한 단어로 쳐서, 제목에 든 판례(titled-b)가 앞선다
+    const relaxed = await search(`${CASE_NAME_A} ${CASE_NAME_B} ${MISSING_WORD}`);
+    assert.deepEqual(relaxed.keys, ['case-name-titled-b', 'case-name-only', 'case-name-titled']);
+    assert.deepEqual(relaxed.meta.partialMatch, { matchedTermCount: 2, termCount: 3 });
   });
 
   test('sourceKey로 정해 둔 자료만 가져오고, 목록 항목에 sourceKey를 함께 준다', async () => {

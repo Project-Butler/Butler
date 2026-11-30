@@ -210,6 +210,20 @@ describe('분쟁 해결사', () => {
     expect(screen.queryByText('어떤 상황인가요?')).not.toBeInTheDocument();
   });
 
+  it('검색어는 100자까지만 받고(서버 한도), 끝까지 차면 긴 상황은 AI 상담에 물어보라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderAt('/disputes/search');
+
+    const input = await screen.findByLabelText('분쟁 질문·사례 검색');
+    expect(screen.queryByText(/100자까지 쓸 수 있어요/)).not.toBeInTheDocument();
+    await user.click(input);
+    await user.paste('가'.repeat(120));
+
+    expect(input).toHaveValue('가'.repeat(100));
+    expect(screen.getByText(/100자까지 쓸 수 있어요/)).toBeInTheDocument();
+    await waitFor(() => expect(lastListParams()).toMatchObject({ q: '가'.repeat(100) }));
+  });
+
   it('모든 단어가 들어간 자료가 없어 서버가 조건을 완화하면(partialMatch) 일부 단어만 들어간 결과라고 알린다', async () => {
     api.getDisputeReferenceList.mockImplementation(async ({ q } = {}) => {
       const response = listResponse([CASE_ITEM]);

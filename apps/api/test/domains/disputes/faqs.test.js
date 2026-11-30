@@ -56,6 +56,9 @@ test('불용어: 질문·요청 표현과 뜻이 약한 말은 검색어 단어�
   assert.deepEqual(toSearchTerms('혹시 월세 올려달래요 어떻게 해야하나요'), ['월세', '올려달래요']);
   assert.deepEqual(toSearchTerms('방법'), ['방법']);
   assert.deepEqual(toSearchTerms('어떻게 해요'), ['어떻게', '해요']);
+  // 때·정도 부사와 부정어("바로"·"안")는 질문에 자주 붙지만 자료에는 그 뜻으로 거의 안 쓰여 뺀다
+  assert.deepEqual(toSearchTerms('월세 밀리면 바로 쫓겨나나요'), ['월세', '밀리면', '쫓겨나나요']);
+  assert.deepEqual(toSearchTerms('보증금 안 돌려줘요'), ['보증금', '돌려줘요']);
   // "해지"·"하자"처럼 하·해로 시작하는 명사는 빼지 않는다
   assert.deepEqual(toSearchTerms('하자 해지 해제'), ['하자', '해지', '해제']);
 });
