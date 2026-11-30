@@ -1,5 +1,5 @@
 // 공용 대화 입력 상태(shared/threads/useThreadComposer) — 글·첨부 보내기 조건과 보낸 뒤 비우기(docs/19 11-2).
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useThreadComposer } from '../../../src/shared/threads/useThreadComposer';
@@ -19,12 +19,12 @@ const apiError = (status, code, message = '오류') =>
 
 let latest;
 // 대화 훅 대신 필요한 값만 가진 가짜 conversation 을 넘긴다.
-const Probe = ({ conversation, showAttach = true, showCounter = false }) => {
+const Probe = ({ conversation, showAttach = true, showCounter = false, enterToSend = false }) => {
   const composer = useThreadComposer(conversation, { attachEnabled: showAttach });
   latest = composer;
   return (
     <form onSubmit={composer.submit}>
-      <ThreadComposer composer={composer} showAttach={showAttach} showCounter={showCounter} />
+      <ThreadComposer composer={composer} showAttach={showAttach} showCounter={showCounter} enterToSend={enterToSend} />
       <output data-testid="error">{composer.errorText ?? ''}</output>
     </form>
   );
@@ -215,5 +215,81 @@ describe('ThreadComposer', () => {
     await userEvent.upload(screen.getByLabelText('첨부 파일 선택'), new File(['mp4'], '누수.mp4', { type: 'video/mp4' }));
     expect(api.postUploadSession).toHaveBeenCalledWith(expect.objectContaining({ mimeType: 'video/mp4', targetResourceType: 'THREAD_MESSAGE' }));
     resetUploadRulesCache();
+  });
+});
+
+describe('ThreadComposer enterToSend', () => {
+  const input = () => screen.getByLabelText('메시지');
+  const HINT = 'Enter 보내기 · Shift+Enter 줄바꿈';
+
+  it('Enter 로 보내고, 보낸 뒤에도 입력칸에 포커스가 있다', async () => {
+    const conversation = conversationOf();
+    render(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    await userEvent.type(input(), '안녕하세요{Enter}');
+    expect(conversation.sendMessage).toHaveBeenCalledWith('안녕하세요');
+    await waitFor(() => expect(input()).toHaveValue(''));
+    expect(input()).toHaveFocus();
+  });
+
+  it('보내는 동안 걸었다 풀려도 입력칸에 포커스가 돌아온다', async () => {
+    const conversation = conversationOf();
+    const { rerender } = render(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    await userEvent.click(input());
+    rerender(<Probe conversation={{ ...conversation, isSending: true }} showAttach={false} enterToSend />);
+    expect(input()).not.toBeDisabled();
+    expect(input()).toHaveAttribute('readonly');
+    input().blur();
+    rerender(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    expect(input()).toHaveFocus();
+  });
+
+  it('Shift+Enter 는 줄바꿈이고 보내지 않는다', async () => {
+    const conversation = conversationOf();
+    render(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    await userEvent.type(input(), '첫 줄{Shift>}{Enter}{/Shift}둘째 줄');
+    expect(conversation.sendMessage).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('첫 줄\n둘째 줄');
+  });
+
+  it('한글 조합 중(isComposing·keyCode 229) Enter 는 보내지 않는다', () => {
+    const conversation = conversationOf();
+    render(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    act(() => latest.setDraft('안녕'));
+    fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
+    fireEvent.keyDown(input(), { key: 'Enter', keyCode: 229 });
+    expect(conversation.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('빈 글이나 보내는 중에는 Enter 로 보내지 않는다', () => {
+    const conversation = conversationOf();
+    const { rerender } = render(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(conversation.sendMessage).not.toHaveBeenCalled();
+
+    rerender(<Probe conversation={{ ...conversation, isSending: true }} showAttach={false} enterToSend />);
+    act(() => latest.setDraft('보내는 중'));
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(conversation.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('입력칸에 포커스가 있을 때만 안내를 보이고, 읽기 전용 대화면 보이지 않는다', async () => {
+    const conversation = conversationOf();
+    const { rerender } = render(<Probe conversation={conversation} showAttach={false} enterToSend />);
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+    await userEvent.click(input());
+    expect(screen.getByText(HINT)).toBeInTheDocument();
+
+    rerender(<Probe conversation={{ ...conversation, thread: { id: 't1', isReadOnly: true } }} showAttach={false} enterToSend />);
+    expect(input()).toBeDisabled();
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+  });
+
+  it('enterToSend 를 켜지 않으면 Enter 는 줄바꿈이고 안내도 없다', async () => {
+    const conversation = conversationOf();
+    render(<Probe conversation={conversation} showAttach={false} />);
+    await userEvent.type(input(), '첫 줄{Enter}둘째 줄');
+    expect(conversation.sendMessage).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('첫 줄\n둘째 줄');
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument();
   });
 });

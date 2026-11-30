@@ -103,7 +103,7 @@ export const ManagementLogForm = ({
         label="비용 (선택)"
         numeric
         suffix="원"
-        placeholder="350,000"
+        placeholder="0"
         value={form.cost === '' ? '' : formatNumber(Number(form.cost))}
         onChange={(event) => onChange('cost', event.target.value.replace(/\D/g, ''))}
         error={fieldError('cost')}
