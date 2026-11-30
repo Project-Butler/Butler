@@ -55,7 +55,7 @@ const EmptyText = ({ children }) => <p className="py-6 text-center text-body tex
 const Stat = ({ label, value, tone }) => (
   <div className="flex min-w-0 flex-1 flex-col gap-1">
     <span className="text-m-sub text-ink-3">{label}</span>
-    <span className={`font-num text-num-lg font-bold tabular-nums ${tone === 'danger' ? 'text-crit-ink' : 'text-ink'}`}>{value}</span>
+    <span className={`font-num text-num-lg font-bold tabular-nums ${tone === 'danger' ? 'text-crit-ink' : tone === 'verified' ? 'text-seal-ink' : 'text-ink'}`}>{value}</span>
   </div>
 );
 
@@ -65,7 +65,11 @@ const SummaryStats = ({ contract }) => {
     <div className="flex gap-3 border-t border-line pt-3">
       <Stat label="보증금" value={stats.deposit} />
       <Stat label="월세" value={stats.rent} />
-      <Stat label="계약 만기" value={stats.dday.label} tone={stats.dday.tone} />
+      <Stat
+        label={stats.dday.isMoveIn ? '입주까지' : '계약 만기'}
+        value={stats.dday.isMoveIn ? stats.dday.shortLabel : stats.dday.label}
+        tone={stats.dday.tone}
+      />
     </div>
   );
 };

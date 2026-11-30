@@ -107,6 +107,15 @@ export const getDdayTone = (daysUntilEnd) => (daysUntilEnd != null && daysUntilE
 export const getContractDdayBadge = (contract) => {
   const { status, daysUntilEnd } = contract;
   if ((status !== 'UPCOMING' && !isContractInProgress(status)) || isEndedByOwnership(contract)) return null;
+  // 시작 전 계약은 끝까지가 아니라 입주까지 남은 날을 센다. 시작일이 지났으면 아래 기본 표기로 간다.
+  // isMoveIn·shortLabel: '남은 기간'·'계약 만기' 같은 칸은 칸 이름을 '입주까지'로 바꾸고 'D-n'만 쓴다.
+  if (status === 'UPCOMING' && contract.startDate) {
+    const daysUntilStart = daysBetween(getTodayKST(), contract.startDate);
+    if (daysUntilStart >= 0) {
+      const shortLabel = formatDday(daysUntilStart);
+      return { tone: 'verified', label: `입주 ${shortLabel}`, isMoveIn: true, shortLabel };
+    }
+  }
   const label = formatDday(daysUntilEnd);
   return label ? { tone: getDdayTone(daysUntilEnd), label } : null;
 };

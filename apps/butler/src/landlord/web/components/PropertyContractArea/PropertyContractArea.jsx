@@ -152,7 +152,8 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
             <Badge tone={kind.tone}>{kind.label}</Badge>
             <span className="text-body font-semibold text-ink">{contract.tenantName}</span>
             <span className="font-num text-sub tabular-nums text-ink-2">{formatPeriod(contract)}</span>
-            <Badge className="font-num tabular-nums">시작 {formatDday(startsIn)}</Badge>
+            {/* 시작 전 계약 칩과 같은 말(입주 D-n, QA G4) */}
+            <Badge tone="verified" className="font-num tabular-nums">입주 {formatDday(startsIn)}</Badge>
             {handover && <span className="font-num text-sub tabular-nums text-ink-3">{handover}</span>}
           </div>
           <Button
@@ -457,7 +458,9 @@ export const PropertyContractArea = ({
             </Cell>
             <Cell icon={CalendarDays} label="시작일">{contract.startDate}</Cell>
             <Cell icon={CalendarClock} label="종료일">{contract.endDate}</Cell>
-            <Cell icon={Clock} label="남은 기간">{dday ? dday.label : '—'}</Cell>
+            <Cell icon={Clock} label={dday?.isMoveIn ? '입주까지' : '남은 기간'}>
+              {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '—'}
+            </Cell>
           </div>
           {contract.memo && (
             <div className="flex items-start gap-2 border-t border-line px-5 py-3 text-body text-ink-2">

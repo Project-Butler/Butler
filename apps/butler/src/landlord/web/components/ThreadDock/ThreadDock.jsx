@@ -151,7 +151,7 @@ const DockConversation = ({ dock, threadId, active }) => {
           </div>
         ) : (
           <form onSubmit={composer.submit} noValidate className="flex shrink-0 border-t border-line bg-surface px-3 pb-3 pt-2.5">
-            <ThreadComposer composer={composer} showAttach showCounter inputId="thread-dock-message" />
+            <ThreadComposer composer={composer} showAttach showCounter enterToSend inputId="thread-dock-message" />
           </form>
         ))}
     </>

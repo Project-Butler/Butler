@@ -90,14 +90,14 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe('다음 계약 한 줄', () => {
-  it('진행 중 + 시작 전이면 지금 계약 아래에 새 임차인 다음 계약(종류·이름·기간·시작 D-n·퇴거→입주)', async () => {
+  it('진행 중 + 시작 전이면 지금 계약 아래에 새 임차인 다음 계약(종류·이름·기간·입주 D-n·퇴거→입주)', async () => {
     mockLists({ current: [CURRENT, NEW_TENANT] });
     renderArea();
     const row = await screen.findByRole('region', { name: '다음 계약' });
     expect(within(row).getByText('새 임차인')).toBeInTheDocument();
     expect(within(row).getByText('이도윤')).toBeInTheDocument();
     expect(within(row).getByText('2027-03-02 ~ 2029-03-01')).toBeInTheDocument();
-    expect(within(row).getByText(/^시작 D-\d+$/)).toBeInTheDocument();
+    expect(within(row).getByText(/^입주 D-\d+$/)).toBeInTheDocument();
     expect(within(row).getByText('퇴거 2027-02-28 → 입주 2027-03-02')).toBeInTheDocument();
     // 지금 계약 목록은 두 건을 받는다.
     expect(api.getContractList).toHaveBeenCalledWith(expect.objectContaining({ status: 'ACTIVE,EXPIRING_SOON,UPCOMING', size: 2 }));
