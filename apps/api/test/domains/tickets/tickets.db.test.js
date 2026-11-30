@@ -386,4 +386,71 @@ describe('티켓 서비스', { skip: dbTestSkip }, () => {
     await assert.rejects(createTicket(tenant, input(property.id, { attachmentDocumentIds: ['00000000-0000-4000-8000-000000000000'] })));
     assert.equal(await contractThreadOf(contract), null);
   });
+
+  // #301 호실당 인증자가 여러 명(공동 소유·소유권 이전)일 때 임차인 요청을 받을 사람
+  describe('요청을 받을 사람(#301)', () => {
+    const VERIFIED = () => ({ verificationStatus: 'VERIFIED', verifiedAt: new Date(), verificationExpiresAt: FUTURE_EXPIRY });
+    const UNVERIFIED = { verificationStatus: 'UNVERIFIED', unverifiedAt: new Date(), unverifiedReason: 'NOT_IN_LEDGER' };
+
+    test('연결된 계약 중 임대인이 인증된 계약이 있으면 그 임대인에게 계약과 함께 간다', async () => {
+      const tenant = await createUser('TENANT');
+      const property = await createProperty();
+      const seller = await own(await createUser('LANDLORD'), property, UNVERIFIED);
+      await lease(seller, tenant, { start: -300 });
+      const buyer = await own(await createUser('LANDLORD'), property, VERIFIED());
+      const buyerContract = await lease(buyer, tenant, { start: -1 });
+
+      const ticket = await createTicket(tenant, input(property.id));
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      assert.equal(row.ownershipId, buyer.id);
+      assert.equal(row.contractId, buyerContract.id);
+    });
+
+    test('그런 계약이 없으면 그 호실의 인증된 소유자에게 계약 없이 간다(진행 중 계약을 등록한 사람 먼저)', async () => {
+      const tenant = await createUser('TENANT');
+      const property = await createProperty();
+      const seller = await own(await createUser('LANDLORD'), property, UNVERIFIED);
+      await lease(seller, tenant);
+      const firstVerified = await own(await createUser('LANDLORD'), property, { ...VERIFIED(), verifiedAt: new Date(Date.now() - 86400000) });
+      const withContract = await own(await createUser('LANDLORD'), property, VERIFIED());
+      await lease(withContract, await createUser('TENANT'));
+
+      const ticket = await createTicket(tenant, input(property.id));
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      assert.equal(row.ownershipId, withContract.id);
+      assert.equal(row.contractId, null);
+      assert.notEqual(row.ownershipId, firstVerified.id);
+    });
+
+    test('계약을 등록한 인증된 소유자가 없으면 먼저 인증한 사람에게 간다', async () => {
+      const tenant = await createUser('TENANT');
+      const property = await createProperty();
+      const seller = await own(await createUser('LANDLORD'), property, UNVERIFIED);
+      await lease(seller, tenant);
+      const later = await own(await createUser('LANDLORD'), property, VERIFIED());
+      const earlier = await own(await createUser('LANDLORD'), property, { ...VERIFIED(), verifiedAt: new Date(Date.now() - 86400000) });
+
+      const ticket = await createTicket(tenant, input(property.id));
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      assert.equal(row.ownershipId, earlier.id);
+      assert.notEqual(row.ownershipId, later.id);
+    });
+
+    test('인증된 소유자가 아무도 없으면 계약의 임대인에게, 소유 관계가 끝난 계약으로는 요청할 수 없다', async () => {
+      const tenant = await createUser('TENANT');
+      const property = await createProperty();
+      const landlord = await own(await createUser('LANDLORD'), property, UNVERIFIED);
+      const contract = await lease(landlord, tenant);
+      const ticket = await createTicket(tenant, input(property.id));
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      assert.equal(row.ownershipId, landlord.id);
+      assert.equal(row.contractId, contract.id);
+
+      const endedProperty = await createProperty();
+      const ended = await own(await createUser('LANDLORD'), endedProperty, { ...UNVERIFIED, endedAt: new Date(), endReason: 'UNVERIFIED_EXPIRED' });
+      await lease(ended, tenant);
+      await own(await createUser('LANDLORD'), endedProperty, VERIFIED());
+      await rejectsWith(createTicket(tenant, input(endedProperty.id)), 'PROPERTY_NOT_FOUND');
+    });
+  });
 });

@@ -25,7 +25,14 @@ import {
   MAX_RENEWAL_NOTICE_ATTACHMENTS,
   throwRenewalNoticeNotFound,
 } from './renewalNoticeService.js';
-import { createContract, findContractForUser, findContracts, terminateContract, updateContract } from './service.js';
+import {
+  createContract,
+  findContractForUser,
+  findContracts,
+  findPreviousOwnerContractNotice,
+  terminateContract,
+  updateContract,
+} from './service.js';
 
 const CREATE_FIELDS = ['ownershipId', ...CONTRACT_EDITABLE_FIELDS, 'previousContractId'];
 const TERMINATE_FIELDS = ['terminatedOn', 'reason'];
@@ -244,6 +251,17 @@ export const listContracts = async (req, res, next) => {
   try {
     const { items, meta } = await findContracts(req.user, parseListQuery(req.query));
     sendList(res, items, meta);
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET /contracts/previous-owner-notice?propertyId= (#301) — 이전 소유자 계약 안내(가장 늦은 종료일만)
+export const getPreviousOwnerContractNotice = async (req, res, next) => {
+  try {
+    assertSingleValues(req.query);
+    if (!isUuid(req.query.propertyId)) throwIfInvalid([{ field: 'propertyId', reason: 'UUID여야 합니다.' }]);
+    sendData(res, await findPreviousOwnerContractNotice(req.user, req.query.propertyId));
   } catch (error) {
     next(error);
   }

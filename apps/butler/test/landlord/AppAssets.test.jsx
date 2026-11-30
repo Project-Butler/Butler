@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
   getContractList: vi.fn(),
+  getPreviousOwnerContractNotice: vi.fn(),
   getPropertyList: vi.fn(),
   getPropertyOwnershipList: vi.fn(),
   getProperty: vi.fn(),
@@ -103,6 +104,7 @@ beforeEach(() => {
   api.getPropertyList.mockImplementation(({ relation }) => Promise.resolve(page(relation === 'OWNER' ? [PROPERTY, VACANT] : [])));
   // 다른 소유자의 계약(coOwners, #290)은 기본으로 없다.
   api.getContractList.mockImplementation((params) => Promise.resolve(page(params?.coOwners ? [] : [CONTRACT])));
+  api.getPreviousOwnerContractNotice.mockResolvedValue({ endDate: null });
   api.getProperty.mockResolvedValue(PROPERTY);
   api.getComplex.mockResolvedValue({
     id: 'cx1',
@@ -223,6 +225,16 @@ describe('M06 부동산 상세', () => {
     await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
     await userEvent.click(await screen.findByRole('button', { name: /김임차/ }));
     expect(where()).toBe('/landlord/contracts/c1');
+  });
+
+  it('#301 [계약] 탭: 이전 소유자의 진행 중 계약이 있으면 종료일만 안내한다', async () => {
+    api.getPreviousOwnerContractNotice.mockResolvedValue({ endDate: '2028-02-28' });
+    renderAt('/landlord/properties/p1');
+    await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
+    expect(
+      await screen.findByText('이 호실에 이전 소유자가 등록한 진행 중 계약이 있어요(2028-02-28 종료). 임차인과 새 계약을 등록하고 초대해 주세요.'),
+    ).toBeInTheDocument();
+    expect(api.getPreviousOwnerContractNotice).toHaveBeenCalledWith('p1');
   });
 
   it('#290 [계약] 탭: 인증된 소유자면 다른 소유자가 등록한 계약을 등록한 소유자 이름과 함께 보여 준다', async () => {

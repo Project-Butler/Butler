@@ -15,6 +15,7 @@ import {
   createContract,
   findContractForUser,
   findContracts,
+  findPreviousOwnerContractNotice,
   terminateContract,
   updateContract,
   withPeriodConflictAs409,
@@ -777,6 +778,50 @@ describe('계약 서비스', { skip: dbTestSkip }, () => {
       await lose(ownership, { verificationStatus: 'UNVERIFIED', unverifiedAt: new Date(), unverifiedReason: 'NOT_IN_LEDGER', endedAt: new Date(), endReason: 'UNVERIFIED_EXPIRED' });
       const detail = await findContractForUser(user, contract.id, null);
       assert.equal(detail.isReadOnly, true);
+    });
+  });
+
+  // #301 새 소유자에게 이전 소유자의 진행 중 계약이 있다는 사실만 알린다(가장 늦은 종료일).
+  describe('이전 소유자 계약 안내(#301)', () => {
+    const VERIFIED = () => ({ verificationStatus: 'VERIFIED', verifiedAt: new Date(), verificationExpiresAt: new Date(Date.now() + 86400000 * 365) });
+    const sellerOf = async (property, data) => {
+      const seller = await fixture.createUser();
+      const ownership = await prisma.ownership.create({ data: { propertyId: property.id, userId: seller.id, ...VERIFIED() } });
+      return { seller, ownership, lose: () => prisma.ownership.update({ where: { id: ownership.id }, data }) };
+    };
+
+    test('인증을 잃었거나 끝난 이전 소유자의 진행 중 계약 종료일만 알려 준다', async () => {
+      const buyer = await fixture.createUser();
+      const { property } = await createOwnedUnit(buyer);
+      const unverified = await sellerOf(property, { verificationStatus: 'UNVERIFIED', unverifiedAt: new Date(), unverifiedReason: 'NOT_IN_LEDGER' });
+      await createContract(unverified.seller, contractInput(unverified.ownership.id, { endDate: shift(400) }));
+      await unverified.lose();
+      const ended = await sellerOf(property, { endedAt: new Date(), endReason: 'SOLD' });
+      await createContract(ended.seller, contractInput(ended.ownership.id, { endDate: shift(500) }));
+      await ended.lose();
+
+      const notice = await findPreviousOwnerContractNotice(buyer, property.id);
+      assert.deepEqual(notice, { endDate: shift(500) });
+      assert.deepEqual(Object.keys(notice), ['endDate']);
+    });
+
+    test('인증된 다른 소유자(공동 소유자)의 계약·끝난 계약은 안내하지 않고, 인증되지 않은 요청자에게는 알려 주지 않는다', async () => {
+      const owner = await fixture.createUser();
+      const { property } = await createOwnedUnit(owner);
+      const coOwner = await sellerOf(property, {});
+      await createContract(coOwner.seller, contractInput(coOwner.ownership.id));
+      assert.deepEqual(await findPreviousOwnerContractNotice(owner, property.id), { endDate: null });
+
+      const finished = await sellerOf(property, { verificationStatus: 'UNVERIFIED' });
+      await prisma.contract.create({
+        data: { ...contractInput(finished.ownership.id, { startDate: undefined, endDate: undefined, previousContractId: undefined }), startDate: new Date(`${shift(-400)}T00:00:00Z`), endDate: new Date(`${shift(-1)}T00:00:00Z`) },
+      });
+      await finished.lose();
+      assert.deepEqual(await findPreviousOwnerContractNotice(owner, property.id), { endDate: null });
+
+      const outsider = await fixture.createUser();
+      await prisma.ownership.create({ data: { propertyId: property.id, userId: outsider.id } });
+      assert.deepEqual(await findPreviousOwnerContractNotice(outsider, property.id), { endDate: null });
     });
   });
 
