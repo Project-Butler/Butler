@@ -33,7 +33,7 @@ export const TicketEventCard = ({ message, onOpenTicket }) => {
                     <span className="flex flex-col items-center gap-1">
                       <span
                         aria-hidden="true"
-                        className={`h-3 w-3 rounded-full ${reached ? 'bg-accent' : 'border border-line bg-surface-2'}`}
+                        className={`h-3 w-3 rounded-full ${reached ? 'bg-accent' : 'border border-dash bg-surface-2'}`}
                       />
                       <span className={`whitespace-nowrap text-chip ${reached ? 'font-semibold text-ink' : 'text-ink-3'}`}>{step.label}</span>
                     </span>

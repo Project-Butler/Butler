@@ -157,7 +157,7 @@ export const ContractOcrPhotoList = ({ photos, maxPhotos, onReorder, onRemove, o
       </div>
 
       {hasPhotos ? (
-        <ol ref={listRef} className="divide-y divide-line rounded-input border border-line bg-surface">
+        <ol ref={listRef} className="divide-y divide-line rounded-input border border-dash bg-surface">
           {photos.map((photo, index) => {
             const isDragging = drag?.fromIndex === index;
             const shift = getShift(index, drag);
@@ -193,7 +193,7 @@ export const ContractOcrPhotoList = ({ photos, maxPhotos, onReorder, onRemove, o
                   src={photo.previewUrl}
                   alt={`${index + 1}쪽 미리보기`}
                   draggable={false}
-                  className="h-14 w-11 shrink-0 rounded-chip border border-line object-cover"
+                  className="h-14 w-11 shrink-0 rounded-chip border border-dash object-cover"
                 />
                 <div className="min-w-0 flex-1 pl-1">
                   <p className="text-label font-semibold text-ink">
@@ -233,7 +233,7 @@ export const ContractOcrPhotoList = ({ photos, maxPhotos, onReorder, onRemove, o
           })}
         </ol>
       ) : (
-        <p className="rounded-input border border-dashed border-line bg-surface px-4 py-6 text-center text-sub text-ink-3">
+        <p className="rounded-input border border-dashed border-dash bg-surface px-4 py-6 text-center text-sub text-ink-3">
           아직 고른 계약서가 없어요. 사진(최대 {maxPhotos}장)이나 PDF 1개를 골라 주세요.
         </p>
       )}

@@ -19,9 +19,9 @@ import { BottomSheet, useBottomSheet } from '../BottomSheet/BottomSheet';
 
 const LABEL = 'text-m-label font-semibold text-ink';
 const INPUT_CLASS =
-  'h-12 w-full rounded-input border border-line bg-surface px-3.5 font-num text-num-body tabular-nums text-ink outline-none focus:border-accent disabled:bg-surface-2';
+  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 font-num text-num-body tabular-nums text-ink outline-none focus:border-accent disabled:bg-surface-2';
 const TEXTAREA_CLASS =
-  'min-h-[88px] w-full rounded-input border border-line bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+  'min-h-[88px] w-full rounded-input border border-dash bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 
 const FieldError = ({ id, children }) =>
   children ? (

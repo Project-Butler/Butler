@@ -1,6 +1,6 @@
-// M03 임대인 앱 홈(Figma 3:111). 웹 대시보드와 같은 API(계약·호실·소유 관계 목록)로 Figma 칸을 채운다.
-// 실패 조건: 숫자가 API 와 다름 · API 없는 칸(검색·전체 보기)이 생김 · 버튼이 엉뚱한 곳으로 감 · 등록 안내가 두 번 보임.
-// 확인 필요(접수) 수리 요청은 오늘 할 일에 들어간다(docs/10 D18).
+// 임대인 앱 홈 (docs/design/design.md §6-3, 시안 앱 C안): 초록 요약 → 수리·점검 → 갱신 거절 통지 → 월세.
+// 숫자는 웹 홈과 같은 계산(utils/homeBoard, 단위 테스트는 homeBoard.test.js)을 쓴다. 여기서는 화면에 맞게 나오는지·버튼이 어디로 가는지 본다.
+// 실패 조건: 숫자가 API 와 다름 · 처리할 수 없는 수리 요청이 보임 · 버튼이 엉뚱한 곳으로 감 · 등록 안내가 두 번 보임.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -10,12 +10,13 @@ const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
   getContractList: vi.fn(),
   getPropertyList: vi.fn(),
-  getPropertyOwnershipList: vi.fn(),
+  getPropertyOwnershipList: vi.fn(async () => ({ data: [], meta: { page: 1, size: 100, total: 0, hasNext: false } })),
   // 위 막대 말풍선(안 읽은 대화 수, docs/19 A0)
   getThreadList: vi.fn(async () => ({ data: [], meta: { page: 1, size: 100, total: 0, hasNext: false } })),
   getNotificationUnreadCount: vi.fn(),
   getTicketList: vi.fn(),
   getTicket: vi.fn(),
+  getContract: vi.fn(),
   postDocumentDownloadUrl: vi.fn(),
 }));
 vi.mock('@butler/api-client', () => api);
@@ -23,18 +24,23 @@ vi.mock('@butler/api-client', () => api);
 const { LandlordAppRoutes } = await import('../../src/landlord/app/LandlordAppRoutes');
 
 const USER = { id: 'l-1', name: '최앱주', email: 'landapp@butler.test', role: 'LANDLORD' };
-const TODAY = '2026-11-07'; // 토요일
 
 const page = (data) => ({ data, meta: { page: 1, size: 100, total: data.length, hasNext: false } });
+const RAEMIAN = { id: 'cx-1', name: '래미안' };
+const VILLA = { id: 'cx-2', name: '빌라' };
+const P1 = { id: 'p1', displayName: '래미안 101동 1001호', buildingNo: '101', unitNo: '1001', complex: RAEMIAN, status: 'LEASED' };
+const P2 = { id: 'p2', displayName: '빌라 202호', buildingNo: null, unitNo: '202', complex: VILLA, status: 'LEASED' };
+const P3 = { id: 'p3', displayName: '래미안 101동 1002호', buildingNo: '101', unitNo: '1002', complex: RAEMIAN, status: 'VACANT' };
 const contract = (overrides) => ({
   id: 'c1',
   status: 'ACTIVE',
   deposit: 50000000,
-  monthlyRent: 500000,
+  monthlyRent: 0,
+  rentPaymentDay: null,
+  startDate: '2025-01-01',
   endDate: '2027-12-31',
-  daysUntilEnd: 419,
-  nextRentPaymentDate: null,
-  property: { id: 'p1', displayName: '래미안 101동 1001호' },
+  renewalNotice: null,
+  property: P1,
   ...overrides,
 });
 
@@ -59,17 +65,41 @@ const renderAt = (entry) =>
 const withData = () => {
   api.getContractList.mockResolvedValue(
     page([
-      contract({ id: 'c1', deposit: 50000000 }),
-      contract({ id: 'c2', status: 'EXPIRING_SOON', deposit: 30000000, endDate: '2026-11-14', daysUntilEnd: 7, property: { id: 'p2', displayName: '빌라 202호' } }),
-      contract({ id: 'c3', status: 'UPCOMING', deposit: 99000000 }),
-      contract({ id: 'c4', deposit: 0, nextRentPaymentDate: TODAY, property: { id: 'p3', displayName: '오피스텔 301호' } }),
+      contract({ id: 'c1', monthlyRent: 500000, rentPaymentDay: 5 }),
+      contract({
+        id: 'c2',
+        status: 'EXPIRING_SOON',
+        monthlyRent: 1200000,
+        rentPaymentDay: 20,
+        endDate: '2027-03-10',
+        property: P2,
+        renewalNotice: {
+          windowStart: '2026-09-10',
+          deadline: '2027-01-10',
+          safeDeadline: '2027-01-09',
+          phase: 'OPEN',
+          daysUntilDeadline: 64,
+          hasDeliveredInTime: false,
+        },
+      }),
+      contract({ id: 'c3', status: 'UPCOMING', monthlyRent: 990000, rentPaymentDay: 1 }),
     ]),
   );
-  api.getPropertyList.mockResolvedValue(page([{ id: 'p1', status: 'LEASED' }, { id: 'p2', status: 'LEASED' }, { id: 'p3', status: 'LEASED' }, { id: 'p4', status: 'VACANT' }]));
-  api.getPropertyOwnershipList.mockResolvedValue(
+  api.getPropertyList.mockResolvedValue(page([P1, P2, P3]));
+  api.getTicketList.mockResolvedValue(
     page([
-      { id: 'o1', verificationStatus: 'VERIFIED', property: { id: 'p1' } },
-      { id: 'o4', verificationStatus: 'UNVERIFIED', property: { id: 'p4' } },
+      { id: 't1', propertyId: 'p1', category: 'REPAIR', title: '싱크대 누수', status: 'OPEN', isReadOnly: false, attachments: [], createdAt: '2026-11-05T01:00:00Z', property: P1 },
+      {
+        id: 't9',
+        propertyId: 'p9',
+        category: 'REPAIR',
+        title: '예전 집 요청',
+        status: 'OPEN',
+        isReadOnly: false,
+        attachments: [],
+        createdAt: '2026-11-06T01:00:00Z',
+        property: { id: 'p9', displayName: '예전 101동 1호', buildingNo: '101', unitNo: '1', complex: { id: 'cx-9', name: '예전' } },
+      },
     ]),
   );
 };
@@ -77,129 +107,113 @@ const withData = () => {
 const withEmptyAccount = () => {
   api.getContractList.mockResolvedValue(page([]));
   api.getPropertyList.mockResolvedValue(page([]));
-  api.getPropertyOwnershipList.mockResolvedValue(page([]));
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   api.getNotificationUnreadCount.mockResolvedValue({ count: 0 });
   api.getTicketList.mockResolvedValue(page([]));
+  api.getTicket.mockReturnValue(new Promise(() => {}));
+  api.getContract.mockReturnValue(new Promise(() => {}));
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date('2026-11-07T03:00:00Z'));
+  vi.setSystemTime(new Date('2026-11-07T03:00:00Z')); // 토요일
 });
 afterEach(() => vi.useRealTimers());
 
-describe('M03 홈: 데이터', () => {
-  it('웹 대시보드와 같은 조건으로 API 를 부른다', async () => {
+describe('앱 홈: 데이터', () => {
+  it('웹 홈과 같은 조건으로 계약·호실·확인 필요 수리 요청을 부른다', async () => {
     withData();
     renderAt('/landlord/home');
-    await screen.findByText('80,000,000원');
+    await screen.findByText('2건 · 170만');
 
     expect(api.getContractList).toHaveBeenCalledWith(
       expect.objectContaining({ status: 'UPCOMING,ACTIVE,EXPIRING_SOON', activeOwnership: 'true', size: 100 }),
     );
     expect(api.getPropertyList).toHaveBeenCalledWith(expect.objectContaining({ relation: 'OWNER', size: 100 }));
-    expect(api.getPropertyOwnershipList).toHaveBeenCalledWith(expect.objectContaining({ active: 'true', size: 100 }));
+    expect(api.getTicketList).toHaveBeenCalledWith(expect.objectContaining({ status: 'OPEN', size: 100 }));
   });
 
-  it('날짜·인사·오늘 할 일 건수, 총 보증금(진행 중만)·부동산 수·계약 중·공실, 권리자 인증을 보여 준다', async () => {
+  it('초록 카드: 날짜, 오늘 확인할 일(수리 요청 + 통지), 단지별 할 일 수', async () => {
     withData();
     renderAt('/landlord/home');
-    const main = within(screen.getByRole('main'));
+    const hero = within(await screen.findByRole('region', { name: '오늘 확인할 일' }));
 
-    expect(await main.findByText('80,000,000원')).toBeInTheDocument();
-    expect(main.getByText('2026-11-07 (토)')).toBeInTheDocument();
-    expect(main.getByText('안녕하세요, 최앱주님')).toBeInTheDocument();
-    expect(main.getByRole('heading', { level: 1 })).toHaveTextContent('오늘 확인할 일 2건');
-    expect(main.getByText('부동산 4')).toBeInTheDocument();
-    expect(main.getByText('계약 중 3 · 공실 1')).toBeInTheDocument();
-
-    const contractCard = within(main.getByRole('region', { name: '계약 중' }));
-    expect(contractCard.getByText('3')).toBeInTheDocument();
-    expect(contractCard.getByText('종료 임박 1')).toBeInTheDocument();
-
-    const verifyCard = within(main.getByRole('region', { name: '권리자 인증' }));
-    expect(verifyCard.getByText('1 / 2')).toBeInTheDocument();
-    expect(verifyCard.getByText('미인증 1')).toBeInTheDocument();
+    expect(hero.getByText('11월 7일 토요일')).toBeInTheDocument();
+    expect(await hero.findByRole('heading', { level: 1, name: '오늘 확인할 일 2건' })).toBeInTheDocument();
+    await waitFor(() => expect(hero.getAllByRole('listitem').map((cell) => cell.textContent)).toEqual(['래미안1건', '빌라1건']));
   });
 
-  it('오늘 할 일: 오늘 월세 입금일 · 종료 임박(D-day) 계약이 나온다', async () => {
+  it('수리·점검: 처리할 수 있는 요청만, 분류·호실·접수일. 누르면 상세로', async () => {
     withData();
     renderAt('/landlord/home');
-    const tasks = within(await screen.findByRole('region', { name: '오늘 할 일' }));
 
-    expect(await tasks.findByText('오피스텔 301호 월세 입금일')).toBeInTheDocument();
-    expect(tasks.getByText('오늘')).toBeInTheDocument();
-    expect(tasks.getByText('빌라 202호 계약 종료')).toBeInTheDocument();
-    expect(tasks.getByText('D-7')).toBeInTheDocument();
-    expect(tasks.getAllByRole('listitem')).toHaveLength(2);
+    const row = await screen.findByRole('button', { name: /싱크대 누수/ });
+    expect(row).toHaveTextContent('수리 · 래미안 101동 1001호 · 11.5 접수');
+    expect(screen.queryByText('예전 집 요청')).toBeNull();
+    await userEvent.click(row);
+    expect(where()).toBe('/landlord/tickets/t1');
   });
 
-  it('부동산이 없는 계정(landapp)은 0 과 빈 안내를 보여 주고, 권리자 인증 버튼은 누를 수 없다', async () => {
+  it('[확인 필요 N >]은 수리·점검 목록으로 간다', async () => {
+    withData();
+    renderAt('/landlord/home');
+    await userEvent.click(await screen.findByRole('button', { name: '확인 필요 1' }));
+    expect(where()).toBe('/landlord/tickets');
+  });
+
+  it('갱신 거절 통지: 마감이 가까운 계약의 권장 마감일, [통지 기록하기]는 그 계약 상세로', async () => {
+    withData();
+    renderAt('/landlord/home');
+
+    expect(await screen.findByText('1월 9일까지 도달')).toBeInTheDocument();
+    // 통지 카드 머리 + 월세 줄
+    expect(screen.getAllByText('빌라 202호')).toHaveLength(2);
+    await userEvent.click(screen.getByRole('button', { name: '통지 기록하기' }));
+    expect(where()).toBe('/landlord/contracts/c2');
+  });
+
+  it('월세: 이번 달 진행 중 계약의 입금일·금액(시작 전 계약은 뺀다)', async () => {
+    withData();
+    renderAt('/landlord/home');
+
+    expect(await screen.findByText('2건 · 170만')).toBeInTheDocument();
+    expect(screen.getByText('11월 월세 입금 예정')).toBeInTheDocument();
+    expect(screen.getByText('11.5')).toBeInTheDocument();
+    expect(screen.getByText('11.20')).toBeInTheDocument();
+  });
+
+  it('부동산이 없는 계정은 각 카드에 빈 안내를 보여 준다(시안에 없는 등록 안내는 두지 않는다)', async () => {
     withEmptyAccount();
     renderAt('/landlord/home');
-    const main = within(screen.getByRole('main'));
 
-    expect(await main.findByText('0원')).toBeInTheDocument();
-    expect(main.getByRole('heading', { level: 1 })).toHaveTextContent('오늘 확인할 일 0건');
-    expect(main.getByText('부동산 0')).toBeInTheDocument();
-    expect(main.getByText('오늘 할 일이 없어요')).toBeInTheDocument();
-    expect(main.getByRole('button', { name: '권리자 인증' })).toBeDisabled();
+    expect(await screen.findByRole('heading', { level: 1, name: '오늘 확인할 일 0건' })).toBeInTheDocument();
+    expect(screen.queryByText('첫 부동산을 등록해 보세요')).toBeNull();
+    expect(await screen.findByText('확인할 수리·점검 요청이 없어요')).toBeInTheDocument();
+    expect(screen.getByText('지금 챙길 통지가 없어요')).toBeInTheDocument();
+    expect(screen.getByText('이번 달 월세 입금이 없어요')).toBeInTheDocument();
   });
 
   it('불러오는 중에는 0 대신 — 를 보여 준다', () => {
     api.getContractList.mockReturnValue(new Promise(() => {}));
     api.getPropertyList.mockReturnValue(new Promise(() => {}));
-    api.getPropertyOwnershipList.mockReturnValue(new Promise(() => {}));
     renderAt('/landlord/home');
 
-    expect(screen.queryByText('0원')).toBeNull();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('오늘 확인할 일 —');
+    expect(screen.queryByText('이번 달 월세 입금이 없어요')).toBeNull();
   });
 
   it('API 오류는 해당 칸에 서버 문구로 보여 준다', async () => {
     withData();
-    api.getContractList.mockRejectedValue(Object.assign(new Error('x'), { response: { status: 500, data: { error: { code: 'INTERNAL', message: '계약을 불러오지 못했습니다.' } } } }));
+    api.getContractList.mockRejectedValue(
+      Object.assign(new Error('x'), { response: { status: 500, data: { error: { code: 'INTERNAL', message: '계약을 불러오지 못했습니다.' } } } }),
+    );
     renderAt('/landlord/home');
 
     expect((await screen.findAllByText('계약을 불러오지 못했습니다.')).length).toBeGreaterThan(0);
   });
 });
 
-describe('M03 홈: API 가 없는 Figma 칸은 두지 않는다', () => {
-  it('오늘 할 일 [전체 보기]가 없고, 확인 필요 수리 요청이 없으면 수리 요청 줄도 없다', async () => {
-    withData();
-    renderAt('/landlord/home');
-    await screen.findByText('80,000,000원');
-
-    expect(screen.queryByText('전체 보기')).toBeNull();
-    expect(screen.queryByText('수리 요청 확인')).toBeNull();
-  });
-});
-
-describe('M03 홈: 오늘 할 일의 수리 요청(D18)', () => {
-  it('확인 필요(접수) 수리 요청을 오늘 할 일 맨 위에 넣고, 누르면 그 요청 상세로 간다. 처리할 수 없는 요청은 뺀다', async () => {
-    withData();
-    api.getTicketList.mockResolvedValue(
-      page([
-        { id: 't1', propertyId: 'p1', title: '싱크대 누수', status: 'OPEN', isReadOnly: false, property: { id: 'p1', displayName: '래미안 101동 1001호' } },
-        { id: 't9', propertyId: 'p9', title: '예전 집 요청', status: 'OPEN', isReadOnly: false, property: { id: 'p9', displayName: '예전 101동 1호' } },
-      ]),
-    );
-    api.getTicket.mockReturnValue(new Promise(() => {}));
-    renderAt('/landlord/home');
-
-    const tasks = within(await screen.findByRole('region', { name: '오늘 할 일' }));
-    const item = await tasks.findByRole('button', { name: /수리 요청 확인/ });
-    expect(item).toHaveTextContent('래미안 101동 1001호 · 싱크대 누수');
-    expect(tasks.queryByText(/예전 집 요청/)).toBeNull();
-    expect(api.getTicketList).toHaveBeenCalledWith(expect.objectContaining({ status: 'OPEN' }));
-    await userEvent.click(item);
-    expect(where()).toBe('/landlord/tickets/t1');
-  });
-});
-
-describe('M03 홈: 상단 알림(#163)', () => {
+describe('앱 홈: 상단 알림(#163)', () => {
   it('종에 안 읽은 알림 수를 붙이고, 누르면 일정·알림의 알림 탭으로 간다', async () => {
     withData();
     api.getNotificationUnreadCount.mockResolvedValue({ count: 3 });
@@ -224,26 +238,7 @@ describe('M03 홈: 상단 알림(#163)', () => {
   });
 });
 
-describe('M03 홈: 버튼', () => {
-  it('[권리자 인증]은 첫 미인증 부동산의 인증 주소로 간다', async () => {
-    withData();
-    renderAt('/landlord/home');
-    const button = await screen.findByRole('button', { name: '권리자 인증' });
-    await waitFor(() => expect(button).toBeEnabled());
-
-    await userEvent.click(button);
-    expect(where()).toBe('/landlord/properties/p4/verify');
-  });
-
-  it('[+ 부동산 등록]은 /landlord/properties/new 로 간다', async () => {
-    withData();
-    renderAt('/landlord/home');
-    await userEvent.click(await screen.findByRole('button', { name: '+ 부동산 등록' }));
-    expect(where()).toBe('/landlord/properties/new');
-  });
-});
-
-describe('M03 홈: 등록 안내(history state)는 한 번만', () => {
+describe('앱 홈: 등록 안내(history state)는 한 번만', () => {
   it('state.notice 로 들어오면 안내를 보여 주고, 주소의 state 는 바로 비운다(새로고침·뒤로 가기에 다시 안 보임)', async () => {
     withData();
     renderAt({ pathname: '/landlord/home', state: { notice: '부동산을 등록했어요' } });
@@ -260,14 +255,14 @@ describe('M03 홈: 등록 안내(history state)는 한 번만', () => {
     await userEvent.click(screen.getByRole('button', { name: '내 자산' }));
     await userEvent.click(screen.getByRole('button', { name: '홈' }));
 
-    await screen.findByText('80,000,000원');
+    await screen.findByText('2건 · 170만');
     expect(screen.queryByText('부동산을 등록했어요')).toBeNull();
   });
 
   it('state 없이 들어오면 안내가 없다', async () => {
     withData();
     renderAt('/landlord/home');
-    await screen.findByText('80,000,000원');
+    await screen.findByText('2건 · 170만');
     expect(screen.queryByRole('status')).toBeNull();
   });
 });

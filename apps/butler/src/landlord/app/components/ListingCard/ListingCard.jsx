@@ -16,7 +16,7 @@ import { CheckboxChip } from '../CheckboxChip/CheckboxChip';
 import { CardRow, DetailCardFrame } from '../DetailCardFrame/DetailCardFrame';
 
 const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
+  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
 
 // 임대 조건 수정 시트. 칸·검증·요청 본문은 웹 호실 상세 [임대 조건]과 같다(PATCH /property-ownerships/:id).
 // 저장하면 시트가 내려간 뒤 onSaved. 저장 중에는 바깥을 눌러도 닫지 않는다(결과를 못 보고 닫히지 않게).

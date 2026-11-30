@@ -63,7 +63,7 @@ export const DocumentThumbnail = ({ document, onUnauthorized, onOpen, className 
     }
   };
 
-  const frame = `flex aspect-square items-center justify-center overflow-hidden rounded-input border border-line bg-surface-2 ${className}`;
+  const frame = `flex aspect-square items-center justify-center overflow-hidden rounded-input border border-dash bg-surface-2 ${className}`;
 
   if (error) {
     return (

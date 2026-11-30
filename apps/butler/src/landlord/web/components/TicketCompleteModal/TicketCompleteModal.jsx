@@ -7,7 +7,7 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { buildTicketSummaryTitle, toCompleteBody } from '../../utils/ticketView';
 
 const MAX_NOTE_LENGTH = 3000;
-const FIELD_CLASS = 'w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+const FIELD_CLASS = 'w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 
 // PC [완료 처리] 팝업(시안 v2.2 ⑤, D5). 지금 API 그대로 처리 내용·비용을 받는다.
 // - isVerified: 그 호실 소유 관계가 인증 상태인지(완료 요약이 호실 이력인지 나만 보기인지 안내).

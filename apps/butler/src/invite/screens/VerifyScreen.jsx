@@ -58,7 +58,7 @@ export const VerifyScreen = ({ onBack, onSubmit, busy, error }) => {
             {BOXES.map((position) => {
               const digit = digits[position];
               const isCurrent = position === digits.length;
-              const border = error && !digits ? 'border-2 border-crit' : digit || isCurrent ? 'border-2 border-accent' : 'border border-line';
+              const border = error && !digits ? 'border-2 border-crit' : digit || isCurrent ? 'border-2 border-accent' : 'border border-dash';
               return (
                 <span
                   key={position}

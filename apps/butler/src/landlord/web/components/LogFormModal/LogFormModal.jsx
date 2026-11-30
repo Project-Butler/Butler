@@ -113,7 +113,7 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
         value={propertyId}
         onChange={(event) => setPropertyId(event.target.value)}
         disabled={!propertyList.data || isSubmitting}
-        className="h-12 rounded-input border border-line bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
+        className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
       >
         <option value="" disabled>
           {propertyList.data ? '기록할 호실을 선택해 주세요' : '불러오는 중'}

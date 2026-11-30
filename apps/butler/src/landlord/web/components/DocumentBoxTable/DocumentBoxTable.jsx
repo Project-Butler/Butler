@@ -9,7 +9,7 @@ import { formatDateKST } from '../../utils/format';
 const isImage = (doc) => doc.mimeType?.startsWith('image/');
 const iconOf = (doc) => (isImage(doc) ? Image : isVideoMimeType(doc.mimeType) ? FileVideo : FileText);
 
-// 더 보기 메뉴: 이름 보기 · 삭제(올린 본인만, 조건은 documentBox.canDeleteDocument). 그림자 없이 border-line + bg-surface로 면을 나눈다.
+// 더 보기 메뉴: 이름 보기 · 삭제(올린 본인만, 조건은 documentBox.canDeleteDocument). 그림자 없이 border-dash + bg-surface로 면을 나눈다.
 const RowMenu = ({ doc, canDelete, onDelete }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [view, setView] = useState('menu');
@@ -50,7 +50,7 @@ const RowMenu = ({ doc, canDelete, onDelete }) => {
         <MoreHorizontal size={18} />
       </button>
       {isOpen && (
-        <div className="absolute right-0 top-full z-10 mt-1 w-64 rounded-input border border-line bg-surface p-1">
+        <div className="absolute right-0 top-full z-10 mt-1 w-64 rounded-input border border-dash bg-surface p-1">
           {view === 'menu' ? (
             <>
               <button type="button" className={itemClass} onClick={() => setView('info')}>

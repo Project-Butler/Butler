@@ -66,7 +66,7 @@ export const ComplexCreatePage = ({ onUnauthorized }) => {
                 maxLength={field.maxLength}
                 inputMode={field.inputMode}
                 aria-invalid={fieldErrors[field.key] ? true : undefined}
-                className={`${inputClass} ${fieldErrors[field.key] ? 'border-crit' : 'border-line'}`}
+                className={`${inputClass} ${fieldErrors[field.key] ? 'border-crit' : 'border-dash'}`}
               />
               {fieldErrors[field.key] && <span className="text-chip text-crit-ink">{fieldErrors[field.key]}</span>}
             </label>

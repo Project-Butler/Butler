@@ -53,7 +53,7 @@ const WeekStrip = ({ today, weekDates, datesWithItems, selectedDate, onSelect, o
         <div className="flex items-center gap-2">
           <h2 className={SECTION_TITLE}>{formatWeekMonthLabel(weekDates)}</h2>
           {!isThisWeek && (
-            <button type="button" onClick={onToday} className="rounded-chip border border-line px-2 py-0.5 text-m-chip text-ink-2">
+            <button type="button" onClick={onToday} className="rounded-chip border border-dash px-2 py-0.5 text-m-chip text-ink-2">
               오늘
             </button>
           )}

@@ -146,7 +146,7 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
         <CalendarPlus size={15} className="text-ink-3" aria-hidden="true" />
         다음 계약
       </p>
-      <div className="rounded-input border border-line bg-surface">
+      <div className="rounded-input border border-dash bg-surface">
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
             <Badge tone={kind.tone}>{kind.label}</Badge>

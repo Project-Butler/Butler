@@ -56,7 +56,7 @@ export const ThreadComposer = ({ composer, showAttach = false, showCounter = fal
               aria-label="사진·파일 첨부"
               onClick={() => fileRef.current?.click()}
               disabled={readOnly || isSending || isFull}
-              className="flex h-12 w-12 shrink-0 items-center justify-center self-end rounded-btn border border-line bg-surface text-ink-2 disabled:opacity-50"
+              className="flex h-12 w-12 shrink-0 items-center justify-center self-end rounded-btn border border-dash bg-surface text-ink-2 disabled:opacity-50"
             >
               <ImagePlus size={20} aria-hidden="true" />
             </button>
@@ -88,7 +88,7 @@ export const ThreadComposer = ({ composer, showAttach = false, showCounter = fal
           onKeyDown={handleKeyDown}
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
-          className="max-h-28 min-h-12 min-w-0 flex-1 resize-none rounded-input border border-line bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2"
+          className="max-h-28 min-h-12 min-w-0 flex-1 resize-none rounded-input border border-dash bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2"
         />
         <Button type="submit" size="h48" aria-label="보내기" disabled={!canSend} className="shrink-0">
           <Send size={18} aria-hidden="true" />

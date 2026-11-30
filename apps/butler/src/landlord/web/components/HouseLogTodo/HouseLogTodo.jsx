@@ -15,7 +15,7 @@ const ICON = {
 // 줄 색(tone): crit 권장 마감 임박 · warn 주의 · ok 끝남 · seal 입주 · mute 보통 · later 아직 먼 일(흐리게 + "나중에")
 const TONE = {
   crit: { row: 'bg-crit-box', tile: 'crit', title: 'text-crit-ink', chip: 'bg-crit text-white' },
-  warn: { row: 'bg-warn-soft/50', tile: 'warn', title: 'text-warn-ink', chip: 'bg-warn text-white' },
+  warn: { row: 'bg-warn-soft/50', tile: 'warn', title: 'text-warn-ink', chip: 'bg-warn-ink text-white' },
   ok: { row: 'bg-ok-soft/40', tile: 'ok', title: 'text-ok-ink', chip: 'bg-surface-2 text-ink-2' },
   seal: { row: '', tile: 'seal', title: 'text-ink', chip: 'bg-surface-2 text-ink-2' },
   mute: { row: '', tile: 'mute', title: 'text-ink', chip: 'bg-surface-2 text-ink-2' },
@@ -54,7 +54,7 @@ export const HouseLogTodo = ({ items = [], onAction }) => {
                 <button
                   type="button"
                   onClick={() => onAction(item.action)}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-line bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-2"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-dash bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-2"
                 >
                   {item.action.label}
                   <ArrowUpRight size={16} className="text-ink-3" aria-hidden="true" />

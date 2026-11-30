@@ -44,7 +44,7 @@ describe('MobileShell', () => {
     expect(current[0]).toHaveTextContent(tabs(active).find((tab) => tab.active).label);
   });
 
-  it('활성 탭은 활성 아이콘, 나머지는 비활성 아이콘을 쓴다 (Figma 가 상태마다 따로 준 SVG)', () => {
+  it('활성 탭은 활성 아이콘, 나머지는 비활성 아이콘을 쓴다 (상태마다 선 색을 담은 SVG)', () => {
     renderShell({ active: 'community' });
     const iconOf = (label) => screen.getByRole('button', { name: label }).querySelector('img').getAttribute('src');
     expect(iconOf('커뮤니티')).toMatch(/tab-users-on/);
@@ -53,10 +53,11 @@ describe('MobileShell', () => {
     expect(iconOf('내 정보')).toMatch(/tab-user-off/);
   });
 
-  it('활성 탭 글자는 강조색 + 굵게(tab-on), 나머지는 보조색 + 보통 굵기(tab)', () => {
+  it('활성 탭 글자는 진한 글자(ink) + 굵게, 나머지는 보조색 + 보통 굵기 (#311: 선택 색은 초록이 아니다)', () => {
     renderShell({ active: 'home' });
     const label = (name) => screen.getByRole('button', { name }).querySelector('span');
-    expect(label('홈').className).toMatch(/text-accent/);
+    expect(label('홈').className).toMatch(/(^|\s)text-ink(\s|$)/);
+    expect(label('홈').className).not.toMatch(/text-accent/);
     expect(label('홈').className).toMatch(/font-semibold/);
     expect(label('내 자산').className).toMatch(/text-ink-3/);
     expect(label('내 자산').className).toMatch(/font-medium/);

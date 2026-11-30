@@ -12,7 +12,7 @@ import { usePostTicket } from '../../hooks/usePostTicket';
 
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 3000;
-const FIELD_CLASS = 'w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+const FIELD_CLASS = 'w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 
 const Field = ({ id, label, required = false, optional = false, error, children }) => (
   <div className="flex flex-col gap-1.5">

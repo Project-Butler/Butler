@@ -121,7 +121,7 @@ export const CommunityPollWritePage = ({ frame, building, onBack, onSaved }) => 
               value={draft.description}
               onChange={(event) => updateField('description', event.target.value)}
               disabled={isBusy}
-              className="rounded-input border border-line px-4 py-3 text-card text-ink outline-none focus:border-accent"
+              className="rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent"
             />
           </div>
 

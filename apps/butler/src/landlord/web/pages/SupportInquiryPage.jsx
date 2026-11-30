@@ -52,7 +52,7 @@ export const SupportInquiryPage = () => {
             rows={4}
             disabled
             placeholder="어떤 문제가 있는지 적어 주세요"
-            className="resize-none rounded-input border border-line bg-surface-2 px-4 py-3 text-card text-ink-3 outline-none disabled:cursor-not-allowed"
+            className="resize-none rounded-input border border-dash bg-surface-2 px-4 py-3 text-card text-ink-3 outline-none disabled:cursor-not-allowed"
           />
         </div>
       </FormSection>

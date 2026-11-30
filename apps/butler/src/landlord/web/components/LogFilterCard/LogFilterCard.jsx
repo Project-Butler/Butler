@@ -14,7 +14,7 @@ const OptionCheck = ({ label, checked, onToggle }) => (
     <span
       aria-hidden="true"
       className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[4px] border ${
-        checked ? 'border-accent bg-accent text-white' : 'border-line bg-surface'
+        checked ? 'border-accent bg-accent text-white' : 'border-dash bg-surface'
       }`}
     >
       {checked && <Check size={13} strokeWidth={3} />}
@@ -55,7 +55,7 @@ export const MAX_QUERY_LENGTH = 50;
 export const LogFilterCard = ({ query, onQueryChange, propertyField, typeOptions, types, onTypesChange, roomOptions, rooms, onRoomsChange }) => (
   <section aria-label="기록 찾기" className="overflow-hidden rounded-card border border-line bg-surface">
     <FilterRow label="검색">
-      <label className="flex h-12 w-full max-w-[560px] items-center gap-2 rounded-input border border-line bg-surface px-3 focus-within:border-accent">
+      <label className="flex h-12 w-full max-w-[560px] items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
         <Search size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
         <input
           type="search"

@@ -190,7 +190,7 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
     properties.find((property) => property.id === ticket?.propertyId)?.myRelation?.verificationStatus === 'VERIFIED';
 
   const propertyField = (
-    <label className="relative flex h-12 w-[320px] max-w-full items-center gap-2 rounded-input border border-line bg-surface px-3 focus-within:border-accent">
+    <label className="relative flex h-12 w-[320px] max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
       <Building2 size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
       <select
         aria-label="호실"
