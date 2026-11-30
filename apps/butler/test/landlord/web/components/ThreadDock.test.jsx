@@ -125,6 +125,18 @@ describe('P1 목록 · P2 대화', () => {
     expect(await screen.findByRole('list', { name: '대화 목록' })).toBeInTheDocument();
   });
 
+  it('수리 요청 카드의 [요청 상세 보기]를 누르면 그 요청 상세로 간다(#303)', async () => {
+    api.getThreadMessageList.mockResolvedValue({
+      data: [msg('card-1', { kind: 'TICKET_EVENT', body: '수리 요청 접수: 보일러 누수', ticket: { id: 'k1', title: '보일러 누수', status: 'OPEN' } })],
+      meta: { nextCursor: null, hasNext: false },
+    });
+    renderDock();
+    await userEvent.click(screen.getByRole('button', { name: '말풍선' }));
+    await userEvent.click(await screen.findByRole('button', { name: /요청 a/ }));
+    await userEvent.click(await screen.findByRole('button', { name: '요청 상세 보기' }));
+    expect(onNavigate).toHaveBeenCalledWith('ticketDetail', { ticketId: 'k1' });
+  });
+
   it('대화에서 사진을 붙여 보낸다', async () => {
     renderDock();
     await userEvent.click(screen.getByRole('button', { name: '말풍선' }));

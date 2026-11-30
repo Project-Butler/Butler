@@ -89,6 +89,7 @@ export const ThreadPage = ({ threadId, user, onUnauthorized }) => {
         myUserId={user?.id}
         onUnauthorized={onUnauthorized}
         emptyText={readOnly ? EMPTY_READ_ONLY_THREAD_TEXT : undefined}
+        onOpenTicket={(ticketId) => goTo('ticketDetail', { ticketId })}
       />
 
       {composer.errorText && <NoticeBox>{composer.errorText}</NoticeBox>}

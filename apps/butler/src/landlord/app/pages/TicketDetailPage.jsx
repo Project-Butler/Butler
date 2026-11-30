@@ -5,6 +5,7 @@ import { Badge, Button, MobileFormLayout } from '@butler/ui';
 import { DocumentViewer } from '../../../shared/documentViewer/DocumentViewer';
 import { isVideoDocument } from '../../../shared/documentViewer/documentFiles';
 import { useDocumentUrls } from '../../../shared/documentViewer/useDocumentUrls';
+import { getTicketThreadContext } from '../../../shared/threads/ticketCard';
 import { DocumentThumbnail } from '../../web/components/DocumentThumbnail/DocumentThumbnail';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { formatAttachmentCount } from '../../../shared/upload/attachment';
@@ -180,7 +181,8 @@ export const TicketDetailPage = ({ ticketId, openComplete = false, onUnauthorize
 
   const handleChat = async () => {
     setActionError(null);
-    const result = await openThread('TICKET', ticket.id);
+    const { contextType, contextId } = getTicketThreadContext(ticket);
+    const result = await openThread(contextType, contextId);
     if (result.error) setActionError(result.error.message);
     else if (result.data) goTo('thread', { threadId: result.data.id });
   };

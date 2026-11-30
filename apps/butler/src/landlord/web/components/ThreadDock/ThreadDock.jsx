@@ -133,6 +133,7 @@ const DockConversation = ({ dock, threadId, active }) => {
               myUserId={dock.userId}
               onUnauthorized={dock.onUnauthorized}
               emptyText={readOnly ? EMPTY_READ_ONLY_THREAD_TEXT : undefined}
+              onOpenTicket={dock.onNavigate ? (ticketId) => dock.onNavigate('ticketDetail', { ticketId }) : undefined}
             />
             {composer.errorText && <NoticeBox>{composer.errorText}</NoticeBox>}
             <div ref={endRef} />

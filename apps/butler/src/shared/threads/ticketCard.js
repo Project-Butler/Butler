@@ -21,3 +21,8 @@ export const getTicketCardStepIndex = (status) => TICKET_CARD_STEPS.findIndex((s
 
 // 서버가 보낸 카드 메시지인지. ticket이 없으면(숨긴 메시지 등) 카드로 그리지 않는다.
 export const isTicketCardMessage = (message) => message?.kind === 'TICKET_EVENT' && Boolean(message.ticket);
+
+// 수리 요청에서 [대화하기]로 열 대화방(#303). 임대인-임차인 대화방은 계약마다 하나라 그 계약 대화방을 연다(카드도 거기에 쌓인다, #284).
+// 계약이 없는 요청(임대인이 직접 남긴 요청 등)은 지금처럼 그 요청의 대화방을 연다.
+export const getTicketThreadContext = (ticket) =>
+  ticket.contractId ? { contextType: 'CONTRACT', contextId: ticket.contractId } : { contextType: 'TICKET', contextId: ticket.id };

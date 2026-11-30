@@ -1,7 +1,7 @@
 // 임대인 앱 대화 화면(ThreadPage) — 공용 부품(shared/threads)으로 그린다(docs/19 A2~A4).
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThreadPage } from '../../src/landlord/app/pages/ThreadPage';
 
@@ -98,5 +98,26 @@ describe('임대인 앱 ThreadPage (공용 부품)', () => {
     await userEvent.click(screen.getByRole('button', { name: '보내기' }));
     expect(await screen.findByText('잠시 후 다시 시도해 주세요.')).toBeInTheDocument();
     expect(input).toHaveValue('안녕하세요');
+  });
+});
+
+describe('수리 요청 카드(#303)', () => {
+  const Where = () => <p data-testid="where">{useLocation().pathname}</p>;
+
+  it('카드의 [요청 상세 보기]를 누르면 그 요청 상세로 간다', async () => {
+    api.getThreadMessageList.mockResolvedValue({
+      data: [msg('card-1', { kind: 'TICKET_EVENT', body: '수리 요청 접수: 보일러 누수', ticket: { id: 'k1', title: '보일러 누수', status: 'OPEN' } })],
+      meta: { nextCursor: null, hasNext: false },
+    });
+    render(
+      <MemoryRouter initialEntries={['/landlord/threads/t1']}>
+        <Routes>
+          <Route path="/landlord/threads/t1" element={<ThreadPage threadId="t1" user={ME} onUnauthorized={vi.fn()} />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: '요청 상세 보기' }));
+    expect(screen.getByTestId('where')).toHaveTextContent(/\/tickets\/k1$/);
   });
 });
