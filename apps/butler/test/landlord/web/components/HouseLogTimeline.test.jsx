@@ -1,5 +1,5 @@
 // 한 호실 계약 타임라인·작은 카드(#203 P-4b, H-25~H-27·H-30·H-34·H-39).
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { HouseLogTimeline } from '../../../../src/landlord/web/components/HouseLogTimeline/HouseLogTimeline';
@@ -33,9 +33,9 @@ const log = (overrides) => ({
 });
 
 // 화면과 같은 계산으로 props를 만든다.
-const renderTimeline = ({ contracts = [contract()], logs = [log()], band = null, ownershipEndedOn = null, notices = [], filter = {} } = {}) => {
+const renderTimeline = ({ contracts = [contract()], logs = [log()], band = null, ownershipEndedOn = null, notices = [], filter = {}, today = TODAY, isVerificationLost = false } = {}) => {
   const split = classifyContracts(contracts, { ownershipEndedOn });
-  const axis = computeAxis({ ...split, band, today: TODAY, ownershipEndedOn });
+  const axis = computeAxis({ ...split, band, today, ownershipEndedOn });
   const groups = groupDotsByDate([...toRecordDots(logs, axis, filter), ...toContractDots({ ...split, notices }, axis)]);
   const handlers = { onShowLog: vi.fn(), onShowContract: vi.fn(), onRegisterContract: vi.fn() };
   render(
@@ -45,11 +45,12 @@ const renderTimeline = ({ contracts = [contract()], logs = [log()], band = null,
         groups={groups}
         {...split}
         band={band}
-        today={TODAY}
+        today={today}
         endedOn={ownershipEndedOn}
         isSold={Boolean(ownershipEndedOn)}
         hiddenPastCount={axis.hiddenPastCount}
         propertyName="하늘숲 1203호"
+        isVerificationLost={isVerificationLost}
         {...handlers}
       />
       <button type="button">바깥</button>
@@ -73,12 +74,12 @@ describe('타임라인 그리기', () => {
     expect(screen.getByRole('button', { name: '2025-03-01 계약·통지 계약 시작' })).toBeInTheDocument();
   });
 
-  it('지난 계약은 회색 막대(H-34)', () => {
+  it('지난 계약은 회색 칸(H-34)', () => {
     renderTimeline({ contracts: [contract({ id: 'p1', startDate: '2023-03-01', endDate: '2025-02-28', status: 'EXPIRED', tenantName: '정이전' }), contract()] });
-    expect(screen.getAllByTestId('past-contract-bar')).toHaveLength(1);
+    expect(screen.getAllByTestId('past-segment')).toHaveLength(1);
     expect(screen.getByRole('region', { name: '계약 타임라인' })).toHaveTextContent('지난 계약 1건');
     expect(screen.getByRole('button', { name: '2023-03-01 계약·통지 지난 계약 시작' })).toBeInTheDocument();
-    expect(screen.getByText('지난 계약(버틀러에 등록된 것만)')).toBeInTheDocument();
+    expect(screen.getByText('지난 계약(한 칸 = 계약 한 건)')).toBeInTheDocument();
   });
 
   it('계약이 없으면 회색 빈 상태 + [계약 등록](H-39), 기록 점은 그대로', async () => {
@@ -229,5 +230,129 @@ describe('작은 카드(H-26)', () => {
     renderTimeline({ logs: [log({ isFromPreviousOwner: true })] });
     await userEvent.click(screen.getByRole('button', { name: dotName }));
     expect(within(screen.getByRole('dialog')).getByText('이전 소유자 기록 · 읽기 전용')).toBeInTheDocument();
+  });
+});
+
+// 지난 계약 칸(#307 G1, docs/23 공통 규칙 A).
+describe('지난 계약 칸(G1)', () => {
+  const today = '2026-11-30';
+  const now = contract({ id: 'c1', startDate: '2025-03-01', endDate: '2027-02-28', tenantName: '김지금', renewalNotice: null });
+  const past = (overrides) => contract({ status: 'EXPIRED', renewalNotice: null, ...overrides });
+
+  it('이어진 지난 계약 3건은 칸 3개, 빈틈이 없으면 공실 없음', () => {
+    renderTimeline({
+      today,
+      logs: [],
+      contracts: [
+        past({ id: 'p1', startDate: '2021-03-01', endDate: '2023-02-28', tenantName: '이첫째' }),
+        past({ id: 'p2', startDate: '2023-03-01', endDate: '2024-02-29', tenantName: '박둘째' }),
+        past({ id: 'p3', startDate: '2024-03-01', endDate: '2025-02-28', tenantName: '최셋째' }),
+        now,
+      ],
+    });
+    expect(screen.getAllByTestId('past-segment')).toHaveLength(3);
+    expect(screen.queryByTestId('past-vacancy')).not.toBeInTheDocument();
+    expect(screen.getByText('이첫째')).toBeInTheDocument();
+    expect(screen.queryByText('공실 기간 — 계약이 없던 때')).not.toBeInTheDocument();
+  });
+
+  it('앞 계약 끝 다음 날보다 뒤 계약 시작이 늦으면 공실', () => {
+    renderTimeline({ today, logs: [], contracts: [past({ id: 'p1', startDate: '2023-01-01', endDate: '2024-06-30', tenantName: '이전집' }), now] });
+    expect(screen.getByTestId('past-vacancy')).toBeInTheDocument();
+    expect(screen.getByText('공실 기간 — 계약이 없던 때')).toBeInTheDocument();
+  });
+
+  it('중도 해지: 끝에 빨간 선 + "YY.MM.DD 해지", 범례 "중도 해지한 날"', () => {
+    renderTimeline({
+      today,
+      logs: [],
+      contracts: [past({ id: 'p1', status: 'TERMINATED', startDate: '2023-03-01', endDate: '2025-02-28', terminatedOn: '2024-08-31', tenantName: '정해지' }), now],
+    });
+    expect(screen.getByTestId('termination-mark')).toBeInTheDocument();
+    expect(screen.getByText('24.08.31 해지')).toBeInTheDocument();
+    expect(screen.getByText('중도 해지한 날')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '지난 계약 정해지 2023-03-01 ~ 2024-08-31 해지' })).toBeInTheDocument();
+  });
+
+  it('좁은 칸(6% 미만)은 이름을 숨기고, 올리면 작은 카드에 기간', async () => {
+    renderTimeline({
+      today,
+      logs: [],
+      contracts: [
+        past({ id: 'p0', startDate: '2021-03-01', endDate: '2024-12-31', tenantName: '이긴칸' }),
+        past({ id: 'p1', startDate: '2025-01-01', endDate: '2025-02-28', tenantName: '박짧은' }),
+        now,
+      ],
+    });
+    expect(screen.getByText('이긴칸')).toBeInTheDocument();
+    expect(screen.queryByText('박짧은')).not.toBeInTheDocument();
+    const narrow = screen.getByRole('button', { name: '지난 계약 박짧은 2025-01-01 ~ 2025-02-28 만료' });
+    await userEvent.hover(narrow);
+    const popover = screen.getByTestId('segment-popover');
+    expect(popover).toHaveTextContent('박짧은');
+    expect(popover).toHaveTextContent('2025-01-01 ~ 2025-02-28');
+    await userEvent.unhover(narrow);
+    expect(screen.queryByTestId('segment-popover')).not.toBeInTheDocument();
+  });
+
+  it('Tab으로 닿으면 작은 카드(해지 사유 포함), 누르면 그 계약으로', async () => {
+    const { onShowContract } = renderTimeline({
+      today,
+      logs: [],
+      contracts: [
+        past({ id: 'p1', status: 'TERMINATED', startDate: '2023-03-01', endDate: '2025-02-28', terminatedOn: '2024-08-31', terminationReason: '이사', tenantName: '정해지' }),
+        now,
+      ],
+    });
+    const segment = screen.getByRole('button', { name: /^지난 계약 정해지/ });
+    act(() => segment.focus());
+    expect(screen.getByTestId('segment-popover')).toHaveTextContent('2023-03-01 ~ 2024-08-31 해지');
+    expect(screen.getByTestId('segment-popover')).toHaveTextContent('이사');
+    act(() => segment.blur());
+    expect(screen.queryByTestId('segment-popover')).not.toBeInTheDocument();
+    await userEvent.click(segment);
+    expect(onShowContract).toHaveBeenCalledWith('p1');
+  });
+
+  it('시작 전 취소 계약은 칸 없이 계약 점만', () => {
+    renderTimeline({
+      today,
+      logs: [],
+      contracts: [past({ id: 'p1', status: 'TERMINATED', startDate: '2026-01-01', endDate: '2027-12-31', terminatedOn: '2025-12-20', tenantName: '한취소' }), now],
+    });
+    expect(screen.queryAllByTestId('past-segment')).toHaveLength(0);
+    expect(screen.getByRole('img', { name: '한취소 계약 시작 전 취소' })).toHaveAttribute('data-testid', 'cancelled-dot');
+    // 기간이 뒤집힌 옛 계약 점(지난 계약 시작·계약 해지)은 두지 않는다.
+    expect(screen.queryByRole('button', { name: /지난 계약 시작|계약 해지/ })).not.toBeInTheDocument();
+  });
+
+  it('지금 계약이 없어도 지난 계약 칸은 빈 상태 막대 위에 있어 누를 수 있다', async () => {
+    const { onShowContract } = renderTimeline({ today, logs: [], contracts: [past({ id: 'p1', startDate: '2024-01-01', endDate: '2025-12-31', tenantName: '이만료' })] });
+    const empty = screen.getByTestId('empty-track');
+    const segment = screen.getByRole('button', { name: /^지난 계약 이만료/ });
+    expect(empty).toHaveClass('pointer-events-none');
+    expect(empty.compareDocumentPosition(segment) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.click(segment);
+    expect(onShowContract).toHaveBeenCalledWith('p1');
+  });
+
+  it('뒤 계약과 겹쳐 잘린 해지 칸은 빨간 선 없이, 작은 카드에 실제 기간', () => {
+    renderTimeline({
+      today,
+      logs: [],
+      contracts: [past({ id: 'p1', status: 'TERMINATED', startDate: '2023-03-01', endDate: '2025-08-31', terminatedOn: '2025-06-30', tenantName: '정겹침' }), now],
+    });
+    expect(screen.queryByTestId('termination-mark')).not.toBeInTheDocument();
+    act(() => screen.getByRole('button', { name: /^지난 계약 정겹침/ }).focus());
+    expect(screen.getByTestId('segment-popover')).toHaveTextContent('2023-03-01 ~ 2025-06-30 해지');
+    expect(screen.getByTestId('segment-popover')).toHaveTextContent('다음 계약과 겹쳐');
+  });
+
+  it('인증이 끊긴 호실: "다시 인증하면 계약이 보여요" + [권리자 인증하기]', async () => {
+    const { onRegisterContract } = renderTimeline({ today, logs: [], contracts: [], isVerificationLost: true });
+    expect(screen.getByText('다시 인증하면 계약이 보여요')).toBeInTheDocument();
+    expect(screen.queryByText('진행 중인 계약이 없어요')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /권리자 인증하기/ }));
+    expect(onRegisterContract).toHaveBeenCalled();
   });
 });
