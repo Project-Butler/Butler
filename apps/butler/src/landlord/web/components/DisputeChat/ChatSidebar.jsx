@@ -1,10 +1,11 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, PageSkeleton } from '@butler/ui';
 import { formatShortDateTime } from '../../utils/formatDateTime';
+import { cardClass } from '../DisputeReference/disputeSurface';
 
 // pendingTitle: 새 대화의 첫 질문을 보내고 답변을 기다리는 중이면 그 질문(아직 서버에 없는 대화)
-export const ChatSidebar = ({ chats, isLoading, selectedChatId, pendingTitle, onSelect, onNewChat, onDelete }) => (
-  <div className="flex h-full flex-col rounded-card border border-line bg-surface">
+export const ChatSidebar = ({ chats, isLoading, selectedChatId, pendingTitle, onSelect, onNewChat, onDelete, isApp = false }) => (
+  <div className={`flex h-full flex-col ${cardClass(isApp)}`}>
     <div className="border-b border-line p-3">
       <Button variant="secondary" onClick={onNewChat} className="flex min-h-11 w-full items-center justify-center gap-1.5">
         <Plus size={16} />새 상담
