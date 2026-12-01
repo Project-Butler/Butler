@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, ChevronDown, Paperclip, Plus, SearchX, Wrench } from 'lucide-react';
-import { Badge, Button, PageSkeleton } from '@butler/ui';
-import { ROOM_FILTER_OPTIONS } from '../../../shared/room';
+import { Building2, ChevronDown, ChevronRight, Paperclip, Plus, SearchX, Wrench } from 'lucide-react';
+import { Button, PageSkeleton, TicketPictogram } from '@butler/ui';
+import { getRoomLabel, ROOM_FILTER_OPTIONS } from '../../../shared/room';
 import { getTicketCategoryLabel, TICKET_CATEGORY_OPTIONS } from '../../../shared/ticketLabels';
+import { TicketStatusText } from '../../../shared/TicketStatusText';
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
-import { PageHeader } from '../components/PageHeader/PageHeader';
-import { RoomChip } from '../components/RoomChip/RoomChip';
 import { TicketCompleteModal } from '../components/TicketCompleteModal/TicketCompleteModal';
 import { TicketFilterCard } from '../components/TicketFilterCard/TicketFilterCard';
 import { TicketInspector } from '../components/TicketInspector/TicketInspector';
@@ -15,13 +14,10 @@ import { useBadgeRefresh } from '../hooks/useBadgeRefresh';
 import { useGetPropertyList } from '../hooks/useGetPropertyList';
 import { useGetTicketList } from '../hooks/useGetTicketList';
 import { usePatchTicket } from '../hooks/usePatchTicket';
-import { canProcessTicket, findTicketSegment, formatTicketDateTime, getTicketStatusBadge, TICKET_STATUS_SEGMENTS, toActivePropertyIds, toFilterParam } from '../utils/ticketView';
-import { formatUnitLabel } from '../utils/unitAddress';
+import { canProcessTicket, findTicketSegment, formatTicketDateTime, getRequesterLabel, TICKET_STATUS_SEGMENTS, toActivePropertyIds, toFilterParam } from '../utils/ticketView';
 
 const PAGE_SIZE = 20;
 const PROPERTY_PICKER_SIZE = 100;
-const TH = 'whitespace-nowrap px-4 py-3 text-left text-sub font-semibold text-ink-2';
-const TD = 'whitespace-nowrap px-4 py-4';
 const EMPTY_TEXT = {
   todo: { title: '처리할 요청이 없어요', description: '임차인이 앱에서 요청을 보내면 여기에 쌓이고 알림으로 알려 드려요.' },
   all: { title: '아직 수리 요청이 없어요', description: '임차인 요청이나 내가 등록한 요청이 여기에 모여요.' },
@@ -48,17 +44,57 @@ const useGetTicketCounts = ({ propertyId, category, room, reloadKey }, { onUnaut
   return Object.fromEntries(Object.entries(lists).map(([key, list]) => [key, list.data?.meta.total]));
 };
 
-const TicketTable = ({ propertyId, status, category, room, compactProperty, selectedId, onSelect, emptyText, hasFilter, onUnauthorized }) => {
+// 'YYYY-MM-DD HH:mm' → 'MM.DD'
+const toDotDay = (isoString) => formatTicketDateTime(isoString)?.slice(5, 10).replace('-', '.');
+
+// 한 요청 줄(홈 수리·점검 줄과 같은 모양, design.md §7-3): 그림 · 제목/분류·방·내용 · 호실/요청자 · 접수일 · ● 상태 · 꺾쇠.
+// 줄 전체가 버튼이다. 고른 줄은 회색 면(aria-current).
+const TicketRow = ({ ticket, isSelected, onSelect }) => {
+  const meta = [getTicketCategoryLabel(ticket.category), ticket.room ? getRoomLabel(ticket.room) : null, ticket.description].filter(Boolean).join(' · ');
+  return (
+    <li className="border-t border-line">
+      <button
+        type="button"
+        aria-current={isSelected ? 'true' : undefined}
+        onClick={() => onSelect(ticket.id)}
+        className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-home-ticket items-center gap-4 rounded-btn px-2 py-3 text-left outline-none transition-colors focus-visible:bg-surface-2 ${
+          isSelected ? 'bg-surface-2' : 'hover:bg-surface-2'
+        }`}
+      >
+        <TicketPictogram category={ticket.category} done={ticket.status === 'DONE'} />
+        <span className="min-w-0">
+          <span className="block truncate text-card-sm font-semibold text-ink">{ticket.title}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-label text-ink-3">
+            <span className="truncate">{meta}</span>
+            {ticket.attachments?.length > 0 && (
+              <span className="flex shrink-0 items-center gap-0.5 font-num tabular-nums">
+                <Paperclip size={12} aria-hidden="true" />
+                첨부 {ticket.attachments.length}
+              </span>
+            )}
+          </span>
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-body text-ink-2" title={ticket.property?.displayName}>
+            {ticket.property?.displayName}
+          </span>
+          <span className="block truncate text-label text-ink-3">{getRequesterLabel(ticket)}</span>
+        </span>
+        <span className="text-right font-num text-label tabular-nums text-ink-3">{toDotDay(ticket.createdAt)} 접수</span>
+        <TicketStatusText status={ticket.status} />
+        <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
+      </button>
+    </li>
+  );
+};
+
+const TicketList = ({ propertyId, status, category, room, selectedId, onSelect, emptyText, hasFilter, onUnauthorized }) => {
   const [page, setPage] = useState(1);
   const { data, error, isLoading, refetch } = useGetTicketList({ propertyId, status, category, room, page, size: PAGE_SIZE }, { onUnauthorized });
   const items = data?.items ?? [];
 
-  if (error && !data) return <NoticeBox className="m-5">{error.message}</NoticeBox>;
-  if (isLoading && !data) {
-    return (
-      <PageSkeleton variant="list" rows={5} className="py-2" />
-    );
-  }
+  if (error && !data) return <NoticeBox className="mt-2">{error.message}</NoticeBox>;
+  if (isLoading && !data) return <PageSkeleton variant="list" rows={5} className="py-2" />;
   if (items.length === 0) {
     return hasFilter ? (
       <EmptyState icon={SearchX} title="조건에 맞는 요청이 없어요" description="분류·방을 바꿔 보세요." />
@@ -69,69 +105,14 @@ const TicketTable = ({ propertyId, status, category, room, compactProperty, sele
 
   return (
     <>
-      {/* 패널이 열려 표가 좁아져도 열이 잘리지 않게 표 안에서 가로로 민다. */}
-      <div className="overflow-x-auto">
-        <table className="w-full text-body">
-          <thead>
-            <tr className="border-b border-line bg-surface-2">
-              <th className={`${TH} pl-5`}>상태</th>
-              <th className={`${TH} w-full`}>제목</th>
-              <th className={TH}>호실</th>
-              <th className={TH}>방</th>
-              <th className={TH}>분류</th>
-              <th className={TH}>요청</th>
-              <th className={`${TH} pr-5 text-right`}>요청일</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((ticket) => {
-              const badge = getTicketStatusBadge(ticket.status);
-              const isSelected = ticket.id === selectedId;
-              return (
-                <tr
-                  key={ticket.id}
-                  tabIndex={0}
-                  // 일반 표의 행이라 aria-selected 대신 aria-current 로 "지금 연 요청"을 알린다. Enter·Space 로 연다.
-                  aria-current={isSelected ? 'true' : undefined}
-                  onClick={() => onSelect(ticket.id)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      onSelect(ticket.id);
-                    }
-                  }}
-                  className={`cursor-pointer border-b border-line outline-none last:border-b-0 focus-visible:bg-surface-2 ${isSelected ? 'bg-accent-soft' : 'hover:bg-surface-2'}`}
-                >
-                  <td className={`${TD} pl-5`}>
-                    <Badge tone={badge.tone}>{badge.label}</Badge>
-                  </td>
-                  <td className="min-w-[12rem] px-4 py-4">
-                    <span className="font-semibold text-ink">{ticket.title}</span>
-                    {ticket.attachments?.length > 0 && (
-                      <span className="mt-0.5 flex items-center gap-1 font-num text-chip tabular-nums text-ink-3">
-                        <Paperclip size={13} aria-hidden="true" />
-                        첨부 {ticket.attachments.length}
-                      </span>
-                    )}
-                  </td>
-                  <td className={`${TD} text-ink-2`} title={ticket.property?.displayName}>
-                    {compactProperty ? formatUnitLabel(ticket.property?.buildingNo, ticket.property?.unitNo) : ticket.property?.displayName}
-                  </td>
-                  <td className={TD}>
-                    <RoomChip room={ticket.room} />
-                  </td>
-                  <td className={`${TD} text-ink-2`}>{getTicketCategoryLabel(ticket.category)}</td>
-                  <td className={`${TD} text-ink-2`}>{ticket.requester?.role === 'TENANT' ? '임차인' : '직접 등록'}</td>
-                  <td className={`${TD} pr-5 text-right font-num text-sub tabular-nums text-ink-3`}>{formatTicketDateTime(ticket.createdAt)?.slice(0, 10)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {error && <NoticeBox className="m-5">{error.message}</NoticeBox>}
+      <ul>
+        {items.map((ticket) => (
+          <TicketRow key={ticket.id} ticket={ticket} isSelected={ticket.id === selectedId} onSelect={onSelect} />
+        ))}
+      </ul>
+      {error && <NoticeBox className="mt-2">{error.message}</NoticeBox>}
       {data.meta.hasNext && (
-        <div className="border-t border-line p-4 text-center">
+        <div className="border-t border-line pt-4 text-center">
           <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
             {error ? '다시 시도' : '더 보기'}
           </Button>
@@ -141,7 +122,7 @@ const TicketTable = ({ propertyId, status, category, room, compactProperty, sele
   );
 };
 
-// PC 유지보수 요청(시안 v2.2, docs/10 D4·D17, HL U-10). 하우스 로그 PC와 같은 틀: 거르기 카드 아래 표 7 : 상세 패널 3.
+// PC 유지보수 요청(docs/24 시안 W-목록, 기능은 docs/10 D4·D17·HL U-10 그대로). 칩 거르기 줄 아래 왼쪽 목록(카드 없음) 1.95 : 오른쪽 회색 상세 카드 1.
 // - propertyId: 주소의 ?propertyId=(호실 거르기). 상태·분류·방은 화면 안에서만.
 // - selectedTicketId: /tickets/:ticketId 로 들어온 요청(오른쪽 패널). navKey: 주소 이동마다 바뀌는 값(같은 주소 재진입 감지). completeOnOpen: 앱 목록처럼 완료 팝업을 바로 연다.
 // - isRegisterOpen: /tickets/new(요청 등록 팝업). onOpenRegister·onCloseRegister 로 주소를 바꾼다.
@@ -188,13 +169,13 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
     properties.find((property) => property.id === ticket?.propertyId)?.myRelation?.verificationStatus === 'VERIFIED';
 
   const propertyField = (
-    <label className="relative flex h-12 w-[320px] max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
+    <label className="relative flex h-10 w-72 max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
       <Building2 size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
       <select
         aria-label="호실"
         value={propertyId ?? ''}
         onChange={(event) => onNavigate('tickets', event.target.value ? { propertyId: event.target.value } : {}, { replace: true })}
-        className="min-w-0 flex-1 appearance-none truncate bg-transparent pr-6 text-card-sm text-ink outline-none"
+        className="min-w-0 flex-1 appearance-none truncate bg-transparent pr-6 text-body text-ink outline-none"
       >
         <option value="">전체 호실</option>
         {properties.map((property) => (
@@ -218,17 +199,14 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
   };
 
   return (
-    <div className="tickets-page w-full space-y-5 pb-10">
-      <PageHeader
-        title="유지보수 요청"
-        description="임차인이 보낸 수리·점검 요청과 내가 등록한 요청을 처리해요. 완료하면 하우스 로그에 남아요."
-        actions={
-          <Button onClick={onOpenRegister}>
-            <Plus size={16} className="-ml-0.5 mr-1 inline-block" />
-            요청 등록
-          </Button>
-        }
-      />
+    <div className="tickets-page w-full space-y-6 pb-10">
+      {/* 화면 이름은 상단 바에 있다(§6-2). 주요 버튼은 거르기 줄 위 오른쪽 끝(셸 상단 바에는 화면별 버튼 자리가 아직 없다). */}
+      <div className="flex justify-end">
+        <Button size="h44" onClick={onOpenRegister}>
+          <Plus size={16} strokeWidth={2.2} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
+          요청 등록
+        </Button>
+      </div>
       {owned.error && <NoticeBox>{owned.error.message}</NoticeBox>}
       <TicketFilterCard
         propertyField={propertyField}
@@ -242,27 +220,19 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
         rooms={rooms}
         onRoomsChange={setRooms}
       />
-      <div className="grid grid-cols-10 items-start gap-5">
-        <section className={`tickets-page__table-wrap min-w-0 overflow-hidden rounded-card border border-line bg-surface ${selectedId ? 'col-span-7' : 'col-span-10'}`}>
-          <div className="flex items-center justify-between border-b border-line px-5 py-3">
-            <p className="text-card-sm font-semibold text-ink">
-              {segment.label}
-              {total !== undefined && (
-                <>
-                  {' '}
-                  <span className="font-num tabular-nums text-accent-strong">{total}</span>건
-                </>
-              )}
-            </p>
-            <p className="text-sub text-ink-3">최근 요청 순</p>
+      <div className="grid grid-cols-home items-start gap-7">
+        <section aria-label="요청 목록" className="tickets-page__table-wrap min-w-0">
+          <div className="flex items-baseline gap-2 pb-2">
+            <h2 className="text-section font-bold text-ink">{segment.label}</h2>
+            {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
+            <span className="ml-auto text-body text-ink-3">최근 요청 순</span>
           </div>
-          <TicketTable
+          <TicketList
             key={`${propertyId}-${segment.key}-${category}-${room}-${reloadKey}`}
             propertyId={propertyId}
             status={segment.status}
             category={category}
             room={room}
-            compactProperty={Boolean(selectedId)}
             selectedId={selectedId}
             onSelect={setSelectedId}
             emptyText={EMPTY_TEXT[segment.key]}
@@ -270,19 +240,17 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
             onUnauthorized={onUnauthorized}
           />
         </section>
-        {selectedId && (
-          <TicketInspector
-            key={`${selectedId}-${reloadKey}`}
-            ticketId={selectedId}
-            canProcess={(ticket) => canProcessTicket(ticket, activePropertyIds)}
-            onClose={() => setSelectedId(null)}
-            onComplete={setCompleting}
-            onChanged={reload}
-            onLoaded={setLoadedTicket}
-            onNavigate={onNavigate}
-            onUnauthorized={onUnauthorized}
-          />
-        )}
+        <TicketInspector
+          key={`${selectedId}-${reloadKey}`}
+          ticketId={selectedId}
+          canProcess={(ticket) => canProcessTicket(ticket, activePropertyIds)}
+          onClose={() => setSelectedId(null)}
+          onComplete={setCompleting}
+          onChanged={reload}
+          onLoaded={setLoadedTicket}
+          onNavigate={onNavigate}
+          onUnauthorized={onUnauthorized}
+        />
       </div>
 
       {completing && <TicketCompleteModal ticket={completing} isVerified={isVerified(completing)} onSubmit={handleComplete} onClose={() => setCompleting(null)} />}

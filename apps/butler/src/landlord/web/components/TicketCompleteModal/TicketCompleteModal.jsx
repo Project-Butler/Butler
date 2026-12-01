@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { ClipboardCheck } from 'lucide-react';
-import { Button } from '@butler/ui';
+import { Button, TicketPictogram } from '@butler/ui';
 import { getRoomLabel } from '../../../../shared/room';
+import { getTicketCategoryLabel } from '../../../../shared/ticketLabels';
 import { Modal } from '../Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { buildTicketSummaryTitle, toCompleteBody } from '../../utils/ticketView';
 
 const MAX_NOTE_LENGTH = 3000;
-const FIELD_CLASS = 'w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+const FIELD_CLASS = 'w-full rounded-input border border-dash bg-surface px-3.5 text-card-sm text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent disabled:bg-surface-2';
 
-// PC [완료 처리] 팝업(시안 v2.2 ⑤, D5). 지금 API 그대로 처리 내용·비용을 받는다.
+// PC [완료 처리] 팝업(docs/24 2차 시안: 폼 팝업, 위에 요청 요약 한 줄, 미리보기는 하우스 로그 줄 모양). 칸·동작은 시안 v2.2 ⑤, D5 그대로.
 // - isVerified: 그 호실 소유 관계가 인증 상태인지(완료 요약이 호실 이력인지 나만 보기인지 안내).
 // - extraFields: 본문 아래에 더할 칸(하우스 로그 3단계 U-11: 하우스 로그 제목·완료 사진·영수증). 지금은 쓰지 않는다.
 // - onSubmit(payload): PATCH 바디({ status: 'DONE', resolutionNote?, cost? })를 받아 { data, error } 를 돌려준다.
@@ -33,25 +33,32 @@ export const TicketCompleteModal = ({ ticket, isVerified = false, extraFields = 
   return (
     <Modal
       title="완료 처리"
-      subtitle={[ticket.title, ticket.property?.displayName, roomLabel].filter(Boolean).join(' · ')}
-      icon={ClipboardCheck}
-      size="lg"
+      subtitle="처리한 내용을 남기면 하우스 로그에 기록돼요."
+      variant="form"
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" size="h44" onClick={onClose} disabled={state.isLoading}>
+          <p className="mr-auto text-label text-ink-3">완료하면 이후에는 바꿀 수 없어요.</p>
+          <Button variant="secondary" size="h48" className="min-w-[120px]" onClick={onClose} disabled={state.isLoading}>
             닫기
           </Button>
-          <Button size="h44" onClick={handleSubmit} disabled={state.isLoading}>
+          <Button size="h48" className="min-w-[120px]" onClick={handleSubmit} disabled={state.isLoading}>
             {state.isLoading ? '완료 처리 중' : '완료 처리'}
           </Button>
         </>
       }
     >
       <div className="space-y-5">
+        <div className="flex items-center gap-3 rounded-btn border border-line px-3.5 py-3">
+          <TicketPictogram category={ticket.category} />
+          <div className="min-w-0">
+            <p className="truncate text-card-sm font-semibold text-ink">{ticket.title}</p>
+            <p className="truncate text-label text-ink-3">{[getTicketCategoryLabel(ticket.category), ticket.property?.displayName, roomLabel].filter(Boolean).join(' · ')}</p>
+          </div>
+        </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ticket-complete-note" className="text-label font-semibold text-ink">
-            처리 내용 <span className="font-normal text-ink-3">(선택)</span>
+            처리 내용 <span className="font-medium text-ink-3">선택</span>
           </label>
           <textarea
             id="ticket-complete-note"
@@ -65,7 +72,7 @@ export const TicketCompleteModal = ({ ticket, isVerified = false, extraFields = 
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ticket-complete-cost" className="text-label font-semibold text-ink">
-            비용 <span className="font-normal text-ink-3">(선택)</span>
+            비용 <span className="font-medium text-ink-3">선택</span>
           </label>
           <div className="relative">
             <input
@@ -79,13 +86,18 @@ export const TicketCompleteModal = ({ ticket, isVerified = false, extraFields = 
             />
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-body text-ink-3">원</span>
           </div>
-          <p className="text-sub text-ink-3">비용은 임대인에게만 보여요.</p>
+          <p className="text-label text-ink-3">비용은 임대인에게만 보여요.</p>
         </div>
         {extraFields}
-        <div className="rounded-input bg-accent-soft/60 px-4 py-3 text-sub">
-          <p className="font-semibold text-accent-strong">하우스 로그에 이렇게 남아요</p>
-          <p className="mt-1 text-ink-2">
-            &ldquo;{summaryTitle}&rdquo; · 처리 내용 · 비용 —{' '}
+        <div className="rounded-btn bg-surface-2 px-4 py-3.5">
+          <p className="text-label font-semibold text-ink-2">하우스 로그에 이렇게 남아요</p>
+          <div className="mt-2 flex items-center gap-3">
+            <TicketPictogram category={ticket.category} done />
+            <p className="min-w-0 flex-1 truncate text-card-sm font-semibold text-ink">{summaryTitle}</p>
+            {costDigits && <span className="shrink-0 font-num text-body font-semibold tabular-nums text-ink">{costText}원</span>}
+          </div>
+          <p className="mt-2 text-label text-ink-2">
+            처리 내용 · 비용 —{' '}
             {isVerified ? (
               <>
                 인증된 호실이라 <b className="text-ink">호실 이력</b>으로 남고 다음 소유자도 봐요.
@@ -98,7 +110,6 @@ export const TicketCompleteModal = ({ ticket, isVerified = false, extraFields = 
             임차인이 쓴 글은 넣지 않아요.
           </p>
         </div>
-        <p className="text-sub text-ink-3">완료하면 이후에는 바꿀 수 없어요.</p>
         {state.error && <NoticeBox>{state.error.message}</NoticeBox>}
       </div>
     </Modal>

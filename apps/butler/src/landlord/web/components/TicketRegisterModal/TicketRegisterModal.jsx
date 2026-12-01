@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Wrench } from 'lucide-react';
 import { Button, RequiredMark } from '@butler/ui';
 import { toFieldErrors } from '../../../../shared/apiError';
-import { ROOM_OPTIONS } from '../../../../shared/room';
-import { TICKET_CATEGORY_OPTIONS } from '../../../../shared/ticketLabels';
+import { ChoiceChips } from '../../../../shared/ChoiceChips';
+import { ROOM_NONE_LABEL, ROOM_OPTIONS } from '../../../../shared/room';
+import { TicketCategoryPicker } from '../../../../shared/TicketCategoryPicker';
 import { useAttachmentUploads } from '../../../../shared/upload/useAttachmentUploads';
 import { AttachmentPicker } from '../AttachmentPicker/AttachmentPicker';
 import { Modal } from '../Modal/Modal';
@@ -12,21 +12,24 @@ import { usePostTicket } from '../../hooks/usePostTicket';
 
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 3000;
-const FIELD_CLASS = 'w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+const FIELD_CLASS = 'w-full rounded-input border border-dash bg-surface px-3.5 text-card-sm text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent disabled:bg-surface-2';
+// 방: '방 없음'(빈 값) + 방 목록을 칩 하나씩.
+const ROOM_CHOICES = [{ value: '', label: ROOM_NONE_LABEL }, ...ROOM_OPTIONS];
 
+// 칸 하나(라벨 13/600 위, 오류 아래 — design.md §7-7). id 가 없으면(칩·그림 선택) 라벨 대신 제목 글자.
 const Field = ({ id, label, required = false, optional = false, error, children }) => (
   <div className="flex flex-col gap-1.5">
     <label htmlFor={id} className="text-label font-semibold text-ink">
       {label}
       {required && <RequiredMark />}
-      {optional && <span className="font-normal text-ink-3"> (선택)</span>}
+      {optional && <span className="font-medium text-ink-3"> 선택</span>}
     </label>
     {children}
     {error && <p className="text-sub text-crit-ink">{error}</p>}
   </div>
 );
 
-// PC [요청 등록] 팝업(시안 v2.2 ⑥, D6). 임대인이 직접 챙길 수리·점검을 남긴다(임차인에게는 보이지 않고 대화도 열리지 않는다).
+// PC [요청 등록] 팝업(docs/24 2차 시안: 폼 팝업, 분류는 그림 선택 칸·방은 칩. 칸·동작은 시안 v2.2 ⑥, D6 그대로). 임대인이 직접 챙길 수리·점검을 남긴다(임차인에게는 보이지 않고 대화도 열리지 않는다).
 // - properties: 고를 수 있는 호실(활성 소유). initialPropertyId: 거르기에서 고른 호실을 미리 고른다.
 // - onCreated(ticket): 등록하면 쓰는 쪽이 팝업을 닫고 그 요청을 연다.
 export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, onCreated, onUnauthorized }) => {
@@ -59,24 +62,22 @@ export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, on
     <Modal
       title="요청 등록"
       subtitle="내가 챙길 수리·점검을 직접 남겨요. 임차인에게는 보이지 않아요."
-      icon={Wrench}
-      size="lg"
+      variant="form"
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" size="h44" onClick={onClose} disabled={isSubmitting}>
+          <Button variant="secondary" size="h48" className="min-w-[120px]" onClick={onClose} disabled={isSubmitting}>
             취소
           </Button>
-          <Button size="h44" onClick={handleSubmit} disabled={!isReady || isSubmitting}>
-            {isSubmitting ? '등록 중' : uploads.isUploading ? '올리는 중' : '등록'}
+          <Button size="h48" className="min-w-[120px]" onClick={handleSubmit} disabled={!isReady || isSubmitting}>
+            {isSubmitting ? '등록 중' : uploads.isUploading ? '올리는 중' : '요청 등록'}
           </Button>
         </>
       }
     >
       <div className="space-y-5">
         {properties.length === 0 && <NoticeBox tone="info">소유 중인 호실이 없어요. 부동산을 먼저 등록해 주세요.</NoticeBox>}
-        <div className="grid grid-cols-2 gap-3">
-          <Field id="ticket-register-property" label="호실" required error={serverErrors.propertyId}>
+        <Field id="ticket-register-property" label="호실" required error={serverErrors.propertyId}>
             <select
               id="ticket-register-property"
               aria-required="true"
@@ -94,32 +95,9 @@ export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, on
                 </option>
               ))}
             </select>
-          </Field>
-          <Field id="ticket-register-category" label="분류" required error={serverErrors.category}>
-            <select
-              id="ticket-register-category"
-              value={form.category}
-              disabled={isSubmitting}
-              onChange={(event) => update('category', event.target.value)}
-              className={`${FIELD_CLASS} h-12`}
-            >
-              {TICKET_CATEGORY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </Field>
-        </div>
-        <Field id="ticket-register-room" label="방" optional error={serverErrors.room}>
-          <select id="ticket-register-room" value={form.room} disabled={isSubmitting} onChange={(event) => update('room', event.target.value)} className={`${FIELD_CLASS} h-12`}>
-            <option value="">방 없음</option>
-            {ROOM_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+        </Field>
+        <Field label="분류" required error={serverErrors.category}>
+          <TicketCategoryPicker value={form.category} disabled={isSubmitting} onChange={(value) => update('category', value)} />
         </Field>
         <Field id="ticket-register-title" label="제목" required error={serverErrors.title}>
           <input
@@ -132,6 +110,9 @@ export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, on
             onChange={(event) => update('title', event.target.value)}
             className={`${FIELD_CLASS} h-12`}
           />
+        </Field>
+        <Field label="방" optional error={serverErrors.room}>
+          <ChoiceChips label="방" options={ROOM_CHOICES} value={form.room} disabled={isSubmitting} onChange={(value) => update('room', value)} />
         </Field>
         <Field id="ticket-register-description" label="내용" required error={serverErrors.description}>
           <textarea
