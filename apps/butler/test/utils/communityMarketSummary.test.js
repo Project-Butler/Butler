@@ -3,6 +3,8 @@ import {
   allCollected,
   AREA_BANDS,
   areaBandsOf,
+  areaMixNoteParts,
+  bandUnitTypes,
   chartMonths,
   chartSeries,
   completedMonthly,
@@ -215,5 +217,37 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   it('경계값은 아래 구간(60㎡ 는 60 이하, 85㎡ 는 60–85) — 서버 areaRange 와 같다', () => {
     expect(keys(pickAreaBands([], [60]))).toEqual(['le60']);
     expect(keys(pickAreaBands([], [85, 105]))).toEqual(['60to85', '85to105']);
+  });
+});
+
+// #341 — 고른 구간 안 평형(전용면적 정수 내림)이 둘 이상이면 대표 숫자 아래 한 줄. 면적은 로컬 실제 단지의 전용면적(12/2)
+describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
+  const band = (key) => AREA_BANDS.find((item) => item.key === key);
+  const PARKRIO = [35.24, 59, 59.64, 59.86, 59.95, 84.79, 84.9, 84.97, 121.63, 144.77];
+  const HANYANG = [64.26, 105, 105.52, 119.68, 137.1, 137.28, 158.61];
+
+  it('평형은 정수로 내린 값 — 소수 면적은 같은 평형으로(59 · 59.64 · 59.95 → 59), 오름차순 · 중복 없이', () => {
+    expect(bandUnitTypes(PARKRIO, band('le60'))).toEqual([35, 59]);
+    expect(bandUnitTypes(PARKRIO, band('60to85'))).toEqual([84]);
+    expect(bandUnitTypes(PARKRIO, band('gt105'))).toEqual([121, 144]);
+  });
+
+  it('경계는 칩과 같다 — 60.00 은 60 이하, 105.00 은 85–105, 105.52 는 105 초과(같은 정수 평형이라도 구간을 따른다)', () => {
+    expect(bandUnitTypes([60, 60.4], band('le60'))).toEqual([60]);
+    expect(bandUnitTypes([60, 60.4], band('60to85'))).toEqual([60]);
+    expect(bandUnitTypes(HANYANG, band('85to105'))).toEqual([105]);
+    expect(bandUnitTypes(HANYANG, band('gt105'))).toEqual([105, 119, 137, 158]);
+  });
+
+  it('둘 이상이면 문구 조각(숫자는 숫자 그대로 — 화면이 숫자 글꼴로), 셋 이상도 모두', () => {
+    expect(areaMixNoteParts({ dealAreas: PARKRIO }, band('le60'))).toEqual(['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 함께 있어요']);
+    expect(areaMixNoteParts({ dealAreas: HANYANG }, band('gt105')).join('')).toBe('이 면적대에는 전용 105 · 119 · 137 · 158㎡가 함께 있어요');
+  });
+
+  it('하나면 · 거래 정보가 없으면(빈 목록 · 칸 없음) null — 내 호실 면적(unitAreas)은 세지 않는다', () => {
+    expect(areaMixNoteParts({ dealAreas: PARKRIO }, band('60to85'))).toBeNull();
+    expect(areaMixNoteParts({ dealAreas: [] }, band('le60'))).toBeNull();
+    expect(areaMixNoteParts({}, band('le60'))).toBeNull();
+    expect(areaMixNoteParts({ unitAreas: [35.24, 59.98], dealAreas: [59.98] }, band('le60'))).toBeNull();
   });
 });

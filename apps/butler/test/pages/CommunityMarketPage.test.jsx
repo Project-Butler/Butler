@@ -484,3 +484,62 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 60, areaMax: 85 });
   });
 });
+
+// #341 — 고른 면적대 안에 평형(전용면적 정수 내림, my-buildings dealAreas)이 둘 이상이면 대표 숫자 설명 줄 바로 아래 한 줄.
+// 평균에 무엇이 들어갔는지는 말하지 않는다. 면적은 로컬 파크리오의 전용면적(12/2)
+describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
+  const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
+  const NOTE = '이 면적대에는 전용 35 · 59㎡가 함께 있어요';
+  const note = () => document.querySelector('[data-area-mix]');
+  const openWith = (building) => {
+    api.getMyBuildings.mockResolvedValue([{ ...BUILDING, ...building }]);
+    return renderMarket();
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('60㎡ 이하(35 · 59) — 설명 줄 바로 아래 한 줄(13 ink-3), 숫자는 숫자 글꼴', async () => {
+    openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    expect(note()).toHaveTextContent(NOTE);
+    expect(note().textContent).toBe(NOTE);
+    expect(note()).toHaveClass('text-label', 'text-ink-3');
+    expect(within(note()).getByText('35')).toHaveClass('font-num', 'tabular-nums');
+    expect(within(note()).getByText('59')).toHaveClass('font-num', 'tabular-nums');
+    // 자리: 대표 숫자 설명 줄(최근 3개월 평균 …) 바로 다음
+    expect(note().previousElementSibling).toHaveTextContent('최근 3개월 평균 · 60㎡ 이하');
+  });
+
+  it('60–85(평형 하나) — 안 보이고, 60㎡ 이하로 바꾸면 보이고, 다시 60–85 로 오면 사라진다', async () => {
+    openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    expect(note()).toBeNull();
+    await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: '60㎡ 이하' }));
+    await waitFor(() => expect(note()).toHaveTextContent(NOTE));
+    await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: /60–85㎡/ }));
+    await waitFor(() => expect(note()).toBeNull());
+  });
+
+  it('거래 정보가 없으면(dealAreas 빈 목록) 안 보인다 — 내 호실 면적은 세지 않는다', async () => {
+    openWith({ unitAreas: [35.24, 59.98], dealAreas: [] });
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    expect(note()).toBeNull();
+  });
+
+  it('모으는 중(대표 숫자 없음)이면 안 보인다', async () => {
+    api.getComplexMarketPrices.mockResolvedValue(collecting);
+    openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
+    expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(note()).toBeNull();
+  });
+
+  it('그 면적대에 거래가 없는 빈 상태면 안 보인다', async () => {
+    api.getComplexMarketPrices.mockResolvedValue(empty);
+    openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
+    expect(await screen.findByText('60㎡ 이하에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(note()).toBeNull();
+  });
+});

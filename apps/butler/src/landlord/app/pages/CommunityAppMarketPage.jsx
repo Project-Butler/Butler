@@ -1,5 +1,6 @@
 import { BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { AppCollectingDescription } from '../components/CommunityApp/AppCollectingDescription';
+import { AreaMixNote } from '../../web/components/CommunityMarket/AreaMixNote';
 import { MarketSource } from '../../web/components/CommunityMarket/MarketSource';
 import { PartialBasis } from '../../web/components/CommunityMarket/PartialBasis';
 import { ChartLegend, MissingLegend, PriceChart } from '../../web/components/CommunityMarket/PriceChart';
@@ -33,7 +34,7 @@ const AreaChips = ({ bands, owned, value, onChange }) =>
 // 대표 숫자 카드: "{유형} 시세" · 계산에 쓴 마지막 달 / 큰 숫자 / 증감 · 설명 / 차트(매매면 전세 선도) / 범례 — PC PriceCard 와 같은 내용
 // 일부만 모았을 때(#267 2차)도 PC 와 같다 — 차트 줄 · 못 모은 달은 priceSeries(PC 와 같은 함수), 큰 숫자 · 증감 조건은 recentSummary
 // footer: 카드 맨 아래 출처 줄 · "N개월 기준"(바탕 위에 두지 않는다)
-const SummaryCard = ({ prices, jeonse, dealType, band, footer }) => {
+const SummaryCard = ({ building, prices, jeonse, dealType, band, footer }) => {
   const summary = recentSummary({ prices, jeonse, dealType, band });
   const months = chartMonths(prices.coveredFromYearMonth);
   const series = priceSeries({ prices, jeonse, dealType, months });
@@ -49,6 +50,8 @@ const SummaryCard = ({ prices, jeonse, dealType, band, footer }) => {
         {summary.changeText && <span className="font-num text-num-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
         <span className="font-num text-m-sub tabular-nums text-ink-3">{summary.caption}</span>
       </p>
+      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341, PC 와 같은 부품 · 문구) — 대표 숫자가 있을 때만 */}
+      {summary.headline && <AreaMixNote building={building} band={band} className="text-m-label" />}
       <div className="pt-2">
         <PriceChart months={months} series={series} width={316} height={150} />
       </div>
@@ -104,7 +107,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
       {showData && (
         <>
-          <SummaryCard prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} footer={source} />
+          <SummaryCard building={building} prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} footer={source} />
           <AppCard title="최근 거래" scope={`날짜 · 전용 · 층 / ${AMOUNT_HEADER[dealType]}`}>
             <ul aria-label="최근 거래">
               {data.recentDeals.map((deal) => (

@@ -10,6 +10,11 @@
 // │ 하나만     칩 대신 글자 "전용 60㎡ 이하"(singleAreaBandText) — 고를 것이 없는 칩 묶음은 누를 수 있는 조작처럼 보인다           │
 // │ 왜: 그 단지에 없는 크기의 칩을 누르면 "… 거래가 없습니다" 가 나와 거래가 뜸한 것처럼 읽혔다(11/28 중계그린 — 60㎡ 이하만).  │
 // │     유형을 합쳐 세는 것은 거래 유형을 바꿔도 칩이 바뀌지 않게. 구간 경계는 여기(AREA_BANDS) 한 곳 — 서버는 면적만 준다       │
+// │ 평형 여럿   고른 구간 안 평형(전용면적 정수 내림, dealAreas 만 — 내 호실 면적은 넣지 않음)이 둘 이상이면 대표 숫자 설명 줄   │
+// │ (#341)     바로 아래 "이 면적대에는 전용 35 · 59㎡가 함께 있어요"(areaMixNoteParts). 대표 숫자가 없으면(빈 상태 · 모으는 중)  │
+// │            붙이지 않는다. 평균에 무엇이 들어갔는지는 말하지 않는다 — dealAreas 는 13개월 · 모든 유형이라 3개월 매매와 다를 수 │
+// │            있다. 왜: 구간 평균이 평형을 섞는다(파크리오 60㎡ 이하 = 35㎡ 14.28억 + 59㎡ 26.92억 → 19.02억, 12/2 로컬).       │
+// │            실제 평형 드롭다운은 하지 않기로 했다(12/2) — 이 한 줄로 대신                                               │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 //
 // ┌ 일부만 모았을 때(#267 2차) ─────────────────────────────────────────────────────────────────────────────┐
@@ -71,6 +76,19 @@ export const resolveAreaBand = ({ bands, defaultKey }, key) =>
 
 // 칩이 하나만 남았을 때 칩 대신 보이는 글자
 export const singleAreaBandText = (band) => `전용 ${band.label}`;
+
+// 고른 구간 안의 평형(맨 위 상자 "평형 여럿") — 그 단지 실거래 전용면적(dealAreas)을 정수로 내려(거래 표의 "전용 N㎡"와 같다)
+// 중복 없이 오름차순. 구간 경계는 칩과 같다(band.contains — 60.00 은 60 이하, 105.52 는 105 초과)
+export const bandUnitTypes = (dealAreas = [], band) =>
+  [...new Set(dealAreas.filter((area) => band.contains(area)).map((area) => Math.floor(area)))].sort((a, b) => a - b);
+
+// 대표 숫자 설명 줄 아래 한 줄의 조각 — 평형이 둘 이상이면 ['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 함께 있어요'], 아니면 null.
+// 숫자 조각은 화면이 숫자 글꼴로 감싼다(CollectedMonthsText). 웹 시세 · 웹 브리핑 · 앱 시세 · 앱 브리핑이 같은 함수 · 같은 문구
+export const areaMixNoteParts = (building, band) => {
+  const types = bandUnitTypes(building.dealAreas ?? [], band);
+  if (types.length < 2) return null;
+  return ['이 면적대에는 전용 ', ...types.flatMap((type, index) => (index === 0 ? [type] : [' · ', type])), '㎡가 함께 있어요'];
+};
 
 // 거래 유형별로 쓰는 값: 매매는 가격, 전세는 보증금, 월세는 월세 금액(차트 · 증감률 · 평균)
 const MONTHLY_FIELD = { SALE: 'avgPrice', JEONSE: 'avgDeposit', MONTHLY: 'avgMonthlyRent' };
