@@ -1,12 +1,10 @@
-import { Home } from 'lucide-react';
 import { Button } from '../Button/Button';
+import { LogoTile } from '../LogoTile/LogoTile';
 
 export const LoggedOutScreen = ({ brand = 'Butler', onReturn }) => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-ground px-6 text-center font-sans">
-      <span className="flex h-12 w-12 items-center justify-center rounded-btn bg-accent text-white">
-        <Home size={22} strokeWidth={2.25} />
-      </span>
+      <LogoTile />
       <div>
         <p className="text-section font-bold text-seal-ink">{brand}</p>
         <p className="mt-1 text-body text-ink-2">로그아웃되었습니다. 다시 로그인해 주세요.</p>

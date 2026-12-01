@@ -120,9 +120,10 @@ const VideoSlide = ({ document, entry, urls }) => {
   }
   if (!entry?.url) {
     return (
-      <p role="status" className="flex h-full items-center justify-center text-body text-white/60">
-        불러오는 중이에요
-      </p>
+      <div role="status" aria-busy="true" className="flex h-full items-center justify-center">
+        <span aria-hidden="true" className="h-28 w-28 animate-pulse rounded-card bg-white/10 motion-reduce:animate-none" />
+        <span className="sr-only">불러오는 중입니다</span>
+      </div>
     );
   }
   return (
@@ -405,9 +406,10 @@ export const DocumentViewer = ({ documents, startIndex = 0, urls, onClose, label
               />
             </div>
           ) : (
-            <p role="status" className="flex h-full items-center justify-center text-body text-white/60">
-              불러오는 중이에요
-            </p>
+            <div role="status" aria-busy="true" className="flex h-full items-center justify-center">
+              <span aria-hidden="true" className="h-28 w-28 animate-pulse rounded-card bg-white/10 motion-reduce:animate-none" />
+              <span className="sr-only">불러오는 중입니다</span>
+            </div>
           )
         ) : isVideo ? (
           <VideoSlide key={current.id} document={current} entry={entry} urls={urls} />

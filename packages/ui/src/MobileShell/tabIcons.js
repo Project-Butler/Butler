@@ -1,5 +1,6 @@
 // 하단 탭 아이콘. Figma TabBar/Mobile 이 상태(활성·비활성)마다 선 색을 담아 따로 준 SVG 를 그대로 쓴다(색을 CSS로 바꾸지 않는다).
-// 활성 #0E6B5C(accent), 비활성 #5A6863(ink3). 원본: Butler 화면 구조 · IA · 와이어프레임 › 01 Foundations › TabBar/Mobile
+// 활성 #1C2027(ink), 비활성 #656D78(ink3) — #311 디자인 개편에서 선택 색을 초록 대신 진한 글자로 바꿨다(docs/design/design.md §7-9).
+// 다크 모드는 임대인 웹에만 켜지므로(displaySettings.applySettings) 앱 탭 아이콘은 라이트 색 하나만 둔다. 원본: Butler 화면 구조 · IA · 와이어프레임 › 01 Foundations › TabBar/Mobile
 import buildingOff from './assets/tab-building-off.svg';
 import buildingOn from './assets/tab-building-on.svg';
 import homeOff from './assets/tab-home-off.svg';

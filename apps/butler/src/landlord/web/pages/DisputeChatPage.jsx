@@ -98,7 +98,7 @@ export const DisputeChatPage = ({ isApp = false, initialDraft = '' }) => {
           type="button"
           onClick={() => setIsListOpen((open) => !open)}
           aria-expanded={isListOpen}
-          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-btn border border-line bg-surface px-3 text-label font-semibold text-ink lg:hidden"
+          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-btn border border-dash bg-surface px-3 text-label font-semibold text-ink lg:hidden"
         >
           <List size={16} />
           상담 목록

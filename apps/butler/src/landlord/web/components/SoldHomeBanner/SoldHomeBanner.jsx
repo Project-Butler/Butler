@@ -39,7 +39,7 @@ export const SoldHomeBanner = ({ ownershipId, endedOn, isSold, onRemoved, onUnau
       <button
         type="button"
         onClick={() => setIsConfirming(true)}
-        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-line bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-2"
+        className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-dash bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-2"
       >
         <Trash2 size={16} className="text-crit" aria-hidden="true" />
         목록에서 지우기

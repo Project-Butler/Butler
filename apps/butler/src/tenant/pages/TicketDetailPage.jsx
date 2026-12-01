@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card, MobileFormLayout, MobileShell } from '@butler/ui';
+import { Badge, Button, Card, MobileFormLayout, MobileShell, PageSkeleton } from '@butler/ui';
 import { getTicket, patchTicket, postDocumentDownloadUrl } from '@butler/api-client';
 import { Check, Wrench } from 'lucide-react';
 import { isUnauthorizedError, toApiError } from '../../shared/apiError';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
 import { getRoomLabel } from '../../shared/room';
 import { getTicketCategoryLabel } from '../../shared/ticketLabels';
+import { TicketChatButton } from '../components/TicketChatButton/TicketChatButton';
 import { TicketStepBar } from '../components/TicketStepBar/TicketStepBar';
 import { useLoad } from '../hooks/useLoad';
 import { useTenantTabs } from '../hooks/useTenantTabs';
@@ -26,14 +27,14 @@ const OpenSteps = ({ createdAt }) => (
       </div>
     </li>
     <li className="flex gap-3">
-      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-line bg-surface" aria-hidden="true" />
+      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-dash bg-surface" aria-hidden="true" />
       <div className="pb-4">
         <p className="text-m-label text-ink-3">처리 중</p>
         <p className="text-m-sub text-ink-3">임대인이 확인하면 바뀌어요</p>
       </div>
     </li>
     <li className="flex gap-3">
-      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-line bg-surface" aria-hidden="true" />
+      <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-dash bg-surface" aria-hidden="true" />
       <p className="text-m-label text-ink-3">완료</p>
     </li>
   </ol>
@@ -51,7 +52,7 @@ const TicketBody = ({ ticket }) => {
             {badge.label}
           </Badge>
           <Badge mobile>{getTicketCategoryLabel(ticket.category)}</Badge>
-          {roomLabel && <span className="rounded-chip border border-line bg-surface px-2 py-0.5 text-chip font-semibold text-ink-2">{roomLabel}</span>}
+          {roomLabel && <span className="rounded-chip border border-dash bg-surface px-2 py-0.5 text-chip font-semibold text-ink-2">{roomLabel}</span>}
         </div>
         <h1 className="mt-2 text-[18px] font-bold leading-snug text-ink">{ticket.title}</h1>
         <p className="mt-1 text-m-sub text-ink-3">
@@ -124,9 +125,7 @@ export const TicketDetailPage = ({ onUnauthorized }) => {
   const content = (
     <>
       {ticket.isLoading && !ticket.data && (
-        <p role="status" className="text-body text-ink-3">
-          요청을 불러오는 중이에요
-        </p>
+        <PageSkeleton variant="detail" />
       )}
       {ticket.error && (
         <Card>
@@ -141,6 +140,7 @@ export const TicketDetailPage = ({ onUnauthorized }) => {
         </Card>
       )}
       {ticket.data && <TicketBody ticket={ticket.data} />}
+      {ticket.data && <TicketChatButton ticket={ticket.data} onUnauthorized={onUnauthorized} />}
       {cancel.error && (
         <p role="alert" className="text-m-sub text-crit-ink">
           {cancel.error.message}

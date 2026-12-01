@@ -8,7 +8,7 @@ const AttachmentTile = ({ item, disabled, onRemove }) => {
   const Icon = isVideo ? FileVideo : FileText;
   return (
     <li className="relative">
-      <div className="relative flex h-[72px] w-[72px] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-input border border-line bg-surface-2 text-accent-strong">
+      <div className="relative flex h-[72px] w-[72px] flex-col items-center justify-center gap-0.5 overflow-hidden rounded-input border border-dash bg-surface-2 text-accent-strong">
         {item.previewUrl ? (
           <img src={item.previewUrl} alt={item.fileName} className="h-full w-full object-cover" />
         ) : (
@@ -75,7 +75,7 @@ export const TicketAttachmentField = ({ uploads, disabled = false }) => {
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={disabled || storageUnavailable || isFull}
-          className="flex h-9 items-center gap-1 rounded-btn border border-line bg-surface px-3 text-m-label font-semibold text-ink disabled:opacity-50"
+          className="flex h-9 items-center gap-1 rounded-btn border border-dash bg-surface px-3 text-m-label font-semibold text-ink disabled:opacity-50"
         >
           <ImagePlus size={16} strokeWidth={1.8} aria-hidden="true" />
           추가

@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card } from '@butler/ui';
+import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { getContractList } from '@butler/api-client';
 import { ChevronRight, FileText, Wrench } from 'lucide-react';
 import { formatDday, formatMonthDay, formatPeriod, getTenantEndedNotice, getTenantStatusBadge, isEndedByOwnership } from '../../shared/contractFormat';
@@ -70,9 +70,7 @@ export const HomePage = ({ user, onUnauthorized }) => {
       <h1 className="text-m-h1 font-bold text-ink">{user.name} 님, 안녕하세요</h1>
 
       {contracts.isLoading && (
-        <p role="status" className="text-body text-ink-3">
-          계약을 불러오는 중이에요
-        </p>
+        <PageSkeleton variant="list" rows={2} />
       )}
       {contracts.error && (
         <Card>

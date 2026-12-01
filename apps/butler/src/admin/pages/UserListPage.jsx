@@ -61,7 +61,7 @@ export const UserListPage = ({ onNavigate, onUnauthorized }) => {
 
       <Card className="space-y-4 p-5">
         <form onSubmit={handleSearch} className="flex gap-2" role="search">
-          <label className="flex h-11 flex-1 items-center gap-2 rounded-input border border-line bg-surface px-3.5 focus-within:border-accent">
+          <label className="flex h-11 flex-1 items-center gap-2 rounded-input border border-dash bg-surface px-3.5 focus-within:border-accent">
             <Search size={18} className="text-ink-3" aria-hidden="true" />
             <span className="sr-only">이메일 또는 이름</span>
             <input

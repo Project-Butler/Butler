@@ -134,7 +134,7 @@ export const CommunityPostListPage = ({ frame, building }) => {
             {list.hasNextPage && (
               <div className="border-t border-line p-4 text-center">
                 <Button variant="secondary" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                  {list.isFetchingNextPage ? '불러오는 중' : '더 보기'}
+                  더 보기
                 </Button>
               </div>
             )}

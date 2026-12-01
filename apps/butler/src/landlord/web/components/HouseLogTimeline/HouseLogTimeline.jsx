@@ -311,7 +311,7 @@ export const HouseLogTimeline = ({
             </div>
           ) : (
             <span
-              className={`pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-line bg-surface px-2 text-chip font-semibold text-ink-2 ${
+              className={`pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-dash bg-surface px-2 text-chip font-semibold text-ink-2 ${
                 today > axis.end ? 'right-0' : 'left-0'
               }`}
               data-testid="today-outside"
@@ -332,7 +332,7 @@ export const HouseLogTimeline = ({
           </div>
         )}
         {showEmpty && !lapsedContract && (
-          <div className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-line bg-surface py-1 pl-4 pr-1 text-body text-ink-2">
+          <div className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-dash bg-surface py-1 pl-4 pr-1 text-body text-ink-2">
             {isVerificationLost
               ? '다시 인증하면 계약이 보여요'
               : canRegisterContract

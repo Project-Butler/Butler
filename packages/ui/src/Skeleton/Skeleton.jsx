@@ -6,9 +6,9 @@ const BLOCK = 'animate-pulse rounded-btn bg-line motion-reduce:animate-none';
 // 한 덩어리. 크기·모양은 className(h-4 w-1/3 등)으로 정한다.
 export const Skeleton = ({ className = '' }) => <div aria-hidden="true" className={`${BLOCK} ${className}`} />;
 
-// 스켈레톤 묶음의 바깥. 읽기 전용 안내(label)와 aria-busy를 단다.
-export const SkeletonStatus = ({ label = '불러오는 중입니다', className = '', children }) => (
-  <div role="status" aria-busy="true" className={className}>
+// 스켈레톤 묶음의 바깥. 읽기 전용 안내(label)와 aria-busy를 단다. 나머지 속성(data-* 등)은 그대로 붙인다.
+export const SkeletonStatus = ({ label = '불러오는 중입니다', className = '', children, ...rest }) => (
+  <div role="status" aria-busy="true" className={className} {...rest}>
     <span className="sr-only">{label}</span>
     {children}
   </div>

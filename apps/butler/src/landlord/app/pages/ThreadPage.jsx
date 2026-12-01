@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Lock } from 'lucide-react';
-import { Button, MobileFormLayout } from '@butler/ui';
+import { Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../../shared/NoticeBox';
 import { MessageList } from '../../../shared/threads/MessageList';
 import { ThreadComposer } from '../../../shared/threads/ThreadComposer';
@@ -42,9 +42,7 @@ export const ThreadPage = ({ threadId, user, onUnauthorized }) => {
         {error ? (
           <NoticeBox>{error.message}</NoticeBox>
         ) : (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="text" rows={6} className="py-4" />
         )}
       </MobileFormLayout>
     );
@@ -79,7 +77,7 @@ export const ThreadPage = ({ threadId, user, onUnauthorized }) => {
 
       {hasOlder && (
         <Button variant="secondary" size="h44" disabled={isLoadingOlder} onClick={loadOlder}>
-          {isLoadingOlder ? '불러오는 중' : olderError ? '다시 시도' : '이전 메시지 더 보기'}
+          {olderError ? '다시 시도' : '이전 메시지 더 보기'}
         </Button>
       )}
       {olderError && <NoticeBox>{olderError.message}</NoticeBox>}

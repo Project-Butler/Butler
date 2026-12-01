@@ -38,7 +38,7 @@ const PropertyRow = ({ property, isFormer = false, isSelected, onSelect }) => {
       title={property.displayName}
       onClick={() => onSelect(property.id)}
       className={`flex w-full items-center gap-3 rounded-card border-2 bg-surface p-4 text-left transition-colors hover:bg-surface-2 ${
-        isSelected ? 'border-accent' : 'border-line'
+        isSelected ? 'border-accent' : 'border-dash'
       }`}
     >
       <IconTile icon={Building2} tone={isSelected ? 'accent' : 'mute'} />

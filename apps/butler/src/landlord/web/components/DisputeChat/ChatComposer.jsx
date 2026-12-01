@@ -32,7 +32,7 @@ export const ChatComposer = ({ value, onChange, onSubmit, isPending, compact = f
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
         placeholder="겪고 있는 상황을 적어 주세요. 예: 계약이 끝났는데 집주인이 보증금을 안 돌려줘요."
-        className="w-full resize-none rounded-input border border-line bg-surface px-3.5 py-3 text-body text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+        className="w-full resize-none rounded-input border border-dash bg-surface px-3.5 py-3 text-body text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
       />
       <div className="mt-2 flex items-center justify-between gap-3">
         <p className={`font-num text-chip tabular-nums ${value.length > MAX_QUESTION_LENGTH ? 'text-crit-ink' : 'text-ink-3'}`}>

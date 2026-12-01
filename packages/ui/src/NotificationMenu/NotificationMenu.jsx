@@ -36,7 +36,7 @@ export const NotificationMenu = ({ items = [], emptyText = '새 알림이 없어
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full z-20 mt-2 w-80 overflow-hidden rounded-btn border border-line bg-surface">
+        <div className="absolute right-0 top-full z-20 mt-2 w-80 overflow-hidden rounded-btn border border-dash bg-surface">
           {items.length === 0 ? (
             <p className="px-4 py-6 text-center text-body text-ink-3">{emptyText}</p>
           ) : (

@@ -49,7 +49,7 @@ const useDocumentImageUrls = (documents, localUrls, onUnauthorized) => {
 const Checkbox = ({ checked }) => (
   <span
     aria-hidden="true"
-    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${checked ? 'bg-accent text-white' : 'border border-line bg-surface'}`}
+    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded ${checked ? 'bg-accent text-white' : 'border border-dash bg-surface'}`}
   >
     {checked && <Check size={13} strokeWidth={2.5} />}
   </span>
@@ -144,7 +144,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
             <li key={document.id}>
               <label
                 className={`flex cursor-pointer items-center gap-3 rounded-input p-3 transition-colors ${
-                  checked ? 'border-2 border-accent' : 'border border-line hover:bg-surface-2'
+                  checked ? 'border-2 border-accent' : 'border border-dash hover:bg-surface-2'
                 }`}
               >
                 <input type="checkbox" className="sr-only" checked={checked} onChange={() => onToggle(document.id)} />
@@ -171,7 +171,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
           );
         })}
         {uploadingFiles.map((item) => (
-          <li key={item.key} className="flex items-center gap-3 rounded-input border border-dashed border-line p-3">
+          <li key={item.key} className="flex items-center gap-3 rounded-input border border-dashed border-dash p-3">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-btn bg-surface-2 text-ink-3" aria-hidden="true">
               <FileText size={17} strokeWidth={1.8} />
             </span>
@@ -192,7 +192,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
         ))}
       </ul>
 
-      <div className="rounded-input border border-line p-3">
+      <div className="rounded-input border border-dash p-3">
         <div className="flex items-center justify-between">
           <p className="text-body font-semibold text-ink">
             사진{' '}
@@ -212,7 +212,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
               <li key={photo.id} className="min-w-0 space-y-1">
                 <label
                   className={`relative block h-20 cursor-pointer overflow-hidden rounded-input bg-surface-2 ${
-                    checked ? 'border-2 border-accent' : 'border border-line hover:opacity-90'
+                    checked ? 'border-2 border-accent' : 'border border-dash hover:opacity-90'
                   }`}
                   title={photo.fileName}
                 >
@@ -220,7 +220,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
                   {url ? (
                     <img src={url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <span className="flex h-full items-center justify-center text-chip text-ink-3">불러오는 중</span>
+                    <span aria-hidden="true" className="block h-full w-full animate-pulse bg-line motion-reduce:animate-none" />
                   )}
                   <span className="absolute left-1 top-1">
                     <Checkbox checked={checked} />
@@ -232,7 +232,7 @@ const DocumentsStep = ({ documentList, uploads, documents, selectedIds, imageUrl
           })}
           {uploadingPhotos.map((item) => (
             <li key={item.key} className="min-w-0 space-y-1">
-              <span className="flex h-20 flex-col items-center justify-center rounded-input border border-dashed border-line bg-surface-2 px-1 text-center text-chip">
+              <span className="flex h-20 flex-col items-center justify-center rounded-input border border-dashed border-dash bg-surface-2 px-1 text-center text-chip">
                 {item.status === 'error' ? (
                   <button type="button" onClick={() => uploads.dismiss(item.key)} className="text-crit-ink" title={item.error}>
                     못 올렸어요 · 지우기
@@ -301,7 +301,7 @@ const LinkStep = ({ invitation, tenantName }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-2 rounded-input border border-line bg-surface-2 p-1.5 pl-3">
+      <div className="flex items-center gap-2 rounded-input border border-dash bg-surface-2 p-1.5 pl-3">
         <input
           ref={inputRef}
           readOnly

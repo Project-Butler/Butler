@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, ChevronRight, X } from 'lucide-react';
-import { Button, MobileFormLayout, TextField } from '@butler/ui';
+import { Button, MobileFormLayout, TextField, PageSkeleton } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
@@ -43,9 +43,7 @@ const SEND_RESULT_MESSAGE = {
 };
 
 const Loading = () => (
-  <p role="status" className="py-10 text-center text-body text-ink-3">
-    불러오는 중입니다
-  </p>
+  <PageSkeleton variant="detail" />
 );
 
 const VisibilityCard = () => (
@@ -84,7 +82,7 @@ const ContractSheet = ({ options, selectedId, onSelect, onClose }) => {
                 aria-pressed={isSelected}
                 onClick={() => sheet.close(() => onSelect(option.id))}
                 className={`flex w-full items-center justify-between gap-3 rounded-input border px-4 py-3 text-left ${
-                  isSelected ? 'border-accent bg-accent-soft' : 'border-line bg-surface'
+                  isSelected ? 'border-accent bg-accent-soft' : 'border-dash bg-surface'
                 }`}
               >
                 <span className="flex min-w-0 flex-col gap-0.5">
@@ -128,7 +126,7 @@ const InviteDoneView = ({ invitation, tenantName, sendResult, isSending, onSend,
       value={invitation.inviteUrl}
       aria-label="초대 링크"
       onFocus={(event) => event.target.select()}
-      className="h-12 w-full truncate rounded-input border border-line bg-surface-2 px-3.5 font-num text-body text-ink-2 outline-none"
+      className="h-12 w-full truncate rounded-input border border-dash bg-surface-2 px-3.5 font-num text-body text-ink-2 outline-none"
     />
     <ul className="flex list-disc flex-col gap-1 rounded-input bg-surface-2 py-3 pl-8 pr-4 text-m-sub text-ink-2">
       <li>
@@ -274,7 +272,7 @@ const InviteForm = ({ current, goBack, onUnauthorized }) => {
                 aria-labelledby="invite-contract-label invite-contract-value"
                 onClick={() => setIsSheetOpen(true)}
                 disabled={isSubmitting}
-                className="flex h-12 items-center justify-between gap-2 rounded-input border border-line bg-surface px-3.5 text-left"
+                className="flex h-12 items-center justify-between gap-2 rounded-input border border-dash bg-surface px-3.5 text-left"
               >
                 <span id="invite-contract-value" className="min-w-0 truncate text-body text-ink">
                   {formatInviteContractLabel(selected)}

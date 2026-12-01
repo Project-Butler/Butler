@@ -58,7 +58,7 @@ const RoomPicker = ({ value, onChange, disabled }) => {
               disabled={disabled}
               onClick={() => onChange(option.value)}
               className={`inline-flex h-10 items-center rounded-full border px-3.5 text-label transition-colors disabled:opacity-60 ${
-                checked ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-line bg-surface font-medium text-ink-2 hover:bg-surface-2'
+                checked ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface font-medium text-ink-2 hover:bg-surface-2'
               }`}
             >
               {option.label}
@@ -151,7 +151,7 @@ export const ManagementLogForm = ({
         value={form.content}
         onChange={(event) => onChange('content', event.target.value)}
         disabled={disabled}
-        className="rounded-input border border-line bg-surface px-3 py-2.5 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
+        className="rounded-input border border-dash bg-surface px-3 py-2.5 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
       />
       {fieldError('content') && <p className="text-chip text-crit-ink">{fieldError('content')}</p>}
     </div>

@@ -17,7 +17,7 @@ export const FormSummary = ({ icon, title, rows, children }) => (
               <Check size={12} />
             </span>
           ) : (
-            <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border border-line" aria-label="입력 전" />
+            <span className="mt-0.5 h-5 w-5 shrink-0 rounded-full border border-dash" aria-label="입력 전" />
           )}
           <div className="min-w-0 flex-1">
             <p className="text-sub text-ink-3">{label}</p>

@@ -198,6 +198,33 @@ const findCoOwnerOwnershipIds = async (client, user, propertyId, now = getNow())
   return rows.filter((row) => row.userId !== user.id && isVerifiedNow(row, now)).map((row) => row.id);
 };
 
+// #301 이전 소유자 계약 안내. 요청자가 그 호실의 인증된 소유자일 때, 같은 호실에 인증을 잃었거나(미인증·만료)
+// 소유 관계가 끝난 다른 사람의 시작 전·진행 중 계약이 있으면 가장 늦은 종료일만 돌려준다.
+// 계약 내용·임차인 정보는 넣지 않는다(새 소유자가 임차인을 초대해 새 계약을 등록하도록 안내만 한다).
+// 돌려주는 값: { endDate: 'YYYY-MM-DD' | null }. 인증된 다른 소유자(공동 소유자)의 계약은 coOwners 목록으로 따로 본다.
+export const findPreviousOwnerContractNotice = async (user, propertyId) => {
+  const now = getNow();
+  const rows = await prisma.ownership.findMany({
+    where: { propertyId, endedAt: null, userId: user.id },
+    select: { verificationStatus: true, verificationExpiresAt: true },
+  });
+  if (!rows.some((row) => isVerifiedNow(row, now))) return { endDate: null };
+
+  const others = await prisma.ownership.findMany({
+    where: { propertyId, userId: { not: user.id }, removedAt: null },
+    select: { id: true, endedAt: true, verificationStatus: true, verificationExpiresAt: true },
+  });
+  const previousIds = others.filter((row) => row.endedAt || !isVerifiedNow(row, now)).map((row) => row.id);
+  if (previousIds.length === 0) return { endDate: null };
+
+  const latest = await prisma.contract.findFirst({
+    where: { ownershipId: { in: previousIds }, terminatedOn: null, endDate: { gte: new Date(`${getTodayKST()}T00:00:00Z`) } },
+    select: { endDate: true },
+    orderBy: { endDate: 'desc' },
+  });
+  return { endDate: latest ? toDateOnlyString(latest.endDate) : null };
+};
+
 // #290 계약은 인증된 소유자 중 한 사람만 등록한다. 같은 호실의 인증된 다른 소유자에게 시작 전·진행 중 계약이 있으면 막는다.
 // 미인증이 된 소유자의 계약은 세지 않는다. activeRows: 잠근 같은 호실의 활성 소유 관계.
 // 시작 전·진행 중 = 해지되지 않았고 종료일이 오늘(KST) 이후(ownershipEnd.js와 같은 조건).

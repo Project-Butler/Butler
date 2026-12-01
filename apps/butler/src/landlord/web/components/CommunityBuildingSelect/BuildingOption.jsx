@@ -16,7 +16,7 @@ export const BuildingOption = ({ building, isSelected, onSelect }) => (
       {isSelected ? (
         <Check size={22} strokeWidth={2.25} className="text-accent-strong" />
       ) : (
-        <i className="block h-5 w-5 rounded-full border-2 border-line bg-surface" />
+        <i className="block h-5 w-5 rounded-full border-2 border-dash bg-surface" />
       )}
     </span>
     <span className="flex min-w-0 flex-1 flex-col gap-0.5">

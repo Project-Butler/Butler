@@ -8,7 +8,7 @@ const PhotoTile = ({ document, number, entry, onOpen, onError, height }) => (
     type="button"
     aria-label={`사진 ${number} 크게 보기`}
     onClick={onOpen}
-    className={`relative overflow-hidden rounded-input border border-line bg-surface-2 ${height}`}
+    className={`relative overflow-hidden rounded-input border border-dash bg-surface-2 ${height}`}
   >
     {entry?.url && entry.status !== 'error' && (
       <img src={entry.url} alt="" draggable={false} onError={onError} className="h-full w-full object-cover" loading="lazy" />
@@ -45,7 +45,7 @@ export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title
     return (
     <li key={document.id} className={isCards ? 'flex items-center gap-3 rounded-card border border-line bg-surface p-3' : 'flex items-center gap-3'}>
       <span
-        className={`flex shrink-0 items-center justify-center rounded border border-line font-num text-[10px] font-bold ${isVideo ? 'bg-surface-2 text-ink-2' : 'bg-crit-box text-crit-ink'} ${isCards ? 'h-10 w-8' : 'h-14 w-11'}`}
+        className={`flex shrink-0 items-center justify-center rounded border border-dash font-num text-[10px] font-bold ${isVideo ? 'bg-surface-2 text-ink-2' : 'bg-crit-box text-crit-ink'} ${isCards ? 'h-10 w-8' : 'h-14 w-11'}`}
       >
         {getFileBadge(document)}
       </span>
@@ -57,7 +57,7 @@ export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title
         type="button"
         onClick={() => (isVideo ? setViewerIndex(position) : openFile(document))}
         aria-label={`${document.fileName} ${isVideo ? '재생' : '열기'}`}
-        className={isCards ? 'h-9 rounded-btn border border-line bg-surface px-3 text-btn-sm font-semibold text-ink hover:bg-surface-2' : 'px-1 text-m-sub font-semibold text-accent'}
+        className={isCards ? 'h-9 rounded-btn border border-dash bg-surface px-3 text-btn-sm font-semibold text-ink hover:bg-surface-2' : 'px-1 text-m-sub font-semibold text-accent'}
       >
         {isVideo ? '재생' : '열기'}
       </button>

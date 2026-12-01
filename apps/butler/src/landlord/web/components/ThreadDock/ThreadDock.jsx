@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@butler/ui';
 import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, ChevronUp, Lock, Minus, X } from 'lucide-react';
 import { NoticeBox } from '../../../../shared/NoticeBox';
@@ -54,9 +55,7 @@ const DockList = ({ dock, threads }) => (
       {threads.error ? (
         <NoticeBox>{threads.error.message}</NoticeBox>
       ) : threads.isLoading ? (
-        <p role="status" className="py-10 text-center text-body text-ink-3">
-          불러오는 중입니다
-        </p>
+        <PageSkeleton variant="text" rows={5} className="py-4" />
       ) : (
         <ThreadList threads={threads.items} myUserId={dock.userId} emptyText={LIST_EMPTY_TEXT} onOpen={(thread) => dock.openThread(thread.id)} />
       )}
@@ -115,16 +114,14 @@ const DockConversation = ({ dock, threadId, active }) => {
           error ? (
             <NoticeBox>{error.message}</NoticeBox>
           ) : (
-            <p role="status" className="py-10 text-center text-body text-ink-3">
-              불러오는 중입니다
-            </p>
+            <PageSkeleton variant="text" rows={5} className="py-4" />
           )
         ) : (
           <>
             <p className="rounded-input bg-surface-2 px-3.5 py-2.5 text-sub text-ink-2">{IMMUTABLE_NOTICE}</p>
             {hasOlder && (
               <button type="button" disabled={isLoadingOlder} onClick={loadOlder} className="mx-auto text-sub text-ink-3 underline disabled:opacity-50">
-                {isLoadingOlder ? '불러오는 중' : olderError ? '다시 시도' : '이전 메시지 더 보기'}
+                {olderError ? '다시 시도' : '이전 메시지 더 보기'}
               </button>
             )}
             {olderError && <NoticeBox>{olderError.message}</NoticeBox>}
@@ -171,7 +168,7 @@ const DockBar = ({ dock, threads, barRef }) => {
       type="button"
       onClick={dock.expand}
       aria-label={`${label} 펼치기${unread > 0 ? `, 안 읽은 메시지 ${unread}개` : ''}`}
-      className="fixed bottom-6 right-6 z-30 flex h-14 max-w-[280px] items-center gap-2.5 rounded-full border border-line bg-surface pl-3 pr-4 shadow-xl motion-safe:animate-[thread-dock-up_0.2s_ease-out]"
+      className="fixed bottom-6 right-6 z-30 flex h-14 max-w-[280px] items-center gap-2.5 rounded-full border border-dash bg-surface pl-3 pr-4 shadow-xl motion-safe:animate-[thread-dock-up_0.2s_ease-out]"
     >
       <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-chip font-semibold text-accent-strong">
         {name?.trim()?.[0] ?? '대'}
@@ -217,7 +214,7 @@ export const ThreadDock = () => {
         aria-modal="false"
         aria-labelledby={TITLE_ID}
         hidden={!isOpen}
-        className={`fixed bottom-0 right-0 top-16 z-30 w-full max-w-[380px] flex-col overflow-hidden border-l border-line bg-ground shadow-2xl motion-safe:animate-[thread-dock-up_0.2s_ease-out] lg:right-6 lg:top-auto lg:h-[min(640px,calc(100vh-24px))] lg:w-[380px] lg:rounded-t-[20px] lg:border ${isOpen ? 'flex' : 'hidden'}`}
+        className={`fixed bottom-0 right-0 top-16 z-30 w-full max-w-[380px] flex-col overflow-hidden border-l border-dash bg-ground shadow-2xl motion-safe:animate-[thread-dock-up_0.2s_ease-out] lg:right-6 lg:top-auto lg:h-[min(640px,calc(100vh-24px))] lg:w-[380px] lg:rounded-t-[20px] lg:border ${isOpen ? 'flex' : 'hidden'}`}
       >
         {dock.view === 'thread' && dock.threadId ? (
           <DockConversation key={dock.threadId} dock={dock} threadId={dock.threadId} active={isOpen} />

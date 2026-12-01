@@ -14,7 +14,7 @@ const PLACEMENT_CLASS = {
   end: '-translate-x-[calc(100%-24px)]',
 };
 const ACTION_CLASS =
-  'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-line bg-surface px-3.5 text-body font-semibold text-ink hover:bg-surface-2';
+  'inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-dash bg-surface px-3.5 text-body font-semibold text-ink hover:bg-surface-2';
 
 const TypeChip = ({ item }) =>
   item.kind === 'CONTRACT' ? <Badge tone="verified">계약·통지</Badge> : <Badge tone={TYPE_TONE[item.logType] ?? 'default'}>{getLogTypeLabel(item.logType)}</Badge>;
@@ -104,7 +104,7 @@ export const TimelinePopover = ({ group, percent, placement = 'center', anchorRe
       aria-label={label}
       tabIndex={-1}
       style={{ left: `${percent}%` }}
-      className={`absolute top-10 z-30 w-[320px] rounded-card border border-line bg-surface p-4 shadow-[0_12px_32px_rgba(21,32,28,0.16)] outline-none ${PLACEMENT_CLASS[placement]}`}
+      className={`absolute top-10 z-30 w-[320px] rounded-card border border-dash bg-surface p-4 shadow-[0_12px_32px_rgba(21,32,28,0.16)] outline-none ${PLACEMENT_CLASS[placement]}`}
     >
       <div className="flex items-center gap-2">
         <span className="font-num text-sub tabular-nums text-ink-3">{group.label ?? group.date}</span>

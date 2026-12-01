@@ -64,7 +64,7 @@ export const ReasonDialog = ({ title, description, confirmLabel, error, isLoadin
             rows={3}
             aria-invalid={reasonError ? true : undefined}
             className={`resize-none rounded-input border bg-surface px-3.5 py-2.5 text-body text-ink outline-none placeholder:text-ink-3 ${
-              reasonError ? 'border-crit' : 'border-line focus:border-accent'
+              reasonError ? 'border-crit' : 'border-dash focus:border-accent'
             }`}
             placeholder="감사 로그에 남습니다."
           />

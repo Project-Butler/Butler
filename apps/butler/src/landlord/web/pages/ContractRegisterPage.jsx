@@ -51,10 +51,10 @@ const ContractRegisterForm = ({ title, description, initialPropertyId, previous,
         onChange={(event) => setPropertyId(event.target.value)}
         // 갱신은 이전 계약과 같은 소유 관계여야 해서(D-05) 호실을 바꾸지 않는다.
         disabled={Boolean(previous) || !propertyList.data || isSubmitting}
-        className="h-12 rounded-input border border-line bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
+        className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
       >
         <option value="" disabled>
-          {propertyList.data ? '계약할 호실을 선택해 주세요' : '불러오는 중'}
+          계약할 호실을 선택해 주세요
         </option>
         {properties.map((item) => (
           <option key={item.id} value={item.id}>

@@ -1,5 +1,5 @@
 // Created: 2026-11-24
-import { Button, MobileFormLayout, RequiredMark } from '@butler/ui';
+import { Button, MobileFormLayout, RequiredMark, PageSkeleton } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { ContractForm } from '../../web/components/ContractForm/ContractForm';
 import { ContractOcrFill } from '../../web/components/ContractOcrFill/ContractOcrFill';
@@ -11,7 +11,7 @@ import { useGoBack, useGoTo } from '../utils/navigation';
 
 const CARD_CLASS = 'flex flex-col gap-6 rounded-card border border-line bg-surface p-4';
 const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
+  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
 
 const ContractRegisterForm = ({ title, initialPropertyId, previous, goBack, onUnauthorized }) => {
   const goTo = useGoTo();
@@ -55,7 +55,7 @@ const ContractRegisterForm = ({ title, initialPropertyId, previous, goBack, onUn
         className={SELECT_CLASS}
       >
         <option value="" disabled>
-          {propertyList.data ? '계약할 호실을 선택해 주세요' : '불러오는 중'}
+          계약할 호실을 선택해 주세요
         </option>
         {properties.map((item) => (
           <option key={item.id} value={item.id}>
@@ -131,9 +131,7 @@ export const ContractRegisterPage = ({ propertyId, renewFrom, onUnauthorized }) 
         {renewQuery.error ? (
           <NoticeBox>{renewQuery.error.message}</NoticeBox>
         ) : (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="detail" />
         )}
       </MobileFormLayout>
     );

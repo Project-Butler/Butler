@@ -1,5 +1,5 @@
 import { Settings } from 'lucide-react';
-import { Badge, Button } from '@butler/ui';
+import { Badge, Button, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetPropertyOwnershipList } from '../../web/hooks/useGetPropertyOwnershipList';
 import { getInitial, toPermissionRows, toVerificationRows } from '../utils/myInfoView';
@@ -52,9 +52,7 @@ const VerificationSection = ({ ownerships, onVerify, onRegister }) => {
       <h2 className={`${SECTION_TITLE} pb-1`}>권리자 인증</h2>
       {ownerships.error && <NoticeBox className="mb-4">{ownerships.error.message}</NoticeBox>}
       {!ownerships.error && ownerships.isLoading && (
-        <p role="status" className="py-6 text-center text-body text-ink-3">
-          불러오는 중입니다
-        </p>
+        <PageSkeleton variant="text" rows={2} className="py-3" />
       )}
       {ownerships.data && rows.length === 0 && (
         <div className="flex flex-col gap-3 pb-4 pt-2">

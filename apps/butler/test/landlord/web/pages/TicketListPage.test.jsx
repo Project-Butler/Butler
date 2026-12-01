@@ -76,18 +76,17 @@ beforeEach(() => {
   vi.mocked(getTicket).mockImplementation(async (id) => (id === 't2' ? ticket({ id: 't2', title: '욕실 환풍기', status: 'IN_PROGRESS', room: 'BATHROOM' }) : ticket()));
 });
 
-describe('거르기 카드와 표', () => {
-  it('상태 세그먼트에 개수, 표에 상태 칩·제목·호실·방·분류·요청 구분', async () => {
+describe('거르기 칩과 목록', () => {
+  it('상태 칩에 개수, 목록 줄에 ● 상태·제목·분류·방·요청자', async () => {
     renderPage();
     const status = await screen.findByRole('radiogroup', { name: '상태' });
     await waitFor(() => expect(within(status).getByRole('radio', { name: /처리할 요청\s*3/ })).toHaveAttribute('aria-checked', 'true'));
     expect(within(status).getByRole('radio', { name: /전체\s*6/ })).toBeInTheDocument();
     expect(within(status).getByRole('radio', { name: /완료\s*2/ })).toBeInTheDocument();
-    const row = (await screen.findByText('싱크대 아래 물이 새요')).closest('tr');
+    const row = (await screen.findByText('싱크대 아래 물이 새요')).closest('li');
     expect(within(row).getByText('확인 필요')).toBeInTheDocument();
-    expect(within(row).getByText('주방')).toBeInTheDocument();
-    expect(within(row).getByText('수리')).toBeInTheDocument();
-    expect(within(row).getByText('임차인')).toBeInTheDocument();
+    expect(within(row).getByText(/^수리 · 주방/)).toBeInTheDocument();
+    expect(within(row).getByText(/^임차인 .+ 요청$/)).toBeInTheDocument();
     expect(listCalls().at(-1)).toMatchObject({ status: 'OPEN,IN_PROGRESS', page: 1, size: 20 });
   });
 
@@ -103,7 +102,7 @@ describe('거르기 카드와 표', () => {
     expect(vi.mocked(getTicketList)).toHaveBeenCalledWith(expect.objectContaining({ size: 1, category: 'INSPECTION', room: 'NONE' }));
   });
 
-  it('키보드: 상태는 화살표로 옮겨 고르고, 표 행은 Space 로 연다', async () => {
+  it('키보드: 상태는 화살표로 옮겨 고르고, 목록 줄은 Space 로 연다', async () => {
     renderPage();
     await screen.findByText('싱크대 아래 물이 새요');
     const todo = screen.getByRole('radio', { name: /처리할 요청/ });
@@ -113,21 +112,22 @@ describe('거르기 카드와 표', () => {
     await userEvent.keyboard('{ArrowRight}');
     await waitFor(() => expect(screen.getByRole('radio', { name: /전체/ })).toHaveAttribute('aria-checked', 'true'));
     expect(screen.getByRole('radio', { name: /전체/ })).toHaveFocus();
-    const row = (await screen.findByText('욕실 환풍기')).closest('tr');
+    const row = (await screen.findByText('욕실 환풍기')).closest('button');
     row.focus();
     await userEvent.keyboard(' ');
     expect(row).toHaveAttribute('aria-current', 'true');
     expect(await screen.findByRole('complementary', { name: '요청 상세' })).toBeInTheDocument();
   });
 
-  it('같은 요청 주소로 다시 들어오면(종 알림 등) 닫았던 패널을 다시 연다', async () => {
+  it('같은 요청 주소로 다시 들어오면(종 알림 등) 닫았던 요청을 다시 연다', async () => {
     const handlers = { onNavigate: vi.fn(), onOpenRegister: vi.fn(), onCloseRegister: vi.fn(), onUnauthorized: vi.fn() };
     const { rerender } = render(<TicketListPage {...handlers} selectedTicketId="t1" navKey="k1" />);
     const panel = await screen.findByRole('complementary', { name: '요청 상세' });
     await userEvent.click(await within(panel).findByRole('button', { name: '요청 상세 닫기' }));
-    expect(screen.queryByRole('complementary', { name: '요청 상세' })).toBeNull();
+    // 오른쪽 회색 카드 자리는 남고 안내만 보인다(docs/24 시안 W-목록).
+    expect(await screen.findByText('요청을 고르세요')).toBeInTheDocument();
     rerender(<TicketListPage {...handlers} selectedTicketId="t1" navKey="k2" />);
-    expect(await screen.findByRole('complementary', { name: '요청 상세' })).toBeInTheDocument();
+    expect(await within(screen.getByRole('complementary', { name: '요청 상세' })).findByRole('button', { name: '요청 상세 닫기' })).toBeInTheDocument();
   });
 
   it('호실을 고르면 주소(?propertyId=)로 바꾼다', async () => {
@@ -259,11 +259,11 @@ describe('요청 등록 팝업', () => {
     const { onCloseRegister } = renderPage({ isRegisterOpen: true, propertyId: 'p1' });
     const dialog = await screen.findByRole('dialog', { name: '요청 등록' });
     await waitFor(() => expect(within(dialog).getByLabelText(/호실/)).toHaveValue('p1'));
-    await userEvent.selectOptions(within(dialog).getByLabelText(/분류/), 'INSPECTION');
-    await userEvent.selectOptions(within(dialog).getByLabelText(/방/), 'BOILER_ROOM');
+    await userEvent.click(within(within(dialog).getByRole('radiogroup', { name: '분류' })).getByRole('radio', { name: '점검' }));
+    await userEvent.click(within(within(dialog).getByRole('radiogroup', { name: '방' })).getByRole('radio', { name: '보일러실' }));
     await userEvent.type(within(dialog).getByLabelText(/제목/), '보일러 점검');
     await userEvent.type(within(dialog).getByLabelText(/내용/), '12월 첫 주 방문');
-    await userEvent.click(within(dialog).getByRole('button', { name: '등록' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: '요청 등록' }));
     expect(postTicket).toHaveBeenCalledWith({
       propertyId: 'p1',
       category: 'INSPECTION',

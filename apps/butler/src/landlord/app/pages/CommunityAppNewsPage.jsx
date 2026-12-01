@@ -1,4 +1,4 @@
-import { BRIEFING_LOADING_TEXT } from '../../web/components/CommunityBriefing/BriefingNote';
+import { BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { useGetCommunityNewsList } from '../../web/hooks/useGetCommunityNewsList';
 import { useLocalNewsState } from '../../web/pages/CommunityNewsPage';
 import { splitRegionName } from '../../web/utils/communityFormat';
@@ -23,7 +23,7 @@ const NewsRows = ({ items, label }) => (
 
 const ListState = ({ list }) => (
   <>
-    {list.isPending && <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>}
+    {list.isPending && <BriefingLoading className="px-4 py-3.5" />}
     {list.isError && <AppNote tone="error">{getErrorMessage(list.error)}</AppNote>}
   </>
 );
@@ -32,7 +32,7 @@ const LocalNewsCard = ({ building, sigunguName }) => {
   const { list, meta, items, sidoItems, isReady, isEmpty } = useLocalNewsState({ building });
   return (
     <AppCard title="우리 지역" scope={meta?.region.sigunguName ?? sigunguName}>
-      {!list.isError && !isReady && <AppNote>{BRIEFING_LOADING_TEXT}</AppNote>}
+      {!list.isError && !isReady && <BriefingLoading className="px-4 py-3.5" />}
       {list.isError && <AppNote tone="error">{getErrorMessage(list.error)}</AppNote>}
       {isEmpty && <AppNote>수집된 기사가 없습니다.</AppNote>}
       {isReady && !isEmpty && (

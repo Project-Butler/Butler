@@ -1,400 +1,247 @@
-import { Badge, Button, Card, PageSkeleton, StatCard } from '@butler/ui';
+import { BuildingArt, Button, Card, PageSkeleton, TicketPictogram } from '@butler/ui';
+import { ChevronRight } from 'lucide-react';
+import { formatDotDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../components/HomeBoard/HomeBoard';
 import { useGetContractList } from '../hooks/useGetContractList';
-import { useGetLandlordSetup } from '../hooks/useGetLandlordSetup';
-import { useGetManagementLogList } from '../hooks/useGetManagementLogList';
 import { useGetPropertyList } from '../hooks/useGetPropertyList';
-import { useGetPropertyOwnershipList } from '../hooks/useGetPropertyOwnershipList';
 import { useGetTicketList } from '../hooks/useGetTicketList';
+import { formatManwon, getTodayKST } from '../utils/contract';
+import { formatDateKST } from '../utils/format';
+import { toHomeBoard } from '../utils/homeBoard';
+import { getRequesterLabel } from '../utils/ticketView';
 
-// 인사 아래 한 줄: 할 일이 한 종류뿐이면 무엇을 볼지 덧붙인다(여러 종류면 건수만).
-const getTaskHint = ({ openTickets, rentDueContracts, expiringContracts }) => {
-  const kinds = [
-    openTickets.length > 0 && ' 들어온 수리 요청을 확인해 주세요.',
-    rentDueContracts.length > 0 && ' 오늘 월세 입금일인 계약을 확인해 주세요.',
-    expiringContracts.length > 0 && ' 종료가 가까운 계약을 확인해 주세요.',
-  ].filter(Boolean);
-  return kinds.length === 1 ? kinds[0] : '';
+// 임대인 웹 홈 (docs/design/design.md §6-1, 시안 웹 B안 + 월세를 C안처럼 오른쪽 열로).
+// 초록 배너(오늘 확인할 일) → 왼쪽: 수리·점검 목록(카드 없이) / 오른쪽: 회색 카드 통지 → 계약 중 → 월세.
+// 초기 세팅 안내는 시안에 없어 홈에 두지 않는다(초기 세팅 화면은 /landlord/setup 그대로).
+// 1280px 미만에서는 오른쪽 열이 좁아 글이 잘리므로 회색 카드를 목록 아래로 내린다(통지 · 계약 중 두 칸, 월세 한 줄 전체).
+// 숫자는 앱 홈과 같은 계산(utils/homeBoard)을 쓴다. 목록 API 최대 크기(100건)로 받아 화면에서 센다(서버 집계는 후속).
+const LIST_SIZE = 100;
+// 왼쪽 목록에 보여 줄 수리·점검 수(나머지는 [모두 보기] → 유지보수 요청)
+const TICKET_ROWS = 5;
+// 계약 중 칸 막대는 호실이 이 수 이하일 때만 칸으로 나눈다(넘으면 한 줄 막대).
+const SEGMENT_LIMIT = 20;
+// 공실 이름은 앞 3곳까지(나머지는 '외 N곳')
+const VACANT_NAMES = 3;
+// 월세 카드 아래 목록은 입금일이 늦은 것부터(최신순) 이 수만큼. 나머지는 [모두 보기] → 계약 목록.
+const RENT_ROWS = 4;
+
+const getHeadline = (taskCount) => (taskCount === 0 ? '오늘 확인할 일이 없어요' : `오늘 확인할 일 ${taskCount}건이 있어요`);
+
+// 초록 배너: 날짜 → 한 줄 → 수치 3개(이름 · 숫자). 오른쪽 아래 건물 4개는 장식이다.
+// 수리·점검 수는 목록을 받은 뒤에야 안다(받기 전에 0 으로 보이지 않게 ticketsReady 로 가른다).
+const HeroBanner = ({ today, board, ticketsReady }) => {
+  const stats = [
+    ['수리·점검', ticketsReady ? board.tickets.length : null],
+    ['통지 기한', board.noticeCount],
+    [`${Number(today.slice(5, 7))}월 월세`, board.rent?.count],
+  ];
+  return (
+    <section aria-label="오늘 확인할 일" className="relative overflow-hidden rounded-panel bg-hero px-7 py-4 text-white">
+      <p className="text-label text-hero-sub">{formatHomeDate(today)}</p>
+      <h1 className="mb-2 mt-1 text-page font-bold">
+        {board.taskCount == null ? (
+          <>
+            <span aria-hidden="true" className="inline-block h-7 w-72 max-w-full animate-pulse rounded-btn bg-white/20 align-middle motion-reduce:animate-none" />
+            <span className="sr-only">오늘 확인할 일을 불러오는 중입니다</span>
+          </>
+        ) : (
+          getHeadline(board.taskCount)
+        )}
+      </h1>
+      <dl className="flex items-baseline">
+        {stats.map(([label, value]) => (
+          <div key={label} className="flex items-baseline gap-2 border-l border-white/25 px-4 first:border-l-0 first:pl-0">
+            <dt className="text-body text-hero-sub">{label}</dt>
+            <dd className="font-num text-section font-bold tabular-nums">{value ?? '—'}</dd>
+          </div>
+        ))}
+      </dl>
+      <div aria-hidden="true" className="absolute bottom-0 right-9 hidden items-end px-6 xl:flex">
+        <span className="absolute inset-x-0 bottom-0 h-2.5 rounded-t-lg bg-white/15" />
+        <BuildingArt index={3} size={58} className="relative -mx-1.5" />
+        <BuildingArt index={0} size={78} className="relative z-10 -mx-1.5" />
+        <BuildingArt index={2} size={78} className="relative -mx-1.5" />
+        <BuildingArt index={1} size={66} className="relative -mx-1.5" />
+      </div>
+    </section>
+  );
 };
-import { formatAttachmentCount } from '../../../shared/upload/attachment';
-import { daysBetween, formatDday, formatManwon, formatPeriod, formatWon, getDdayTone, getTodayKST } from '../utils/contract';
-import { getRentDueToday, toScheduleEvents } from '../utils/dashboard';
-import { filterActionableTickets, toActivePropertyIds } from '../utils/ticketView';
-import { formatNumber, formatUnitSpec } from '../utils/format';
-import { formatLogDate } from '../utils/managementLog';
-import { getUnitTypeLabel } from '../utils/unitListing';
-import { getVerificationBadge } from '../utils/verificationBadge';
 
-// 표에 보여 줄 부동산 수(나머지는 [전체 보기] → 내 부동산)
-const TABLE_SIZE = 5;
-// 권리자 인증 KPI는 활성 소유 관계를 한 번에 최대 100건 받아 센다. 100건을 넘으면 인증 수가 적게 보인다(서버 집계는 후속).
-const OWNERSHIP_COUNT_SIZE = 100;
-// 계약 카드는 목록 API 최대 크기(100건)로 받아 화면에서 합산한다(D-11). 넘으면 '100건 이상'으로 알린다.
-const CONTRACT_SUM_SIZE = 100;
-const RECENT_LOG_SIZE = 5;
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+// 섹션 머리 오른쪽 [모두 보기 >]
+const AllLink = ({ onClick }) => (
+  <button type="button" onClick={onClick} className="ml-auto flex items-center gap-0.5 text-body font-bold text-accent hover:text-accent-strong">
+    모두 보기
+    <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
+  </button>
+);
 
-const getWeekday = (dateString) => WEEKDAYS[new Date(`${dateString}T00:00:00Z`).getUTCDay()];
+const SectionHead = ({ title, note, action }) => (
+  <div className="flex items-baseline gap-2 pb-2">
+    <h2 className="text-section font-bold text-ink">{title}</h2>
+    {note && <span className="font-num text-body tabular-nums text-ink-3">{note}</span>}
+    {action}
+  </div>
+);
 
-// 최근 하우스 로그(D-12): 오늘까지의 기록 최신 5개. 미래 기록은 그날이 되면 나온다.
-const RecentLogsCard = ({ onNavigate, onUnauthorized }) => {
-  const today = getTodayKST();
-  const { data, error, isLoading } = useGetManagementLogList({ until: today, size: RECENT_LOG_SIZE }, { onUnauthorized });
-  const logs = data?.items ?? [];
+// 왼쪽: 확인 필요 수리·점검 줄(그림 · 제목/설명 · 호실/요청자 · 접수일 · 상태 · 꺾쇠). 줄 전체가 상세로 가는 버튼이다.
+const TicketRows = ({ board, ticketList, onNavigate }) => {
+  if (ticketList.error) return <p className="py-4 text-body text-crit-ink">{ticketList.error.message}</p>;
+  if (!ticketList.data) return <PageSkeleton variant="text" rows={4} label="수리·점검 요청을 불러오는 중입니다" className="py-4" />;
+  if (board.tickets.length === 0) return <p className="border-t border-line py-8 text-center text-body text-ink-3">확인할 수리·점검 요청이 없어요</p>;
 
   return (
-    <Card className="p-5">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-body font-semibold text-ink">최근 하우스 로그</h3>
-        {logs.length > 0 && (
-          <Button variant="secondary" size="sm" onClick={() => onNavigate('logs')}>
-            전체 보기
+    <ul>
+      {board.tickets.slice(0, TICKET_ROWS).map((ticket) => (
+        <li key={ticket.id} className="border-t border-line">
+          <button
+            type="button"
+            onClick={() => onNavigate('ticketDetail', { ticketId: ticket.id })}
+            className="grid w-full grid-cols-home-ticket items-center gap-4 py-3 text-left transition-colors hover:bg-surface-2"
+          >
+            <TicketPictogram category={ticket.category} />
+            <span className="min-w-0">
+              <span className="block truncate text-card-sm font-semibold text-ink">{ticket.title}</span>
+              <span className="block truncate text-label text-ink-3">{ticket.description}</span>
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-body text-ink-2">{ticket.property?.displayName}</span>
+              <span className="block truncate text-label text-ink-3">{getRequesterLabel(ticket)}</span>
+            </span>
+            <span className="text-right font-num text-label tabular-nums text-ink-3">{formatDotDate(formatDateKST(ticket.createdAt))} 접수</span>
+            <span className="flex items-center gap-2 whitespace-nowrap text-label font-semibold text-ink">
+              <i aria-hidden="true" className="h-2 w-2 rounded-full bg-warn" />
+              확인 필요
+            </span>
+            <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+// 오른쪽 ① 갱신 거절 통지: 마감이 가장 가까운 계약 하나.
+const NoticePanel = ({ board, isLoading, error, onNavigate }) => {
+  const { notice } = board;
+  return (
+    <Card tone="panel">
+      {notice ? (
+        <>
+          <p className="truncate text-label text-ink-3">갱신 거절 통지 기한 · {notice.contract.property.displayName}</p>
+          <p className="mt-0.5 font-num text-num-lg font-bold tabular-nums text-accent">{formatMonthDay(notice.safeDeadline)}</p>
+          <NoticeProgress notice={notice} />
+          <Button className="mt-3 h-10 w-full" onClick={() => onNavigate('contractDetail', { contractId: notice.contract.id })}>
+            통지 기록하기
           </Button>
-        )}
-      </div>
-      <div className="mt-4 space-y-4">
-        {error && <p className="text-body text-crit-ink">{error.message}</p>}
-        {isLoading && !data && <PageSkeleton variant="text" rows={3} />}
-        {data && logs.length === 0 && (
-          <div className="space-y-3">
-            <p className="text-body text-ink-3">아직 하우스 로그가 없어요</p>
-            <Button variant="secondary" size="sm" onClick={() => onNavigate('buildingList')}>
-              호실 목록 보기
-            </Button>
+        </>
+      ) : (
+        <>
+          <h2 className="text-section font-bold text-ink">갱신 거절 통지</h2>
+          {isLoading && !error ? (
+            <PageSkeleton variant="text" rows={2} className="mt-2" />
+          ) : (
+            <p className={`mt-2 text-body ${error ? 'text-crit-ink' : 'text-ink-3'}`}>{error?.message ?? '지금 챙길 통지가 없어요'}</p>
+          )}
+        </>
+      )}
+    </Card>
+  );
+};
+
+const formatVacant = (names) =>
+  names.length === 0
+    ? '공실 없음'
+    : `공실 · ${names.slice(0, VACANT_NAMES).join(', ')}${names.length > VACANT_NAMES ? ` 외 ${names.length - VACANT_NAMES}곳` : ''}`;
+
+// 오른쪽 ② 계약 중: 진행 중 계약이 있는 호실 수 / 내 호실 수
+const OccupancyPanel = ({ occupancy, error }) => (
+  <Card tone="panel">
+    <h2 className="text-section font-bold text-ink">계약 중</h2>
+    {occupancy ? (
+      <>
+        <p className="mt-0.5 font-num text-kpi font-bold tabular-nums text-accent">
+          {occupancy.contracted}
+          <span className="ml-1 text-card-sm font-medium text-ink-2">/ {occupancy.total}곳</span>
+        </p>
+        {occupancy.total > 0 && occupancy.total <= SEGMENT_LIMIT ? (
+          <div aria-hidden="true" className="mb-2 mt-2.5 flex gap-1.5">
+            {Array.from({ length: occupancy.total }, (_, index) => (
+              <i
+                key={index}
+                className={`h-2.5 flex-1 rounded border ${index < occupancy.contracted ? 'border-accent bg-accent' : 'border-dash bg-surface'}`}
+              />
+            ))}
+          </div>
+        ) : (
+          <div aria-hidden="true" className="mb-2 mt-2.5 h-2.5 overflow-hidden rounded bg-dash">
+            <i className="block h-full bg-accent" style={{ width: `${occupancy.total ? (occupancy.contracted / occupancy.total) * 100 : 0}%` }} />
           </div>
         )}
-        {logs.map((log) => (
-          <button
-            key={log.id}
-            type="button"
-            onClick={() => onNavigate('logDetail', { logId: log.id })}
-            className="flex w-full gap-3 text-left hover:opacity-80"
-          >
-            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-            <span className="min-w-0">
-              <span className="block font-num text-chip text-ink-3">
-                {formatLogDate(log.occurredOn)} · {log.property.displayName}
-              </span>
-              <span className="block truncate text-body text-ink-2">
-                {log.title}
-                {formatAttachmentCount(log.attachments) && (
-                  <span className="ml-1.5 font-num text-chip tabular-nums text-ink-3">{formatAttachmentCount(log.attachments)}</span>
-                )}
-              </span>
-            </span>
-          </button>
-        ))}
-      </div>
-    </Card>
-  );
-};
+        <p className="truncate text-label text-ink-3">{formatVacant(occupancy.vacant)}</p>
+      </>
+    ) : (
+      <>{error ? <p className="mt-2 text-body text-crit-ink">{error.message}</p> : <PageSkeleton variant="text" rows={3} className="mt-2" />}</>
+    )}
+  </Card>
+);
 
-const countVerified = (ownershipList) =>
-  ownershipList.items.filter((ownership) => ownership.verificationStatus === 'VERIFIED').length;
+// 오른쪽 ③ 이번 달 월세 입금 예정: 막대 그래프(이번 달 전부) + 입금일이 늦은 것부터 4건. 나머지는 [모두 보기] → 계약 목록.
+const RentPanel = ({ rent, today, error, onNavigate, className = '' }) => (
+  <Card tone="panel" className={className}>
+    <SectionHead
+      title={`${Number(today.slice(5, 7))}월 월세 입금 예정`}
+      note={rent && rent.count > 0 ? `${rent.count}건 · ${formatManwon(rent.total)}` : null}
+      action={<AllLink onClick={() => onNavigate('contracts')} />}
+    />
+    {!rent && (error ? <p className="text-body text-crit-ink">{error.message}</p> : <PageSkeleton variant="text" rows={4} />)}
+    {rent && rent.count === 0 && <p className="text-body text-ink-3">이번 달 월세 입금이 없어요</p>}
+    {rent && rent.count > 0 && (
+      <>
+        <RentChart rent={rent} />
+        <ul className="mt-3 space-y-1">
+          {[...rent.items].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RENT_ROWS).map((item) => (
+            <li key={item.contract.id} className="flex gap-3 text-label text-ink-2">
+              <b className="w-11 shrink-0 font-num font-bold tabular-nums text-ink">{formatDotDate(item.date)}</b>
+              <span className="truncate">{item.contract.property.displayName}</span>
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </Card>
+);
 
-const getVerificationHint = ({ verified, total, error }) => {
-  if (error) return { hint: error.message, tone: 'crit' };
-  if (total == null) return { hint: '불러오는 중', tone: 'neutral' };
-  if (total === 0) return { hint: '등록한 부동산 없음', tone: 'neutral' };
-  const unverified = total - verified;
-  return unverified > 0 ? { hint: `인증 필요 ${unverified}건`, tone: 'crit' } : { hint: '모두 인증 완료', tone: 'ok' };
-};
-
-// 초기 세팅 안내: 진행률 + 등록한 호실 수
-const SetupCard = ({ setup, onNavigate }) => {
-  const { data, error } = setup;
-  if (error) return <Card className="p-5 text-body text-crit-ink">{error.message}</Card>;
-  if (!data) return null;
-
-  const propertyCount = data.steps.find((step) => step.key === 'PROPERTY')?.count ?? 0;
-  const message = propertyCount === 0 ? '첫 부동산을 등록해 보세요' : `호실 ${propertyCount}개를 등록했어요`;
-
-  return (
-    <Card className="flex items-center justify-between gap-4 p-5">
-      <div className="min-w-0">
-        <p className="text-chip font-medium text-ink-3">
-          초기 세팅 <span className="font-num tabular-nums">{data.progress}%</span>
-        </p>
-        <p className="mt-1 text-card font-semibold text-ink">{message}</p>
-      </div>
-      <Button className="shrink-0" onClick={() => onNavigate(propertyCount === 0 ? 'propertyRegister' : 'setup')}>
-        {propertyCount === 0 ? '부동산 등록' : '초기 세팅 보기'}
-      </Button>
-    </Card>
-  );
-};
-
-export const LandlordDashboard = ({ userName, onNavigate, onUnauthorized }) => {
-  const setup = useGetLandlordSetup({ onUnauthorized });
-  const propertyList = useGetPropertyList({ relation: 'OWNER', size: TABLE_SIZE }, { onUnauthorized });
-  const properties = propertyList.data?.items ?? [];
-  const propertyTotal = propertyList.data?.meta.total ?? null;
-  const ownershipList = useGetPropertyOwnershipList({ active: 'true', size: OWNERSHIP_COUNT_SIZE }, { onUnauthorized });
-  const verification = {
-    error: ownershipList.error,
-    verified: ownershipList.data ? countVerified(ownershipList.data) : null,
-    total: ownershipList.data?.meta.total ?? null,
-  };
-  const verificationHint = getVerificationHint(verification);
-
+export const LandlordDashboard = ({ onNavigate, onUnauthorized }) => {
   const today = getTodayKST();
-  // 시작 전·진행 중 계약을 한 번에 받는다. 예정 일정은 전부, 나머지(총 보증금 D-16·계약 중·오늘 할 일·
-  // 내 부동산 표)는 진행 중(ACTIVE·EXPIRING_SOON)만 쓴다. 소유가 끝난 호실의 계약은 할 일이 아니므로 뺀다.
-  const liveContracts = useGetContractList(
-    { status: 'UPCOMING,ACTIVE,EXPIRING_SOON', sort: 'endDate:asc', size: CONTRACT_SUM_SIZE, activeOwnership: 'true' },
+  // 시작 전·진행 중 계약(소유가 끝난 호실 제외). 통지·월세·계약 중은 진행 중(ACTIVE·EXPIRING_SOON)만 쓴다.
+  const contracts = useGetContractList(
+    { status: 'UPCOMING,ACTIVE,EXPIRING_SOON', sort: 'endDate:asc', size: LIST_SIZE, activeOwnership: 'true' },
     { onUnauthorized },
   );
-  const liveItems = liveContracts.data?.items ?? [];
-  const contracts = liveItems.filter((contract) => contract.status !== 'UPCOMING');
-  const contractTotal = liveContracts.data ? contracts.length : null;
-  const isContractCapped = (liveContracts.data?.meta.total ?? 0) > CONTRACT_SUM_SIZE;
-  const depositSum = contracts.reduce((sum, contract) => sum + contract.deposit, 0);
-  // 종료일 오름차순으로 받았으므로 그대로 쓴다.
-  const expiringContracts = contracts.filter((contract) => contract.status === 'EXPIRING_SOON');
-  // 오늘이 월세 입금일인 계약(당일에만, #76)
-  const rentDueContracts = getRentDueToday(contracts, today);
-  // 확인 필요(접수) 수리 요청도 오늘 할 일(docs/10 D18). 처리할 수 없는 요청(소유가 끝난 호실)은 뺀다. 사이드바 개수와 같은 크기(최대 100건)로 받는다.
-  const openTicketList = useGetTicketList({ status: 'OPEN', size: 100 }, { onUnauthorized });
-  // 처리할 수 있는지는 지금 소유 중인 호실로 판단한다(아래 내 부동산 표는 5건만 받으므로 따로 받는다).
-  const activeProperties = useGetPropertyList({ relation: 'OWNER', size: 100 }, { onUnauthorized });
-  const openTickets = filterActionableTickets(openTicketList.data?.items, toActivePropertyIds(activeProperties.data?.items));
-  const taskCount = openTickets.length + rentDueContracts.length + expiringContracts.length;
-  const contractByPropertyId = new Map(contracts.map((contract) => [contract.property.id, contract]));
-  const schedules = toScheduleEvents(liveItems, today);
-  const depositHint = liveContracts.error
-    ? liveContracts.error.message
-    : contractTotal == null
-      ? '불러오는 중'
-      : isContractCapped
-        ? `100건 이상 · 앞 ${CONTRACT_SUM_SIZE}건 합계`
-        : `계약 ${contractTotal}건 합계`;
+  // 지금 소유 중인 호실: 처리할 수 있는 수리 요청 판단 · 공실 · 계약 중 전체 수
+  const properties = useGetPropertyList({ relation: 'OWNER', size: LIST_SIZE }, { onUnauthorized });
+  // 확인 필요(접수) 수리 요청. 사이드바 개수와 같은 크기(최대 100건)로 받는다.
+  const ticketList = useGetTicketList({ status: 'OPEN', size: LIST_SIZE }, { onUnauthorized });
+  const board = toHomeBoard({ contracts: contracts.data, properties: properties.data, openTickets: ticketList.data?.items ?? [], today });
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="font-num text-body tabular-nums text-ink-3">
-          {today} ({getWeekday(today)})
-        </p>
-        <h2 className="mt-1 text-h1 font-bold text-ink">안녕하세요, {userName}님</h2>
-        <p className="mt-1 text-body text-ink-2">
-          {taskCount === 0 ? '오늘 확인할 일이 없습니다.' : `오늘 확인할 일이 ${taskCount}건 있습니다.${getTaskHint({ openTickets, rentDueContracts, expiringContracts })}`}
-        </p>
-      </div>
+    <div className="space-y-5">
+      <HeroBanner today={today} board={board} ticketsReady={Boolean(ticketList.data)} />
 
-      <SetupCard setup={setup} onNavigate={onNavigate} />
-
-      {/* KPI 4칸(design.md §6): 총 보증금(넓게) · 보유 부동산 · 계약 중 · 권리자 인증.
-          총 보증금은 억 단위 11~14자리라 1024px에서도 넘치지 않게 2칸을 준다. */}
-      <div className="grid grid-cols-5 gap-4">
-        <div className="col-span-2">
-          <StatCard
-            label="총 보증금"
-            value={contractTotal != null ? formatNumber(depositSum) : '—'}
-            unit="원"
-            hint={depositHint}
-            hintTone={liveContracts.error ? 'crit' : isContractCapped ? 'warn' : 'neutral'}
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-home xl:gap-x-6">
+        <section aria-label="수리·점검">
+          <SectionHead
+            title="수리·점검"
+            note={ticketList.data ? `확인 필요 ${board.tickets.length}` : null}
+            action={<AllLink onClick={() => onNavigate('tickets')} />}
           />
+          <TicketRows board={board} ticketList={ticketList} onNavigate={onNavigate} />
+        </section>
+
+        <div className="grid grid-cols-2 items-start gap-4 xl:flex xl:flex-col xl:items-stretch">
+          <NoticePanel board={board} isLoading={contracts.isLoading} error={contracts.error} onNavigate={onNavigate} />
+          <OccupancyPanel occupancy={board.occupancy} error={contracts.error ?? properties.error} />
+          <RentPanel rent={board.rent} today={today} error={contracts.error} onNavigate={onNavigate} className="col-span-2" />
         </div>
-        <StatCard
-          label="보유 부동산"
-          value={propertyTotal ?? '—'}
-          unit="건"
-          hint={
-            propertyList.error
-              ? propertyList.error.message
-              : propertyTotal != null
-                ? `호실 ${propertyTotal}`
-                : '불러오는 중'
-          }
-          hintTone={propertyList.error ? 'crit' : 'neutral'}
-        />
-        <StatCard
-          label="계약 중"
-          value={contractTotal ?? '—'}
-          unit="건"
-          hint={contractTotal != null ? `종료 임박 ${expiringContracts.length}건` : undefined}
-          hintTone={expiringContracts.length > 0 ? 'warn' : 'neutral'}
-        />
-        <StatCard
-          label="권리자 인증"
-          value={verification.verified ?? '—'}
-          unit={verification.total != null ? `/ ${verification.total}` : undefined}
-          hint={verificationHint.hint}
-          hintTone={verificationHint.tone}
-        />
-      </div>
-
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="col-span-2 p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-body font-semibold text-ink">오늘 할 일</h3>
-            <span className="font-num text-chip tabular-nums text-ink-3">{taskCount}건</span>
-          </div>
-          <div className="mt-4 space-y-3">
-            {liveContracts.error && <p className="text-body text-crit-ink">{liveContracts.error.message}</p>}
-            {liveContracts.data && taskCount === 0 && (
-              <p className="py-4 text-center text-body text-ink-3">오늘 할 일이 없습니다</p>
-            )}
-            {openTickets.map((ticket) => (
-              <div key={`${ticket.id}-ticket`} className="flex items-start justify-between gap-4 rounded-btn border border-line p-3">
-                <div className="min-w-0">
-                  <Badge tone="warning">확인 필요</Badge>
-                  <p className="mt-1.5 text-body font-semibold text-ink">수리 요청이 들어왔어요</p>
-                  <p className="mt-0.5 text-chip text-ink-3">
-                    {ticket.property?.displayName} · {ticket.title}
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="shrink-0 whitespace-nowrap"
-                  onClick={() => onNavigate('ticketDetail', { ticketId: ticket.id })}
-                >
-                  요청 보기
-                </Button>
-              </div>
-            ))}
-            {rentDueContracts.map((contract) => (
-              <div key={`${contract.id}-rent`} className="flex items-start justify-between gap-4 rounded-btn border border-line p-3">
-                <div className="min-w-0">
-                  <Badge tone="warning">오늘</Badge>
-                  <p className="mt-1.5 text-body font-semibold text-ink">오늘 월세 입금일이에요</p>
-                  <p className="mt-0.5 text-chip text-ink-3">
-                    {contract.property.displayName} · <span className="font-num tabular-nums">{formatManwon(contract.monthlyRent)}</span>
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="shrink-0 whitespace-nowrap"
-                  onClick={() => onNavigate('contractDetail', { contractId: contract.id })}
-                >
-                  계약 보기
-                </Button>
-              </div>
-            ))}
-            {expiringContracts.map((contract) => (
-              <div key={contract.id} className="flex items-start justify-between gap-4 rounded-btn border border-line p-3">
-                <div className="min-w-0">
-                  <Badge tone={getDdayTone(contract.daysUntilEnd)} className="font-num tabular-nums">
-                    {formatDday(contract.daysUntilEnd)}
-                  </Badge>
-                  <p className="mt-1.5 text-body font-semibold text-ink">계약 종료 예정 — 갱신하거나 퇴거를 준비하세요</p>
-                  <p className="mt-0.5 text-chip text-ink-3">
-                    {contract.property.displayName} · <span className="font-num tabular-nums">{contract.endDate}</span> 종료
-                    · 보증금 <span className="font-num tabular-nums">{formatWon(contract.deposit)}</span>
-                  </p>
-                </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="shrink-0 whitespace-nowrap"
-                  onClick={() => onNavigate('contractDetail', { contractId: contract.id })}
-                >
-                  계약 보기
-                </Button>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-body font-semibold text-ink">예정 일정</h3>
-            <span className="text-chip text-ink-3">30일 이내</span>
-          </div>
-          <div className="mt-4 space-y-3">
-            {liveContracts.error && <p className="text-body text-crit-ink">{liveContracts.error.message}</p>}
-            {liveContracts.data && schedules.length === 0 && (
-              <p className="py-4 text-center text-body text-ink-3">30일 안의 일정이 없습니다</p>
-            )}
-            {schedules.map((event) => {
-              const days = daysBetween(today, event.date);
-              return (
-                <button
-                  key={event.key}
-                  type="button"
-                  onClick={() => onNavigate('contractDetail', { contractId: event.contract.id })}
-                  className="flex w-full items-start gap-3 text-left"
-                >
-                  <div className="w-10 shrink-0 text-center">
-                    <p className="font-num text-body font-bold tabular-nums text-ink">{event.date.slice(5)}</p>
-                    <p className="text-eyebrow text-ink-3">{getWeekday(event.date)}</p>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-body font-medium text-ink">{event.title}</p>
-                    <p className="truncate text-chip text-ink-3">
-                      {event.contract.property.displayName}
-                      {event.detail && <span className="font-num tabular-nums"> · {event.detail}</span>}
-                    </p>
-                  </div>
-                  <Badge tone={getDdayTone(days)} className="font-num tabular-nums">
-                    {formatDday(days)}
-                  </Badge>
-                </button>
-              );
-            })}
-          </div>
-        </Card>
-      </div>
-
-      <div className="grid grid-cols-3 gap-4">
-        <Card className="col-span-2 overflow-hidden p-0">
-          <div className="flex items-center justify-between p-5 pb-0">
-            <h3 className="text-body font-semibold text-ink">내 부동산</h3>
-            <div className="flex items-center gap-3">
-              <span className="font-num text-chip tabular-nums text-ink-3">{propertyTotal ?? 0}건</span>
-              <Button variant="secondary" size="sm" onClick={() => onNavigate('buildingList')}>
-                전체 보기
-              </Button>
-            </div>
-          </div>
-          <table className="mt-4 w-full text-body">
-            <thead>
-              <tr className="border-y border-line text-left text-chip text-ink-3">
-                <th className="px-5 py-2 font-medium">부동산</th>
-                <th className="px-3 py-2 font-medium">임차인</th>
-                <th className="px-3 py-2 font-medium">계약 기간</th>
-                <th className="px-5 py-2 font-medium">권리자 인증</th>
-              </tr>
-            </thead>
-            <tbody>
-              {properties.map((property) => {
-                const badge = getVerificationBadge(property.myRelation?.verificationStatus);
-                const spec = [getUnitTypeLabel(property.myListing?.unitType), formatUnitSpec(property)].filter(Boolean).join(' · ');
-                const contract = contractByPropertyId.get(property.id);
-                return (
-                  <tr key={property.id} className="border-b border-line last:border-b-0">
-                    <td className="px-5 py-3">
-                      <button
-                        type="button"
-                        onClick={() => onNavigate('propertyDetail', { propertyId: property.id })}
-                        className="text-left font-medium text-ink hover:text-accent-strong"
-                      >
-                        {property.displayName}
-                      </button>
-                      {spec && <p className="font-num text-chip tabular-nums text-ink-3">{spec}</p>}
-                    </td>
-                    {/* 진행 중 계약이 있는 호실만 임차인·기간을 보여 준다 */}
-                    <td className="px-3 py-3 text-ink-2">{contract?.tenantName ?? '—'}</td>
-                    <td className="px-3 py-3 font-num tabular-nums text-ink-2">{contract ? formatPeriod(contract) : '—'}</td>
-                    <td className="px-5 py-3">
-                      <Badge tone={badge.tone}>{badge.label}</Badge>
-                    </td>
-                  </tr>
-                );
-              })}
-              {properties.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-5 py-6 text-center text-ink-3">
-                    {propertyList.error?.message ?? (propertyList.isLoading ? '불러오는 중입니다' : '등록한 부동산이 없습니다')}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </Card>
-
-        <RecentLogsCard onNavigate={onNavigate} onUnauthorized={onUnauthorized} />
       </div>
     </div>
   );
