@@ -491,13 +491,25 @@ describe('분쟁 해결사', () => {
     expect(screen.getByText(/챗봇 화면 · "퇴거 후 벽지·장판 손상/)).toBeInTheDocument();
   });
 
-  it('AI는 오른쪽에 붙여 두지 않고, 첫 화면에는 입구가 없으며, 상황 안내를 다 읽은 맨 끝에서 챗봇 화면으로 간다', async () => {
+  it('AI는 오른쪽에 붙여 두지 않고, 웹 첫 화면은 맨 아래(도움받을 곳 다음)에만 입구가 있으며 누르면 빈 입력창으로 챗봇 화면에 간다', async () => {
     const user = userEvent.setup();
     renderAt('/disputes');
 
     expect(screen.getByRole('heading', { name: '임대차 분쟁 센터' })).toBeInTheDocument();
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /AI/ })).not.toBeInTheDocument();
+    const aiButtons = screen.getAllByRole('button', { name: /AI/ });
+    expect(aiButtons).toHaveLength(1);
+    // 위에서부터 다 훑어본 뒤에 닿는 자리: '어디에 도움을 요청할까요?' 다음
+    const helpHeading = screen.getByRole('heading', { name: '어디에 도움을 요청할까요?' });
+    expect(helpHeading.compareDocumentPosition(aiButtons[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await user.click(aiButtons[0]);
+    expect(screen.getByText('챗봇 화면 · 질문 없음')).toBeInTheDocument();
+  });
+
+  it('상황 안내를 다 읽은 맨 끝에서 상황을 넣은 질문을 들고 챗봇 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    renderAt('/disputes');
 
     await user.click(screen.getByRole('button', { name: /^원상복구·손해배상/ }));
     expect(await screen.findByText('답을 찾지 못하셨나요?')).toBeInTheDocument();
