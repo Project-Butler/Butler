@@ -169,10 +169,13 @@ describe('DocumentBoxPage (문서함)', () => {
     renderPage();
     const toggle = await screen.findByRole('button', { name: /예전 호실/ });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('헬리오시티 305동 804호')).not.toBeInTheDocument();
+    // 오른쪽 "내 호실" 카드(nav) 안에서 본다. 위 호실 선택 상자에는 예전 호실도 늘 들어 있다(docs/24 시안).
+    const nav = screen.getByRole('navigation', { name: '호실' });
+    expect(within(nav).queryByText(/305동 804호/)).not.toBeInTheDocument();
     await userEvent.click(toggle);
-    expect(screen.getByText('헬리오시티 305동 804호')).toBeInTheDocument();
-    expect(screen.getByText(/소유 종료/)).toBeInTheDocument();
+    expect(within(nav).getByText(/305동 804호/)).toBeInTheDocument();
+    expect(within(nav).getByText(/소유 종료/)).toBeInTheDocument();
+    expect(within(screen.getByRole('combobox', { name: '호실 선택' })).getByRole('option', { name: '헬리오시티 305동 804호' })).toBeInTheDocument();
   });
 
   it('예전 호실 주소로 열면 묶음이 펼쳐지고, 올리기와 삭제(공유한 계약서 포함)가 된다(2026-11-20)', async () => {
@@ -307,8 +310,9 @@ describe('DocumentBoxPage (문서함)', () => {
     await screen.findByText('등기부.pdf');
     await userEvent.click(screen.getByRole('button', { name: '등기부.pdf 더 보기' }));
     expect(api.postDocumentDownloadUrl).not.toHaveBeenCalled();
-    const row = screen.getByRole('button', { name: '등기부.pdf 열기' }).closest('tr');
-    await userEvent.click(row.querySelectorAll('td')[2]);
+    const row = screen.getByRole('button', { name: '등기부.pdf 열기' }).closest('li');
+    // 종류 칸(줄의 세 번째 칸)을 눌러도 연다.
+    await userEvent.click(row.children[2]);
     await waitFor(() => expect(api.postDocumentDownloadUrl).toHaveBeenCalledTimes(1));
   });
 

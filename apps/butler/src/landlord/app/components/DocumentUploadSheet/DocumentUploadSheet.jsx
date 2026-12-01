@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, FilterChip } from '@butler/ui';
+import { Button, FilterChip } from '@butler/ui';
 import { FileText, FileVideo, Image, Upload, X } from 'lucide-react';
 import { NoticeBox } from '../../../web/components/NoticeBox/NoticeBox';
 import { useDocumentBoxUploads } from '../../../web/hooks/useDocumentBoxUploads';
@@ -22,28 +22,38 @@ import { BottomSheet, useBottomSheet } from '../BottomSheet/BottomSheet';
 const SECTION_LABEL = 'text-m-label font-semibold text-ink';
 
 // 고른 파일 한 줄: 형식 아이콘 · 이름 · 크기 · 상태(대기 · 올리는 중 n% · 오류) · 빼기
+const StatusText = ({ dot, className = 'text-ink', children }) => (
+  <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-m-label font-semibold ${className}`}>
+    <i aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
+    {children}
+  </span>
+);
+
 const FileRow = ({ item, isSaving, onRemove }) => {
   const isUploading = item.status === 'uploading';
   const percent = Math.round(item.progress * 100);
   const Icon = item.mimeType?.startsWith('image/') ? Image : isVideoMimeType(item.mimeType) ? FileVideo : FileText;
   return (
-    <li className="rounded-input border border-dash p-2.5">
+    <li className="border-t border-line py-2 first:border-t-0">
       <div className="flex items-center gap-2.5">
-        <Icon size={18} className="shrink-0 text-ink-3" aria-hidden="true" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-input bg-surface-2 text-ink-2">
+          <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-body text-ink">{item.fileName}</span>
+          <span className="block truncate text-body font-semibold text-ink">{item.fileName}</span>
           <span className="font-num text-num-sub tabular-nums text-ink-3">{formatFileSize(item.sizeBytes)}</span>
         </span>
-        {item.status === 'pending' && <Badge mobile>대기</Badge>}
+        {/* 상태는 칩 대신 점 + 글자(design.md §7-4). */}
+        {item.status === 'pending' && <StatusText dot="bg-slot" className="text-ink-3">대기</StatusText>}
         {isUploading && (
-          <Badge mobile tone="warning">
+          <StatusText dot="bg-accent">
             <span className="font-num tabular-nums">{percent}%</span>
-          </Badge>
+          </StatusText>
         )}
         {item.status === 'error' && (
-          <Badge mobile tone="danger">
+          <StatusText dot="bg-crit" className="text-crit-ink">
             올리지 못함
-          </Badge>
+          </StatusText>
         )}
         <button
           type="button"
@@ -56,7 +66,7 @@ const FileRow = ({ item, isSaving, onRemove }) => {
         </button>
       </div>
       {isUploading && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <div className="ml-[2.875rem] mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
           <div className="h-full bg-accent transition-all" style={{ width: `${percent}%` }} />
         </div>
       )}
@@ -65,7 +75,7 @@ const FileRow = ({ item, isSaving, onRemove }) => {
   );
 };
 
-// 임대인 앱 문서 올리기 시트. 웹 문서 올리기 팝업(DocumentUploadModal)과 같은 규칙으로
+// 임대인 앱 문서 올리기 시트(docs/24 2차 시안: 파일 상태는 점 + 글자, 보관 위치는 고르는 칸). 웹 문서 올리기 팝업(DocumentUploadModal)과 같은 규칙으로
 // 보관할 곳(내 소유 문서 / 계약 문서) → 계약 → 종류 → 파일을 고르고 [저장]을 누를 때 올린다.
 //  - box: 문서함 응답. 올릴 수 있는 곳(isUploadable)·남은 자리(30 − 지금 수)를 여기서 읽는다.
 //  - onUploaded(count): 한 번이라도 올라가면 부른다. 모두 올라가면 시트를 닫고, 일부 실패면 실패한 파일만 남긴다.
@@ -127,8 +137,8 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
                 setChosenTarget(candidate);
                 setChosenType(null);
               }}
-              className={`min-h-11 rounded-input border px-3 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                target === candidate ? 'border-accent bg-accent-soft text-accent-strong' : 'border-dash bg-surface text-ink-2'
+              className={`min-h-12 rounded-btn border px-3 text-body font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                target === candidate ? 'border-accent bg-accent-soft text-ink ring-1 ring-inset ring-accent' : 'border-dash bg-surface text-ink-2'
               }`}
             >
               {TARGET_LABELS[candidate]}
@@ -143,7 +153,7 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
             계약
           </label>
           {targets.contracts.length === 1 ? (
-            <p id="document-upload-contract" className="rounded-input border border-dash bg-surface-2 px-3 py-3 text-body text-ink">
+            <p id="document-upload-contract" className="rounded-input bg-surface-2 px-3.5 py-3 text-body text-ink">
               {formatContractOption(contract)}
             </p>
           ) : (
@@ -188,7 +198,7 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
           </ul>
         )}
         {capacity > 0 ? (
-          <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-input border border-dashed border-dash px-3 py-3 text-center text-m-sub text-ink-3">
+          <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-btn border-[1.5px] border-dashed border-dash px-3 py-3 text-center text-m-sub text-ink-3">
             <Upload size={16} aria-hidden="true" />
             파일 고르기 · {describeDocumentBoxFileLimits(rules, kinds)}
             <input

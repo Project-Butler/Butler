@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Badge, Button, PageSkeleton } from '@butler/ui';
-import { Building2, ChevronDown, ChevronRight, FileSignature, Lock, Plus, ShieldCheck, Upload } from 'lucide-react';
+import { BuildingArt, Button, PageSkeleton } from '@butler/ui';
+import { Building2, ChevronDown, ChevronRight, FileSignature, Lock, Plus, Upload } from 'lucide-react';
 import { deleteDocument, postDocumentDownloadUrl } from '@butler/api-client';
 import { DocumentBoxTable } from '../components/DocumentBoxTable/DocumentBoxTable';
 import { DocumentUploadModal } from '../components/DocumentUploadModal/DocumentUploadModal';
 import { EmptyState } from '../components/EmptyState/EmptyState';
-import { IconTile } from '../components/IconTile/IconTile';
 import { Modal } from '../components/Modal/Modal';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
-import { PageHeader } from '../components/PageHeader/PageHeader';
 import { useGetAllPropertyList } from '../hooks/useGetAllPropertyList';
 import { useGetPropertyDocumentBox } from '../hooks/useGetPropertyDocumentBox';
 import { isUnauthorizedError, toApiError } from '../../../shared/apiError';
@@ -18,6 +16,7 @@ import {
   describePropertyRow,
   formatContractPeriod,
   getContractGroupBadge,
+  getDocumentTypeLabel,
   hasUploadTarget,
   splitContracts,
   splitPropertyName,
@@ -28,7 +27,8 @@ import { formatDateKST } from '../utils/format';
 const Count = ({ children }) => <span className="font-num tabular-nums">{children}</span>;
 
 // 왼쪽 호실 줄: 동·호(자르지 않음) / 단지명 · "문서 n · 계약 중/공실" (미인증 호실은 인증 안내 문구)
-const PropertyRow = ({ property, isFormer = false, isSelected, onSelect }) => {
+// 오른쪽 "내 호실" 회색 카드 안 줄(docs/24 시안): 건물 그림 · 동·호 / 단지명 · 문서 수. 고른 줄은 흰 면.
+const PropertyRow = ({ property, artIndex, isFormer = false, isSelected, onSelect }) => {
   const { count, text } = describePropertyRow(property, { isFormer });
   const { unitLabel, complexName } = splitPropertyName(property);
   return (
@@ -37,15 +37,13 @@ const PropertyRow = ({ property, isFormer = false, isSelected, onSelect }) => {
       aria-current={isSelected ? 'true' : undefined}
       title={property.displayName}
       onClick={() => onSelect(property.id)}
-      className={`flex w-full items-center gap-3 rounded-card border-2 bg-surface p-4 text-left transition-colors hover:bg-surface-2 ${
-        isSelected ? 'border-accent' : 'border-dash'
-      }`}
+      className={`-mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-2.5 rounded-btn px-2.5 py-2 text-left transition-colors ${isSelected ? 'bg-surface' : 'hover:bg-surface'}`}
     >
-      <IconTile icon={Building2} tone={isSelected ? 'accent' : 'mute'} />
+      <BuildingArt index={artIndex} size={30} className={isFormer ? 'opacity-50' : ''} />
       <span className="min-w-0 flex-1">
-        <span className="block whitespace-nowrap text-card font-semibold text-ink">{unitLabel}</span>
-        {complexName && <span className="block truncate text-sub text-ink-2">{complexName}</span>}
-        <span className="block text-sub text-ink-3">
+        <span className={`block whitespace-nowrap text-card-sm text-ink ${isSelected ? 'font-semibold' : 'font-medium'}`}>{unitLabel}</span>
+        {complexName && <span className="block truncate text-label text-ink-3">{complexName}</span>}
+        <span className="block text-label text-ink-3">
           {count !== null && (
             <>
               문서 <Count>{count}</Count> ·{' '}
@@ -54,7 +52,6 @@ const PropertyRow = ({ property, isFormer = false, isSelected, onSelect }) => {
           {text}
         </span>
       </span>
-      <ChevronRight size={18} className={isSelected ? 'text-accent' : 'text-ink-3'} aria-hidden="true" />
     </button>
   );
 };
@@ -65,34 +62,34 @@ const CollapseHeader = ({ isOpen, onToggle, children }) => (
     type="button"
     aria-expanded={isOpen}
     onClick={onToggle}
-    className="flex w-full items-center gap-2 border-t border-line px-5 py-3 text-left text-sub text-ink-2 transition-colors hover:bg-surface-2"
+    className="flex min-h-11 w-full items-center gap-2 border-t border-line py-2.5 text-left text-body text-ink-2 transition-colors hover:text-ink"
   >
     {isOpen ? <ChevronDown size={16} className="text-ink-3" aria-hidden="true" /> : <ChevronRight size={16} className="text-ink-3" aria-hidden="true" />}
     {children}
   </button>
 );
 
+// 작은 회색 알약 [+ 올리기](design.md §7-7).
 const UploadButton = ({ onClick }) => (
-  <Button variant="secondary" size="sm" onClick={onClick}>
-    <Plus size={14} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
+  <button type="button" onClick={onClick} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-surface-2 px-3.5 text-label font-semibold text-ink hover:bg-line">
+    <Plus size={14} strokeWidth={2.2} aria-hidden="true" />
     올리기
-  </Button>
+  </button>
 );
 
-const CardHeader = ({ icon, title, count, description, action }) => (
-  <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-    <div className="flex min-w-0 items-center gap-2.5">
-      <IconTile icon={icon} tone="accent" />
-      <div className="min-w-0">
-        <h2 className="text-card font-semibold text-ink">
-          {title} <span className="font-num text-sub font-normal tabular-nums text-ink-3">{count}</span>
-        </h2>
-        <p className="text-sub text-ink-3">{description}</p>
-      </div>
-    </div>
+// 섹션 머리(카드 없이): 제목 18/700 + 개수 + 설명, 오른쪽 버튼.
+const CardHeader = ({ title, count, description, action }) => (
+  <div className="flex items-center gap-3 pb-2">
+    <h2 className="shrink-0 text-section font-bold text-ink">
+      {title} <span className="font-num text-body font-normal tabular-nums text-ink-3">{count}</span>
+    </h2>
+    <p className="min-w-0 flex-1 truncate text-body text-ink-3">{description}</p>
     {action}
   </div>
 );
+
+// 계약 상태 tone → 점 색(목록 머리 안에서는 칩 대신 점 + 글자, design.md §7-4).
+const BADGE_DOT = { success: 'bg-accent', warning: 'bg-warn', danger: 'bg-crit', verified: 'bg-accent', pending: 'bg-slot', default: 'bg-slot' };
 
 // 내 소유 문서 카드. 올리기는 서버가 준 ownership.isUploadable을 따른다(2026-11-20부터 내 소유 관계면 항상 true).
 const OwnershipCard = ({ box, userId, urlEntries, onOpen, onDelete, onUpload }) => {
@@ -103,19 +100,18 @@ const OwnershipCard = ({ box, userId, urlEntries, onOpen, onDelete, onUpload }) 
   const tableProps = { userId, urlEntries, onOpen, onDelete };
 
   return (
-    <section className="rounded-card border border-line bg-surface">
+    <section aria-label="내 소유 문서">
       <CardHeader
-        icon={ShieldCheck}
         title="내 소유 문서"
         count={primary.documents.length}
         description="등기부·매매계약서·보험처럼 호실 자체에 대한 문서"
         action={primary.isUploadable && onUpload ? <UploadButton onClick={() => onUpload({ target: 'OWNERSHIP' })} /> : null}
       />
-      {!primary.isActive && <p className="border-b border-line bg-surface-2 px-5 py-3 text-sub text-ink-2">소유가 끝난 호실이에요. 문서는 계속 올리고 지울 수 있어요</p>}
+      {!primary.isActive && <p className="mb-2 rounded-btn bg-surface-2 px-4 py-2.5 text-label text-ink-2">소유가 끝난 호실이에요. 문서는 계속 올리고 지울 수 있어요</p>}
       {primary.documents.length > 0 ? (
-        <DocumentBoxTable documents={primary.documents} {...tableProps} showHead />
+        <DocumentBoxTable documents={primary.documents} {...tableProps} />
       ) : (
-        <p className="px-5 py-6 text-body text-ink-3">아직 올린 내 소유 문서가 없어요</p>
+        <p className="border-t border-line py-5 text-body text-ink-3">아직 올린 내 소유 문서가 없어요</p>
       )}
       {past.length > 0 && (
         <>
@@ -129,8 +125,8 @@ const OwnershipCard = ({ box, userId, urlEntries, onOpen, onDelete, onUpload }) 
           </CollapseHeader>
           {isPastOpen &&
             past.map((ownership) => (
-              <div key={ownership.id} className="border-t border-line">
-                <p className="bg-surface-2 px-5 py-2.5 text-sub text-ink-2">
+              <div key={ownership.id}>
+                <p className="py-2 text-label text-ink-2">
                   <span className="font-num tabular-nums">
                     {formatDateKST(ownership.startedAt)} ~ {formatDateKST(ownership.endedAt)}
                   </span>
@@ -141,7 +137,7 @@ const OwnershipCard = ({ box, userId, urlEntries, onOpen, onDelete, onUpload }) 
                 {ownership.documents.length > 0 ? (
                   <DocumentBoxTable documents={ownership.documents} {...tableProps} />
                 ) : (
-                  <p className="px-5 py-4 text-body text-ink-3">올린 문서가 없어요</p>
+                  <p className="border-t border-line py-4 text-body text-ink-3">올린 문서가 없어요</p>
                 )}
               </div>
             ))}
@@ -156,10 +152,13 @@ const ContractGroup = ({ contract, userId, urlEntries, onOpen, onDelete, onUploa
   const badge = getContractGroupBadge(contract);
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-2 border-t border-line bg-surface-2 px-5 py-2.5 text-sub">
+      <div className="flex flex-wrap items-center gap-2.5 pb-1.5 pt-3.5 text-body">
         <span className="font-semibold text-ink">{contract.tenantName}</span>
         <span className="font-num tabular-nums text-ink-2">{formatContractPeriod(contract.startDate, contract.endDate)}</span>
-        <Badge tone={badge.tone}>{badge.label}</Badge>
+        <span className="inline-flex items-center gap-1.5 text-label font-semibold text-ink">
+          <i aria-hidden="true" className={`h-2 w-2 rounded-full ${BADGE_DOT[badge.tone] ?? 'bg-slot'}`} />
+          {badge.label}
+        </span>
         <span className="text-ink-3">
           문서 <Count>{contract.documents.length}</Count>
         </span>
@@ -167,15 +166,20 @@ const ContractGroup = ({ contract, userId, urlEntries, onOpen, onDelete, onUploa
           {showUpload && contract.isUploadable && onUpload && (
             <UploadButton onClick={() => onUpload({ target: 'CONTRACT', contractId: contract.id })} />
           )}
-          <button type="button" onClick={() => onNavigate('contractDetail', { contractId: contract.id })} className="font-semibold text-accent hover:text-accent-strong">
+          <button
+            type="button"
+            onClick={() => onNavigate('contractDetail', { contractId: contract.id })}
+            className="inline-flex min-h-9 items-center gap-0.5 font-bold text-accent hover:text-accent-strong"
+          >
             계약 보기
+            <ChevronRight size={16} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </span>
       </div>
       {contract.documents.length > 0 ? (
         <DocumentBoxTable documents={contract.documents} contract={contract} userId={userId} urlEntries={urlEntries} onOpen={onOpen} onDelete={onDelete} />
       ) : (
-        <p className="px-5 py-4 text-body text-ink-3">이 계약에 올린 문서가 없어요</p>
+        <p className="border-t border-line py-4 text-body text-ink-3">이 계약에 올린 문서가 없어요</p>
       )}
     </div>
   );
@@ -191,9 +195,8 @@ const ContractCard = ({ box, propertyId, userId, urlEntries, onOpen, onDelete, o
   const groupProps = { userId, urlEntries, onOpen, onDelete, onUpload, onNavigate };
 
   return (
-    <section className="rounded-card border border-line bg-surface">
+    <section aria-label="계약 문서">
       <CardHeader
-        icon={FileSignature}
         title="계약 문서"
         count={total}
         description="계약서·특약, 신고필증·확정일자, 영수증, 입주·퇴거 사진"
@@ -216,7 +219,7 @@ const ContractCard = ({ box, propertyId, userId, urlEntries, onOpen, onDelete, o
       {current.map((contract) => (
         <ContractGroup key={contract.id} contract={contract} {...groupProps} showUpload={false} />
       ))}
-      {current.length === 0 && past.length > 0 && <p className="px-5 py-4 text-body text-ink-3">진행 중인 계약이 없어요</p>}
+      {current.length === 0 && past.length > 0 && <p className="border-t border-line py-4 text-body text-ink-3">진행 중인 계약이 없어요</p>}
       {past.length > 0 && (
         <>
           <CollapseHeader isOpen={isPastOpen} onToggle={() => setIsPastOpen((prev) => !prev)}>
@@ -275,7 +278,19 @@ const DeleteDocumentModal = ({ doc, onClose, onDeleted, onUnauthorized }) => {
   );
 };
 
-// 임대인 문서함(/landlord/documents). 왼쪽 호실 목록 3 : 오른쪽 선택한 호실의 문서 7.
+// 문서 종류별 개수(오른쪽 요약 카드). 내 소유·계약 문서를 다 센다.
+const countByType = (box) => {
+  const documents = [...box.ownerships.flatMap((ownership) => ownership.documents), ...box.contracts.flatMap((contract) => contract.documents)];
+  const counts = new Map();
+  documents.forEach((doc) => {
+    const label = getDocumentTypeLabel(doc.documentType);
+    counts.set(label, (counts.get(label) ?? 0) + 1);
+  });
+  return { total: documents.length, rows: [...counts.entries()] };
+};
+
+// 임대인 문서함(/landlord/documents, docs/24 시안 W-목록). 위 호실 선택 → 왼쪽(내 소유 문서 · 계약 문서, 카드 없이 문서 줄) 1.95 :
+// 오른쪽 회색 카드(호실 요약 · 내 호실 · 안내) 1.
 // propertyId(주소의 ?propertyId)가 없거나 내 호실이 아니면 첫 호실을 골라 주소를 바꾼다. 예전 호실(FORMER_OWNER)도 같은 화면에서 연다.
 // 열기: 사진·동영상·PDF는 공용 미리보기 팝업(DocumentPreviewModal), 그 밖은 useDocumentUrls의 open(새 탭).
 // 어느 쪽이든 누를 때마다 새 주소를 받아 감사 줄이 사람이 연 횟수만큼 남는다. 화면을 열 때 썸네일 주소는 받지 않는다.
@@ -342,7 +357,6 @@ export const DocumentBoxPage = ({ propertyId, userId, onNavigate, onUnauthorized
     const error = ownerQuery.error ?? formerQuery.error;
     return (
       <div className="w-full space-y-6">
-        <PageHeader title="문서함" />
         {error ? <NoticeBox>{error.message}</NoticeBox> : <PageSkeleton variant="table" />}
       </div>
     );
@@ -351,7 +365,6 @@ export const DocumentBoxPage = ({ propertyId, userId, onNavigate, onUnauthorized
   if (!fallback) {
     return (
       <div className="w-full space-y-6">
-        <PageHeader title="문서함" />
         <EmptyState
           icon={Building2}
           title="등록한 부동산이 없어요"
@@ -376,58 +389,57 @@ export const DocumentBoxPage = ({ propertyId, userId, onNavigate, onUnauthorized
     onNavigate,
   };
 
+  // 건물 그림 색은 지금 소유 호실 순서(공용 배정, index % 4). 예전 호실은 그 뒤 순서로 흐리게.
+  const artIndexOf = (id) => {
+    const ownerIndex = owners.findIndex((property) => property.id === id);
+    return ownerIndex >= 0 ? ownerIndex : owners.length + Math.max(0, (formers ?? []).findIndex((property) => property.id === id));
+  };
+  const summary = box ? countByType(box) : null;
+  const { unitLabel, complexName } = selected ? splitPropertyName(selected) : {};
+
   return (
-    <div className="w-full space-y-5 pb-10">
-      <PageHeader
-        title="문서함"
-        description="호실마다 내 소유 문서와 계약 문서를 보관해요. 계약이 끝나도 문서는 남아요."
-        actions={
-          box &&
-          hasUploadTarget(box) && (
-            <Button size="h44" onClick={() => setUploadRequest({})}>
-              <Upload size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
-              문서 업로드
-            </Button>
-          )
-        }
-      />
+    <div className="w-full space-y-6 pb-10">
+      {/* 화면 이름은 상단 바(§6-2). 위 줄: 호실 선택 · 오른쪽 주요 버튼(셸 상단 바에는 화면별 버튼 자리가 아직 없다). */}
+      <div className="flex items-center gap-3">
+        <label className="relative flex h-10 w-80 max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
+          {selected ? <BuildingArt index={artIndexOf(selected.id)} size={22} /> : <Building2 size={16} className="shrink-0 text-ink-3" aria-hidden="true" />}
+          <select
+            aria-label="호실 선택"
+            value={selected?.id ?? ''}
+            onChange={(event) => handleSelect(event.target.value)}
+            className="min-w-0 flex-1 appearance-none truncate bg-transparent pr-6 text-body text-ink outline-none"
+          >
+            {!selected && <option value="">호실 선택</option>}
+            {owners.map((property) => (
+              <option key={property.id} value={property.id}>
+                {property.displayName}
+              </option>
+            ))}
+            {formers && formers.length > 0 && (
+              <optgroup label="예전 호실">
+                {formers.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.displayName}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+          <ChevronDown size={16} className="pointer-events-none absolute right-3 text-ink-3" aria-hidden="true" />
+        </label>
+        {box && hasUploadTarget(box) && (
+          <Button size="h44" className="ml-auto" onClick={() => setUploadRequest({})}>
+            <Upload size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+            문서 업로드
+          </Button>
+        )}
+      </div>
       {notice && <NoticeBox tone="info">{notice}</NoticeBox>}
       {ownerQuery.error && <NoticeBox>{ownerQuery.error.message}</NoticeBox>}
       {formerQuery.error && <NoticeBox>{formerQuery.error.message}</NoticeBox>}
 
-      <div className="grid grid-cols-10 items-start gap-5">
-        <nav className="col-span-3 space-y-2" aria-label="호실">
-          {owners.map((property) => (
-            <PropertyRow key={property.id} property={property} isSelected={property.id === selected?.id} onSelect={handleSelect} />
-          ))}
-          {formers && formers.length > 0 && (
-            <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                aria-expanded={isFormerShown}
-                // 예전 호실을 고른 동안에는 접지 않는다(고른 줄이 사라지지 않게).
-                disabled={isSelectedFormer}
-                onClick={() => setIsFormerOpen((prev) => !prev)}
-                className="flex min-h-11 w-full items-center gap-2 rounded-input px-2 text-left text-body font-semibold text-ink-2 transition-colors hover:bg-surface-2 disabled:cursor-default disabled:hover:bg-transparent"
-              >
-                {isFormerShown ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
-                <span>
-                  예전 호실 <Count>{formers.length}</Count>
-                </span>
-              </button>
-              {isFormerShown &&
-                formers.map((property) => (
-                  <PropertyRow key={property.id} property={property} isFormer isSelected={property.id === selected?.id} onSelect={handleSelect} />
-                ))}
-            </div>
-          )}
-          <div className="flex items-start gap-2 rounded-input bg-surface-2 p-3 text-sub text-ink-3">
-            <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>문서는 나만 봐요. 초대에서 고른 계약 문서만 임차인이 봐요. 호실을 팔아도 다음 소유자에게 넘어가지 않고, 열 때마다 기록이 남아요.</span>
-          </div>
-        </nav>
-
-        <div className="col-span-7 space-y-5">
+      <div className="grid grid-cols-home items-start gap-7">
+        <div className="min-w-0 space-y-7">
           {/* 아직 내 호실인지 모르는 주소의 호실(예전 호실 목록 대기 중)은 오류를 보이지 않는다 */}
           {selected && boxQuery.error && <NoticeBox>{boxQuery.error.message}</NoticeBox>}
           {((boxQuery.isLoading && !box) || (!selected && !isAllListed)) && <PageSkeleton variant="table" />}
@@ -435,9 +447,65 @@ export const DocumentBoxPage = ({ propertyId, userId, onNavigate, onUnauthorized
             <>
               <OwnershipCard key={`ownership-${selected.id}`} {...cardProps} />
               <ContractCard key={`contract-${selected.id}`} {...cardProps} />
-              <p className="text-sub text-ink-3">하우스 로그·유지보수 요청에 붙인 사진은 각 기록에서 봐요.</p>
+              <p className="text-label text-ink-3">줄을 누르면 사진·동영상·PDF는 미리보기, 그 밖은 새 탭으로 열려요. 하우스 로그·유지보수 요청에 붙인 사진은 각 기록에서 봐요.</p>
             </>
           )}
+        </div>
+
+        <div className="space-y-5">
+          {selected && summary && (
+            <section aria-label="호실 요약" className="rounded-card bg-surface-2 px-6 py-5">
+              {complexName && <p className="text-label text-ink-3">{complexName}</p>}
+              <h2 className="text-section font-bold text-ink">{unitLabel}</h2>
+              <p className="mt-2 font-num text-kpi font-bold tabular-nums text-accent">
+                {summary.total}
+                <span className="ml-1 text-card-sm font-medium text-ink-2">개 문서</span>
+              </p>
+              {summary.rows.length > 0 && (
+                <dl className="mt-2 space-y-1.5 text-body">
+                  {summary.rows.map(([label, count]) => (
+                    <div key={label} className="flex justify-between">
+                      <dt className="text-ink-2">{label}</dt>
+                      <dd className="font-num font-semibold tabular-nums text-ink">{count}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+            </section>
+          )}
+          <nav aria-label="호실" className="rounded-card bg-surface-2 px-6 py-5">
+            <h2 className="pb-2 text-section font-bold text-ink">내 호실</h2>
+            <div className="space-y-0.5">
+              {owners.map((property) => (
+                <PropertyRow key={property.id} property={property} artIndex={artIndexOf(property.id)} isSelected={property.id === selected?.id} onSelect={handleSelect} />
+              ))}
+            </div>
+            {formers && formers.length > 0 && (
+              <div className="mt-2 space-y-0.5">
+                <button
+                  type="button"
+                  aria-expanded={isFormerShown}
+                  // 예전 호실을 고른 동안에는 접지 않는다(고른 줄이 사라지지 않게).
+                  disabled={isSelectedFormer}
+                  onClick={() => setIsFormerOpen((prev) => !prev)}
+                  className="flex min-h-11 w-full items-center gap-2 text-left text-body font-semibold text-ink-2 transition-colors hover:text-ink disabled:cursor-default"
+                >
+                  {isFormerShown ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />}
+                  <span>
+                    예전 호실 <Count>{formers.length}</Count>
+                  </span>
+                </button>
+                {isFormerShown &&
+                  formers.map((property) => (
+                    <PropertyRow key={property.id} property={property} artIndex={artIndexOf(property.id)} isFormer isSelected={property.id === selected?.id} onSelect={handleSelect} />
+                  ))}
+              </div>
+            )}
+          </nav>
+          <p className="flex items-start gap-2 px-1 text-label text-ink-3">
+            <Lock size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>문서는 나만 봐요. 초대에서 고른 계약 문서만 임차인이 봐요. 호실을 팔아도 다음 소유자에게 넘어가지 않고, 열 때마다 기록이 남아요.</span>
+          </p>
         </div>
       </div>
 
