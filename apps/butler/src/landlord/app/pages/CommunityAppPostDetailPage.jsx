@@ -19,8 +19,8 @@ const MAX_COMMENT_LENGTH = 1000; // CommunityComment.body VarChar(1000) — PC �
 
 // 앱 글 상세 — PC 글 상세(CommunityPostDetailPage)의 휴대폰 배치. 데이터 · 댓글 쓰기/지우기 · 글 지우기 · 신고 · 닉네임 확인은
 // PC 와 같은 훅(usePostDetailState), 문구도 같다. 배치만:
-//   A-상세(design.md §6-4): 주제별 흰 카드 — 글 카드(제목 18/700 · 분류 · 작성자 · 인증 칩 · 날짜 · 신고/수정/삭제 → 선 아래 본문) → 댓글 카드
-//   PC 의 "제목 줄 오른쪽 작은 버튼"이 제목을 좁히지 않게 그 아래 줄로. 잠금(미인증)은 글 카드 아래 작은 안내 카드. 신고는 아래 시트(같은 문구)
+//   A-상세(design.md §6-4): 주제별 흰 카드 — 글 카드(제목 18/700 · 분류 · 작성자 / 인증 칩 · 날짜 · 오른쪽 끝 신고(수정 · 삭제) → 선 아래 본문) → 댓글 카드
+//   PC 의 "제목 줄 오른쪽 작은 버튼"이 제목을 좁히지 않게 작성일 줄 오른쪽 끝으로. 잠금(미인증)은 글 카드 아래 작은 안내 카드. 신고는 아래 시트(같은 문구)
 //   [등록]은 댓글 카드 안 입력 옆에 둔다(하단 고정 버튼으로 옮기지 않음 — 입력과 떨어지면 무엇을 등록하는지 흐려진다)
 export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, onEdit }) => {
   const {
@@ -59,29 +59,35 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-m-label">
                 <CategoryChip category={data.category} />
                 <AuthorName nickname={data.authorNickname} label={data.authorLabel} wrap />
-                {/* 인증 칩 — PC 와 같은 부품(남색 + 체크) */}
-                <VerificationBadge />
-                <span className="font-num font-medium tabular-nums text-ink-3">{formatKstDateTime(data.createdAt)}</span>
               </div>
-              {(data.isMine || !data.locked) && (
-                <div className="-my-1 flex justify-end gap-3">
-                  {data.isMine ? (
-                    <>
-                      <AppTextButton onClick={() => onEdit(data)} disabled={!canWrite}>
-                        수정
+              {/* 둘째 줄: 인증 칩 · 작성일 · 오른쪽 끝 신고(내 글이면 수정 · 삭제) — 버튼이 혼자 한 줄을 차지하지 않게(12/2).
+                  버튼은 누르는 곳 44px 그대로, 위아래로 넘친 만큼(-my-2.5) 줄 높이를 늘리지 않는다 */}
+              <div data-post-meta className="flex items-center justify-between gap-2 text-m-label">
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  {/* 인증 칩 — PC 와 같은 부품(남색 + 체크) */}
+                  <VerificationBadge />
+                  <span className="whitespace-nowrap font-num font-medium tabular-nums text-ink-3">{formatKstDateTime(data.createdAt)}</span>
+                </span>
+                {(data.isMine || !data.locked) && (
+                  <span className="-my-2.5 -mr-1 flex flex-none">
+                    {data.isMine ? (
+                      <>
+                        <AppTextButton onClick={() => onEdit(data)} disabled={!canWrite}>
+                          수정
+                        </AppTextButton>
+                        <AppTextButton onClick={deletePost} disabled={removePost.isPending}>
+                          삭제
+                        </AppTextButton>
+                      </>
+                    ) : (
+                      <AppTextButton onClick={() => setIsReportOpen(true)} disabled={!canWrite || isReported}>
+                        <Flag size={16} strokeWidth={2} aria-hidden="true" />
+                        신고
                       </AppTextButton>
-                      <AppTextButton onClick={deletePost} disabled={removePost.isPending}>
-                        삭제
-                      </AppTextButton>
-                    </>
-                  ) : (
-                    <AppTextButton onClick={() => setIsReportOpen(true)} disabled={!canWrite || isReported}>
-                      <Flag size={16} strokeWidth={2} aria-hidden="true" />
-                      신고
-                    </AppTextButton>
-                  )}
-                </div>
-              )}
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
             {!data.locked && (
               <div className="border-t border-line pt-3">

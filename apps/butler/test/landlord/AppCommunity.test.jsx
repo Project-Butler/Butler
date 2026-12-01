@@ -577,6 +577,16 @@ describe('앱 커뮤니티: 뉴스는 PC 와 같은 구성 — "우리 단지" �
 });
 
 describe('앱 커뮤니티: 신고 · 닉네임은 아래 시트(문구는 PC 대화상자와 같다)', () => {
+  it('글 상세 [신고]는 작성일 줄 오른쪽 끝(혼자 한 줄을 차지하지 않는다), 누르는 곳 44px', async () => {
+    renderAt('/landlord/community/posts/post-1');
+    const report = await screen.findByRole('button', { name: '신고' }, FIRST_RENDER);
+    const metaRow = report.closest('[data-post-meta]');
+    expect(metaRow).not.toBeNull();
+    expect(metaRow).toHaveTextContent('인증 완료');
+    expect(metaRow).toHaveTextContent(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+    expect(report).toHaveClass('min-h-11', 'min-w-11');
+  });
+
   it('글 상세 [신고] → 시트 "신고": 사유 · 상세 내용 (선택) · [취소] · [신고하기]', async () => {
     renderAt('/landlord/community/posts/post-1');
     await userEvent.click(await screen.findByRole('button', { name: '신고' }, FIRST_RENDER));
