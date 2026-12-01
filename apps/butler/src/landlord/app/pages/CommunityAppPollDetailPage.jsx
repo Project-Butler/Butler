@@ -17,6 +17,8 @@ import { CommunityAppSubFrame } from '../components/CommunityApp/CommunityAppFra
 // 앱 투표 상세 — PC 투표 상세(CommunityPollDetailPage)의 휴대폰 배치. 데이터 · 고르기 · 참여 · 지우기는 PC 와 같은 훅(usePollDetailState),
 // 선택지 줄 · 결과 · 면책 문구도 PC 부품 그대로. 배치만: PC 의 두 칸(질문 | 오른쪽 자격 안내 카드) → 한 줄씩, 자격 안내 카드는 질문 아래.
 // 마감 전에는 서버가 득표를 주지 않는다(결과는 마감 뒤에만) — PC 와 같은 규칙. [투표하기]는 폭 전체.
+// A-상세(design.md §6-4): 주제별 흰 카드(질문 · 선택지 카드 → 참여 안내 카드), 테두리 없음. [투표하기]는 선택지 바로 아래(하단 고정으로
+// 옮기지 않음 — 마감 · 잠금이면 버튼이 없고, 선택지와 떨어지면 무엇에 투표하는지 흐려진다). 범위 · D-day 칩은 상세라 칩 그대로
 export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
   const { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, eligibilityTarget, chosen } = usePollDetailState({
     pollId,
@@ -28,18 +30,18 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
     <CommunityAppSubFrame frame={frame} blockedReason={data?.writeBlockedReason ?? null}>
       {poll.isPending && <LoadingStatus />}
       {poll.isError && (
-        <div className="overflow-hidden rounded-card border border-line bg-surface">
+        <div className="overflow-hidden rounded-panel bg-surface">
           <AppNote tone="error">{getErrorMessage(poll.error)}</AppNote>
         </div>
       )}
 
       {data && (
         <>
-          <section aria-label={data.title} className="space-y-4 rounded-card border border-line bg-surface p-4">
+          <section aria-label={data.title} className="space-y-4 rounded-panel bg-surface px-4 py-3">
             <div className="space-y-2">
               <ScopeChip scope={data.scope} dongName={data.region.dongName} size="md" />
-              <h2 className="break-words text-m-h1 font-semibold text-ink">{data.title}</h2>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-m-sub">
+              <h2 className="break-words text-section font-bold text-ink">{data.title}</h2>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-m-label">
                 <DdayBadge closesAt={data.closesAt} isClosed={data.isClosed} />
                 <span className="text-ink-3">참여 {num(data.voteCount)}명</span>
                 {data.authorLabel && <AuthorName nickname={data.authorNickname} label={data.authorLabel} wrap />}
@@ -50,7 +52,7 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
             {data.locked ? null : data.isClosed ? (
               <div className="space-y-3">
                 <PollResults options={data.options} voteCount={data.voteCount} weightTotal={data.weightTotal} myOptionId={data.myOptionId} myWeight={data.myWeight} />
-                <div className="flex h-11 items-center justify-center rounded-btn border border-dash bg-surface-2 text-m-label font-semibold text-ink-3">
+                <div className="flex h-11 items-center justify-center rounded-btn border border-dashed border-dash bg-surface-2 text-m-label font-semibold text-ink-3">
                   마감된 투표입니다
                 </div>
               </div>
@@ -88,7 +90,7 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
           )}
 
           {/* 자격 안내 — PC 오른쪽 칸 카드를 질문 아래로. 문구는 같다 */}
-          <section aria-label="참여 안내" className="space-y-2 rounded-card border border-line bg-surface p-4">
+          <section aria-label="참여 안내" className="space-y-2 rounded-panel bg-surface px-4 py-3">
             <p className="break-keep text-body text-ink">{eligibilityTarget} 임대인만 참여할 수 있는 투표입니다.</p>
             {!data.isClosed && !data.locked && !data.hasVoted && data.myUnitCount > 0 && (
               <p className="break-keep text-m-sub text-ink-2">

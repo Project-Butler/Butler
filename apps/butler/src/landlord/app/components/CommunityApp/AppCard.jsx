@@ -1,26 +1,27 @@
 import { ChevronRight } from 'lucide-react';
 
-// 앱 커뮤니티 카드 한 칸 — 휴대폰 한 줄(폭 전체). 흰 바탕 · 둥근 모서리 · 선(@butler/ui Card 와 같은 토큰).
-// 머리: 제목(줄어들지 않음) · 오른쪽 "더보기 ›"(잘리지 않게 flex-none, 누르는 곳 44px) · 그 아래 범위(작은 글씨, 길면 줄을 바꾼다 — 자르지 않음).
+// 앱 커뮤니티 카드 한 장 — 회색 바탕(ground) 위 흰 카드 · 모서리 20 · 테두리 · 그림자 없음(design.md §7-2 앱 흰 카드, 공용 Card tone="app" 과 같은 모양 —
+// section · aria-label 이 필요해 같은 클래스를 쓴다, 공용 요청 목록 d).
+// 머리: 제목 18/700(줄어들지 않음) · 그 아래 범위(13 ink-3, 길면 줄을 바꾼다 — 자르지 않음) · 오른쪽 "모두 보기 ›"(14 ink-3 + slot 꺾쇠, 누르는 곳 44px).
 // 내용은 목록 한 줄(AppListRows) 또는 한 줄 안내(AppNote) — 카드 안에 카드를 넣지 않는다.
-// title · scope · onMore 의 문구와 "{제목} 더보기" 이름은 PC 브리핑 칸(BriefingSection)과 같다.
+// title · scope · onMore 의 문구와 "{제목} 모두 보기" 이름은 PC 브리핑 칸(BriefingSection)과 같다.
 export const AppCard = ({ title, scope, onMore, children, className = '' }) => (
-  <section aria-label={title} className={`overflow-hidden rounded-card border border-line bg-surface ${className}`}>
+  <section aria-label={title} className={`overflow-hidden rounded-panel bg-surface ${className}`}>
     {title && (
-      <div className="flex items-start justify-between gap-3 border-b border-line py-1.5 pl-4 pr-2">
-        <div className="min-w-0 py-1.5">
-          <h2 className="whitespace-nowrap text-m-card font-semibold text-ink">{title}</h2>
-          {scope && <p className="break-words text-m-sub text-ink-3">{scope}</p>}
+      <div className="flex items-start justify-between gap-3 pb-1 pl-4 pr-2 pt-2">
+        <div className="min-w-0 py-1">
+          <h2 className="whitespace-nowrap text-section font-bold text-ink">{title}</h2>
+          {scope && <p className="break-words text-m-label text-ink-3">{scope}</p>}
         </div>
         {onMore && (
           <button
             type="button"
             onClick={onMore}
-            aria-label={`${title} 더보기`}
-            className="flex h-11 flex-none items-center whitespace-nowrap px-2 text-m-label font-semibold text-ink-3"
+            aria-label={`${title} 모두 보기`}
+            className="flex h-11 flex-none items-center whitespace-nowrap px-2 text-body text-ink-3"
           >
-            더보기
-            <ChevronRight size={16} aria-hidden="true" />
+            모두 보기
+            <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
           </button>
         )}
       </div>

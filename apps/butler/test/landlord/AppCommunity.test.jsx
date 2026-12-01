@@ -1,5 +1,5 @@
 // 임대인 앱 커뮤니티(하단 탭 '커뮤니티'). 앱은 PC 커뮤니티의 모바일 버전 — 같은 문구 · 같은 데이터, 휴대폰에 맞는 배치(app/pages/CommunityApp*Page).
-// 실패 조건: 앱에서 /community 가 '준비 중' · 상단 바 왼쪽이 단지 이름이 아님 · PC 머리(건물 바꾸기 드롭다운) · 탭 줄 · "← 목록으로"가 앱에 남음 ·
+// 실패 조건: 앱에서 /community 가 '준비 중' · 상단 바가 다른 탭과 다름(로고가 아님 — 12/1 개편 D6, 단지 이름은 흰 요약 카드) · PC 머리(건물 바꾸기 드롭다운) · 탭 줄 · "← 목록으로"가 앱에 남음 ·
 // 칩 줄 목록/주소가 PC 탭과 다름 · 하위 화면에 뒤로 가기 바가 없거나 주소로 바로 들어온 화면의 뒤로가 앱 밖으로 나감 · 미리보기 안내가 없음 ·
 // 마감 전 투표에 득표가 보임 · [글쓰기]가 떠 있지 않음 · 게시판이 표로 나옴 · 좁은 폭에서 목록 제목이 사라질 수 있는 배치(한 줄 말줄임 ·
 // 옆 칸과 폭 다툼 · 창 폭 클래스) · 건물 바꾸기 · 신고 · 닉네임이 가운데 대화상자로 뜨거나 문구가 PC 와 다름 ·
@@ -157,12 +157,14 @@ describe('앱 커뮤니티: 들어오기 · 머리 · 칩 줄', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /잠실한빛아파트/ }, FIRST_RENDER)).toBeInTheDocument();
     expect(where()).toBe('/landlord/community/briefing');
     expect(container.querySelector('[data-shell="landlord-app"]')).not.toBeNull();
-    // 홈형 상단 바(검색 · 알림 · 내 계정) — 뒤로 가기 없음, 왼쪽 로고 · Butler 자리에 단지 이름
+    // 홈형 상단 바(검색 · 알림 · 내 계정) — 뒤로 가기 없음, 왼쪽은 다른 탭 첫 화면과 같은 로고 · Butler(12/1 개편 D6).
+    // 단지 이름(h1)은 상단 바가 아니라 내용 맨 위 흰 요약 카드에
     const banner = screen.getByRole('banner');
     expect(within(banner).getByRole('button', { name: '내 계정' })).toBeInTheDocument();
     expect(within(banner).queryByRole('button', { name: '뒤로 가기' })).not.toBeInTheDocument();
-    expect(within(banner).getByRole('heading', { level: 1 })).toHaveTextContent('잠실한빛아파트');
-    expect(within(banner).queryByText('Butler')).not.toBeInTheDocument();
+    expect(within(banner).getByText('Butler')).toBeInTheDocument();
+    expect(within(banner).queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByRole('heading', { level: 1 })).toHaveTextContent('잠실한빛아파트');
     expect(screen.queryByRole('region', { name: '준비 중' })).not.toBeInTheDocument();
     // PC 머리와 같은 정보: 지역 · 닉네임 · 인증 배지. 건물이 하나면 ▾(건물 바꾸기) 없음 — PC 도 그때는 [건물 바꾸기]가 없다
     expect(screen.getByText('서울특별시 송파구 잠실동')).toBeInTheDocument();
@@ -575,6 +577,16 @@ describe('앱 커뮤니티: 뉴스는 PC 와 같은 구성 — "우리 단지" �
 });
 
 describe('앱 커뮤니티: 신고 · 닉네임은 아래 시트(문구는 PC 대화상자와 같다)', () => {
+  it('글 상세 [신고]는 작성일 줄 오른쪽 끝(혼자 한 줄을 차지하지 않는다), 누르는 곳 44px', async () => {
+    renderAt('/landlord/community/posts/post-1');
+    const report = await screen.findByRole('button', { name: '신고' }, FIRST_RENDER);
+    const metaRow = report.closest('[data-post-meta]');
+    expect(metaRow).not.toBeNull();
+    expect(metaRow).toHaveTextContent('인증 완료');
+    expect(metaRow).toHaveTextContent(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+    expect(report).toHaveClass('min-h-11', 'min-w-11');
+  });
+
   it('글 상세 [신고] → 시트 "신고": 사유 · 상세 내용 (선택) · [취소] · [신고하기]', async () => {
     renderAt('/landlord/community/posts/post-1');
     await userEvent.click(await screen.findByRole('button', { name: '신고' }, FIRST_RENDER));

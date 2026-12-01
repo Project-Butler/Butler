@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { COMMUNITY_SECTIONS } from '../../../web/components/CommunityLayout/SectionTabs';
 import { CommunityPage } from '../../../web/pages/CommunityPage';
@@ -16,13 +16,13 @@ import { CommunityAppPollsPage } from '../../pages/CommunityAppPollsPage';
 import { CommunityAppPostDetailPage } from '../../pages/CommunityAppPostDetailPage';
 import { AppTabShell } from '../AppTabShell/AppTabShell';
 import { useBottomSheet } from '../BottomSheet/BottomSheet';
-import { CommunityAppTopBarContext } from '../CommunityApp/CommunityAppFrame';
 import { CommunityAppSheet } from './CommunityAppSheet';
 
 // 임대인 앱 커뮤니티(하단 탭 '커뮤니티', /landlord/community/…)의 틀. 앱은 PC 커뮤니티의 모바일 버전 — 같은 문구 · 같은 데이터, 휴대폰에 맞는 배치.
 // 라우트 · 데이터 · 동작은 웹 CommunityPage 그대로(isApp), 화면은 앱 화면으로 바꿔 끼운다(pages — app/pages/CommunityApp*Page).
 // 바꿔 끼우지 않은 글쓰기 · 글 수정 · 투표 만들기는 웹 폼을 그대로 쓴다.
-//   탭 첫 화면(브리핑 · 뉴스 · 시세 · 게시판 · 투표, /community): 홈형 상단 바 — 왼쪽 로고 자리에 "단지 이름 ▾"(공용 TopBar left)
+//   탭 첫 화면(브리핑 · 뉴스 · 시세 · 게시판 · 투표, /community): 홈형 상단 바 — 다른 탭 첫 화면과 같은 로고(design.md §7-9, 12/1 결정 D6).
+//     "단지 이름 ▾"는 화면 틀(CommunityAppFrame)의 흰 요약 카드에 있다(전에는 공용 TopBar left 자리에 그렸다 — 이제 그 자리를 쓰지 않는다)
 //   하위 화면(글 상세 · 글쓰기 · 글 수정 · 투표 상세 · 투표 만들기 · 건물 선택): 뒤로 가기 바(backBar) — PC 의 "← 목록으로" 대신.
 //     제목은 그 화면이 속한 PC 탭 이름(게시판 · 투표), 건물 선택은 하단 탭 이름(커뮤니티).
 //     뒤로 가기는 PC 와 같은 규칙 · 같은 fallback(web utils/communityNavigation — 주소로 바로 들어왔으면 그 탭 목록으로)
@@ -46,10 +46,6 @@ export const CommunityAppLayout = ({ user, onUnauthorized }) => {
   const homeTopBar = useHomeTopBar(user, onUnauthorized);
   const subScreen = findCommunitySubScreen(location.pathname);
   const goBack = useCommunityGoBack(subScreen?.fallback ?? COMMUNITY_PATH);
-  // 상단 바 왼쪽 자리 — 화면 틀(CommunityAppFrame)이 "단지 이름 ▾" 를 이 자리에 그린다. 그 전(불러오는 중 · 건물 없음)에는 "커뮤니티"
-  const [titleSlot, setTitleSlot] = useState(null);
-  const [hasTitle, setHasTitle] = useState(false);
-  const topBarSlot = useMemo(() => ({ slot: titleSlot, setHasTitle }), [titleSlot]);
 
   // 커뮤니티 밖(호실 등록 · 권리자 인증)으로 나갈 때 — 웹(LandlordWebRoutes)의 onNavigate 와 같은 약속(DisputeAppLayout 과 같다).
   const onNavigate = useCallback(
@@ -61,19 +57,11 @@ export const CommunityAppLayout = ({ user, onUnauthorized }) => {
     [navigate, location.pathname, location.search],
   );
 
-  const left = (
-    <div className="flex min-w-0 items-center">
-      {!hasTitle && <p className="text-m-card font-semibold text-ink">커뮤니티</p>}
-      <div ref={setTitleSlot} className="min-w-0" />
-    </div>
-  );
-  const shellBar = subScreen ? { backBar: { title: sectionLabel(subScreen.section) ?? '커뮤니티', onBack: goBack } } : { topBar: { ...homeTopBar, left } };
+  const shellBar = subScreen ? { backBar: { title: sectionLabel(subScreen.section) ?? '커뮤니티', onBack: goBack } } : { topBar: homeTopBar };
 
   return (
     <AppTabShell {...shellBar}>
-      <CommunityAppTopBarContext.Provider value={topBarSlot}>
-        <CommunityPage isApp Sheet={CommunityAppSheet} useSheet={useBottomSheet} pages={APP_PAGES} onNavigate={onNavigate} />
-      </CommunityAppTopBarContext.Provider>
+      <CommunityPage isApp Sheet={CommunityAppSheet} useSheet={useBottomSheet} pages={APP_PAGES} onNavigate={onNavigate} />
     </AppTabShell>
   );
 };
