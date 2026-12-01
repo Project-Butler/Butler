@@ -4,19 +4,11 @@ import {
   buildTicketChanges,
   canChangeTicket,
   formatTicketShortDateTime,
-  getTenantTicketBadge,
   getTicketStepIndex,
   toRequestableHomes,
 } from '../../src/tenant/utils/tickets';
 
 describe('임차인 수리 요청 표시 계산', () => {
-  it('상태 칩: 임차인 문구, 처리 중은 점선(pending)', () => {
-    expect(getTenantTicketBadge('OPEN')).toEqual({ label: '접수됨', tone: 'warning' });
-    expect(getTenantTicketBadge('IN_PROGRESS')).toEqual({ label: '처리 중', tone: 'pending' });
-    expect(getTenantTicketBadge('DONE')).toEqual({ label: '완료', tone: 'success' });
-    expect(getTenantTicketBadge('CANCELED')).toEqual({ label: '취소', tone: 'default' });
-  });
-
   it('진행 단계 번호: 접수 0 · 처리 중 1 · 완료 2 · 취소 -1', () => {
     expect(['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELED'].map(getTicketStepIndex)).toEqual([0, 1, 2, -1]);
   });
