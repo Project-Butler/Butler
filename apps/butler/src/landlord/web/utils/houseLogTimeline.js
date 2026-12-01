@@ -93,6 +93,80 @@ export const classifyContracts = (contracts = [], { ownershipEndedOn = null, tod
 // 지난 계약 막대의 끝: 해지일 · 만료일 · (소유가 끝나 잘린 날) 중 이른 날.
 export const getPastBarEnd = (contract) => minDate(getContractEnd(contract), contract.cutOn);
 
+// 시작 전 취소: 해지일이 시작일보다 앞(서버가 막지 않는다, docs/23 규칙 A-2). 칸을 그리지 않고 시작일에 점만 둔다.
+export const isCancelledBeforeStart = (contract) => Boolean(contract.terminatedOn) && contract.terminatedOn < contract.startDate;
+
+// 칸 이름은 칸 폭이 축의 이만큼(%) 이상일 때만(docs/23 규칙 A-6).
+export const SEGMENT_LABEL_MIN_PERCENT = 6;
+
+// 지난 계약 칸 계산(docs/23 공통 규칙 A, G1·G2가 같이 씀).
+// past: classifyContracts의 past(시작일 순, 소유가 끝났으면 cutOn). followingStart: 뒤에 이어지는 지금 계약 시작일(있으면 그 앞까지만 칸을 그리고 빈틈은 공실).
+// 돌려주는 것
+// - segments: [{ key, contract, start, end(보이는 끝), actualEnd(실제 끝 = min(해지일·만료일, cutOn)), isTrimmed(뒤 칸과 겹쳐 잘림), isTerminated(중도 해지),
+//   isCutByOwnership(소유가 끝나 잘림), widthPercent, showLabel }]
+// - vacancies: [{ key, start, end }] 앞 칸 끝 다음 날 < 뒤 칸 시작일 때의 빈 기간(축 안으로 자름)
+// - cancelled: [{ key, contract, date }] 시작 전 취소(칸 없음, 시작일에 점)
+// - hiddenPastCount: 축 시작 앞에 완전히 숨은 계약 수
+export const buildPastSegments = (past = [], axis, { followingStart = null } = {}) => {
+  const sorted = [...past].sort((a, b) => (a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0));
+  const cancelled = sorted.filter(isCancelledBeforeStart);
+  const drawn = sorted.filter((contract) => !isCancelledBeforeStart(contract));
+  const segments = [];
+  const vacancies = [];
+  let hiddenPastCount = 0;
+  drawn.forEach((contract, index) => {
+    const actualEnd = getPastBarEnd(contract);
+    const nextStart = drawn[index + 1]?.startDate ?? followingStart;
+    // 겹침(해지 계약은 서버 겹침 검사에서 빠진다): 앞 칸을 뒤 칸 시작 하루 전에서 자른다.
+    const isTrimmed = Boolean(nextStart) && actualEnd >= nextStart;
+    const end = isTrimmed ? maxDate(contract.startDate, addDays(nextStart, -1)) : actualEnd;
+    if (nextStart && !isTrimmed && addDays(end, 1) < nextStart) {
+      const gapStart = maxDate(end, axis.start);
+      const gapEnd = minDate(nextStart, axis.end);
+      if (gapStart < gapEnd) vacancies.push({ key: `vacancy-${contract.id}`, start: gapStart, end: gapEnd });
+    }
+    if (end < axis.start) {
+      hiddenPastCount += 1;
+      return;
+    }
+    if (contract.startDate > axis.end) return;
+    const start = maxDate(contract.startDate, axis.start);
+    const visibleEnd = minDate(end, axis.end);
+    const widthPercent = toPercent(visibleEnd, axis) - toPercent(start, axis);
+    const isTerminated = Boolean(contract.terminatedOn) && contract.terminatedOn <= actualEnd;
+    const isCutByOwnership = Boolean(contract.cutOn) && getContractEnd(contract) > contract.cutOn;
+    segments.push({
+      key: `past-${contract.id}`,
+      contract,
+      start,
+      end: visibleEnd,
+      actualEnd,
+      isTrimmed,
+      isTerminated,
+      isCutByOwnership,
+      widthPercent,
+      showLabel: widthPercent >= SEGMENT_LABEL_MIN_PERCENT,
+    });
+  });
+  cancelled.forEach((contract) => {
+    if (contract.startDate < axis.start) hiddenPastCount += 1;
+  });
+  return {
+    segments,
+    vacancies,
+    cancelled: cancelled.filter((contract) => isInAxis(contract.startDate, axis)).map((contract) => ({ key: `cancelled-${contract.id}`, contract, date: contract.startDate })),
+    hiddenPastCount,
+  };
+};
+
+// 권리자 인증이 끝난 호실(계약 등록 가능).
+export const isOwnershipVerified = (ownership) => ownership?.verificationStatus === 'VERIFIED';
+
+// 인증 끊김(docs/23 공통 규칙 B): 활성 소유 관계인데 한 번 인증한 뒤 지금은 인증이 아님.
+// 서버 contracts ownerVisibleWhere와 같은 조건이라, 이때는 내 계약이 응답에 없다(#296). 한 번도 인증하지 않았으면 해당 없음.
+export const isVerificationLost = (ownership) =>
+  Boolean(ownership) && !ownership.endedAt && Boolean(ownership.firstVerifiedAt) && ownership.verificationStatus !== 'VERIFIED';
+
 // 이전 소유 띠(H-30). inheritedLogs: 내 소유 시작 전의 호실 이력 중 isFromPreviousOwner인 것.
 // 띠는 가장 오래된 넘겨받은 기록부터 최대 2년. 넘는 기록은 olderCount("그 전 기록 n건").
 export const computeOwnerBand = ({ myStart, inheritedLogs = [] }) => {
@@ -116,7 +190,9 @@ export const computeOwnerBand = ({ myStart, inheritedLogs = [] }) => {
 // - 이전 소유 띠가 있으면 띠 시작까지.
 const VACANCY_MAX_YEARS = 2;
 
-export const computeAxis = ({ current, next, past = [], band = null, today, ownershipEndedOn = null, ownStart = null }) => {
+export const computeAxis = ({ current, next, past: allPast = [], band = null, today, ownershipEndedOn = null, ownStart = null }) => {
+  // 시작 전 취소 계약은 실제로 산 기간이 없어 축·공실 계산에서 뺀다(규칙 A-2).
+  const past = allPast.filter((contract) => !isCancelledBeforeStart(contract));
   let start;
   let end;
   if (current) {
@@ -159,7 +235,8 @@ export const toContractDots = ({ current, next, nextKind, past = [], notices = [
     if (isInAxis(date, axis)) dots.push({ key, date, kind: 'CONTRACT', title, description, contractId: contract.id, ...extra });
   };
   const tenant = (contract) => (contract.tenantName ? `임차인 ${contract.tenantName}` : null);
-  past.forEach((contract) => {
+  // 시작 전 취소 계약은 기간이 뒤집혀 점을 두지 않는다(지난 계약 칸 쪽 취소 점이 대신한다, 규칙 A-2).
+  past.filter((contract) => !isCancelledBeforeStart(contract)).forEach((contract) => {
     push(`start-${contract.id}`, contract.startDate, '지난 계약 시작', `${contract.startDate} ~ ${getContractEnd(contract)}${tenant(contract) ? ` · ${tenant(contract)}` : ''}`, contract, { isPast: true });
     if (contract.terminatedOn) push(`end-${contract.id}`, contract.terminatedOn, '계약 해지', tenant(contract), contract, { isPast: true });
   });
@@ -397,8 +474,10 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
 };
 
 // 전체 호실 한 줄의 상태 칩·다음 일 문구(H-28).
-export const getHomeRowSummary = ({ current, nextKind, endedOn, isSold }, today) => {
+export const getHomeRowSummary = ({ current, nextKind, endedOn, isSold, isVerificationLost: verificationLost = false }, today) => {
   if (endedOn) return { tone: 'default', badge: `${endedOn} ${isSold ? '매도' : '소유 끝남'}`, next: '읽기 전용' };
+  // 인증이 끊기면 서버가 계약을 숨긴다(#296). '계약 없음'과 구분한다(G2).
+  if (verificationLost) return { tone: 'warning', badge: '권리자 인증 필요', next: '계약이 숨겨져 있어요' };
   if (!current) return { tone: 'default', badge: '계약 없음', next: '진행 중인 계약이 없어요' };
   if (nextKind === 'RENEWAL') return { tone: 'success', badge: '갱신 확정', next: `갱신 계약 ${current.endDate} 뒤 시작` };
   const notice = current.renewalNotice;
@@ -442,27 +521,34 @@ export const pickOwnership = (ownerships = [], propertyId) => {
 
 // 전체 호실 줄 만들기. homes: 호실 목록(지금·예전 소유), ownerships: 내 소유 관계 전부, contracts: 내 계약 전부(끝난 소유 포함),
 // logs: 모든 호실 기록(축 시작부터). filter: { types, rooms }. 거르기가 있으면 matchCount·isDimmed(맞는 기록 없음).
-export const buildHomeRows = ({ homes = [], ownerships = [], contracts = [], logs = [], filter = {}, today }) => {
+// axis를 주면 줄마다 지난 계약 칸(pastSegments = buildPastSegments 결과)과 hiddenPastCount를 더한다(G2). 축은 줄로 정해지므로 처음 한 번은 axis 없이 부른다.
+// - bar: 지금 계약 막대(진행 중·시작 전). 소유가 끝난 호실은 지난 계약 칸만 그린다.
+// - isVerificationLost: 인증이 끊겨 서버가 계약을 숨긴 호실(규칙 B).
+export const buildHomeRows = ({ homes = [], ownerships = [], contracts = [], logs = [], filter = {}, today, axis = null }) => {
   const hasFilter = (filter.types?.length ?? 0) > 0 || (filter.rooms?.length ?? 0) > 0;
   const rows = homes.map((property) => {
     const ownership = pickOwnership(ownerships, property.id);
     const endedOn = ownership?.endedAt ? toDateOnly(ownership.endedAt) : null;
     const own = contracts.filter((contract) => contract.ownershipId === ownership?.id);
     const { current, next, nextKind, past } = classifyContracts(own, { ownershipEndedOn: endedOn, today });
-    // 소유가 끝난 호실은 마지막 계약을 끝난 날까지 그린다.
-    const bar = current ?? (endedOn ? past.at(-1) : null) ?? null;
+    const bar = current ?? null;
     const homeLogs = logs.filter((log) => (log.propertyId ?? log.property?.id) === property.id);
     const matched = homeLogs.filter((log) => matchesLogFilter(log, filter));
+    const pastSegments = axis ? buildPastSegments(past, axis, { followingStart: current?.startDate ?? null }) : null;
     return {
       property,
       ownership,
       endedOn,
       isSold: ownership?.endReason === 'SOLD',
+      isVerificationLost: isVerificationLost(ownership),
       current,
       next,
       nextKind,
+      past,
       bar,
-      barEnd: bar ? (current ? current.endDate : getPastBarEnd(bar)) : null,
+      barEnd: bar ? bar.endDate : null,
+      pastSegments,
+      hiddenPastCount: pastSegments?.hiddenPastCount ?? 0,
       logs: matched,
       matchCount: hasFilter ? matched.length : null,
       isDimmed: hasFilter && matched.length === 0,
@@ -471,13 +557,18 @@ export const buildHomeRows = ({ homes = [], ownerships = [], contracts = [], log
   return sortHomeRows(rows, today);
 };
 
-// 전체 호실 축: 줄 막대 전부와 오늘을 담는다. 오늘에서 앞뒤 최대 4년.
+// 전체 호실 축(docs/23 3장 6): 모든 줄의 지금 막대·지난 칸 시작과 다음 계약 끝, 오늘을 담는다.
+// 시작 = max(min(오늘−1년, 지금 막대·지난 칸 시작), 오늘−4년), 끝 = min(max(오늘, 지금 막대 끝, 다음 계약 끝), 오늘+4년).
+// 시작 전 취소 계약은 칸이 없어 축에 넣지 않는다.
 export const computeAllHomesAxis = (rows, today) => {
-  const starts = rows.filter((row) => row.bar).map((row) => row.bar.startDate);
-  const ends = rows.filter((row) => row.barEnd).map((row) => row.barEnd);
+  const starts = rows.flatMap((row) => [
+    ...(row.bar ? [row.bar.startDate] : []),
+    ...(row.past ?? []).filter((contract) => !isCancelledBeforeStart(contract)).map((contract) => contract.startDate),
+  ]);
+  const ends = rows.flatMap((row) => [...(row.barEnd ? [row.barEnd] : []), ...(row.next ? [row.next.endDate] : [])]);
   const lower = addYears(today, -PAST_CONTRACT_MAX_YEARS);
   const upper = addYears(today, PAST_CONTRACT_MAX_YEARS);
-  const start = maxDate(minDate(today, addYears(today, -1), ...starts), lower);
+  const start = maxDate(minDate(addYears(today, -1), ...starts), lower);
   const end = minDate(maxDate(today, ...ends), upper);
   return { start, end };
 };

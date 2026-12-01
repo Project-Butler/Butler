@@ -214,3 +214,32 @@ describe('focusContractId (/contracts/:id 로 들어온 계약)', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+
+describe('지난 계약 줄(#307)', () => {
+  const terminated = contract({ id: 'c-term', tenantName: '정우진', status: 'TERMINATED', startDate: '2024-03-01', endDate: '2026-02-28', terminatedOn: '2025-06-30', isReadOnly: true });
+  const cancelled = contract({ id: 'c-cancel', tenantName: '한소율', status: 'TERMINATED', startDate: '2026-12-10', endDate: '2028-12-09', terminatedOn: '2026-11-20', isReadOnly: true });
+
+  it('지난 계약 목록은 시작일 내림차순으로 요청한다', async () => {
+    mockLists({ past: [] });
+    renderArea();
+    await screen.findByText('김서준');
+    expect(api.getContractList).toHaveBeenCalledWith(expect.objectContaining({ status: 'EXPIRED,TERMINATED', sort: 'startDate:desc' }));
+  });
+
+  it('중도 해지는 칩·해지일·취소선 원래 종료일을 보여 준다', async () => {
+    mockLists({ past: [terminated] });
+    renderArea();
+    const toggle = await screen.findByRole('button', { name: /정우진/ });
+    expect(within(toggle).getByText('중도 해지')).toBeInTheDocument();
+    expect(within(toggle).getByText('2025-06-30 해지')).toBeInTheDocument();
+    expect(within(toggle).getByText('2026-02-28')).toHaveClass('line-through');
+  });
+
+  it('시작 전 취소는 시작 예정일과 취소일로 보여 준다', async () => {
+    mockLists({ past: [cancelled] });
+    renderArea();
+    const toggle = await screen.findByRole('button', { name: /한소율/ });
+    expect(within(toggle).getByText('시작 전 취소')).toBeInTheDocument();
+    expect(within(toggle).getByText('시작 예정 2026-12-10 · 2026-11-20 취소')).toBeInTheDocument();
+  });
+});

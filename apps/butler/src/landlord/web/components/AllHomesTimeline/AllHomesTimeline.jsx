@@ -1,5 +1,6 @@
 import { Badge } from '@butler/ui';
 import { DOT_COLOR_CLASS } from '../HouseLogTimeline/HouseLogTimeline';
+import { PastContractSegments } from '../PastContractSegments/PastContractSegments';
 import { computeTicks, isInAxis, toPercent } from '../../utils/houseLogTimeline';
 
 const WINDOW_STYLE = {
@@ -8,30 +9,40 @@ const WINDOW_STYLE = {
 const shortDate = (date) => date.slice(2).replaceAll('-', '.');
 
 // 한 호실 줄의 막대·통지 기간·점. 위치는 모두 같은 달력(axis) 기준이다.
-const Lane = ({ row, axis, today }) => {
+// 지난 계약은 칸(PastContractSegments), 지금 계약은 초록 막대. 계약이 하나도 안 보이면 '계약 없음'(인증이 끊겼으면 다시 인증 안내).
+const Lane = ({ row, axis, today, onOpenHome }) => {
   const pct = (date) => toPercent(date, axis);
   const { bar, barEnd, current, endedOn } = row;
   const notice = current?.renewalNotice;
   const contractStarts = [row.current, row.next].filter((contract) => contract && isInAxis(contract.startDate, axis));
+  const hasPastSegments = (row.pastSegments?.segments.length ?? 0) > 0;
+  const showNoContract = !bar && !endedOn && (row.isVerificationLost || !hasPastSegments);
   return (
     <div className="relative mr-6 min-h-[76px]">
       {isInAxis(today, axis) && <span className="absolute inset-y-0 z-20 w-0.5 bg-ink" style={{ left: `${pct(today)}%` }} aria-hidden="true" />}
       <div className="absolute inset-x-0 top-1/2 -mt-1.5 h-3">
-        {bar ? (
+        {!bar && <span className="absolute inset-0 rounded-full bg-ink-3/10" data-testid="lane-empty" />}
+        <PastContractSegments layout={row.pastSegments} axis={axis} variant="lane" onSelect={() => onOpenHome(row.property.id)} avoidPercents={[endedOn, bar?.startDate].filter(Boolean).map(pct)} />
+        {bar && (
           <span
-            className={`absolute inset-y-0 rounded-full ${endedOn ? 'bg-ink-3/35' : 'bg-accent-soft'}`}
+            className="absolute inset-y-0 rounded-full bg-accent-soft"
             style={{ left: `${pct(bar.startDate)}%`, width: `${Math.max(0.5, pct(barEnd) - pct(bar.startDate))}%` }}
             data-testid="lane-bar"
           >
-            {!endedOn && bar.startDate < today && (
+            {bar.startDate < today && (
               <span
                 className="absolute inset-y-0 left-0 rounded-l-full bg-accent/35"
                 style={{ width: `${Math.min(100, ((pct(today) - pct(bar.startDate)) / Math.max(0.01, pct(barEnd) - pct(bar.startDate))) * 100)}%` }}
               />
             )}
           </span>
-        ) : (
-          <span className="absolute inset-0 rounded-full bg-ink-3/20" data-testid="lane-empty" />
+        )}
+        {showNoContract && (
+          <span
+            className={`absolute left-3 top-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-surface px-1.5 text-chip ${row.isVerificationLost ? 'text-warn-ink' : 'text-ink-3'}`}
+          >
+            {row.isVerificationLost ? '다시 인증하면 계약이 보여요' : '계약 없음'}
+          </span>
         )}
         {row.next && (
           <span
@@ -77,9 +88,15 @@ const Lane = ({ row, axis, today }) => {
             {shortDate(bar.startDate)} 시작
           </span>
           <span className="absolute bottom-2 z-30 -translate-x-full whitespace-nowrap rounded bg-surface px-1 font-num text-chip text-ink-3" style={{ left: `${pct(barEnd)}%` }}>
-            {shortDate(barEnd)} {endedOn ? (row.isSold ? '매도' : '끝남') : row.current?.isEndingEarly ? '해지' : '만료'}
+            {shortDate(barEnd)} {row.current?.isEndingEarly ? '해지' : '만료'}
           </span>
         </>
+      )}
+      {/* 소유가 끝난 호실: 끝난 날 이름표 */}
+      {endedOn && (
+        <span className="absolute bottom-2 z-30 -translate-x-full whitespace-nowrap rounded bg-surface px-1 font-num text-chip text-ink-3" style={{ left: `${pct(endedOn)}%` }}>
+          {shortDate(endedOn)} {row.isSold ? '매도' : '끝남'}
+        </span>
       )}
     </div>
   );
@@ -126,6 +143,7 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
             <button type="button" onClick={() => onOpenHome(row.property.id)} className="block min-h-[76px] px-5 py-3 text-left hover:bg-surface-2">
               <span className="block text-card-sm font-semibold text-ink">
                 {row.property.displayName}
+                {row.hiddenPastCount > 0 && <span className="ml-1.5 inline-block whitespace-nowrap text-sub font-normal text-ink-3">그 전 계약 {row.hiddenPastCount}건</span>}
                 {row.matchCount !== null && (
                   <span className={`ml-1.5 font-num text-sub font-semibold ${row.isDimmed ? 'text-ink-3' : 'text-accent-strong'}`}>
                     {row.isDimmed ? '맞는 기록 없음' : `${row.matchCount}건`}
@@ -139,7 +157,7 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
                 <span className={`truncate text-sub ${isCrit ? 'text-crit-ink' : 'text-ink-3'}`}>{summary.next}</span>
               </span>
             </button>
-            <Lane row={row} axis={axis} today={today} />
+            <Lane row={row} axis={axis} today={today} onOpenHome={onOpenHome} />
           </div>
         );
       })}
