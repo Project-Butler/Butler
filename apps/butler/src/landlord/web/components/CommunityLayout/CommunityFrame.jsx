@@ -17,7 +17,8 @@ import { VerificationBadge } from './VerificationBadge';
 //   preview.reason: 이 동네 미리보기 상태(utils/communityPreview.js) · verify: 권리자 인증 화면으로(갈 호실을 모르면 없음)
 // section: 선택된 탭 · scopeText: 탭 아래 범위 안내 한 줄(목록 화면만)
 // blockedReason: 응답이 알려 준 보는 사람 자격(writeBlockedReason). 응답 전이면 미리보기 상태로 대신한다.
-// 미리보기 중(자격 없음)이면 배지가 '인증 전' · '인증 만료' 이고, 탭 줄 아래에 인증 안내 한 줄(PreviewNotice)을 둔다.
+// 미리보기 중(자격 없음)이면 배지가 '미인증' · '인증 만료' 이고, 탭 줄 아래에 인증 안내 한 줄(PreviewNotice)을 둔다.
+// 바탕은 A팀 LandlordLayout 의 흰 바탕(W-콘텐츠). 밑줄 탭 줄은 A팀 UnderlineTabs · 분쟁 탭과 같은 문법이라 그대로 둔다.
 // onBack 이 있으면 하위 화면 — 탭 줄 아래 "← 목록으로". narrow 면 내용을 max-w-3xl 로 좁힌다
 // (글 상세 · 글쓰기 · 투표 만들기 — 읽는 화면. 투표 상세는 두 칸이라 넓게).
 // 내용 조각(글 카드 · 투표 카드 · 차트 …)은 이 틀과 떼어 둔다 — 모바일 화면을 다시 붙일 때 그대로 쓴다.

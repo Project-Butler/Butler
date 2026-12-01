@@ -42,7 +42,7 @@ export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
           {deals.map((deal) => (
             <li
               key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`}
-              className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 last:border-b-0"
+              className="flex items-center justify-between gap-3 border-t border-line px-6 py-3"
             >
               <span className="font-num text-sub tabular-nums text-ink-2">
                 {deal.contractDate.slice(5)} · {Math.floor(deal.exclusiveArea)}㎡ · {deal.floor}층
@@ -52,7 +52,7 @@ export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
           ))}
         </ul>
         {/* 일부만 모았을 때만(그 밖에는 그리지 않는다) */}
-        <PartialBasis prices={prices.data} className="border-t border-line px-5 py-3" />
+        <PartialBasis prices={prices.data} className="border-t border-line px-6 py-3" />
       </>
     );
   }

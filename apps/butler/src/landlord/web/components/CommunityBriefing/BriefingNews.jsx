@@ -3,6 +3,7 @@ import { useGetCommunityComplexNewsList } from '../../hooks/useGetCommunityCompl
 import { useGetCommunityNewsList } from '../../hooks/useGetCommunityNewsList';
 import { useGetCommunityNewsSidoList } from '../../hooks/useGetCommunityNewsSidoList';
 import { formatKstShortDate } from '../../utils/communityFormat';
+import { StatusDot } from '../CommunityLayout/StatusDot';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
@@ -10,7 +11,7 @@ export const BRIEFING_NEWS_SIZE = 5;
 // 우리 단지 기사는 먼저 최대 2건(PC 명세 v3 2.5절). 규칙 요약은 서버 newsRules.js 맨 아래 "화면에 보이기"
 export const BRIEFING_COMPLEX_NEWS_SIZE = 2;
 
-// 브리핑 — 최근 뉴스: 모두 5건. 우리 단지 기사를 먼저 최대 2건(줄 앞 "우리 단지" 칩), 나머지를 뉴스 탭 "우리 지역" 규칙
+// 브리핑 — 최근 뉴스: 모두 5건. 우리 단지 기사를 먼저 최대 2건(줄 앞 "● 우리 단지"), 나머지를 뉴스 탭 "우리 지역" 규칙
 // (시·군·구, 모자라면 서버 meta.sidoFallback 으로 시·도)으로 채운다. 단지 기사가 없거나 못 불러와도 지금처럼 지역 5건.
 // 한 줄 = 제목(한 줄 말줄임) · 출처 · 날짜, 줄을 누르면 원문 새 창.
 export const BRIEFING_NEWS_EMPTY_TEXT = '수집된 기사가 없습니다';
@@ -49,16 +50,16 @@ export const BriefingNews = ({ building, sigunguName, onMore, className = '' }) 
     body = (
       <ul>
         {items.map((item) => (
-          <li key={item.id} className="border-b border-line last:border-b-0">
+          <li key={item.id} className="border-t border-line">
+            {/* 회색 카드 안 줄이라 hover 는 흰 면 */}
             <a
               href={item.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-3 px-5 py-3 hover:bg-surface-2"
+              className="flex items-center gap-3 px-6 py-3 hover:bg-surface"
             >
-              {item.isComplex && (
-                <span className="flex-none rounded-chip bg-accent-soft px-2 py-0.5 text-chip font-semibold text-accent-strong">우리 단지</span>
-              )}
+              {/* 목록 줄 안이라 칩 대신 점 + 글자(design.md §8) */}
+              {item.isComplex && <StatusDot tone="accent">우리 단지</StatusDot>}
               <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">{item.title}</span>
               <span className="flex-none whitespace-nowrap text-sub text-ink-3">
                 {item.publisher ? `${item.publisher} · ` : ''}

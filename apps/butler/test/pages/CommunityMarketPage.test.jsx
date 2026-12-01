@@ -110,7 +110,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
   it('월세로 바꾸면 dealType MONTHLY 로 다시 부르고 표에 보증금 · 월세', async () => {
     renderMarket();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: '거래 유형' })).getByRole('radio', { name: '월세' }));
+    await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '월세' }));
     expect(await screen.findByText('보증금 / 월세')).toBeInTheDocument();
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'MONTHLY', areaMin: 60, areaMax: 85 });
     const row = within(screen.getByRole('table')).getAllByRole('row')[1];
@@ -121,7 +121,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
   it('면적대를 바꾸면 그 구간으로 다시 부른다(105㎡ 초과는 areaMax 없음)', async () => {
     renderMarket();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: '면적대' })).getByRole('radio', { name: '105㎡ 초과' }));
+    await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: '105㎡ 초과' }));
     await screen.findAllByRole('row');
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'SALE', areaMin: 105, areaMax: undefined });
   });
@@ -404,9 +404,10 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, ...building }]);
     return renderMarket();
   };
-  const areaGroup = () => screen.findByRole('radiogroup', { name: '면적대' }, FIRST_RENDER);
-  const chipTexts = (group) => within(group).getAllByRole('radio').map((radio) => radio.textContent);
-  const checkedText = (group) => within(group).getByRole('radio', { checked: true }).textContent;
+  // 웹 면적대 칩은 공용 FilterChip(눌림 버튼) 줄 — 12/1 개편(D4)에서 radio 칩에서 바뀌었다. 확인하는 것(보이는 칩 · 고른 칩)은 그대로
+  const areaGroup = () => screen.findByRole('group', { name: '면적대' }, FIRST_RENDER);
+  const chipTexts = (group) => within(group).getAllByRole('button').map((chip) => chip.textContent);
+  const checkedText = (group) => within(group).getByRole('button', { pressed: true }).textContent;
   const lastSaleCall = () => api.getComplexMarketPrices.mock.calls.filter(([params]) => params.dealType === 'SALE').at(-1)[0];
 
   it('칩 3개(파크리오 모양) — 거래가 없는 85–105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
@@ -414,14 +415,14 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     const group = await areaGroup();
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('60–85㎡');
-    expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
 
   it('하나만 남음(중계그린 모양) — 칩 대신 글자 "전용 60㎡ 이하", 그 구간으로 부르고 내 호실 안내는 없다', async () => {
     openWith({ name: '중계그린아파트', unitAreas: [], dealAreas: JUNGGYE });
     expect(await screen.findByText('전용 60㎡ 이하', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.queryByRole('radiogroup', { name: '면적대' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '면적대' })).not.toBeInTheDocument();
     expect(screen.queryByText('내 호실이 있는 면적대입니다')).not.toBeInTheDocument();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: undefined, areaMax: 60 });
@@ -445,7 +446,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     const group = await areaGroup();
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '85–105㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('85–105㎡');
-    expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 85, areaMax: 105 });
   });
@@ -464,22 +465,22 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   it('거래 유형을 바꿔도 칩은 그대로(매매 · 전세 · 월세 합쳐 센 구간)', async () => {
     openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: '거래 유형' })).getByRole('radio', { name: '월세' }));
+    await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '월세' }));
     expect(await screen.findByText('보증금 / 월세')).toBeInTheDocument();
-    expect(chipTexts(screen.getByRole('radiogroup', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡', '105㎡ 초과']);
+    expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡', '105㎡ 초과']);
   });
 
   it('고른 칩이 사라지면(건물 목록을 다시 받아 그 구간 거래가 빠짐) 기본 선택으로', async () => {
     const client = openWith({ unitAreas: [], dealAreas: PARKRIO });
     const group = await areaGroup();
-    await userEvent.click(within(group).getByRole('radio', { name: '105㎡ 초과' }));
-    expect(checkedText(screen.getByRole('radiogroup', { name: '면적대' }))).toBe('105㎡ 초과');
+    await userEvent.click(within(group).getByRole('button', { name: '105㎡ 초과' }));
+    expect(checkedText(screen.getByRole('group', { name: '면적대' }))).toBe('105㎡ 초과');
     act(() => {
       client.setQueryData(['community_my_buildings'], [{ ...BUILDING, unitAreas: [], dealAreas: [59.98, 84.79] }]);
     });
     // react-query 는 알림을 다음 차례(setTimeout 0)에 보낸다 — 다시 그려질 때까지 기다린다
-    await waitFor(() => expect(chipTexts(screen.getByRole('radiogroup', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡']));
-    expect(checkedText(screen.getByRole('radiogroup', { name: '면적대' }))).toBe('60–85㎡');
+    await waitFor(() => expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡']));
+    expect(checkedText(screen.getByRole('group', { name: '면적대' }))).toBe('60–85㎡');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 60, areaMax: 85 });
   });
 });

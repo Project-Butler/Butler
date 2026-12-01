@@ -62,14 +62,16 @@ describe('시세 차트 — 못 모은 달(#267 2차)', () => {
     expect(container.querySelector('circle[data-month="2026-02"]')).toBeNull();
   });
 
-  it('못 모은 달에 옅은 배경 띠(기존 토큰 surface-2) + "수집 중" 글자, 읽어 주는 이름에도 "수집 중 n개월"', () => {
+  // 12/1 개편: 띠를 surface-2 면에서 흰 면 + 점선(dash)으로 — 웹 회색 카드(surface-2) 위에서도 보이게
+  it('못 모은 달에 흰 면 + 점선 띠(surface · dash) + "수집 중" 글자, 읽어 주는 이름에도 "수집 중 n개월"', () => {
     const missing = MONTHS.map((_, index) => index < 5); // 오래된 5개월
     const values = [null, null, null, null, null, 10.4, 10.5, 10.6, 10.7, 10.8, 11, 12];
     const { container } = render(<PriceChart months={MONTHS} series={[line(values, missing)]} />);
     const bands = container.querySelectorAll('[data-missing-band]');
     expect(bands).toHaveLength(1);
     expect(bands[0]).toHaveAttribute('data-missing-band', '2025-11~2026-03');
-    expect(bands[0].querySelector('rect')).toHaveClass('fill-surface-2');
+    expect(bands[0].querySelector('rect')).toHaveClass('fill-surface', 'stroke-dash');
+    expect(bands[0].querySelector('rect')).toHaveAttribute('stroke-dasharray', '3 3');
     expect(bands[0].querySelector('[data-missing-label]')).toHaveTextContent('수집 중');
     expect(container.querySelector('svg')).toHaveAttribute('aria-label', '최근 12개월 매매 추이 · 수집 중 5개월');
     expect(container.querySelectorAll('[data-segment="gap"]')).toHaveLength(0);

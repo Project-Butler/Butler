@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Button, Card } from '@butler/ui';
+import { Button } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useDeleteCommunityPoll } from '../hooks/useDeleteCommunityPoll';
 import { useGetCommunityPoll } from '../hooks/useGetCommunityPoll';
 import { usePostCommunityVote } from '../hooks/usePostCommunityVote';
 import { getErrorMessage } from '../utils/getErrorMessage';
+import { CommunityCard } from '../components/CommunityLayout/CommunityCard';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { LockedCard } from '../components/CommunityLayout/LockedCard';
@@ -15,10 +16,10 @@ import { PollResults } from '../components/CommunityPoll/PollResults';
 import { AuthorName } from '../components/CommunityNickname/AuthorName';
 import { formatKstDateTime } from '../utils/communityFormat';
 
-// 선택지 한 줄: 원형 라디오 + 문구, 고르면 accent-soft 바탕 + accent 테두리.
+// 선택지 한 줄: 원형 라디오 + 문구, 고르면 accent-soft 바탕 + accent 테두리. 높이 48 이상(긴 선택지는 줄을 바꾼다)
 export const OptionRadio = ({ option, checked, disabled, onChange }) => (
   <label
-    className={`flex h-[52px] items-center gap-3 rounded-btn border px-3.5 text-body font-medium text-ink ${
+    className={`flex min-h-12 items-center gap-3 rounded-btn border px-3.5 py-3 text-body font-medium text-ink ${
       checked ? 'border-accent bg-accent-soft' : 'border-dash bg-surface'
     } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
   >
@@ -43,8 +44,8 @@ export const OptionRadio = ({ option, checked, disabled, onChange }) => (
   </label>
 );
 
-// 투표 상세 · 참여 화면.
-// 두 칸: 왼쪽(col-span-2)에 질문 · 선택지 · [투표하기] 또는 결과(마감 뒤 표 수 · 비율 막대), 오른쪽에 자격 안내 카드
+// 투표 상세 · 참여 화면(W-상세 — 웹 홈과 같은 2열 1.95 : 1).
+// 왼쪽(카드 없이 흰 바탕)에 질문 · 선택지 · [투표하기] 또는 결과(마감 뒤 표 수 · 비율 막대), 오른쪽 회색 카드에 자격 안내
 // (참여 범위 · 내 표 수 · 마감 시각 · 면책 문구)와 그 아래 삭제(본인 · 참여 0명일 때만).
 // 투표권 = 범위 안 인증 호실 수(PC 명세 v3 6절): 한 사람 한 번, 가진 표를 한 선택지에 모두.
 // 마감 전에는 서버가 득표를 주지 않는다. 참여했으면 내 선택을 보여 주고 버튼은 "참여함 · N표"로 잠근다.
@@ -94,11 +95,11 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
       {poll.isError && <NoticeBox>{getErrorMessage(poll.error)}</NoticeBox>}
 
       {data && (
-        <div className="grid items-start gap-6 lg:grid-cols-3">
-          <Card className="space-y-5 p-6 lg:col-span-2">
+        <div className="grid items-start gap-7 lg:grid-cols-home">
+          <div className="space-y-5">
             <div className="space-y-2">
               <ScopeChip scope={data.scope} dongName={data.region.dongName} size="md" />
-              <h2 className="break-words text-section font-semibold text-ink">{data.title}</h2>
+              <h2 className="break-words text-section font-bold text-ink">{data.title}</h2>
               <div className="flex flex-wrap items-center gap-2">
                 <DdayBadge closesAt={data.closesAt} isClosed={data.isClosed} />
                 <span className="text-sub text-ink-3">참여 {num(data.voteCount)}명</span>
@@ -119,7 +120,7 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
                   myOptionId={data.myOptionId}
                   myWeight={data.myWeight}
                 />
-                <div className="flex h-11 items-center justify-center rounded-btn border border-dash bg-surface-2 text-sub font-semibold text-ink-3">
+                <div className="flex h-11 items-center justify-center rounded-btn border border-dashed border-dash bg-surface-2 text-sub font-semibold text-ink-3">
                   마감된 투표입니다
                 </div>
               </div>
@@ -154,15 +155,15 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
                 </div>
               </div>
             )}
-          </Card>
+          </div>
           {data.locked && (
-            <div className="lg:col-span-2 lg:col-start-1">
+            <div className="lg:col-start-1">
               <LockedCard description="권리자 인증을 마치면 선택지를 보고 투표에 참여할 수 있어요" onVerify={frame.verify} />
             </div>
           )}
 
-          <div className="space-y-3 lg:col-start-3 lg:row-start-1">
-            <Card className="space-y-3 p-6">
+          <div className="space-y-3 lg:col-start-2 lg:row-start-1">
+            <CommunityCard className="space-y-3 px-6 py-5">
               <p className="break-keep text-body text-ink">{eligibilityTarget} 임대인만 참여할 수 있는 투표입니다.</p>
               {!data.isClosed && !data.locked && !data.hasVoted && data.myUnitCount > 0 && (
                 <p className="break-keep text-sub text-ink-2">
@@ -175,7 +176,7 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
               <div className="border-t border-line pt-3">
                 <PollDisclaimer />
               </div>
-            </Card>
+            </CommunityCard>
             {data.isMine && data.voteCount === 0 && (
               <button
                 type="button"

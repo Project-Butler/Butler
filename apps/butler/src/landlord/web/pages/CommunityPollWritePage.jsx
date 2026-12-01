@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { Button, Card, TextField } from '@butler/ui';
+import { Button, TextField } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetCommunityPollList } from '../hooks/useGetCommunityPollList';
 import { usePostCommunityPoll } from '../hooks/usePostCommunityPoll';
 import { toApiError, toFieldErrors } from '../../../shared/apiError';
 import { ChipGroup } from '../components/CommunityBoard/ChipGroup';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
+import { FormSurface } from '../components/CommunityLayout/FormSurface';
 import { formatKstDate } from '../utils/communityFormat';
 
 const MAX_TITLE_LENGTH = 100; // CommunityPoll.title VarChar(100)
@@ -18,8 +19,8 @@ const MAX_POLL_DAYS = 90;
 
 const kstDateAfter = (days) => formatKstDate(new Date(Date.now() + days * 86400000).toISOString());
 
-// 투표 만들기 화면(max-w-3xl). 전용 디자인이 없어 글쓰기 화면처럼 이미 있는 것을 조합했다:
-// 폼은 Card 안(제목 "투표 만들기" = 투표 목록의 버튼 이름), 범위는 게시판 분류 칩(우리 단지 / 법정동 — 고르지 않은 채로 시작),
+// 투표 만들기 화면. 전용 디자인이 없어 글쓰기 화면처럼 이미 있는 것을 조합했다:
+// 폼은 W-폼(카드 없이 흰 바탕 — 앱은 흰 카드, FormSurface. 제목 "투표 만들기" = 투표 목록의 버튼 이름), 범위는 폼 칩(우리 단지 / 법정동 — 고르지 않은 채로 시작),
 // 제목·선택지·마감일은 @butler/ui TextField, 설명은 글쓰기 화면의 내용 칸, 선택지 빼기는 신고 창의 닫기(×) 버튼 모양,
 // "선택지 추가"는 Button secondary, 폼 아래 오른쪽 [취소] [등록](A팀 관행), 오류는 NoticeBox + 칸 아래 빨간 글자.
 // 범위는 등록 뒤 바꿀 수 없다(참여 자격이 도중에 바뀌면 이미 던진 표의 자격이 사라진다) — 그래서 기본값 없이 직접 고르게 하고 그 사실을 칸 아래에 적는다.
@@ -74,8 +75,8 @@ export const CommunityPollWritePage = ({ frame, building, onBack, onSaved }) => 
   return (
     <CommunityFrame frame={frame} section="polls" onBack={onBack} narrow>
       <form onSubmit={submit} noValidate>
-        <Card className="space-y-6 p-6">
-          <h2 className="text-section font-semibold text-ink">투표 만들기</h2>
+        <FormSurface className="space-y-6">
+          <h2 className="text-section font-bold text-ink">투표 만들기</h2>
           <div className="flex flex-col gap-1.5">
             <span className="text-label font-semibold text-ink">범위</span>
             <ChipGroup
@@ -187,7 +188,7 @@ export const CommunityPollWritePage = ({ frame, building, onBack, onSaved }) => 
               등록
             </Button>
           </div>
-        </Card>
+        </FormSurface>
       </form>
     </CommunityFrame>
   );

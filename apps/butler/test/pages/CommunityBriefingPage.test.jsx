@@ -161,7 +161,8 @@ describe('브리핑', () => {
     expect(api.getCommunityPollList).toHaveBeenCalledWith(expect.objectContaining({ status: 'OPEN', size: 3 }));
   });
 
-  it('더보기 › 는 해당 탭으로', async () => {
+  // 12/1 개편: 카드 머리 링크 문구 "더보기" → "모두 보기"(design.md §7-2 웹 회색 카드 머리)
+  it('모두 보기 › 는 해당 탭으로', async () => {
     renderAt('/community/briefing');
     const cases = [
       ['최근 게시글', '/landlord/community/board'],
@@ -170,7 +171,7 @@ describe('브리핑', () => {
       ['시세', '/landlord/community/market'],
     ];
     for (const [name, path] of cases) {
-      await userEvent.click(await within(await section(name)).findByRole('button', { name: `${name} 더보기` }));
+      await userEvent.click(await within(await section(name)).findByRole('button', { name: `${name} 모두 보기` }));
       expect(screen.getByTestId('location')).toHaveTextContent(path);
       await userEvent.click(within(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).getByRole('button', { name: '브리핑' }));
     }
