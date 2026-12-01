@@ -36,8 +36,16 @@ export const toVerificationRows = (ownerships, now = new Date()) =>
       description: describe(ownership, action),
       badge: getVerificationBadge(ownership.verificationStatus),
       verifyLabel: VERIFY_LABEL[action] ?? null,
+      isVerified: ownership.verificationStatus === 'VERIFIED',
     };
   });
+
+// 요약 카드 숫자: 인증 완료 호실 수 / 전체, 인증·재인증이 필요한 호실 수.
+export const toVerificationSummary = (rows) => ({
+  total: rows.length,
+  verified: rows.filter((row) => row.isVerified).length,
+  needed: rows.filter((row) => row.verifyLabel).length,
+});
 
 // 내 권한 표. 커뮤니티 쓰기 권한은 법정동 단위라(계약 9장) '인증한 동네만'으로 적는다. 분쟁 AI 상담은 임대인이면 쓸 수 있다.
 export const toPermissionRows = (verifiedLegalDongCodes = []) => [

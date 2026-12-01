@@ -1,5 +1,4 @@
-// 임대인 앱 일정·알림(#163). 실패 조건: 일정 기간·주 띠 점이 API 와 다름 · 토글이 엉뚱한 type 을 끔 ·
-// 수리 요청·이메일 토글이 생김 · 알림을 눌러도 읽음 처리·이동이 안 됨 · 안 읽은 수가 맞지 않음.
+// 임대인 앱 일정·알림(#163). 실패 조건: 일정 기간·주 띠 점이 API 와 다름 · 알림 받기가 일정 탭에 남음 · 알림을 눌러도 읽음 처리·이동이 안 됨 · 안 읽은 수가 맞지 않음.
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -103,7 +102,7 @@ describe('일정 탭', () => {
   it('다음 주로 넘기면 일정 있는 날에 점이 붙고, 그날을 누르면 그날 일정만', async () => {
     renderAt('/landlord/schedules');
     await screen.findAllByText('래미안 101동 1203호');
-    expect(screen.getByRole('heading', { name: '2026년 11월' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: '2026년 11월' })).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '다음 주' }));
     expect(api.getScheduleList).toHaveBeenCalledWith({ fromDate: '2026-11-22', toDate: '2026-11-28' });
@@ -118,34 +117,18 @@ describe('일정 탭', () => {
     expect(screen.getByRole('region', { name: '예정 일정' })).toBeInTheDocument();
   });
 
-  it('알림 받기: 계약 만기·갱신 거절 통지 기한·월세 입금일 셋뿐이고, 꺼진 type 은 꺼져 보인다', async () => {
+  it('알림 받기 설정은 일정 탭에 없다(내 정보로 옮김)', async () => {
     renderAt('/landlord/schedules');
-    const card = within(await screen.findByRole('region', { name: '알림 받기' }));
-    const switches = await card.findAllByRole('switch');
-    expect(switches.map((item) => item.getAttribute('aria-label'))).toEqual(['계약 만기 알림', '갱신 거절 통지 기한 알림', '월세 입금일 알림']);
-    expect(card.getByRole('switch', { name: '월세 입금일 알림' })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.queryByText(/수리 요청|이메일/)).toBeNull();
+    await screen.findByRole('region', { name: '예정 일정' });
+    expect(screen.queryByRole('region', { name: '알림 받기' })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
   });
 
-  it('토글을 끄면 그 type 을 모두 mutedTypes 에 더해 저장한다', async () => {
+  it('예정 일정은 달마다 묶는다', async () => {
     renderAt('/landlord/schedules');
-    const toggle = await screen.findByRole('switch', { name: '갱신 거절 통지 기한 알림' });
-    await userEvent.click(toggle);
-
-    expect(api.patchNotificationPreference).toHaveBeenCalledWith({
-      mutedTypes: ['RENT_PAYMENT_DUE', 'RENEWAL_NOTICE_WINDOW_OPEN', 'RENEWAL_NOTICE_DEADLINE_SOON'],
-    });
-    expect(toggle).toHaveAttribute('aria-checked', 'false');
-  });
-
-  it('저장에 실패하면 되돌리고 오류를 보여 준다', async () => {
-    api.patchNotificationPreference.mockRejectedValue({ response: { status: 500, data: { error: { message: '저장하지 못했어요.' } } } });
-    renderAt('/landlord/schedules');
-    const toggle = await screen.findByRole('switch', { name: '계약 만기 알림' });
-    await userEvent.click(toggle);
-
-    expect(await screen.findByText('저장하지 못했어요.')).toBeInTheDocument();
-    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    const list = within(await screen.findByRole('region', { name: '예정 일정' }));
+    expect(await list.findByRole('region', { name: '2026년 11월' })).toHaveTextContent('월세 입금일');
+    expect(list.getByRole('region', { name: '2026년 12월' })).toHaveTextContent('갱신 거절 통지 마감');
   });
 });
 
