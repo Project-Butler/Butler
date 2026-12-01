@@ -78,7 +78,7 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
             )}
             {isOpen && (
               <div
-                className="pointer-events-none absolute left-0 top-full z-30 mt-5 w-max max-w-[260px] rounded-card border border-line bg-surface px-3 py-2 text-left text-sub text-ink-2 shadow"
+                className="pointer-events-none absolute left-0 top-full z-30 mt-5 w-max max-w-[260px] rounded-card border border-dash bg-surface px-3 py-2 text-left text-sub text-ink-2"
                 data-testid="segment-popover"
               >
                 <b className="block text-ink">{contract.tenantName ?? '임차인 미등록'}</b>
@@ -99,7 +99,7 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
           role="img"
           aria-label={`${item.contract.tenantName ?? '임차인 미등록'} 계약 시작 전 취소`}
           title={`${item.contract.tenantName ?? '임차인 미등록'} · 시작 예정 ${item.contract.startDate} · ${item.contract.terminatedOn} 취소`}
-          className={`absolute top-1/2 rounded-full border-surface bg-seal opacity-60 shadow-[0_0_0_2px_rgb(var(--color-ink-3))] ${style.dot}`}
+          className={`absolute top-1/2 rounded-full border-surface bg-ink opacity-60 ${style.dot}`}
           style={{ left: `${pct(item.date)}%` }}
           data-testid="cancelled-dot"
         />

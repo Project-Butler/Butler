@@ -74,6 +74,9 @@ export default {
       gridTemplateColumns: {
         home: 'minmax(0, 1.95fr) minmax(0, 1fr)',
         'home-ticket': '40px minmax(0, 1fr) 180px 72px auto 16px',
+        // 하우스 로그 기록 줄(docs/24): 그림 · 제목 · 방 · 날짜 · 금액 / 전체 호실이면 방 자리에 호실·방.
+        log: '40px minmax(0, 1fr) 96px 56px 96px',
+        'log-all': '40px minmax(0, 1fr) 168px 56px 96px',
         // 앱 홈 월세 한 줄: 날짜 · 금액 · 호실
         'home-rent': '3rem 3rem minmax(0, 1fr)',
       },

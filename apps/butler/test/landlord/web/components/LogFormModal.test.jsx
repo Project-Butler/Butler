@@ -51,7 +51,7 @@ describe('LogFormModal 방 고르기', () => {
   it('추가: 선택 안 함 + 9가지, 고른 방을 보낸다', async () => {
     vi.mocked(postManagementLog).mockResolvedValue({ ...LOG, id: 'log-new', room: 'KITCHEN' });
     const { onSaved } = renderModal({ initialPropertyId: 'p1' });
-    const group = screen.getByRole('radiogroup', { name: '방 (선택)' });
+    const group = screen.getByRole('radiogroup', { name: '방' });
     expect(within(group).getAllByRole('radio')).toHaveLength(10);
     expect(within(group).getByRole('radio', { name: '선택 안 함' })).toHaveAttribute('aria-checked', 'true');
 
@@ -78,7 +78,7 @@ describe('LogFormModal 방 고르기', () => {
     vi.mocked(getManagementLog).mockResolvedValue(LOG);
     vi.mocked(patchManagementLog).mockResolvedValue({ ...LOG, room: null });
     renderModal({ logId: 'log-1' });
-    const group = await screen.findByRole('radiogroup', { name: '방 (선택)' });
+    const group = await screen.findByRole('radiogroup', { name: '방' });
     expect(within(group).getByRole('radio', { name: '욕실·화장실' })).toHaveAttribute('aria-checked', 'true');
 
     await userEvent.click(within(group).getByRole('radio', { name: '선택 안 함' }));
@@ -121,7 +121,7 @@ describe('LogFormModal 공개 범위(H-29)', () => {
     useProperty(VERIFIED_PROPERTY);
     renderModal({ fixedPropertyId: 'p1' });
     await screen.findByText(HISTORY_NOTICE);
-    await userEvent.click(screen.getByRole('button', { name: '메모' }));
+    await userEvent.click(screen.getByRole('radio', { name: '메모' }));
     const checkbox = screen.getByRole('checkbox', { name: '나만 보기' });
     expect(checkbox).not.toBeChecked();
     await userEvent.click(checkbox);

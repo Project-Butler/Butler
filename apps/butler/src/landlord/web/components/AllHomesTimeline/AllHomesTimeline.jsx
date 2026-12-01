@@ -1,4 +1,3 @@
-import { Badge } from '@butler/ui';
 import { DOT_COLOR_CLASS } from '../HouseLogTimeline/HouseLogTimeline';
 import { PastContractSegments } from '../PastContractSegments/PastContractSegments';
 import { computeTicks, isInAxis, toPercent } from '../../utils/houseLogTimeline';
@@ -46,7 +45,7 @@ const Lane = ({ row, axis, today, onOpenHome }) => {
         )}
         {row.next && (
           <span
-            className={`absolute inset-y-0 rounded-r-full border-2 border-l-0 border-dashed ${row.nextKind === 'RENEWAL' ? 'border-accent bg-ok-soft' : 'border-seal bg-seal-soft'}`}
+            className={`absolute inset-y-0 rounded-r-full border-2 border-l-0 border-dashed ${row.nextKind === 'RENEWAL' ? 'border-accent bg-ok-soft' : 'border-ink-2 bg-surface'}`}
             style={{ left: `${pct(row.next.startDate)}%`, width: `${pct(row.next.endDate) - pct(row.next.startDate)}%` }}
           />
         )}
@@ -75,7 +74,7 @@ const Lane = ({ row, axis, today, onOpenHome }) => {
         {contractStarts.map((contract) => (
           <span
             key={contract.id}
-            className="absolute top-1/2 -ml-1.5 -mt-1.5 h-3 w-3 rounded-full border-2 border-surface bg-seal shadow-[0_0_0_1px_rgb(var(--color-ink-3)/0.45)]"
+            className="absolute top-1/2 -ml-1.5 -mt-1.5 h-3 w-3 rounded-full border-2 border-surface bg-ink"
             style={{ left: `${pct(contract.startDate)}%` }}
             data-testid="lane-contract-dot"
             aria-hidden="true"
@@ -102,6 +101,9 @@ const Lane = ({ row, axis, today, onOpenHome }) => {
   );
 };
 
+// 요약 tone → 점 색(통지 마감 지남 빨강 · 통지 기간 주황 · 갱신·도달 확인 ok · 다음 임차인 초록 · 계약 없음 회색).
+const SUMMARY_DOT = { danger: 'bg-crit', warning: 'bg-warn', success: 'bg-ok', verified: 'bg-accent', default: 'bg-slot' };
+
 // 전체 호실 계약 타임라인(U-17, H-28): 같은 달력 위에 호실마다 한 줄 + 오늘 세로선 하나.
 // rows: utils buildHomeRows 결과(이미 통지 마감 가까운 순). summaryOf(row): { tone, badge, next } — utils getHomeRowSummary.
 // 거르기가 있으면 이름 옆에 맞는 기록 수, 없는 호실은 흐리게 "맞는 기록 없음". 호실 이름을 누르면 그 호실로(onOpenHome).
@@ -110,7 +112,7 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
   // '오늘' 이름표와 겹치는 눈금은 뺀다.
   const ticks = computeTicks(axis, { edgeGap: 3 }).filter((tick) => Math.abs(tick.percent - todayPercent) > 6);
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-surface" aria-label="전체 호실 계약 타임라인">
+    <section className="overflow-hidden rounded-card bg-surface-2" aria-label="전체 호실 계약 타임라인">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
         <h2 className="text-card-sm font-semibold text-ink">전체 호실 계약 타임라인</h2>
         <p className="text-sub text-ink-3">모든 호실이 같은 달력 위에 · 세로선 하나가 오늘 · 호실 이름을 누르면 그 호실로</p>
@@ -140,7 +142,7 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
             className={`grid grid-cols-[300px_1fr] border-b border-line last:border-b-0 ${row.isDimmed ? 'opacity-45' : ''}`}
             data-testid="home-lane"
           >
-            <button type="button" onClick={() => onOpenHome(row.property.id)} className="block min-h-[76px] px-5 py-3 text-left hover:bg-surface-2">
+            <button type="button" onClick={() => onOpenHome(row.property.id)} className="block min-h-[76px] px-5 py-3 text-left hover:bg-surface">
               <span className="block text-card-sm font-semibold text-ink">
                 {row.property.displayName}
                 {row.hiddenPastCount > 0 && <span className="ml-1.5 inline-block whitespace-nowrap text-sub font-normal text-ink-3">그 전 계약 {row.hiddenPastCount}건</span>}
@@ -151,9 +153,11 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
                 )}
               </span>
               <span className="mt-1 flex items-center gap-2">
-                <Badge tone={summary.tone} className={`font-num tabular-nums ${isCrit ? '!bg-crit !text-white' : ''}`}>
+                {/* 목록 줄 안 상태는 칩 대신 점 + 글자(design.md §7-4). */}
+                <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap font-num text-label font-semibold tabular-nums text-ink">
+                  <i aria-hidden="true" className={`h-2 w-2 rounded-full ${SUMMARY_DOT[summary.tone] ?? 'bg-slot'}`} />
                   {summary.badge}
-                </Badge>
+                </span>
                 <span className={`truncate text-sub ${isCrit ? 'text-crit-ink' : 'text-ink-3'}`}>{summary.next}</span>
               </span>
             </button>
