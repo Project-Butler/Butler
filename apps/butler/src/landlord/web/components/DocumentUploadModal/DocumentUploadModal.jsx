@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Badge, Button, FilterChip } from '@butler/ui';
-import { FileSignature, FileText, FileVideo, Image, ShieldCheck, Upload, X } from 'lucide-react';
+import { Button, FilterChip } from '@butler/ui';
+import { FileText, FileVideo, Image, Upload, X } from 'lucide-react';
 import { useDocumentBoxUploads } from '../../hooks/useDocumentBoxUploads';
 import { buildAttachmentAccept, describeDocumentBoxFileLimits, formatFileSize, isVideoMimeType } from '../../../../shared/upload/attachment';
 import {
@@ -15,33 +15,47 @@ import {
   OWNERSHIP_TARGET,
   pickDefaultContract,
 } from '../../utils/documentBox';
-import { IconTile } from '../IconTile/IconTile';
 import { Modal } from '../Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 
 const TARGET_CARDS = [
-  { target: OWNERSHIP_TARGET, icon: ShieldCheck, title: '내 소유 문서', description: '등기부·매매계약서·보험' },
-  { target: CONTRACT_TARGET, icon: FileSignature, title: '계약 문서', description: '계약서·신고필증·영수증·입주 사진' },
+  { target: OWNERSHIP_TARGET, title: '내 소유 문서', description: '등기부·매매계약서·보험' },
+  { target: CONTRACT_TARGET, title: '계약 문서', description: '계약서·신고필증·영수증·입주 사진' },
 ];
+
+// 파일 상태는 칩 대신 점 + 글자(design.md §7-4): 대기 회색 · 올리는 중 초록 · 올리지 못함 빨강.
+const StatusText = ({ dot, className = 'text-ink', children }) => (
+  <span className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-label font-semibold ${className}`}>
+    <i aria-hidden="true" className={`h-2 w-2 rounded-full ${dot}`} />
+    {children}
+  </span>
+);
 
 const SECTION_LABEL = 'text-label font-semibold text-ink';
 
-// 고른 파일 한 줄: 형식 아이콘 · 이름 · 크기 · 상태(대기 · 올리는 중 n% · 오류) · 빼기
+// 고른 파일 한 줄: 형식 타일 · 이름 · 크기 · 상태(대기 · 올리는 중 n% · 오류) · 빼기
 const FileRow = ({ item, isSaving, onRemove }) => {
   const isUploading = item.status === 'uploading';
+  const Icon = item.mimeType?.startsWith('image/') ? Image : isVideoMimeType(item.mimeType) ? FileVideo : FileText;
   return (
-    <li className="rounded-input border border-dash p-2.5">
+    <li className="border-t border-line py-2 first:border-t-0">
       <div className="flex items-center gap-2.5">
-        <IconTile icon={item.mimeType?.startsWith('image/') ? Image : isVideoMimeType(item.mimeType) ? FileVideo : FileText} tone="mute" size="sm" />
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-input bg-surface-2 text-ink-2">
+          <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+        </span>
         <span className="min-w-0 flex-1 text-body text-ink">
-          <span className="block truncate" title={item.fileName}>
+          <span className="block truncate font-semibold" title={item.fileName}>
             {item.fileName}
           </span>
-          <span className="font-num text-sub tabular-nums text-ink-3">{formatFileSize(item.sizeBytes)}</span>
+          <span className="font-num text-label tabular-nums text-ink-3">{formatFileSize(item.sizeBytes)}</span>
         </span>
-        {item.status === 'pending' && <Badge tone="default">대기</Badge>}
-        {isUploading && <Badge tone="warning">올리는 중 <span className="font-num tabular-nums">{Math.round(item.progress * 100)}%</span></Badge>}
-        {item.status === 'error' && <Badge tone="danger">올리지 못함</Badge>}
+        {item.status === 'pending' && <StatusText dot="bg-slot" className="text-ink-3">대기</StatusText>}
+        {isUploading && (
+          <StatusText dot="bg-accent">
+            올리는 중 <span className="font-num tabular-nums">{Math.round(item.progress * 100)}%</span>
+          </StatusText>
+        )}
+        {item.status === 'error' && <StatusText dot="bg-crit" className="text-crit-ink">올리지 못함</StatusText>}
         <button
           type="button"
           aria-label={`${item.fileName} 빼기`}
@@ -53,16 +67,17 @@ const FileRow = ({ item, isSaving, onRemove }) => {
         </button>
       </div>
       {isUploading && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(item.progress * 100)}>
+        <div className="ml-[2.875rem] mt-1.5 h-1 overflow-hidden rounded-full bg-surface-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(item.progress * 100)}>
           <div className="h-full bg-accent transition-all" style={{ width: `${Math.round(item.progress * 100)}%` }} />
         </div>
       )}
-      {item.status === 'error' && item.error && <p className="mt-1.5 text-sub text-crit-ink">{item.error}</p>}
+      {item.status === 'error' && item.error && <p className="ml-[2.875rem] mt-1 text-label text-crit-ink">{item.error}</p>}
     </li>
   );
 };
 
-// 문서 올리기 팝업. 보관할 곳(내 소유 문서 / 계약 문서) → 계약 → 종류 → 파일 순서로 고르고 [저장]을 누를 때 올린다(Q4).
+// 문서 올리기 팝업(docs/24 2차 시안: 폼 팝업, 보관할 곳은 고르는 칸, 파일 상태는 점 + 글자). 칸·순서는 그대로:
+// 보관할 곳(내 소유 문서 / 계약 문서) → 계약 → 종류 → 파일 순서로 고르고 [저장]을 누를 때 올린다(Q4).
 //  - box: 문서함 응답(GET /properties/:id/documents). 올릴 수 있는 곳(isUploadable)·남은 자리(30 − 지금 수)를 여기서 읽는다.
 //  - initialTarget / initialContractId: 칸의 [올리기]로 열면 미리 골라 둔다.
 //  - onUploaded(count): 한 번이라도 올라가면 부른다(문서함·목록 수 다시 불러오기). 모두 올라가면 팝업이 onClose를 부른다. 일부 실패면 닫지 않고 실패한 파일만 남긴다.
@@ -115,14 +130,14 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
     <Modal
       title="문서 업로드"
       subtitle={propertyName}
-      size="lg"
+      variant="form"
       onClose={isSaving ? () => {} : onClose}
       footer={
         <>
-          <Button variant="secondary" onClick={onClose} disabled={isSaving}>
+          <Button variant="secondary" size="h48" className="min-w-[120px]" onClick={onClose} disabled={isSaving}>
             {savedCount > 0 && items.length === 0 ? '닫기' : '취소'}
           </Button>
-          <Button onClick={handleSave} disabled={isSaving || items.length === 0 || !resource}>
+          <Button size="h48" className="min-w-[120px]" onClick={handleSave} disabled={isSaving || items.length === 0 || !resource}>
             {isSaving ? '올리는 중' : '저장'}
           </Button>
         </>
@@ -151,11 +166,11 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                     aria-pressed={isSelected}
                     disabled={isDisabled || isSaving}
                     onClick={() => handleSelectTarget(card.target)}
-                    className={`flex items-start gap-2.5 rounded-input border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
-                      isSelected ? 'border-2 border-accent bg-accent-soft' : 'border-dash bg-surface hover:bg-surface-2'
+                    className={`flex items-start gap-2.5 rounded-btn border px-3.5 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                      isSelected ? 'border-accent bg-accent-soft ring-1 ring-inset ring-accent' : 'border-dash bg-surface hover:bg-surface-2'
                     }`}
                   >
-                    <IconTile icon={card.icon} tone="accent" size="sm" />
+                    <span aria-hidden="true" className={`mt-0.5 h-5 w-5 shrink-0 rounded-full bg-surface ${isSelected ? 'ring-[6px] ring-inset ring-accent' : 'ring-[1.5px] ring-inset ring-dash'}`} />
                     <span>
                       <span className="block text-body font-semibold text-ink">{card.title}</span>
                       <span className="text-sub text-ink-3">{hint}</span>
@@ -172,7 +187,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                 계약
               </label>
               {targets.contracts.length === 1 ? (
-                <p id="document-upload-contract" className="rounded-input border border-dash bg-surface-2 px-3 py-3 text-body text-ink">
+                <p id="document-upload-contract" className="rounded-input bg-surface-2 px-3.5 py-3 text-body text-ink">
                   {formatContractOption(contract)}
                 </p>
               ) : (
@@ -181,7 +196,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                   value={contract.id}
                   disabled={isSaving}
                   onChange={(event) => setChosenContractId(event.target.value)}
-                  className="h-12 w-full rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent"
+                  className="h-12 w-full rounded-input border border-dash bg-surface px-3 text-card-sm text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent"
                 >
                   {targets.contracts.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
@@ -202,7 +217,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                 </FilterChip>
               ))}
             </div>
-            <p className="text-sub text-ink-3">‘내 소유 문서’는 등기부·매매계약서·보험·기타, ‘계약 문서’는 계약서·신고필증·영수증·입주 사진·기타가 나와요.</p>
+            <p className="text-label text-ink-3">‘내 소유 문서’는 등기부·매매계약서·보험·기타, ‘계약 문서’는 계약서·신고필증·영수증·입주 사진·기타가 나와요.</p>
           </div>
 
           <div className="space-y-2">
@@ -228,12 +243,13 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                   setIsDragging(false);
                   if (!isSaving) handleFiles(event.dataTransfer.files);
                 }}
-                className={`flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-input border border-dashed px-3 py-3 text-center text-sub text-ink-3 transition-colors ${
+                className={`flex min-h-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-btn border-[1.5px] border-dashed px-3 py-4 text-center text-label text-ink-3 transition-colors ${
                   isDragging ? 'border-accent bg-accent-soft' : 'border-dash hover:bg-surface-2'
                 }`}
               >
-                <Upload size={16} aria-hidden="true" />
-                파일을 끌어다 놓거나 눌러서 고르세요 · {describeDocumentBoxFileLimits(rules, kinds)}
+                <Upload size={20} aria-hidden="true" />
+                <span className="text-body text-ink-2">파일을 끌어다 놓거나 눌러서 고르세요</span>
+                {describeDocumentBoxFileLimits(rules, kinds)}
                 <input
                   type="file"
                   multiple

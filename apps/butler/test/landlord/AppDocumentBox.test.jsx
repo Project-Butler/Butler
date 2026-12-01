@@ -123,24 +123,25 @@ describe('문서함 보기 유틸', () => {
 });
 
 describe('M11 문서함', () => {
-  it('종류 카드·최근 문서 3건, 하단 탭은 내 자산', async () => {
+  it('종류 칩(개수)·전체 문서를 월별로, 하단 탭은 내 자산(docs/24 시안)', async () => {
     renderAt('/landlord/documents?propertyId=p1');
-    const kinds = await screen.findByRole('list', { name: '문서 종류' });
-    expect(within(kinds).getByRole('button', { name: '계약서 2개' })).toBeInTheDocument();
-    expect(within(kinds).getByRole('button', { name: '사진 1개' })).toBeInTheDocument();
-    const recent = screen.getByRole('list', { name: '최근 문서 목록' });
-    expect(within(recent).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(recent).getByText('보일러 수리 영수증.jpg')).toBeInTheDocument();
+    const kinds = await screen.findByRole('group', { name: '문서 종류' });
+    expect(within(kinds).getByRole('button', { name: '계약서 2' })).toBeInTheDocument();
+    expect(within(kinds).getByRole('button', { name: '사진 1' })).toBeInTheDocument();
+    expect(within(kinds).getByRole('button', { name: /^전체/ })).toHaveAttribute('aria-pressed', 'true');
+    const all = screen.getByRole('list', { name: '전체 문서 목록' });
+    expect(within(all).getByText('보일러 수리 영수증.jpg')).toBeInTheDocument();
+    expect(within(all).getAllByRole('heading', { level: 3 }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: '내 자산' })).toHaveAttribute('aria-current', 'page');
     expect(screen.queryByText(/GB/)).not.toBeInTheDocument();
   });
 
-  it('종류 카드·[전체]는 주소에 남기고 그 목록을 보여 준다', async () => {
+  it('종류 칩은 주소에 남기고 그 목록을 보여 준다', async () => {
     renderAt('/landlord/documents?propertyId=p1');
-    await userEvent.click(await screen.findByRole('button', { name: '계약서 2개' }));
+    await userEvent.click(await screen.findByRole('button', { name: '계약서 2' }));
     expect(where()).toBe('/landlord/documents?propertyId=p1&type=contract');
     const list = await screen.findByRole('list', { name: '계약서 목록' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(list).getAllByRole('button')).toHaveLength(2);
   });
 
   it('검색하면 파일 이름으로 찾은 결과만', async () => {
@@ -148,7 +149,7 @@ describe('M11 문서함', () => {
     await screen.findByRole('list', { name: '전체 문서 목록' });
     await userEvent.type(screen.getByRole('searchbox', { name: '문서 이름 검색' }), '계약서');
     const list = screen.getByRole('list', { name: '검색 결과 목록' });
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(list).getAllByRole('button')).toHaveLength(1);
     await userEvent.type(screen.getByRole('searchbox', { name: '문서 이름 검색' }), '없음');
     expect(screen.getByText('찾는 문서가 없어요')).toBeInTheDocument();
   });
@@ -168,7 +169,7 @@ describe('M11 문서함', () => {
       contracts: [{ ...BOX.contracts[0], isUploadable: false }],
     });
     renderAt('/landlord/documents?propertyId=p1');
-    await screen.findByRole('list', { name: '문서 종류' });
+    await screen.findByRole('group', { name: '문서 종류' });
     expect(screen.queryByRole('button', { name: '문서 올리기' })).not.toBeInTheDocument();
   });
 
