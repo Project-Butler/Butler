@@ -94,13 +94,26 @@ const revokePreviews = (photos) => photos.forEach((photo) => URL.revokeObjectURL
 // ownershipId: 고른 호실의 소유 관계(없으면 버튼을 막는다). form · onFill(nextForm): 계약 등록 폼 상태
 // PDF 1개는 고르면 바로 읽는다. 사진(최대 5장)은 목록에서 순서를 맞춘 뒤 [N장 읽기]로 PDF 하나로 묶어 읽는다(#181).
 // mobile: 앱 계약 등록 화면용. 폼 위 띠 대신 카드 하나로 두고, 버튼을 손가락으로 누르기 좋게 한 줄 전체·높이 48로 키운다.
-export const ContractOcrFill = ({ ownershipId, form, onFill, disabled = false, mobile = false, onUnauthorized }) => {
+// panel: 웹 계약 등록 팝업 안 "계약서로 채우기" 화면용(docs/25 D-04). 띠 테두리·제목 없이 안내·동의·첨부만 보여 준다.
+// autoStart: 처음 그릴 때 [계약서로 채우기]를 누른 것처럼 시작한다(아직 동의 전이면 동의 안내부터).
+// onResult({ filledFields, warnings, memoTruncated }): 읽기에 성공하면 부른다(팝업이 폼으로 돌아가 채운 칸을 표시하려고). 동작은 그대로다.
+export const ContractOcrFill = ({
+  ownershipId,
+  form,
+  onFill,
+  onResult,
+  disabled = false,
+  mobile = false,
+  panel = false,
+  autoStart = false,
+  onUnauthorized,
+}) => {
   const inputRef = useRef(null);
   // 읽는 동안(수십 초) 사용자가 칸을 고칠 수 있어서, 응답이 온 시점의 최신 폼에 채운다.
   const formRef = useRef(form);
   formRef.current = form;
   const ocr = usePostContractOcr({ onUnauthorized });
-  const [isConfirming, setIsConfirming] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(autoStart);
   // 동의 안내는 이 화면에 들어와 처음 한 번만 보여 준다. 동의한 뒤에는 [계약서로 채우기]가 바로 첨부창을 연다.
   const [hasConsented, setHasConsented] = useState(false);
   // 첨부창(사진 목록). 사진을 모두 빼도 닫지 않고 빈 첨부창으로 둔다. [취소]나 읽기 성공 때만 닫는다.
@@ -157,6 +170,7 @@ export const ContractOcrFill = ({ ownershipId, form, onFill, disabled = false, m
     onFill(result.form);
     setFilledFields(result.filledFields);
     closeAttachment();
+    onResult?.({ filledFields: result.filledFields, warnings: data.warnings ?? [], memoTruncated: Boolean(data.memoTruncated) });
   };
 
   const handleFiles = async (event) => {
@@ -237,13 +251,17 @@ export const ContractOcrFill = ({ ownershipId, form, onFill, disabled = false, m
   return (
     <div
       className={
-        mobile ? 'space-y-3 rounded-card border border-line bg-surface p-4' : 'space-y-3 rounded-t-card border-b border-line px-6 py-4'
+        panel
+          ? 'space-y-3'
+          : mobile
+            ? 'space-y-3 rounded-card border border-line bg-surface p-4'
+            : 'space-y-3 rounded-t-card border-b border-line px-6 py-4'
       }
     >
       <div className={mobile ? 'flex flex-col gap-3' : 'flex flex-wrap items-center gap-3'}>
-        {!mobile && <ScanText size={18} className="shrink-0 text-ink-2" aria-hidden="true" />}
+        {!mobile && !panel && <ScanText size={18} className="shrink-0 text-ink-2" aria-hidden="true" />}
         <div className={mobile ? '' : 'mr-auto'}>
-          <p className={`flex items-center gap-2 font-semibold text-ink ${mobile ? 'text-m-card' : 'text-label'}`}>
+          <p className={`flex items-center gap-2 font-semibold text-ink ${mobile ? 'text-m-card' : 'text-label'} ${panel ? 'sr-only' : ''}`}>
             {mobile && <ScanText size={18} className="shrink-0 text-ink-2" aria-hidden="true" />}
             계약서로 채우기
           </p>
