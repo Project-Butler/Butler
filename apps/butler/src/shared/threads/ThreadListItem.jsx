@@ -16,22 +16,26 @@ export const ThreadListItem = ({ thread, myUserId, onOpen, now }) => {
         onClick={() => onOpen(thread)}
         className={`flex w-full items-start gap-3 px-4 py-3.5 text-left hover:bg-surface-2 ${readOnly ? 'opacity-80' : ''}`}
       >
+        {/* 아바타 원: 회색 면 + 이름 첫 글자(design.md §5-2). 초록 연한 면은 쓰지 않는다(§12). */}
         <span
           aria-hidden="true"
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-m-chip font-semibold ${
-            readOnly ? 'bg-surface-2 text-ink-3' : 'bg-accent-soft text-accent-strong'
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-m-label font-semibold ${
+            readOnly ? 'text-ink-3' : 'text-ink-2'
           }`}
         >
           {name?.trim()?.[0] ?? '○'}
         </span>
+        {/* 글자 단계(§4-1): 제목 15/500(안 읽은 대화는 600), 보조 13 ink-3, 시각 12 */}
         <span className="min-w-0 flex-1">
           <span className="flex items-center justify-between gap-2">
-            <span className={`truncate text-body ${readOnly ? 'text-ink-2' : 'font-semibold text-ink'}`}>{heading}</span>
-            <span className="shrink-0 whitespace-nowrap font-num text-chip tabular-nums text-ink-3">{time}</span>
+            <span className={`truncate text-card-sm ${readOnly ? 'font-medium text-ink-2' : unread > 0 ? 'font-semibold text-ink' : 'font-medium text-ink'}`}>
+              {heading}
+            </span>
+            <span className="shrink-0 whitespace-nowrap font-num text-m-chip tabular-nums text-ink-3">{time}</span>
           </span>
           <span className="mt-0.5 flex items-center justify-between gap-2">
-            {readOnly && <span className="shrink-0 rounded-chip bg-surface-2 px-2 py-0.5 text-chip font-semibold text-ink-3">지난 대화</span>}
-            <span className={`min-w-0 flex-1 truncate text-m-sub ${unread > 0 ? 'text-ink-2' : 'text-ink-3'}`}>
+            {readOnly && <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-m-chip font-medium text-ink-3">지난 대화</span>}
+            <span className={`min-w-0 flex-1 truncate text-m-label ${unread > 0 ? 'text-ink-2' : 'text-ink-3'}`}>
               {getLastMessagePreview(thread, myUserId)}
             </span>
             {unread > 0 && <span className="sr-only">{`안 읽은 메시지 ${unread}개`}</span>}

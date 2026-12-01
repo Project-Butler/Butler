@@ -22,7 +22,7 @@ const msg = (id, overrides = {}) => ({
 });
 
 describe('MessageList · MessageBubble', () => {
-  it('날짜 줄로 묶고, 내 메시지는 오른쪽(연한 초록)·상대는 왼쪽(흰 바탕), 시각은 24시간', () => {
+  it('날짜 줄로 묶고, 내 메시지는 오른쪽(초록 accent)·상대는 왼쪽(흰 바탕), 시각은 24시간', () => {
     render(
       <MessageList
         myUserId={ME}
@@ -33,10 +33,20 @@ describe('MessageList · MessageBubble', () => {
     const today = screen.getByRole('region', { name: '2026-11-26 (목)' });
     const mine = within(today).getByText('확인했어요').closest('li');
     expect(mine.className).toMatch(/items-end/);
-    expect(within(mine).getByText('확인했어요').parentElement.className).toMatch(/bg-accent-soft/);
+    // 디자인 개편(design.md §11): 내 말풍선은 accent + 흰 글자
+    expect(within(mine).getByText('확인했어요').parentElement.className).toMatch(/\bbg-accent\b.*text-white/);
     expect(within(today).getByText('14:20')).toBeInTheDocument();
     const theirs = screen.getByText('본문 m1').closest('li');
     expect(theirs.className).toMatch(/items-start/);
+  });
+
+  it('상대 말풍선은 테두리 없이 앱은 흰 면, 웹(tone="web")은 회색 면(#323)', () => {
+    const { rerender } = render(<MessageList myUserId={ME} messages={[msg('m1')]} />);
+    const bubble = () => screen.getByText('본문 m1').parentElement.className;
+    expect(bubble()).toMatch(/\bbg-surface\b/);
+    expect(bubble()).not.toMatch(/border/);
+    rerender(<MessageList myUserId={ME} messages={[msg('m1')]} tone="web" />);
+    expect(bubble()).toMatch(/\bbg-surface-2\b/);
   });
 
   it('운영자가 숨긴 메시지는 내용 대신 안내만, 첨부는 썸네일로', () => {
