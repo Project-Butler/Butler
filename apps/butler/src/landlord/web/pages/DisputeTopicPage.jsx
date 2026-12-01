@@ -14,7 +14,7 @@ import { HELP_ROUTES, TOPIC_QUESTIONS } from '../utils/disputePortal';
 
 // 앱은 첫 화면과 같이 상단 바보다 가벼운 묶음 라벨.
 const SectionTitle = ({ isApp, children }) => (
-  <h3 className={isApp ? 'text-m-label font-semibold text-ink-3' : 'text-section font-semibold text-ink'}>{children}</h3>
+  <h3 className={isApp ? 'text-m-label font-semibold text-ink-3' : 'text-section font-bold text-ink'}>{children}</h3>
 );
 
 // 상황 안내: 한 줄 정리와 자주 묻는 질문 칩, (칩을 눌렀으면) 고른 질문의 답을 먼저 보여 주고, 아래에 끝까지 보는 안내(TopicGuide)를 붙인다.

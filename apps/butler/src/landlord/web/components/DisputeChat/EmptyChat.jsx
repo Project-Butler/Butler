@@ -44,15 +44,15 @@ const AppEmptyChat = ({ onPick, disabled, intro }) => (
   </div>
 );
 
-// compact: 앱(휴대폰) 모양. 웹은 지금 모양 그대로.
+// compact: 앱(휴대폰) 모양. 웹은 흰 바탕 위라 회색 칸 + 초록 아이콘(분쟁 화면 아이콘 칸과 같음), 제목 굵게.
 export const EmptyChat = ({ onPick, disabled, compact = false, intro = '' }) => {
   if (compact) return <AppEmptyChat onPick={onPick} disabled={disabled} intro={intro} />;
   return (
     <div className="flex flex-col items-center px-4 py-10 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-btn bg-accent-soft text-accent-strong">
+      <span className="flex h-12 w-12 items-center justify-center rounded-btn bg-surface-2 text-accent">
         <Bot size={24} />
       </span>
-      <p className="mt-4 text-section font-semibold text-ink">임대차 분쟁, 비슷한 사례부터 찾아볼게요</p>
+      <p className="mt-4 text-section font-bold text-ink">임대차 분쟁, 비슷한 사례부터 찾아볼게요</p>
       <p className="mt-1 text-body text-ink-2">상황을 적어 주시면 조정사례·판례를 근거로 쟁점과 판단을 정리해 드려요.</p>
 
       <div className="mt-6 grid w-full max-w-xl gap-2 sm:grid-cols-2">

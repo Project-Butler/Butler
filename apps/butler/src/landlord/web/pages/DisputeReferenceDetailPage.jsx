@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
-import { Bot, ChevronRight, ExternalLink, FileText } from 'lucide-react';
-import { Badge, Button, PageSkeleton } from '@butler/ui';
+import { Bot, ChevronRight, ExternalLink } from 'lucide-react';
+import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { AppCard, AppRow } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
-import { cardClass, useIsDisputeApp } from '../components/DisputeReference/disputeSurface';
 import { useGetDisputeReference } from '../hooks/useGetDisputeReference';
 import { useGetDisputeRelatedReferences } from '../hooks/useGetDisputeRelatedReferences';
 import {
@@ -39,20 +38,69 @@ const ContentCard = ({ reference }) => {
   );
 };
 
-// 앱은 다른 분쟁 앱 화면과 같은 카드(AppCard, 머리 18/700), 웹은 회색 카드 + 작은 제목.
-const Section = ({ title, children }) => {
-  const isApp = useIsDisputeApp();
-  const body = <div className="whitespace-pre-wrap text-body text-ink">{children}</div>;
-  if (isApp) return <AppCard title={title}>{<div className="pb-1">{body}</div>}</AppCard>;
-  return (
-    <section className={`p-4 lg:p-5 ${cardClass(isApp)}`}>
-      <h3 className="text-label font-semibold text-ink">{title}</h3>
-      <div className="mt-2">{body}</div>
-    </section>
-  );
-};
+// 웹: 카드 없이 섹션 제목(18/700) + 본문, 구간 사이는 위쪽 1px line(design.md §6-2 W-상세)
+const WebSection = ({ title, children }) => (
+  <section className="border-t border-line pt-5">
+    <h2 className="text-section font-bold text-ink">{title}</h2>
+    <div className="mt-2 whitespace-pre-wrap text-body text-ink">{children}</div>
+  </section>
+);
 
-// 사례 상세: 본문을 구간(상황·주장·쟁점·검토)별 카드로 나누고, 결과·출처·관련 자료를 이어 보여 준다.
+// 출처 표(사건번호·관련 법령·자료·원문). 앱은 AppCard 안, 웹은 오른쪽 회색 카드 안.
+const SourceFacts = ({ reference, className = '' }) => (
+  <dl className={`space-y-1.5 text-body ${className}`}>
+    {reference.caseNumber && (
+      <div className="flex gap-3">
+        <dt className="w-16 shrink-0 text-ink-3">사건번호</dt>
+        <dd className="font-num tabular-nums text-ink">{reference.caseNumber}</dd>
+      </div>
+    )}
+    {reference.relatedLaws.length > 0 && (
+      <div className="flex gap-3">
+        <dt className="w-16 shrink-0 text-ink-3">관련 법령</dt>
+        <dd className="text-ink">{reference.relatedLaws.join(', ')}</dd>
+      </div>
+    )}
+    <div className="flex gap-3">
+      <dt className="w-16 shrink-0 text-ink-3">자료</dt>
+      <dd className="text-ink">
+        {reference.sourceTitle}
+        {reference.sourcePage && <span className="font-num tabular-nums"> p.{reference.sourcePage}</span>}
+      </dd>
+    </div>
+    {reference.sourceUrl && (
+      <div className="flex gap-3">
+        <dt className="w-16 shrink-0 text-ink-3">원문</dt>
+        <dd>
+          <a
+            href={reference.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-accent underline hover:text-accent-strong"
+          >
+            원문 보기
+            <ExternalLink size={14} aria-hidden="true" />
+            <span className="sr-only">(새 탭)</span>
+          </a>
+        </dd>
+      </div>
+    )}
+  </dl>
+);
+
+// 사례를 다 읽은 뒤 내 경우에 맞춰 묻는 AI 입구. 문구는 하는 일이 달라 따로 두되 피그마 문구 앞에 "AI로"를 붙여 AI에게 묻는 버튼임을 드러내고, 아이콘은 AskAiCard·챗봇과 같은 Bot
+const ApplyButton = ({ onClick, size, className }) => (
+  <Button size={size} onClick={onClick} className={className}>
+    <span className="inline-flex items-center justify-center gap-2">
+      <Bot size={18} />
+      AI로 내 상황에 적용해 보기
+    </span>
+  </Button>
+);
+
+// 사례 상세: 본문을 구간(상황·주장·쟁점·검토)별로 나누고, 결과·출처·관련 자료를 이어 보여 준다.
+// 웹은 W-상세 틀(design.md §6-2): 왼쪽은 카드 없는 본문, 오른쪽은 회색 카드(출처 + 다음 행동 'AI로 적용' · 관련 자료).
+// 1280px 미만은 오른쪽 열을 본문 아래로 내린다(웹 홈과 같은 기준). 앱(C안, PR #327)은 머리·본문·출처·관련 자료를 AppCard로 쌓고 맨 아래에 AI 버튼.
 export const DisputeReferenceDetailPage = () => {
   const { referenceId } = useParams();
   const { askAi, openReference, goBack, onUnauthorized, isApp } = useOutletContext();
@@ -69,6 +117,9 @@ export const DisputeReferenceDetailPage = () => {
   }, [detail.error, onUnauthorized]);
 
   const reference = detail.data;
+  const sections = reference ? splitSections(reference.content, reference.type, { hasOutcome: Boolean(reference.outcome) }) : [];
+  const relatedItems = related.data ?? [];
+  const applyToMe = () => askAi(toApplyQuestion(reference));
 
   return (
     <div className="flex flex-col gap-4">
@@ -82,148 +133,42 @@ export const DisputeReferenceDetailPage = () => {
         </p>
       )}
 
-      {reference && (
+      {reference && isApp && (
         <>
-          {isApp ? (
-            // 앱: 머리도 카드 한 장(유형 · 분류 → 제목 18/700 → 요약). 다른 분쟁 앱 화면과 같은 틀.
-            <AppCard
-              ariaLabel="자료 요약"
-              title={
-                <span className="flex flex-col">
-                  <span className="text-m-label font-normal text-ink-3">
-                    {TYPE_LABELS[reference.type] ?? '참고자료'} · {CATEGORY_LABELS[reference.category]}
-                  </span>
-                  <span className="mt-0.5 break-keep">{reference.title}</span>
+          {/* 앱: 머리도 카드 한 장(유형 · 분류 → 제목 18/700 → 요약). 다른 분쟁 앱 화면과 같은 틀. */}
+          <AppCard
+            ariaLabel="자료 요약"
+            title={
+              <span className="flex flex-col">
+                <span className="text-m-label font-normal text-ink-3">
+                  {TYPE_LABELS[reference.type] ?? '참고자료'} · {CATEGORY_LABELS[reference.category]}
                 </span>
-              }
-            >
-              {/* 법령 조문은 요약과 본문이 같은 경우가 있어서, 같으면 본문 카드만 보여 준다. */}
-              {reference.summary.trim() !== reference.content.trim() && (
-                <p className="whitespace-pre-line pb-1 text-body text-ink-2">{breakNumberedItems(reference.summary)}</p>
-              )}
-            </AppCard>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap gap-1.5">
-                <Badge>{TYPE_LABELS[reference.type] ?? '참고자료'}</Badge>
-                <Badge>{CATEGORY_LABELS[reference.category]}</Badge>
-              </div>
-              <h3 className="break-keep text-section font-semibold text-ink">{reference.title}</h3>
-              {/* 법령 조문은 요약과 본문이 같은 경우가 있어서, 같으면 본문 카드만 보여 준다. */}
-              {reference.summary.trim() !== reference.content.trim() && (
-                <p className="whitespace-pre-line text-body text-ink-2">{breakNumberedItems(reference.summary)}</p>
-              )}
-            </div>
-          )}
+                <span className="mt-0.5 break-keep">{reference.title}</span>
+              </span>
+            }
+          >
+            {/* 법령 조문은 요약과 본문이 같은 경우가 있어서, 같으면 본문 카드만 보여 준다. */}
+            {reference.summary.trim() !== reference.content.trim() && (
+              <p className="whitespace-pre-line pb-1 text-body text-ink-2">{breakNumberedItems(reference.summary)}</p>
+            )}
+          </AppCard>
 
-          {isApp ? (
-            <ContentCard reference={reference} />
-          ) : (
-            <>
-              {splitSections(reference.content, reference.type, { hasOutcome: Boolean(reference.outcome) }).map(({ title, body }, i) => (
-                <Section key={`${title}-${i}`} title={title}>
-                  {body}
-                </Section>
-              ))}
-              {reference.outcome && <Section title={OUTCOME_TITLE[reference.type] ?? '결과'}>{reference.outcome}</Section>}
-            </>
-          )}
+          <ContentCard reference={reference} />
 
-          {isApp ? (
-            <AppCard title="출처">
-              <dl className="space-y-1.5 pb-1 text-body">
-                {reference.caseNumber && (
-                  <div className="flex gap-3">
-                    <dt className="w-16 shrink-0 text-ink-3">사건번호</dt>
-                    <dd className="font-num tabular-nums text-ink">{reference.caseNumber}</dd>
-                  </div>
-                )}
-                {reference.relatedLaws.length > 0 && (
-                  <div className="flex gap-3">
-                    <dt className="w-16 shrink-0 text-ink-3">관련 법령</dt>
-                    <dd className="text-ink">{reference.relatedLaws.join(', ')}</dd>
-                  </div>
-                )}
-                <div className="flex gap-3">
-                  <dt className="w-16 shrink-0 text-ink-3">자료</dt>
-                  <dd className="text-ink">
-                    {reference.sourceTitle}
-                    {reference.sourcePage && <span className="font-num tabular-nums"> p.{reference.sourcePage}</span>}
-                  </dd>
-                </div>
-                {reference.sourceUrl && (
-                  <div className="flex gap-3">
-                    <dt className="w-16 shrink-0 text-ink-3">원문</dt>
-                    <dd>
-                      <a
-                        href={reference.sourceUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-accent underline hover:text-accent-strong"
-                      >
-                        원문 보기
-                        <ExternalLink size={14} aria-hidden="true" />
-                        <span className="sr-only">(새 탭)</span>
-                      </a>
-                    </dd>
-                  </div>
-                )}
-              </dl>
-            </AppCard>
-          ) : (
-            <section className={`p-4 lg:p-5 ${cardClass(isApp)}`}>
-              <h3 className="text-label font-semibold text-ink">출처</h3>
-              <dl className="mt-2 space-y-1.5 text-body">
-                {reference.caseNumber && (
-                  <div className="flex gap-3">
-                    <dt className="w-16 shrink-0 text-ink-3">사건번호</dt>
-                    <dd className="font-num tabular-nums text-ink">{reference.caseNumber}</dd>
-                  </div>
-              )}
-              {reference.relatedLaws.length > 0 && (
-                <div className="flex gap-3">
-                  <dt className="w-16 shrink-0 text-ink-3">관련 법령</dt>
-                  <dd className="text-ink">{reference.relatedLaws.join(', ')}</dd>
-                </div>
-              )}
-              <div className="flex gap-3">
-                <dt className="w-16 shrink-0 text-ink-3">자료</dt>
-                <dd className="text-ink">
-                  {reference.sourceTitle}
-                  {reference.sourcePage && <span className="font-num tabular-nums"> p.{reference.sourcePage}</span>}
-                </dd>
-              </div>
-              {reference.sourceUrl && (
-                <div className="flex gap-3">
-                  <dt className="w-16 shrink-0 text-ink-3">원문</dt>
-                  <dd>
-                    <a
-                      href={reference.sourceUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-accent underline hover:text-accent-strong"
-                    >
-                      원문 보기
-                      <ExternalLink size={14} aria-hidden="true" />
-                      <span className="sr-only">(새 탭)</span>
-                    </a>
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </section>
-          )}
+          <AppCard title="출처">
+            <SourceFacts reference={reference} className="pb-1" />
+          </AppCard>
 
-          {isApp && related.data?.length > 0 && (
+          {relatedItems.length > 0 && (
             <AppCard
               title={
                 <>
-                  관련 자료 <span className="font-num tabular-nums">{related.data.length}</span>
+                  관련 자료 <span className="font-num tabular-nums">{relatedItems.length}</span>
                 </>
               }
             >
               <ul>
-                {related.data.map((item) => (
+                {relatedItems.map((item) => (
                   <li key={item.id}>
                     <AppRow
                       wrap
@@ -237,49 +182,77 @@ export const DisputeReferenceDetailPage = () => {
             </AppCard>
           )}
 
-          {!isApp && related.data?.length > 0 && (
-            <section className={`p-4 lg:p-5 ${cardClass(isApp)}`}>
-              <h3 className="text-label font-semibold text-ink">
-                관련 자료 <span className="font-num tabular-nums">{related.data.length}</span>
-              </h3>
-              <ul className="mt-2 divide-y divide-line">
-                {related.data.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      onClick={() => openReference(item.id)}
-                      className="flex min-h-11 w-full items-center gap-3 py-3 text-left"
-                    >
-                      <FileText size={18} className="shrink-0 text-ink-3" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-body font-medium text-ink">{item.title}</span>
-                        <span className="mt-0.5 block text-sub text-ink-2">
-                          {TYPE_LABELS[item.type]} · {CATEGORY_LABELS[item.category]}
-                        </span>
-                      </span>
-                      <ChevronRight size={18} className="shrink-0 text-ink-3" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <LegalNotice />
 
-          {/* 사례를 다 읽은 뒤 내 경우에 맞춰 묻는 AI 입구. 화면을 따라다니지 않게 맨 아래에 둔다. 문구는 하는 일이 달라 따로 두되 피그마 문구 앞에 "AI로"를 붙여 AI에게 묻는 버튼임을 드러내고, 버튼 모양은 다른 AI 입구(AskAiCard)와 같다 */}
+          {/* 화면을 따라다니지 않게 맨 아래에 둔다. 버튼 모양은 다른 AI 입구(AskAiCard)와 같다. */}
           <div className="pt-2">
-            {isApp ? (
-              <AskAiCard label="AI로 내 상황에 적용해 보기" onClick={() => askAi(toApplyQuestion(reference))} />
-            ) : (
-              <Button size="lg" onClick={() => askAi(toApplyQuestion(reference))} className="w-full">
-                <span className="inline-flex items-center justify-center gap-2">
-                  <Bot size={18} />
-                  AI로 내 상황에 적용해 보기
-                </span>
-              </Button>
-            )}
+            <AskAiCard label="AI로 내 상황에 적용해 보기" onClick={applyToMe} />
           </div>
+        </>
+      )}
+
+      {reference && !isApp && (
+        <>
+          <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-home xl:gap-x-7">
+            <article className="flex min-w-0 flex-col gap-5">
+              <header className="flex flex-col gap-3">
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge>{TYPE_LABELS[reference.type] ?? '참고자료'}</Badge>
+                  <Badge>{CATEGORY_LABELS[reference.category]}</Badge>
+                </div>
+                <h2 className="break-keep text-h1 font-bold text-ink">{reference.title}</h2>
+                {/* 법령 조문은 요약과 본문이 같은 경우가 있어서, 같으면 본문만 보여 준다. */}
+                {reference.summary.trim() !== reference.content.trim() && (
+                  <p className="whitespace-pre-line text-body text-ink-2">{breakNumberedItems(reference.summary)}</p>
+                )}
+              </header>
+
+              {sections.map(({ title, body }, i) => (
+                <WebSection key={`${title}-${i}`} title={title}>
+                  {body}
+                </WebSection>
+              ))}
+
+              {reference.outcome && <WebSection title={OUTCOME_TITLE[reference.type] ?? '결과'}>{reference.outcome}</WebSection>}
+            </article>
+
+            <aside className="flex flex-col gap-4">
+              <Card tone="panel">
+                <h2 className="text-section font-bold text-ink">출처</h2>
+                <SourceFacts reference={reference} className="mt-3" />
+                <ApplyButton onClick={applyToMe} className="mt-5 min-h-11 w-full" />
+              </Card>
+
+              {relatedItems.length > 0 && (
+                <Card tone="panel">
+                  <h2 className="flex items-baseline gap-2 text-section font-bold text-ink">
+                    관련 자료 <span className="font-num text-body font-normal tabular-nums text-ink-3">{relatedItems.length}</span>
+                  </h2>
+                  <ul className="mt-2">
+                    {relatedItems.map((item) => (
+                      <li key={item.id} className="border-t border-dash first:border-t-0">
+                        <button
+                          type="button"
+                          onClick={() => openReference(item.id)}
+                          className="group flex min-h-11 w-full items-center gap-3 py-3 text-left"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-keep text-body font-semibold text-ink transition-colors group-hover:text-accent">{item.title}</span>
+                            <span className="mt-0.5 block text-label text-ink-3">
+                              {TYPE_LABELS[item.type]} · {CATEGORY_LABELS[item.category]}
+                            </span>
+                          </span>
+                          <ChevronRight size={16} strokeWidth={1.8} className="shrink-0 text-slot transition-colors group-hover:text-accent" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </Card>
+              )}
+            </aside>
+          </div>
+
+          <LegalNotice />
         </>
       )}
     </div>
