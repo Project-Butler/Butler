@@ -960,6 +960,7 @@ describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 
     const note = card.querySelector('[data-area-mix]');
     expect(note.textContent).toBe(NOTE);
     expect(note).toHaveClass('text-m-label', 'text-ink-3');
+    expect(note.querySelector('[data-area-mix-tail]')).toHaveClass('whitespace-nowrap');
     expect(within(note).getByText('59')).toHaveClass('font-num', 'tabular-nums');
     await userEvent.click(within(screen.getByRole('radiogroup', { name: '면적대' })).getByRole('radio', { name: /60–85㎡/ }));
     await waitFor(() => expect(document.querySelector('[data-area-mix]')).toBeNull());

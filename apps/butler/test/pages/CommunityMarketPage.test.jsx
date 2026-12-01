@@ -507,6 +507,9 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
     expect(note()).toHaveTextContent(NOTE);
     expect(note().textContent).toBe(NOTE);
     expect(note()).toHaveClass('text-label', 'text-ink-3');
+    // 꼬리 "함께 있어요"는 줄바꿈 없는 한 덩어리 — 좁은 폭에서 "있어요"만 떨어지지 않게
+    expect(note().querySelector('[data-area-mix-tail]')).toHaveTextContent('함께 있어요');
+    expect(note().querySelector('[data-area-mix-tail]')).toHaveClass('whitespace-nowrap');
     expect(within(note()).getByText('35')).toHaveClass('font-num', 'tabular-nums');
     expect(within(note()).getByText('59')).toHaveClass('font-num', 'tabular-nums');
     // 자리: 대표 숫자 설명 줄(최근 3개월 평균 …) 바로 다음

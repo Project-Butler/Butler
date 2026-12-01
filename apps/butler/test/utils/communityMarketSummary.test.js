@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   allCollected,
   AREA_BANDS,
+  AREA_MIX_TAIL,
   areaBandsOf,
   areaMixNoteParts,
   bandUnitTypes,
@@ -239,9 +240,10 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
     expect(bandUnitTypes(HANYANG, band('gt105'))).toEqual([105, 119, 137, 158]);
   });
 
-  it('둘 이상이면 문구 조각(숫자는 숫자 그대로 — 화면이 숫자 글꼴로), 셋 이상도 모두', () => {
-    expect(areaMixNoteParts({ dealAreas: PARKRIO }, band('le60'))).toEqual(['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 함께 있어요']);
-    expect(areaMixNoteParts({ dealAreas: HANYANG }, band('gt105')).join('')).toBe('이 면적대에는 전용 105 · 119 · 137 · 158㎡가 함께 있어요');
+  it('둘 이상이면 문구 조각(숫자는 숫자 그대로 — 화면이 숫자 글꼴로), 셋 이상도 모두. 꼬리 "함께 있어요"는 따로(화면이 한 덩어리로 붙인다)', () => {
+    expect(areaMixNoteParts({ dealAreas: PARKRIO }, band('le60'))).toEqual(['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 ']);
+    expect(AREA_MIX_TAIL).toBe('함께 있어요');
+    expect(areaMixNoteParts({ dealAreas: HANYANG }, band('gt105')).join('') + AREA_MIX_TAIL).toBe('이 면적대에는 전용 105 · 119 · 137 · 158㎡가 함께 있어요');
   });
 
   it('하나면 · 거래 정보가 없으면(빈 목록 · 칸 없음) null — 내 호실 면적(unitAreas)은 세지 않는다', () => {

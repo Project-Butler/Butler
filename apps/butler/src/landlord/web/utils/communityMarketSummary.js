@@ -82,12 +82,14 @@ export const singleAreaBandText = (band) => `전용 ${band.label}`;
 export const bandUnitTypes = (dealAreas = [], band) =>
   [...new Set(dealAreas.filter((area) => band.contains(area)).map((area) => Math.floor(area)))].sort((a, b) => a - b);
 
-// 대표 숫자 설명 줄 아래 한 줄의 조각 — 평형이 둘 이상이면 ['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 함께 있어요'], 아니면 null.
-// 숫자 조각은 화면이 숫자 글꼴로 감싼다(CollectedMonthsText). 웹 시세 · 웹 브리핑 · 앱 시세 · 앱 브리핑이 같은 함수 · 같은 문구
+// 대표 숫자 설명 줄 아래 한 줄의 조각 — 평형이 둘 이상이면 ['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 '], 아니면 null.
+// 화면은 뒤에 AREA_MIX_TAIL("함께 있어요")을 줄바꿈 없는 한 덩어리로 붙인다 — 좁은 폭에서 "있어요"만 다음 줄로 떨어지지 않게(12/2 앱 360).
+// 숫자 목록은 필요하면 꺾인다. 숫자 조각은 화면이 숫자 글꼴로 감싼다(CollectedMonthsText). 웹 시세 · 웹 브리핑 · 앱 시세 · 앱 브리핑이 같은 함수 · 같은 문구
+export const AREA_MIX_TAIL = '함께 있어요';
 export const areaMixNoteParts = (building, band) => {
   const types = bandUnitTypes(building.dealAreas ?? [], band);
   if (types.length < 2) return null;
-  return ['이 면적대에는 전용 ', ...types.flatMap((type, index) => (index === 0 ? [type] : [' · ', type])), '㎡가 함께 있어요'];
+  return ['이 면적대에는 전용 ', ...types.flatMap((type, index) => (index === 0 ? [type] : [' · ', type])), '㎡가 '];
 };
 
 // 거래 유형별로 쓰는 값: 매매는 가격, 전세는 보증금, 월세는 월세 금액(차트 · 증감률 · 평균)
