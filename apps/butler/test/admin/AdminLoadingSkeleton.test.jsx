@@ -66,8 +66,8 @@ const LIST_PAGES = [
   ['인증 시도 목록', VerificationAttemptListPage, api.getAdminOwnershipVerificationAttemptList, ['요청 시각', '호실', '요청자', '사유', '대장', '읽은 소유자', '종료 시각']],
   ['작업 목록', JobListPage, api.getAdminJobList, ['작업', '시도', '실패 사유', '만든 시각', '관리']],
   ['감사 로그', AuditLogPage, api.getAdminAuditLogList, ['시각', '액션', '대상', '수행자', '요약']],
-  ['유지보수 목록', TicketListPage, api.getTicketList, ['호실', '제목', '분류', '위치', '요청자', '접수']],
-  ['문서 목록', DocumentListPage, api.getAdminDocumentList, ['등록일', '파일 이름', '종류', '크기', '첨부 위치', '호실', '등록자']],
+  ['유지보수 목록', TicketListPage, api.getTicketList, ['호실', '제목', '분류 · 위치', '요청자', '접수']],
+  ['문서 목록', DocumentListPage, api.getAdminDocumentList, ['파일 이름', '종류', '크기', '첨부 위치', '호실', '등록자', '등록일']],
 ];
 
 describe.each(LIST_PAGES)('%s 로딩', (_name, Page, listMock, headers) => {

@@ -9,25 +9,39 @@ import { Skeleton, SkeletonStatus } from '@butler/ui';
 // 여백은 실제 표(UserTable 등)와 같다: 첫·끝 열 px-5, 가운데 열 px-3, 머리글 py-2, 행 py-3.
 const cellPadding = (index, last) => (index === 0 || index === last ? 'px-5' : 'px-3');
 
-export const TableSkeleton = ({ columns, rows = 20, rowHeight = 24, label }) => {
+// 새 디자인 표(flat, design.md §8-4): 머리 행 surface-2(양끝 모서리 둥글게), 줄 사이 line, 칸 여백 12/16, 줄바꿈 없음.
+// 실제 표(유지보수·문서 목록)와 같은 클래스를 쓰도록 여기서 내보낸다.
+export const flatThClass = (index, last, align) =>
+  `whitespace-nowrap bg-surface-2 px-4 py-3 text-label font-semibold text-ink-2${index === 0 ? ' rounded-l-input' : ''}${
+    index === last ? ' rounded-r-input' : ''
+  }${align === 'right' ? ' text-right' : ''}`;
+export const FLAT_TD_CLASS = 'whitespace-nowrap border-t border-line px-4 py-3';
+export const FLAT_TBODY_CLASS = '[&>tr:first-child>td]:border-t-0';
+
+export const TableSkeleton = ({ columns, rows = 20, rowHeight = 24, label, flat = false }) => {
   const last = columns.length - 1;
   return (
     <SkeletonStatus label={label}>
-      <table aria-hidden="true" className="w-full text-body">
+      <table aria-hidden="true" className={`w-full text-body${flat ? ' border-separate border-spacing-0' : ''}`}>
         <thead>
-          <tr className="border-y border-line text-left text-chip text-ink-3">
+          <tr className={flat ? 'text-left' : 'border-y border-line text-left text-chip text-ink-3'}>
             {columns.map((column, index) => (
-              <th key={column.label} className={`${cellPadding(index, last)} py-2 font-medium${column.align === 'right' ? ' text-right' : ''}`}>
+              <th
+                key={column.label}
+                className={
+                  flat ? flatThClass(index, last, column.align) : `${cellPadding(index, last)} py-2 font-medium${column.align === 'right' ? ' text-right' : ''}`
+                }
+              >
                 {column.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody className={flat ? FLAT_TBODY_CLASS : undefined}>
           {Array.from({ length: rows }, (_, rowIndex) => (
-            <tr key={rowIndex} className="border-b border-line last:border-b-0">
+            <tr key={rowIndex} className={flat ? undefined : 'border-b border-line last:border-b-0'}>
               {columns.map((column, index) => (
-                <td key={column.label} className={`${cellPadding(index, last)} py-3`}>
+                <td key={column.label} className={flat ? FLAT_TD_CLASS : `${cellPadding(index, last)} py-3`}>
                   <div
                     style={{ height: rowHeight }}
                     className={`flex flex-col justify-center gap-1.5${column.align === 'right' ? ' items-end' : ''}`}

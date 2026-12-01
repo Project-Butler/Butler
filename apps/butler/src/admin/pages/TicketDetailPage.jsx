@@ -1,18 +1,19 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
+import { Button, PageSkeleton, TicketPictogram } from '@butler/ui';
 import { ChevronLeft } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { ROLE_LABEL, TICKET_STATUS_TONE } from '../constants/labels';
+import { ROLE_LABEL } from '../constants/labels';
 import { useGetAdminTicket } from '../hooks/useGetAdminTicket';
 import { formatDateTime } from '../utils/formatDate';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
 import { getRoomLabel } from '../../shared/room';
-import { getTicketCategoryLabel, getTicketStatusLabel } from '../../shared/ticketLabels';
+import { getTicketCategoryLabel } from '../../shared/ticketLabels';
+import { TicketStatusText } from '../../shared/TicketStatusText';
 
 const InfoRow = ({ label, children }) => (
-  <div className="flex gap-4 py-2">
-    <dt className="w-28 shrink-0 text-chip font-medium text-ink-3">{label}</dt>
+  <div className="flex gap-4 py-1.5">
+    <dt className="w-24 shrink-0 text-body text-ink-3">{label}</dt>
     <dd className="min-w-0 text-body text-ink">{children ?? '-'}</dd>
   </div>
 );
@@ -38,70 +39,83 @@ export const TicketDetailPage = ({ onNavigate, onUnauthorized }) => {
       </button>
 
       {error && (
-        <Card className="p-5">
-          <StatusMessage tone="error" onRetry={error.code === 'TICKET_NOT_FOUND' ? undefined : refetch}>
-            {error.message}
-          </StatusMessage>
-        </Card>
+        <StatusMessage tone="error" onRetry={error.code === 'TICKET_NOT_FOUND' ? undefined : refetch}>
+          {error.message}
+        </StatusMessage>
       )}
       {isLoading && !ticket && <PageSkeleton variant="detail" />}
 
       {ticket && (
         <>
-          <div className="flex items-end justify-between gap-4">
-            <div className="min-w-0">
-              <p className="text-body text-ink-2">{ticket.property?.displayName ?? '-'}</p>
-              <div className="mt-1 flex items-center gap-2">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex min-w-0 items-center gap-4">
+              <TicketPictogram category={ticket.category} done={ticket.status === 'DONE'} size={56} />
+              <div className="min-w-0">
+                <p className="truncate text-body text-ink-3">{ticket.property?.displayName ?? '-'}</p>
                 <h2 className="truncate text-h1 font-bold text-ink">{ticket.title}</h2>
-                <Badge tone={TICKET_STATUS_TONE[ticket.status]}>{getTicketStatusLabel(ticket.status, 'ADMIN')}</Badge>
+                <div className="mt-0.5 flex items-center gap-3">
+                  <TicketStatusText status={ticket.status} role="ADMIN" />
+                  <span className="font-num text-label text-ink-3">{ticket.id}</span>
+                </div>
               </div>
-              <p className="mt-1 font-num text-chip text-ink-3">{ticket.id}</p>
             </div>
             <Button variant="secondary" size="sm" onClick={openAuditLogs}>
               이 요청의 감사 로그
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
-            <Card className="p-5">
-              <h3 className="text-body font-semibold text-ink">요청 내용</h3>
-              <dl className="mt-2 divide-y divide-line">
-                <InfoRow label="분류">{getTicketCategoryLabel(ticket.category)}</InfoRow>
-                <InfoRow label="위치">{getRoomLabel(ticket.room)}</InfoRow>
-                <InfoRow label="요청자">
-                  {ticket.requester && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('userDetail', { userId: ticket.requester.id })}
-                      className="text-accent hover:underline"
-                    >
-                      {ticket.requester.name}
-                    </button>
-                  )}
-                  {ticket.requester?.role && <span className="ml-2 text-chip text-ink-3">{ROLE_LABEL[ticket.requester.role] ?? ticket.requester.role}</span>}
-                </InfoRow>
-                <InfoRow label="접수">
-                  <span className="font-num">{formatDateTime(ticket.createdAt)}</span>
-                </InfoRow>
-                <InfoRow label="계약">
-                  {ticket.contractId && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('contractDetail', { contractId: ticket.contractId })}
-                      className="font-num text-chip text-accent hover:underline"
-                    >
-                      {ticket.contractId}
-                    </button>
-                  )}
-                </InfoRow>
-              </dl>
-              <p className="mt-3 whitespace-pre-wrap rounded-btn bg-surface-2 p-3 text-body text-ink">{ticket.description}</p>
-            </Card>
+          <div className="grid grid-cols-[minmax(0,1.95fr)_minmax(0,1fr)] items-start gap-7">
+            <div className="space-y-7">
+              <section aria-label="요청 내용">
+                <h3 className="text-section font-bold text-ink">요청 내용</h3>
+                <dl className="mt-2">
+                  <InfoRow label="분류">{getTicketCategoryLabel(ticket.category)}</InfoRow>
+                  <InfoRow label="위치">{getRoomLabel(ticket.room)}</InfoRow>
+                  <InfoRow label="요청자">
+                    {ticket.requester && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('userDetail', { userId: ticket.requester.id })}
+                        className="text-accent hover:underline"
+                      >
+                        {ticket.requester.name}
+                      </button>
+                    )}
+                    {ticket.requester?.role && <span className="ml-2 text-chip text-ink-3">{ROLE_LABEL[ticket.requester.role] ?? ticket.requester.role}</span>}
+                  </InfoRow>
+                  <InfoRow label="접수">
+                    <span className="font-num">{formatDateTime(ticket.createdAt)}</span>
+                  </InfoRow>
+                  <InfoRow label="계약">
+                    {ticket.contractId && (
+                      <button
+                        type="button"
+                        onClick={() => onNavigate('contractDetail', { contractId: ticket.contractId })}
+                        className="font-num text-chip text-accent hover:underline"
+                      >
+                        {ticket.contractId}
+                      </button>
+                    )}
+                  </InfoRow>
+                </dl>
+                <p className="mt-4 whitespace-pre-wrap rounded-card bg-surface-2 px-4 py-3.5 text-body text-ink">{ticket.description}</p>
+              </section>
 
-            <Card className="p-5">
-              <h3 className="text-body font-semibold text-ink">처리</h3>
-              <dl className="mt-2 divide-y divide-line">
-                <InfoRow label="상태">{getTicketStatusLabel(ticket.status, 'ADMIN')}</InfoRow>
+              {ticket.attachments?.length > 0 && (
+                <div className="border-t border-line pt-6">
+                  <SharedDocuments documents={ticket.attachments} fetchUrl={postDocumentDownloadUrl} title="첨부" inlineClassName="" />
+                </div>
+              )}
+
+              <p className="text-label text-ink-3">마지막 변경 {formatDateTime(ticket.updatedAt)}</p>
+            </div>
+
+            <aside aria-label="처리" className="rounded-card bg-surface-2 px-6 py-5">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-section font-bold text-ink">처리</h3>
+                <TicketStatusText status={ticket.status} role="ADMIN" />
+              </div>
+              <dl className="mt-3">
                 <InfoRow label="처리 메모">
                   {ticket.resolutionNote && <span className="whitespace-pre-wrap">{ticket.resolutionNote}</span>}
                 </InfoRow>
@@ -110,16 +124,9 @@ export const TicketDetailPage = ({ onNavigate, onUnauthorized }) => {
                 </InfoRow>
                 <InfoRow label="하우스 로그">{ticket.historyLogId ? '완료 요약 기록됨' : null}</InfoRow>
               </dl>
-            </Card>
+              <p className="mt-4 text-label text-ink-3">처리는 그 호실의 임대인이 해요. 관리자는 보기만 해요.</p>
+            </aside>
           </div>
-
-          {ticket.attachments?.length > 0 && (
-            <Card className="p-5">
-              <SharedDocuments documents={ticket.attachments} fetchUrl={postDocumentDownloadUrl} title="첨부" />
-            </Card>
-          )}
-
-          <p className="text-chip text-ink-3">마지막 변경 {formatDateTime(ticket.updatedAt)}</p>
         </>
       )}
     </div>

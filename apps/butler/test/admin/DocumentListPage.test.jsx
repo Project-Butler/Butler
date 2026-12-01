@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 describe('관리자 문서 목록', () => {
-  it('URL 쿼리 조건으로 부르고, 표에 등록일·파일 이름·종류·크기·첨부 위치·호실·등록자를 보여 준다', async () => {
+  it('URL 쿼리 조건으로 부르고, 표에 파일 이름·종류·크기·첨부 위치·호실·등록자·등록일을 보여 준다', async () => {
     vi.mocked(getAdminDocumentList).mockResolvedValue(page([doc()]));
     renderList('/documents?resourceType=CONTRACT,TICKET&from=2026-11-01&until=2026-11-26&uploaderQuery=kim&page=2');
 
@@ -62,7 +62,7 @@ describe('관리자 문서 목록', () => {
     });
     const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells).toEqual([
-      '2026-11-25 14:02', '임대차계약서.pdf', '계약서·특약', '2.3MB', '계약', '버틀러 단지 101동 1001호', '임대인 · 김임대kim@butler.test',
+      '임대차계약서.pdf', '계약서·특약', '2.3MB', '계약', '버틀러 단지 101동 1001호', '김임대임대인 · kim@butler.test', '2026-11-25 14:02',
     ]);
     expect(screen.getByText('파일 내용은 이 화면에서 열 수 없어요.', { exact: false })).toBeInTheDocument();
   });
@@ -80,12 +80,12 @@ describe('관리자 문서 목록', () => {
     expect(location()).toBe('/documents?resourceType=CONTRACT');
   });
 
-  it('칩 이름은 소유 서류(관리자 화면에서는 "내"를 붙이지 않는다)를 포함한 여섯 개다', async () => {
+  it('칩 이름은 소유 서류(관리자 화면에서는 "내"를 붙이지 않는다)를 포함한 여섯 개와 [전체]다', async () => {
     vi.mocked(getAdminDocumentList).mockResolvedValue(page([]));
     renderList();
     const group = await screen.findByRole('group', { name: '첨부 위치' });
     expect(within(group).getAllByRole('button').map((button) => button.textContent)).toEqual([
-      '계약', '소유 서류', '수리 요청', '하우스 로그', '메시지', '갱신 통지',
+      '전체', '계약', '소유 서류', '수리 요청', '하우스 로그', '메시지', '갱신 통지',
     ]);
   });
 

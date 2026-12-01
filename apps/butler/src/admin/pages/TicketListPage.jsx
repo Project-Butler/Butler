@@ -1,20 +1,20 @@
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Card, Pagination, SegmentedControl, Skeleton } from '@butler/ui';
+import { FilterChip, Pagination, Skeleton } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
-import { ROLE_LABEL, TICKET_STATUS_TONE } from '../constants/labels';
+import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
+import { ROLE_LABEL } from '../constants/labels';
 import { useGetAdminTicketList } from '../hooks/useGetAdminTicketList';
 import { formatDateTime } from '../utils/formatDate';
 import { getRoomLabel } from '../../shared/room';
+import { TicketStatusText } from '../../shared/TicketStatusText';
 import { getTicketCategoryLabel, getTicketStatusLabel, TICKET_CATEGORY_OPTIONS } from '../../shared/ticketLabels';
 
 const PAGE_SIZE = 20;
-// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 요청자 칸이 두 줄(이름 + 역할)이라 행 높이는 31px.
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 분류·위치, 요청자 칸이 두 줄이라 행 높이는 37px.
 const COLUMNS = [
   { label: '호실', width: 'w-28' },
   { label: '제목', width: 'w-44' },
-  { label: '분류', width: 'w-10' },
-  { label: '위치', width: 'w-12' },
+  { label: '분류 · 위치', width: 'w-14', lines: 2 },
   { label: '요청자', width: 'w-16', lines: 2 },
   { label: '상태', width: 'w-12' },
   { label: '접수', width: 'w-28' },
@@ -47,87 +47,85 @@ export const TicketListPage = ({ onNavigate, onUnauthorized }) => {
 
   const totalPages = data ? Math.ceil(data.meta.total / data.meta.size) : 0;
 
+  const lastColumn = COLUMNS.length - 1;
+
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <h2 className="text-h1 font-bold text-ink">유지보수</h2>
-          <p className="mt-1 text-body text-ink-2">임차인·임대인이 올린 수리·점검 요청을 봅니다. 처리는 그 호실의 임대인이 합니다.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="처리 상태" className="flex flex-wrap items-center gap-2">
+          {STATUS_OPTIONS.map((option) => (
+            <FilterChip key={option.value} selected={status === option.value} onClick={() => updateParams({ status: option.value })}>
+              {option.label}
+            </FilterChip>
+          ))}
         </div>
-        {data ? (
-          <span className="font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>
-        ) : (
-          isLoading && <Skeleton className="h-4 w-16" />
-        )}
+        <span aria-hidden="true" className="mx-2 h-5 w-px bg-line" />
+        <div role="group" aria-label="분류" className="flex flex-wrap items-center gap-2">
+          {CATEGORY_OPTIONS.map((option) => (
+            <FilterChip key={option.value} selected={category === option.value} onClick={() => updateParams({ category: option.value })}>
+              {option.label}
+            </FilterChip>
+          ))}
+        </div>
+        <span className="ml-auto font-num text-body text-ink-3">
+          {data ? `총 ${data.meta.total.toLocaleString('ko-KR')}건` : isLoading && <Skeleton className="h-4 w-16" />}
+        </span>
       </div>
 
-      <Card className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
-        <SegmentedControl
-          ariaLabel="처리 상태"
-          options={STATUS_OPTIONS}
-          value={status}
-          onChange={(value) => updateParams({ status: value })}
-          className="w-[30rem]"
-        />
-        <SegmentedControl
-          ariaLabel="분류"
-          options={CATEGORY_OPTIONS}
-          value={category}
-          onChange={(value) => updateParams({ category: value })}
-          className="w-[20rem]"
-        />
-      </Card>
-
-      <Card className="overflow-hidden p-0">
+      <div>
         {error && (
           <StatusMessage tone="error" onRetry={refetch}>
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
+        {isLoading && !data && <TableSkeleton flat columns={COLUMNS} rows={PAGE_SIZE} rowHeight={37} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 요청이 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className="w-full text-body">
+          <table className="w-full border-separate border-spacing-0 text-body">
             <thead>
-              <tr className="border-y border-line text-left text-chip text-ink-3">
-                <th className="px-5 py-2 font-medium">호실</th>
-                <th className="px-3 py-2 font-medium">제목</th>
-                <th className="px-3 py-2 font-medium">분류</th>
-                <th className="px-3 py-2 font-medium">위치</th>
-                <th className="px-3 py-2 font-medium">요청자</th>
-                <th className="px-3 py-2 font-medium">상태</th>
-                <th className="px-5 py-2 font-medium">접수</th>
+              <tr className="text-left">
+                {COLUMNS.map((column, index) => (
+                  <th key={column.label} className={flatThClass(index, lastColumn)}>
+                    {column.label}
+                  </th>
+                ))}
               </tr>
             </thead>
-            <tbody>
+            <tbody className={FLAT_TBODY_CLASS}>
               {data.items.map((ticket) => (
-                <tr key={ticket.id} className="border-b border-line last:border-b-0">
-                  <td className="px-5 py-3 text-ink-2">{ticket.property?.displayName ?? '-'}</td>
-                  <td className="px-3 py-3">
+                <tr key={ticket.id} className="hover:bg-surface-2">
+                  <td className={`${FLAT_TD_CLASS} text-ink-2`}>{ticket.property?.displayName ?? '-'}</td>
+                  <td className={FLAT_TD_CLASS}>
                     <button
                       type="button"
                       onClick={() => onNavigate('ticketDetail', { ticketId: ticket.id })}
-                      className="text-left font-medium text-ink hover:underline"
+                      className="block max-w-xs truncate text-left font-semibold text-ink hover:underline"
                     >
                       {ticket.title}
                     </button>
                   </td>
-                  <td className="px-3 py-3 text-chip text-ink-2">{getTicketCategoryLabel(ticket.category)}</td>
-                  <td className="px-3 py-3 text-chip text-ink-2">{getRoomLabel(ticket.room) ?? '-'}</td>
-                  <td className="px-3 py-3 text-chip text-ink-2">
-                    {ticket.requester?.name ?? '-'}
-                    {ticket.requester?.role && <span className="block text-ink-3">{ROLE_LABEL[ticket.requester.role] ?? ticket.requester.role}</span>}
+                  <td className={FLAT_TD_CLASS}>
+                    <span className="block text-ink">{getTicketCategoryLabel(ticket.category)}</span>
+                    <span className="block text-chip text-ink-3">{getRoomLabel(ticket.room) ?? '-'}</span>
                   </td>
-                  <td className="px-3 py-3">
-                    <Badge tone={TICKET_STATUS_TONE[ticket.status]}>{getTicketStatusLabel(ticket.status, 'ADMIN')}</Badge>
+                  <td className={FLAT_TD_CLASS}>
+                    <span className="block text-ink">{ticket.requester?.name ?? '-'}</span>
+                    {ticket.requester?.role && (
+                      <span className="block text-chip text-ink-3">{ROLE_LABEL[ticket.requester.role] ?? ticket.requester.role}</span>
+                    )}
                   </td>
-                  <td className="whitespace-nowrap px-5 py-3 font-num text-chip text-ink-2">{formatDateTime(ticket.createdAt)}</td>
+                  <td className={FLAT_TD_CLASS}>
+                    <TicketStatusText status={ticket.status} role="ADMIN" />
+                  </td>
+                  <td className={`${FLAT_TD_CLASS} font-num text-ink-3`}>{formatDateTime(ticket.createdAt)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         )}
-      </Card>
+      </div>
+
+      <p className="text-label text-ink-3">임차인·임대인이 올린 수리·점검 요청을 봅니다. 처리는 그 호실의 임대인이 합니다.</p>
 
       <Pagination page={page} totalPages={totalPages} onChange={(next) => updateParams({ page: next })} />
     </div>
