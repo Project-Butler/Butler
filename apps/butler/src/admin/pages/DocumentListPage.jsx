@@ -1,24 +1,24 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card, FilterChip, Pagination } from '@butler/ui';
-import { ArrowUpRight, FileImage, FileText, FileVideo, Info, X } from 'lucide-react';
+import { Button, FilterChip, Pagination } from '@butler/ui';
+import { ArrowUpRight, FileText, FileVideo, Image as ImageIcon, Info, ShieldCheck, X } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
+import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { DOCUMENT_RESOURCE_LABEL, DOCUMENT_RESOURCE_TYPES, ROLE_LABEL } from '../constants/labels';
 import { useGetAdminDocumentList } from '../hooks/useGetAdminDocumentList';
 import { formatDateTime } from '../utils/formatDate';
 import { getDocumentTypeLabel } from '../../shared/documentTypeLabels';
 
 const PAGE_SIZE = 20;
-// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 등록자 칸이 두 줄(이름 + 이메일)이라 행 높이는 31px.
+// 아래 표와 같은 열(불러오는 동안의 뼈대). 머리글을 바꾸면 여기도 같이 바꾼다. 등록자 칸이 두 줄(이름 + 역할·이메일)이라 행 높이는 37px.
 const COLUMNS = [
-  { label: '등록일', width: 'w-28' },
   { label: '파일 이름', width: 'w-40' },
   { label: '종류', width: 'w-14' },
-  { label: '크기', width: 'w-10' },
+  { label: '크기', width: 'w-10', align: 'right' },
   { label: '첨부 위치', width: 'w-20' },
   { label: '호실', width: 'w-28' },
   { label: '등록자', width: 'w-24', lines: 2 },
+  { label: '등록일', width: 'w-28' },
 ];
 // 서버 MAX_UPLOADER_QUERY_LENGTH와 같다(회원 목록 검색어와 같은 길이).
 const MAX_UPLOADER_QUERY_LENGTH = 100;
@@ -26,10 +26,17 @@ const MAX_UPLOADER_QUERY_LENGTH = 100;
 const inputClass =
   'h-11 rounded-input border border-dash bg-surface px-3 font-num text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent';
 
-// 형식(mimeType)만 보고 아이콘을 고른다. 파일 내용은 보지 않는다.
-const FileIcon = ({ mimeType }) => {
-  const Icon = mimeType?.startsWith('image/') ? FileImage : mimeType?.startsWith('video/') ? FileVideo : FileText;
-  return <Icon size={16} className="shrink-0 text-ink-3" aria-hidden="true" />;
+// 종류 타일(선 아이콘): 등기 서류는 방패, 사진은 그림, 동영상은 영상, 나머지는 문서. 파일 내용은 보지 않는다.
+const FileTile = ({ documentType, mimeType }) => {
+  let Icon = FileText;
+  if (mimeType?.startsWith('video/')) Icon = FileVideo;
+  else if (documentType === 'REGISTRY_CERTIFICATE') Icon = ShieldCheck;
+  else if (documentType === 'PHOTO' || documentType === 'MOVE_PHOTO' || mimeType?.startsWith('image/')) Icon = ImageIcon;
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-input bg-surface-2 text-ink-2">
+      <Icon size={16} aria-hidden="true" />
+    </span>
+  );
 };
 
 const formatSize = (bytes) => {
@@ -90,7 +97,7 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
     setSearchParams(next);
   };
 
-  // 칩을 아무것도 안 고르면 모든 종류다.
+  // 칩을 아무것도 안 고르면 모든 종류다. [전체]는 고른 칩을 모두 푼다(새 필터 값 없음).
   const toggleType = (type) => {
     const next = selectedTypes.includes(type) ? selectedTypes.filter((item) => item !== type) : [...selectedTypes, type];
     updateParams({ resourceType: DOCUMENT_RESOURCE_TYPES.filter((item) => next.includes(item)).join(',') });
@@ -120,133 +127,137 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
   };
 
   const totalPages = data ? Math.ceil(data.meta.total / data.meta.size) : 0;
+  const lastColumn = COLUMNS.length - 1;
 
   return (
     <div className="space-y-4">
-      <div className="flex items-end justify-between">
-        <div>
-          <h2 className="text-h1 font-bold text-ink">문서</h2>
-          <p className="mt-1 text-body text-ink-2">올라온 문서의 목록만 봅니다. 파일 내용은 이 화면에서 열 수 없어요.</p>
-        </div>
-        {data && <span className="font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>}
-      </div>
-
-      <Card className="space-y-4 p-5">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="첨부 위치">
-          <span className="mr-1 w-16 text-chip font-semibold text-ink-3">첨부 위치</span>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="첨부 위치" className="flex flex-wrap items-center gap-2">
+          <FilterChip selected={selectedTypes.length === 0} onClick={() => updateParams({ resourceType: '' })}>
+            전체
+          </FilterChip>
           {DOCUMENT_RESOURCE_TYPES.map((type) => (
             <FilterChip key={type} selected={selectedTypes.includes(type)} onClick={() => toggleType(type)}>
               {DOCUMENT_RESOURCE_LABEL[type]}
             </FilterChip>
           ))}
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="mr-1 w-16 text-chip font-semibold text-ink-3">등록일</span>
-          <input
-            type="date"
-            aria-label="등록일 시작"
-            value={from}
-            max={until || undefined}
-            onChange={(event) => handleDateChange('from', event.target.value)}
-            className={`${inputClass} w-44`}
-          />
-          <span className="text-ink-3">~</span>
-          <input
-            type="date"
-            aria-label="등록일 끝"
-            value={until}
-            min={from || undefined}
-            onChange={(event) => handleDateChange('until', event.target.value)}
-            className={`${inputClass} w-44`}
-          />
-          <form onSubmit={handleUploaderSubmit} noValidate className="flex items-start gap-2" role="search">
-            <label className="flex flex-col gap-1">
-              <span className="sr-only">등록자 이메일 또는 이름</span>
-              <input
-                value={uploaderInput}
-                onChange={(event) => {
-                  setUploaderInput(event.target.value);
-                  setUploaderError(null);
-                }}
-                placeholder="등록자 (이메일 또는 이름)"
-                aria-invalid={Boolean(uploaderError)}
-                className={`${inputClass} w-72 font-sans ${uploaderError ? 'border-crit-ink' : ''}`}
-              />
-              {uploaderError && (
-                <span role="alert" className="text-chip text-crit-ink">
-                  {uploaderError}
-                </span>
-              )}
-            </label>
-            <Button type="submit" variant="secondary">
-              찾기
-            </Button>
-          </form>
-          {uploaderId && (
-            <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent bg-accent-soft pl-3.5 pr-2 text-chip font-semibold text-accent-strong">
-              회원 상세에서 고른 회원
-              <button
-                type="button"
-                aria-label="고른 회원 조건 풀기"
-                onClick={() => updateParams({ uploaderId: '' })}
-                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            </span>
-          )}
-        </div>
-      </Card>
+        {data && <span className="ml-auto font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>}
+      </div>
 
-      <Card className="overflow-hidden p-0">
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          type="date"
+          aria-label="등록일 시작"
+          value={from}
+          max={until || undefined}
+          onChange={(event) => handleDateChange('from', event.target.value)}
+          className={`${inputClass} w-44`}
+        />
+        <span className="text-ink-3">~</span>
+        <input
+          type="date"
+          aria-label="등록일 끝"
+          value={until}
+          min={from || undefined}
+          onChange={(event) => handleDateChange('until', event.target.value)}
+          className={`${inputClass} w-44`}
+        />
+        <form onSubmit={handleUploaderSubmit} noValidate className="flex items-start gap-2" role="search">
+          <label className="flex flex-col gap-1">
+            <span className="sr-only">등록자 이메일 또는 이름</span>
+            <input
+              value={uploaderInput}
+              onChange={(event) => {
+                setUploaderInput(event.target.value);
+                setUploaderError(null);
+              }}
+              placeholder="등록자 (이메일 또는 이름)"
+              aria-invalid={Boolean(uploaderError)}
+              className={`${inputClass} w-72 font-sans ${uploaderError ? 'border-crit-ink' : ''}`}
+            />
+            {uploaderError && (
+              <span role="alert" className="text-chip text-crit-ink">
+                {uploaderError}
+              </span>
+            )}
+          </label>
+          <Button type="submit" variant="secondary">
+            찾기
+          </Button>
+        </form>
+        {uploaderId && (
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent bg-accent-soft pl-3.5 pr-2 text-chip font-semibold text-accent-strong">
+            회원 상세에서 고른 회원
+            <button
+              type="button"
+              aria-label="고른 회원 조건 풀기"
+              onClick={() => updateParams({ uploaderId: '' })}
+              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"
+            >
+              <X size={14} aria-hidden="true" />
+            </button>
+          </span>
+        )}
+      </div>
+
+      <div>
         {error && (
           <StatusMessage tone="error" onRetry={refetch}>
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
+        {isLoading && !data && <TableSkeleton flat columns={COLUMNS} rows={PAGE_SIZE} rowHeight={37} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 문서가 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
           <div className={`overflow-x-auto ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <table className="w-full text-body">
+            <table className="w-full border-separate border-spacing-0 text-body">
               <thead>
-                <tr className="border-b border-line text-left text-chip text-ink-3">
-                  <th className="px-5 py-2 font-medium">등록일</th>
-                  <th className="px-3 py-2 font-medium">파일 이름</th>
-                  <th className="px-3 py-2 font-medium">종류</th>
-                  <th className="px-3 py-2 font-medium">크기</th>
-                  <th className="px-3 py-2 font-medium">첨부 위치</th>
-                  <th className="px-3 py-2 font-medium">호실</th>
-                  <th className="px-5 py-2 font-medium">등록자</th>
+                <tr className="text-left">
+                  {COLUMNS.map((column, index) => (
+                    <th key={column.label} className={flatThClass(index, lastColumn, column.align)}>
+                      {column.label}
+                    </th>
+                  ))}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className={FLAT_TBODY_CLASS}>
                 {data.items.map((document) => (
-                  <tr key={document.id} className="border-b border-line last:border-b-0">
-                    <td className="whitespace-nowrap px-5 py-3 font-num text-chip text-ink-2">{formatDateTime(document.createdAt)}</td>
-                    <td className="px-3 py-3">
-                      <span className="flex items-center gap-1.5 break-all">
-                        <FileIcon mimeType={document.mimeType} />
-                        {document.fileName}
+                  <tr key={document.id} className="hover:bg-surface-2">
+                    <td className={FLAT_TD_CLASS}>
+                      <span className="flex items-center gap-2.5">
+                        <FileTile documentType={document.documentType} mimeType={document.mimeType} />
+                        <span className="block max-w-72 truncate text-ink" title={document.fileName}>
+                          {document.fileName}
+                        </span>
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-3 text-chip text-ink-2">{getDocumentTypeLabel(document.documentType)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 font-num text-chip text-ink-3">{formatSize(document.sizeBytes)}</td>
-                    <td className="whitespace-nowrap px-3 py-3 text-chip">
+                    <td className={`${FLAT_TD_CLASS} text-ink-2`}>{getDocumentTypeLabel(document.documentType)}</td>
+                    <td className={`${FLAT_TD_CLASS} text-right font-num text-ink-3`}>{formatSize(document.sizeBytes)}</td>
+                    <td className={FLAT_TD_CLASS}>
                       <ResourceCell document={document} onNavigate={onNavigate} />
                     </td>
-                    <td className="px-3 py-3 text-chip text-ink-2">{document.property?.displayName ?? '-'}</td>
-                    <td className="whitespace-nowrap px-5 py-3 text-chip text-ink-2">
-                      {ROLE_LABEL[document.uploader.role] ?? document.uploader.role} · {document.uploader.name}
-                      <span className="block text-ink-3">{document.uploader.email}</span>
+                    <td className={`${FLAT_TD_CLASS} text-ink-2`}>
+                      <span className="block max-w-60 truncate" title={document.property?.displayName}>
+                        {document.property?.displayName ?? '-'}
+                      </span>
                     </td>
+                    <td className={FLAT_TD_CLASS}>
+                      <span className="block text-ink">{document.uploader.name}</span>
+                      <span className="block max-w-44 truncate text-chip text-ink-3" title={document.uploader.email}>
+                        {ROLE_LABEL[document.uploader.role] ?? document.uploader.role} · {document.uploader.email}
+                      </span>
+                    </td>
+                    <td className={`${FLAT_TD_CLASS} font-num text-ink-3`}>{formatDateTime(document.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-      </Card>
+      </div>
+
+      <p className="text-label text-ink-3">올라온 문서의 목록만 봅니다. 파일 내용은 이 화면에서 열 수 없어요.</p>
 
       <Pagination page={page} totalPages={totalPages} onChange={(next) => updateParams({ page: next })} />
 
