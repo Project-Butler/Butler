@@ -36,7 +36,7 @@ const AttachmentTile = ({ item, disabled, onRemove }) => {
         onClick={() => onRemove(item.key)}
         disabled={disabled}
         aria-label={`${item.fileName} 빼기`}
-        className="absolute right-1 top-1 rounded-full bg-surface p-0.5 text-ink-2 shadow-sm disabled:opacity-50"
+        className="absolute right-1 top-1 rounded-full border border-dash bg-surface p-0.5 text-ink-2 disabled:opacity-50"
       >
         <X size={14} aria-hidden="true" />
       </button>

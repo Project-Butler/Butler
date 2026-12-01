@@ -13,6 +13,8 @@ const api = vi.hoisted(() => ({
   getDocumentList: vi.fn(),
   postDocumentDownloadUrl: vi.fn(),
   getTicketList: vi.fn(),
+  // 홈의 요청 줄을 눌러 상세로 가도 응답을 기다리기만 한다.
+  getTicket: vi.fn(() => new Promise(() => {})),
   getNotificationUnreadCount: vi.fn(),
   // 위 막대 말풍선(#305)이 대화 목록으로 안 읽은 대화 수를 센다.
   getThreadList: vi.fn(async () => ({ data: [], meta: {} })),
@@ -145,14 +147,37 @@ describe('임차인 홈(E1)', () => {
     renderAt('/tenant/home');
     expect(screen.getByRole('heading', { name: '이세입 님, 안녕하세요' })).toBeInTheDocument();
     expect(await screen.findByText('아직 연결된 계약이 없어요')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /수리 요청하기/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /요청하기/ })).not.toBeInTheDocument();
   });
 
   it('진행 중 계약이 있으면 수리 요청 바로가기로 새 요청 화면', async () => {
     api.getContractList.mockResolvedValue({ data: [{ ...CONTRACT, property: { id: 'p-1', displayName: '잠실엘스 101동 1203호' } }], meta: {} });
     renderAt('/tenant/home');
-    await userEvent.click(await screen.findByRole('button', { name: /수리 요청하기/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /요청하기/ }));
     expect(where()).toBe('/tenant/tickets/new');
+  });
+
+  it('초록 요약 카드: 남은 일수 · 내 집 · 진행 중 수리 · 다음 월세, 아래 수리 요청 카드에 진행 중 요청 줄', async () => {
+    api.getContractList.mockResolvedValue({ data: [{ ...CONTRACT, startDate: '2020-01-01', endDate: '2099-12-31' }], meta: {} });
+    api.getTicketList.mockResolvedValue({
+      data: [{ id: 't-1', title: '욕실 환풍기가 안 돌아요', status: 'IN_PROGRESS', category: 'REPAIR', room: 'BATHROOM', createdAt: '2026-11-24T05:00:00Z', attachments: [] }],
+      meta: { total: 2 },
+    });
+    renderAt('/tenant/home');
+    const hero = await screen.findByRole('region', { name: '내 계약 요약' });
+    expect(await within(hero).findByRole('heading', { name: /^계약이 .+일 남았어요$/ })).toBeInTheDocument();
+    expect(within(hero).getByText('1곳')).toBeInTheDocument();
+    expect(await within(hero).findByText('2건')).toBeInTheDocument();
+    expect(within(hero).getByText('12월 25일')).toBeInTheDocument();
+    const tickets = screen.getByRole('region', { name: '수리 요청' });
+    await userEvent.click(await within(tickets).findByRole('button', { name: /욕실 환풍기가 안 돌아요/ }));
+    expect(where()).toBe('/tenant/tickets/t-1');
+  });
+
+  it('진행 중 수리 요청이 없으면 한 줄 안내', async () => {
+    api.getContractList.mockResolvedValue({ data: [{ ...CONTRACT, property: { id: 'p-1', displayName: '잠실엘스 101동 1203호' } }], meta: {} });
+    renderAt('/tenant/home');
+    expect(await screen.findByText('진행 중인 수리 요청이 없어요')).toBeInTheDocument();
   });
 
   it('매도로 끝난 계약(#295): 칩 만료 · 사유 한 줄, 끝난 계약 쪽으로 정렬, 바로가기 없음', async () => {
@@ -164,15 +189,16 @@ describe('임차인 홈(E1)', () => {
     expect(within(card).getByText('만료')).toBeInTheDocument();
     expect(within(card).queryByText('계약 중')).not.toBeInTheDocument();
     expect(within(card).getByText('임대인이 매도 처리했어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /수리 요청하기/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /요청하기/ })).not.toBeInTheDocument();
     unmount();
 
     // 같은 호실에 새 임대인 계약이 생기면 그 계약이 먼저 나오고, 다시 요청할 수 있다.
     api.getContractList.mockResolvedValue({ data: [sold, next], meta: {} });
     renderAt('/tenant/home');
-    const cards = await screen.findAllByRole('region');
-    expect(cards.map((element) => element.getAttribute('aria-label'))).toEqual(['잠실엘스 101동 1203호 (새 임대인)', '잠실엘스 101동 1203호']);
-    expect(screen.getByRole('button', { name: /수리 요청하기/ })).toBeInTheDocument();
+    await screen.findByRole('region', { name: '잠실엘스 101동 1203호 (새 임대인)' });
+    const names = screen.getAllByRole('region').map((element) => element.getAttribute('aria-label'));
+    expect(names.filter((name) => name.startsWith('잠실엘스'))).toEqual(['잠실엘스 101동 1203호 (새 임대인)', '잠실엘스 101동 1203호']);
+    expect(screen.getByRole('button', { name: /요청하기/ })).toBeInTheDocument();
   });
 
   it('계약 카드: 기간 · 상태 · 다음 월세 · 임대인, [계약서 보기]로 계약서 화면', async () => {
