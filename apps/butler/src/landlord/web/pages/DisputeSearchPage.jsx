@@ -7,10 +7,9 @@ import { FaqList } from '../components/DisputeReference/FaqList';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
 import { CardChipLine, ChipLine, DisputeChip, ResultTypeTabs } from '../components/DisputeReference/DisputeChips';
-import { ReferenceCard } from '../components/DisputeReference/ReferenceCard';
+import { REFERENCE_LIST_CLASS, ReferenceCard } from '../components/DisputeReference/ReferenceCard';
 import { SearchBox } from '../components/DisputeReference/SearchBox';
 import { SourceFooter } from '../components/DisputeReference/SourceFooter';
-import { cardClass } from '../components/DisputeReference/disputeSurface';
 import { useGetDisputeFaqList } from '../hooks/useGetDisputeFaqList';
 import { useGetDisputeReferenceList } from '../hooks/useGetDisputeReferenceList';
 import { CATEGORY_LABELS, DISPUTE_TOPICS, findTopic, REFERENCE_TYPES, TYPE_LABELS } from '../utils/disputeReference';
@@ -41,6 +40,9 @@ const toSuggestionLabel = ({ query, corrections = [] }) =>
     ? corrections.map(({ word, to }) => word ?? to).join(', ')
     : query;
 const REFERENCE_TYPE_VALUES =REFERENCE_TYPES.map(({ value }) => value);
+// 결과 없음 상자. 웹은 흰 바탕 위 테두리 없는 회색 면(design.md §6-2), 앱은 C안 흰 카드(테두리 없음, 모서리 20).
+// (일부 단어만 맞음 안내는 웹만 회색 면 상자, 앱은 카드 안 한 줄)
+const EMPTY_BOX_CLASS = { app: 'rounded-panel bg-surface', web: 'rounded-card bg-surface-2' };
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 
@@ -236,7 +238,7 @@ export const DisputeSearchPage = () => {
       )}
 
       {hasNoResult && (
-        <div className={`flex flex-col items-center px-5 py-8 text-center ${cardClass(isApp)}`}>
+        <div className={`flex flex-col items-center px-5 py-8 text-center ${isApp ? EMPTY_BOX_CLASS.app : EMPTY_BOX_CLASS.web}`}>
           <p className="text-card font-semibold text-ink">맞는 질문이나 사례를 찾지 못했어요</p>
           <p className="mt-1 text-body text-ink-2">다른 단어로 찾아보거나, AI에게 상황을 물어보세요.</p>
         </div>
@@ -268,14 +270,14 @@ export const DisputeSearchPage = () => {
         <section aria-busy={isRefreshing} className={`flex flex-col gap-2 ${refreshingClass}`}>
           {tab === ALL_TAB && (
             <div className="flex items-center justify-between gap-2">
-              <h3 className="text-label font-semibold text-ink-2">
-                자주 묻는 질문 <span className="font-num tabular-nums">{faqItems.length}</span>
+              <h3 className="flex items-baseline gap-2 text-section font-bold text-ink">
+                자주 묻는 질문 <span className="font-num tabular-nums text-body font-normal text-ink-3">{faqItems.length}</span>
               </h3>
               {faqItems.length > FAQ_PREVIEW_COUNT && (
                 <button
                   type="button"
                   onClick={() => updateParams({ tab: FAQ_TAB })}
-                  className="min-h-11 px-1 text-label font-semibold text-accent hover:text-accent-strong"
+                  className="min-h-11 px-1 text-accent hover:text-accent-strong text-body font-bold"
                 >
                   질문 모두 보기
                 </button>
@@ -283,7 +285,7 @@ export const DisputeSearchPage = () => {
             </div>
           )}
           {faqPartialMatch && (
-            <p role="status" className="rounded-card border border-line bg-surface-2 px-4 py-3 text-body text-ink-2">
+            <p role="status" className="rounded-card bg-surface-2 px-4 py-3 text-body text-ink-2">
               모든 단어가 들어간 질문이 없어서, 일부 단어만 들어간 질문을 보여 드려요. 단어가 많이 들어간 질문(
               {faqPartialMatch.termCount}개 중 최대 {faqPartialMatch.matchedTermCount}개)이 위에 있어요.
             </p>
@@ -293,7 +295,7 @@ export const DisputeSearchPage = () => {
       )}
 
       {tab === FAQ_TAB && !isCounting && faqItems.length === 0 && !hasNoResult && (
-        <p className={`px-5 py-6 text-center text-body text-ink-2 ${cardClass(isApp)}`}>
+        <p className={`px-5 py-6 text-center text-body text-ink-2 ${isApp ? EMPTY_BOX_CLASS.app : EMPTY_BOX_CLASS.web}`}>
           맞는 질문이 없어요. 사례·판례 탭을 확인해 보세요.
         </p>
       )}
@@ -339,7 +341,7 @@ export const DisputeSearchPage = () => {
       )}
 
       {!isApp && showReferences && references.length > 0 && partialMatch && (
-        <p role="status" className="rounded-card border border-line bg-surface-2 px-4 py-3 text-body text-ink-2">
+        <p role="status" className="rounded-card bg-surface-2 px-4 py-3 text-body text-ink-2">
           모든 단어가 들어간 자료가 없어서, 일부 단어만 들어간 자료를 보여 드려요. 단어가 많이 들어간 자료(
           {partialMatch.termCount}개 중 최대 {partialMatch.matchedTermCount}개)가 위에 있어요.
         </p>
@@ -348,11 +350,11 @@ export const DisputeSearchPage = () => {
       {!isApp && showReferences && references.length > 0 && (
         <section aria-busy={isRefreshing} className={`flex flex-col gap-2 ${refreshingClass}`}>
           {tab === ALL_TAB && (
-            <h3 className="pt-2 text-label font-semibold text-ink-2">
-              사례·판례·가이드라인 <span className="font-num tabular-nums">{referenceTotal}</span>
+            <h3 className="flex items-baseline gap-2 pt-4 text-section font-bold text-ink">
+              사례·판례·가이드라인 <span className="font-num tabular-nums text-body font-normal text-ink-3">{referenceTotal}</span>
             </h3>
           )}
-          <ul className="flex flex-col gap-3">
+          <ul className={REFERENCE_LIST_CLASS}>
             {references.map((reference) => (
               <li key={reference.id}>
                 <ReferenceCard reference={reference} onOpen={openReference} />

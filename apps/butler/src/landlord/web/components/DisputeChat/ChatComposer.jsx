@@ -1,6 +1,5 @@
 import { Send } from 'lucide-react';
 import { Button } from '@butler/ui';
-import { cardClass } from '../DisputeReference/disputeSurface';
 
 // 서버(apps/api disputes controller)의 질문 길이 제한과 같다.
 const MAX_QUESTION_LENGTH = 2000;
@@ -9,7 +8,8 @@ const APP_COUNTER_FROM = 1800;
 
 // compact: 앱(휴대폰) 모양 — 다른 앱 카드처럼 테두리 없는 흰 칸(모서리 20) 하나 안에 입력 한 줄 + 둥근 초록 보내기(44)를 같이 둔다.
 // 입력칸에 따로 테두리를 두지 않고, 쓰는 중에는 칸 전체에 초록 테두리(focus-within ring)로 표시한다. 보내기는 여러 줄이어도 칸 세로 가운데.
-// 길게 쓰면 칸이 4줄까지 커지고 그 뒤로는 칸 안에서 스크롤된다. 웹은 지금 모양 그대로.
+// 길게 쓰면 칸이 4줄까지 커지고 그 뒤로는 칸 안에서 스크롤된다.
+// 웹은 테두리 없는 회색 면(design.md §6-2) 위에 흰 입력칸(1px dash, 포커스 accent).
 export const ChatComposer = ({ value, onChange, onSubmit, isPending, compact = false }) => {
   const canSubmit = value.trim().length > 0 && value.length <= MAX_QUESTION_LENGTH && !isPending;
 
@@ -62,7 +62,7 @@ export const ChatComposer = ({ value, onChange, onSubmit, isPending, compact = f
   return (
     <form
       onSubmit={submit}
-      className={`p-3 ${cardClass(false)}`}
+      className="rounded-card bg-surface-2 p-4"
     >
       <label htmlFor="dispute-question" className="sr-only">
         상담 질문
