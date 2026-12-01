@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { X } from 'lucide-react';
+import { ChevronLeft, X } from 'lucide-react';
 import { IconTile } from '../IconTile/IconTile';
 
 // 가운데 팝업(권리자 인증·기록 추가·수정). 그림자 없이 선과 Surface로 면을 나눈다(design.md §4).
@@ -8,10 +8,11 @@ import { IconTile } from '../IconTile/IconTile';
 // - footer: 오른쪽 아래 버튼 줄. size: md(인증 동의) · lg(기록 입력) · xl(서류 미리보기)
 // - variant: 'default'(지금 모양) | 'form'(docs/24 새 디자인 폼 팝업: 폭 640, 테두리·아이콘 없이 흰 면, 제목 20/700, 칸 안쪽 28, 버튼 48).
 //   화면을 새 디자인으로 옮길 때 하나씩 'form'으로 바꾼다(인증 동의·서류 미리보기 등 다른 팝업은 그대로).
+// - onBack(form 전용): 주면 제목 앞에 뒤로(<) 버튼. 팝업 안에서 화면을 바꿀 때(주소 검색 등, docs/25 D-04) 팝업을 겹치지 않으려고 쓴다.
 const SIZE_CLASS = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' };
 
-export const Modal = ({ title, subtitle, icon, iconTone = 'accent', onClose, footer, size = 'md', variant = 'default', children }) => {
-  if (variant === 'form') return <FormModal title={title} subtitle={subtitle} onClose={onClose} footer={footer}>{children}</FormModal>;
+export const Modal = ({ title, subtitle, icon, iconTone = 'accent', onClose, onBack, footer, size = 'md', variant = 'default', children }) => {
+  if (variant === 'form') return <FormModal title={title} subtitle={subtitle} onClose={onClose} onBack={onBack} footer={footer}>{children}</FormModal>;
   return <DefaultModal title={title} subtitle={subtitle} icon={icon} iconTone={iconTone} onClose={onClose} footer={footer} size={size}>{children}</DefaultModal>;
 };
 
@@ -33,7 +34,7 @@ const useModalFocus = (onClose) => {
   return panelRef;
 };
 
-const FormModal = ({ title, subtitle, onClose, footer, children }) => {
+const FormModal = ({ title, subtitle, onClose, onBack, footer, children }) => {
   const titleId = useId();
   const panelRef = useModalFocus(onClose);
   return (
@@ -45,6 +46,16 @@ const FormModal = ({ title, subtitle, onClose, footer, children }) => {
     >
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="flex max-h-full w-full max-w-[640px] flex-col rounded-panel bg-surface outline-none">
         <div className="flex items-start gap-3 px-7 pb-2 pt-6">
+          {onBack && (
+            <button
+              type="button"
+              aria-label="뒤로"
+              onClick={onBack}
+              className="-ml-3 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink"
+            >
+              <ChevronLeft size={22} />
+            </button>
+          )}
           <div className="min-w-0 flex-1">
             <h2 id={titleId} className="text-m-title font-bold text-ink">
               {title}

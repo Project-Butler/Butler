@@ -8,7 +8,7 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 
 // 카드 안 한 칸: 제목 + 개수 + 최근 파일 2개(+ 외 n건). 파일 이름만 보이고 열기는 문서함 화면에서 한다.
 const SummaryColumn = ({ icon: Icon, title, summary, hint }) => (
-  <div className="min-w-0 rounded-input border border-dash p-3">
+  <div className="min-w-0 rounded-input bg-surface-2 p-4">
     <p className="flex items-center gap-1.5 text-sub font-semibold text-ink">
       <Icon size={14} aria-hidden="true" />
       {title} <span className="font-num tabular-nums">{summary.count}</span>
@@ -45,9 +45,9 @@ export const PropertyDocumentBoxCard = ({ propertyId, onNavigate, onUnauthorized
   const canUpload = Boolean(box && hasUploadTarget(box));
 
   return (
-    <section className="space-y-4 rounded-card border border-line bg-surface p-5" aria-labelledby="document-box-title">
+    <section className="space-y-3 border-t border-line pt-6" aria-labelledby="document-box-title">
       <div className="flex items-center justify-between gap-3">
-        <h2 id="document-box-title" className="flex items-center gap-2 text-section font-semibold text-ink">
+        <h2 id="document-box-title" className="flex items-center gap-2 text-section font-bold text-ink">
           <FolderOpen size={20} className="text-ink-3" aria-hidden="true" />
           문서함
           {box && <span className="font-num text-sub font-normal tabular-nums text-ink-3">{box.documentCount}건</span>}

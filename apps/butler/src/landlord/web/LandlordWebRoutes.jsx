@@ -18,7 +18,6 @@ import { filterActionableTickets, toActivePropertyIds } from './utils/ticketView
 import { CommunityPage } from './pages/CommunityPage';
 import { PropertyListPage } from './pages/PropertyListPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
-import { PropertyRegisterPage } from './pages/PropertyRegisterPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SetupPage } from './pages/SetupPage';
 import { SupportInquiryPage } from './pages/SupportInquiryPage';
@@ -97,9 +96,27 @@ const SUB_TITLE_BY_VIEW = {
 };
 
 // 라우트 요소: 경로 파라미터를 화면 props로 옮긴다. id가 바뀌면 화면 상태를 새로 시작한다(key).
-const BuildingListRoute = (pageProps) => {
+// 내 부동산(/buildings)과 부동산 등록(/properties/new)은 같은 화면이다(docs/25 D-03). 등록은 목록 위 폼 팝업.
+// 닫으면 목록으로 바꾸고, 저장하면 그 호실 상세 위 권리자 인증 팝업으로 간다(기록 바꿈, 지금 등록 화면과 같음).
+const BuildingListRoute = ({ isRegisterOpen = false, ...pageProps }) => {
   const { state } = useLocation();
-  return <BuildingListPage params={{ notice: state?.notice }} {...pageProps} />;
+  const { onNavigate } = pageProps;
+  const openRegister = useCallback(() => onNavigate('propertyRegister'), [onNavigate]);
+  const closeRegister = useCallback(() => onNavigate('buildingList', {}, { replace: true }), [onNavigate]);
+  const handleRegistered = useCallback(
+    (result) => onNavigate('propertyVerify', { propertyId: result.property.id, ...(result.notice && { notice: result.notice }) }, { replace: true }),
+    [onNavigate],
+  );
+  return (
+    <BuildingListPage
+      params={{ notice: state?.notice }}
+      isRegisterOpen={isRegisterOpen}
+      onOpenRegister={openRegister}
+      onCloseRegister={closeRegister}
+      onRegistered={handleRegistered}
+      {...pageProps}
+    />
+  );
 };
 
 // 호실 상세·권리자 인증(/properties/:id/verify)·기록 추가(/properties/:id/logs/new)는 같은 화면이다. 뒤 둘은 호실 상세 위 팝업.
@@ -392,7 +409,7 @@ export const LandlordWebRoutes = ({ user, verifiedLegalDongCodes, onLogout: onLo
           <Route path="/home" element={<LandlordDashboard userName={user.name} {...pageProps} />} />
           <Route path="/buildings" element={<BuildingListRoute {...pageProps} />} />
           <Route path="/properties" element={<PropertyListRoute {...pageProps} />} />
-          <Route path="/properties/new" element={<PropertyRegisterPage {...pageProps} />} />
+          <Route path="/properties/new" element={<BuildingListRoute isRegisterOpen {...pageProps} />} />
           <Route path="/properties/:propertyId" element={<PropertyDetailRoute {...pageProps} />} />
           <Route path="/properties/:propertyId/verify" element={<PropertyDetailRoute isVerifyOpen {...pageProps} />} />
           <Route path="/support/inquiry" element={<SupportInquiryPage />} />

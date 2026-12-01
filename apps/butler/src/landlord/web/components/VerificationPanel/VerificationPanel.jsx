@@ -56,10 +56,10 @@ export const VerificationPanel = ({ ownership, attempt, isAttemptRunning, renewa
   const isRunning = state === 'RUNNING' || state === 'QUEUED';
   return (
     <section
-      className={`property-detail-page__verify-panel overflow-hidden rounded-card border border-line ${isRunning ? 'bg-seal-soft' : 'bg-surface'}`}
+      className={`property-detail-page__verify-panel overflow-hidden rounded-card ${isRunning ? 'bg-seal-soft' : 'bg-surface-2'}`}
       aria-label="권리자 인증"
     >
-      <div className="flex items-start gap-3 p-5">
+      <div className="flex items-start gap-3 px-6 py-5">
         {state === 'RUNNING' ? <ProgressRing surface="surface" label="권리자 인증 진행 중" /> : <IconTile icon={view.icon} tone={view.tone} />}
         <div className="min-w-0 flex-1">
           <p className={`flex items-center gap-2 text-body font-semibold ${isRunning ? 'text-seal-ink' : 'text-ink'}`}>
@@ -71,7 +71,7 @@ export const VerificationPanel = ({ ownership, attempt, isAttemptRunning, renewa
           </p>
         </div>
       </div>
-      {view.actions && <div className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{view.actions}</div>}
+      {view.actions && <div className="flex flex-wrap justify-end gap-2 px-6 pb-5">{view.actions}</div>}
     </section>
   );
 };
