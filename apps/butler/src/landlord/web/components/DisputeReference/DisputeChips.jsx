@@ -2,7 +2,7 @@ import { useIsDisputeApp } from './disputeSurface';
 
 // 분쟁 화면의 알약 칩(자주 묻는 질문 · 자료 찾기 상황). 공용 FilterChip은 휴대폰에서 44px로 커져 화면마다 칩 크기가 달라져서 따로 둔다.
 // 앱(C안)은 필터 칩 모양(.claude/design.md §5): 테두리 없는 알약, 보이는 높이 32 · 누르는 영역 44, 켜진 칩 초록 면 + 흰 글자, 꺼진 칩 흰색(카드 안이면 회색, inset).
-// 웹은 지금 웹 모양 그대로(테두리 알약).
+// 웹은 공용 필터 칩 모양(design.md §7-8: 테두리 없는 회색 알약 13/500, 고르면 초록 면 + 흰 글자). 높이만 36으로 둔다.
 // 웹은 칩을 줄바꿈해 다 보이게(카카오 고객센터 추천 키워드처럼 넘기기 없이), 앱은 폭이 좁아 여러 줄이 되므로
 // A팀 하우스 로그 유형 칩처럼 화면 끝까지 닿는 가로 스크롤 한 줄.
 const APP_SCROLL_LINE = '-mx-5 flex w-[calc(100%+2.5rem)] gap-1.5 overflow-x-auto px-5 py-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
@@ -19,8 +19,8 @@ export const DisputeChip = ({ selected, onClick, inset = false, children }) => {
           ? `relative min-h-8 whitespace-nowrap rounded-full px-3.5 text-label font-medium transition-colors before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${
               selected ? 'bg-accent text-white' : `${inset ? 'bg-surface-2' : 'bg-surface'} text-ink-2 hover:text-ink`
             }`
-          : `min-h-9 whitespace-nowrap rounded-full border px-3 text-sub transition-colors ${
-              selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface text-ink-2 [@media(hover:hover)]:hover:bg-surface-2 hover:text-ink'
+          : `min-h-9 whitespace-nowrap rounded-full px-3.5 text-label font-medium transition-colors ${
+              selected ? 'bg-accent text-white' : 'bg-surface-2 text-ink-2 hover:text-ink'
             }`
       }
     >

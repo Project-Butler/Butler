@@ -11,7 +11,6 @@ import { usePostDisputeChat } from '../hooks/usePostDisputeChat';
 import { usePostDisputeChatMessage } from '../hooks/usePostDisputeChatMessage';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import { PageSkeleton } from '@butler/ui';
-import { cardClass } from '../components/DisputeReference/disputeSurface';
 
 const CHAT_INTRO = '주택·상가건물 임대차 조정사례와 판례를 근거로 답해요. 답변은 참고 정보이며 법률 자문이 아니에요.';
 
@@ -19,6 +18,7 @@ const CHAT_INTRO = '주택·상가건물 임대차 조정사례와 판례를 근
 // 그 자료를 근거로 답한다. QueryClientProvider 안에서 렌더링해야 한다.
 // 입력창은 항상 화면 아래에 둔다. 웹은 화면 높이에 맞춘 틀 안에서 대화만 스크롤하고(AppShell 헤더 h-16 + main p-6 위아래 = 7rem),
 // 앱(isApp, 상단 바 'AI 상담')은 페이지가 스크롤되고 입력창이 아래에 붙는다. 앱에서는 제목이 상단 바와 겹쳐 안쪽 제목과 그 위 한 줄을 숨기고, '법률 자문이 아니에요' 설명만 남긴다.
+// 웹은 디자인 개편 B안(흰 바탕, 테두리 없는 회색 면, 상담 목록은 사이드바 문법), 앱은 C안(PR #327)이다(하위 조각에 isApp을 넘긴다).
 // initialDraft: 사례 상세·상황 안내에서 넘긴 질문. 입력창에 미리 넣기만 하고 보내지는 않는다(경로가 history state 에서 꺼내 준다 — useHistoryDraft).
 // 앱(C안 A-전체 화면)은 바탕에 글자를 두지 않는다: [상담 목록]은 앱 틀 상단 바 오른쪽(listToggle: { isOpen, setOpen }),
 // '법률 자문이 아니에요' 설명은 빈 화면 카드와 답변 카드 안에 둔다.
@@ -93,7 +93,7 @@ export const DisputeChatPage = ({ isApp = false, initialDraft = '', listToggle =
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-eyebrow font-semibold text-ink-3">AI 도움 · 법률 자문 아님</p>
-            <h2 className="mt-1 text-h1 font-semibold text-ink">AI 분쟁 상담</h2>
+            <h2 className="mt-1 text-h1 font-bold text-ink">AI 분쟁 상담</h2>
             <p className="mt-1 text-sub text-ink-2">{CHAT_INTRO}</p>
           </div>
           <button
@@ -138,7 +138,7 @@ export const DisputeChatPage = ({ isApp = false, initialDraft = '', listToggle =
                 <div ref={lastQuestionRef} className={scrollMargin}>
                   <ChatMessage message={{ id: 'pending', role: 'USER', content: pendingQuestion }} isApp={isApp} />
                 </div>
-                <div className={`max-w-2xl px-4 py-3 ${cardClass(isApp)}`}>
+                <div className={`max-w-2xl px-4 py-3 ${isApp ? 'rounded-panel bg-surface' : 'rounded-card bg-surface-2'}`}>
                   <p className="text-body text-ink-2">비슷한 사례를 찾고 답변을 쓰고 있어요. 보통 10초 안팎 걸려요.</p>
                 </div>
               </>
