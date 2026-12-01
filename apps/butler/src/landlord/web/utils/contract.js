@@ -168,3 +168,14 @@ export const getEndedOwnershipNotice = (endReason) => {
 
 // 해지일 최대(D-15): 오늘과 종료일 중 이른 날
 export const getMaxTerminationDate = (endDate, today = getTodayKST()) => (endDate < today ? endDate : today);
+
+// 지난 계약 한 줄의 표시 종류(#307). 해지일이 있으면 만료일이 아니라 해지일에 끝난 계약이다.
+// - TERMINATED: 시작 뒤 해지(중도 해지). 원래 종료일은 따로 보여 준다.
+// - CANCELLED: 시작 전에 해지(시작 전 취소). 기간이 거꾸로 보이지 않게 시작 예정일과 취소일로 쓴다.
+// - EXPIRED: 그 밖의 지난 계약(기존 상태 칩·기간 그대로).
+export const getPastContractDisplay = (contract) => {
+  const { startDate, terminatedOn } = contract;
+  if (!terminatedOn) return { kind: 'EXPIRED', badge: getContractStatusBadge(contract) };
+  if (terminatedOn < startDate) return { kind: 'CANCELLED', badge: { tone: 'default', label: '시작 전 취소' } };
+  return { kind: 'TERMINATED', badge: { tone: 'danger', label: '중도 해지' } };
+};

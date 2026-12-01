@@ -1,5 +1,6 @@
 import Markdown from 'react-markdown';
 import { formatShortDateTime } from '../../utils/formatDateTime';
+import { cardClass } from '../DisputeReference/disputeSurface';
 import { ReferenceList } from './ReferenceList';
 
 // 답변 속 [1]을 근거 자료 목록으로 가는 링크로 바꿔서, 아래 a 렌더러가 번호 칩으로 그린다.
@@ -31,14 +32,15 @@ const MARKDOWN_COMPONENTS = {
 };
 
 // onOpenReference(referenceId): 주면 근거 자료 제목을 눌러 사례 상세를 열 수 있다.
-export const ChatMessage = ({ message, onOpenReference }) => {
+// 앱(C안) 말풍선(docs/design/design.md §11 기본값): 내 말풍선은 초록 면 + 흰 글자, 답변은 흰 카드. 웹은 지금 모양 그대로.
+export const ChatMessage = ({ message, onOpenReference, isApp = false }) => {
   if (message.role === 'USER') {
     return (
       <div className="flex justify-end">
-        <div className="max-w-xl rounded-card bg-accent-soft px-4 py-3">
-          <p className="whitespace-pre-wrap text-body text-ink">{message.content}</p>
+        <div className={`max-w-xl px-4 py-3 ${isApp ? 'rounded-panel bg-accent' : 'rounded-card bg-accent-soft'}`}>
+          <p className={`whitespace-pre-wrap text-body ${isApp ? 'text-white' : 'text-ink'}`}>{message.content}</p>
           {message.createdAt && (
-            <p className="mt-1 text-right font-num text-chip tabular-nums text-ink-3">
+            <p className={`mt-1 text-right font-num text-chip tabular-nums ${isApp ? 'text-hero-sub' : 'text-ink-3'}`}>
               {formatShortDateTime(message.createdAt)}
             </p>
           )}
@@ -48,12 +50,19 @@ export const ChatMessage = ({ message, onOpenReference }) => {
   }
 
   return (
-    <div className="max-w-2xl rounded-card border border-line bg-surface px-4 py-3 lg:px-5 lg:py-4">
+    <div className={`max-w-2xl px-4 py-3 lg:px-5 lg:py-4 ${cardClass(isApp)}`}>
       <div className="space-y-2">
         <Markdown components={MARKDOWN_COMPONENTS}>{linkCitations(message.content, message.id)}</Markdown>
       </div>
-      <ReferenceList messageId={message.id} references={message.references} onOpenReference={onOpenReference} />
-      <p className="mt-2 font-num text-chip tabular-nums text-ink-3">{formatShortDateTime(message.createdAt)}</p>
+      <ReferenceList messageId={message.id} references={message.references} onOpenReference={onOpenReference} isApp={isApp} />
+      {isApp ? (
+        // 앱은 화면 머리 설명이 없어(바탕에 글자를 두지 않는다) 답변마다 짧게 남긴다
+        <p className="mt-2 text-chip text-ink-3">
+          <span className="font-num tabular-nums">{formatShortDateTime(message.createdAt)}</span> · 참고 정보이며 법률 자문이 아니에요
+        </p>
+      ) : (
+        <p className="mt-2 font-num text-chip tabular-nums text-ink-3">{formatShortDateTime(message.createdAt)}</p>
+      )}
     </div>
   );
 };

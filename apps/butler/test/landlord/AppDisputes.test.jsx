@@ -177,3 +177,27 @@ describe('주소로 바로 들어왔을 때 뒤로 가기', () => {
     expect(where()).toBe(expected);
   });
 });
+
+// 앱 상황 안내는 한 화면에 모든 단계를 펼치면 너무 길어서 '해결 단계'를 접어 둔다. 실패 조건: 처음부터 단계 내용이 펼쳐짐 · 눌러도 안 펼쳐짐.
+describe('앱 상황 안내 해결 단계', () => {
+  it('처음엔 단계 줄만 보이고, 단계를 누르면 그 자리에서 펼친다', async () => {
+    renderAt('/landlord/disputes/topics/deposit');
+    const steps = screen.getByRole('region', { name: '해결 단계' });
+    const first = within(steps).getByRole('button', { name: /지금 상황 확인/ });
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: '먼저 확인하세요' })).not.toBeInTheDocument();
+    await userEvent.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: '먼저 확인하세요' })).toBeInTheDocument();
+    expect(where()).toBe('/landlord/disputes/topics/deposit');
+  });
+
+  it('펼친 단계 맨 아래 [접기]로도 접는다', async () => {
+    renderAt('/landlord/disputes/topics/deposit');
+    const first = within(screen.getByRole('region', { name: '해결 단계' })).getByRole('button', { name: /지금 상황 확인/ });
+    await userEvent.click(first);
+    await userEvent.click(screen.getByRole('button', { name: '지금 상황 확인 접기' }));
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: '먼저 확인하세요' })).not.toBeInTheDocument();
+  });
+});

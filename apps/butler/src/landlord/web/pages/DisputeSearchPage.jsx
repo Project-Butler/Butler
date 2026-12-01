@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { Button, Pagination, SegmentedControl } from '@butler/ui';
+import { AppCard, AppRow, CardAside } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { FaqList } from '../components/DisputeReference/FaqList';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
-import { ChipLine, DisputeChip } from '../components/DisputeReference/DisputeChips';
+import { CardChipLine, ChipLine, DisputeChip, ResultTypeTabs } from '../components/DisputeReference/DisputeChips';
 import { ReferenceCard } from '../components/DisputeReference/ReferenceCard';
 import { SearchBox } from '../components/DisputeReference/SearchBox';
 import { SourceFooter } from '../components/DisputeReference/SourceFooter';
+import { cardClass } from '../components/DisputeReference/disputeSurface';
 import { useGetDisputeFaqList } from '../hooks/useGetDisputeFaqList';
 import { useGetDisputeReferenceList } from '../hooks/useGetDisputeReferenceList';
-import { DISPUTE_TOPICS, findTopic, REFERENCE_TYPES } from '../utils/disputeReference';
+import { CATEGORY_LABELS, DISPUTE_TOPICS, findTopic, REFERENCE_TYPES, TYPE_LABELS } from '../utils/disputeReference';
 import { isUnauthorizedError, toApiError } from '../../../shared/apiError';
 
 const PAGE_SIZE = 5;
@@ -38,9 +40,6 @@ const toSuggestionLabel = ({ query, corrections = [] }) =>
   query.length > SUGGESTION_MAX_LENGTH && corrections.length > 0
     ? corrections.map(({ word, to }) => word ?? to).join(', ')
     : query;
-// 앱 결과 탭 줄: 화면 끝까지(본문 여백 px-5만큼 양옆으로 넓힘), 스크롤바 숨김. 공용 클래스(rounded-btn·border·p-1)를 덮어야 해서 !를 붙인다.
-const APP_TAB_LINE =
-  '-mx-5 w-[calc(100%+2.5rem)] !rounded-none !border-x-0 !px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
 const REFERENCE_TYPE_VALUES =REFERENCE_TYPES.map(({ value }) => value);
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
@@ -152,41 +151,54 @@ export const DisputeSearchPage = () => {
   };
 
 
+  const selectTab = (value) => updateParams({ tab: value === ALL_TAB ? null : value });
+  const submitSearch = (trimmed) => trimmed !== q && search(trimmed);
+  const clearSearch = () => {
+    setKeyword('');
+    updateParams({ q: null });
+  };
+
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col ${isApp ? 'gap-3' : 'gap-4'}`}>
       {/* 다른 메뉴 화면과 같은 제목 줄(웹 PageHeader · 앱 상단 바). [뒤로]는 앱 안에서 왔으면 이전 화면, 주소로 바로 들어왔으면 임대차 분쟁 센터로 간다. */}
       <DisputeHeader title="자료 찾기" onBack={goBack} />
 
-      <SearchBox
-        value={keyword}
-        onChange={setKeyword}
-        onSubmit={(trimmed) => trimmed !== q && search(trimmed)}
-        onClear={() => {
-          setKeyword('');
-          updateParams({ q: null });
-        }}
-      />
-
-      <ChipLine isApp={isApp} ariaLabel="상황">
-        {DISPUTE_TOPICS.map((item) => (
-          <DisputeChip key={item.key} selected={topic?.key === item.key} onClick={() => selectTopic(item.key)}>
-            {item.label}
-          </DisputeChip>
-        ))}
-      </ChipLine>
+      {isApp ? (
+        // 앱: 검색과 상황 칩을 흰 카드 한 장에(첫 화면 요약 카드와 같은 틀).
+        <AppCard ariaLabel="검색" className="flex flex-col gap-2">
+          <SearchBox value={keyword} onChange={setKeyword} onSubmit={submitSearch} onClear={clearSearch} placeholder="상황이나 궁금한 점을 입력하세요" />
+          <CardChipLine ariaLabel="상황">
+            {DISPUTE_TOPICS.map((item) => (
+              <li key={item.key}>
+                <DisputeChip inset selected={topic?.key === item.key} onClick={() => selectTopic(item.key)}>
+                  {item.label}
+                </DisputeChip>
+              </li>
+            ))}
+          </CardChipLine>
+        </AppCard>
+      ) : (
+        <>
+          <SearchBox value={keyword} onChange={setKeyword} onSubmit={submitSearch} onClear={clearSearch} />
+          <ChipLine ariaLabel="상황">
+            {DISPUTE_TOPICS.map((item) => (
+              <DisputeChip key={item.key} selected={topic?.key === item.key} onClick={() => selectTopic(item.key)}>
+                {item.label}
+              </DisputeChip>
+            ))}
+          </ChipLine>
+        </>
+      )}
 
       {/* 쪽을 넘기면 이 탭 줄로 올라온다. 빈 칸을 따로 두면 flex 간격이 한 번 더 붙어서 탭에 직접 단다.
           앱은 위에 고정된 상단 바(h-14)가 있어 그만큼 더 띄운다(scroll-mt-16, AI 상담과 같음).
-          앱은 탭이 다 안 들어가서 가로로 밀어 보는데, 상자 안에서 글자 중간이 잘리면 어색해서 위 상황 칩 줄처럼 화면 끝까지 닿게 한다
-          (상자 양옆 테두리·모서리를 없애고 안쪽 여백으로 첫 탭을 본문 줄에 맞춘다). 공용 SegmentedControl은 그대로 두고 className만 넘긴다. */}
+          결과 종류는 웹은 공용 SegmentedControl, 앱은 앱 밑줄 탭 모양(ResultTypeTabs). 바로 위 상황 칩(캡슐)과 같은 모양이면 둘이 헷갈려서 칩 줄을 쓰지 않는다. */}
       <div ref={resultsRef} aria-busy={isRefreshing} className={`${isApp ? 'scroll-mt-16' : 'scroll-mt-4'} ${refreshingClass}`}>
-        <SegmentedControl
-          ariaLabel="결과 종류"
-          value={tab}
-          onChange={(value) => updateParams({ tab: value === ALL_TAB ? null : value })}
-          options={tabs}
-          className={isApp ? APP_TAB_LINE : ''}
-        />
+        {isApp ? (
+          <ResultTypeTabs ariaLabel="결과 종류" value={tab} onChange={selectTab} options={tabs} />
+        ) : (
+          <SegmentedControl ariaLabel="결과 종류" value={tab} onChange={selectTab} options={tabs} />
+        )}
       </div>
 
       {(list.error || faqs.error) && !isUnauthorizedError(list.error) && !isUnauthorizedError(faqs.error) && (
@@ -224,13 +236,35 @@ export const DisputeSearchPage = () => {
       )}
 
       {hasNoResult && (
-        <div className="flex flex-col items-center rounded-card border border-line bg-surface px-5 py-8 text-center">
+        <div className={`flex flex-col items-center px-5 py-8 text-center ${cardClass(isApp)}`}>
           <p className="text-card font-semibold text-ink">맞는 질문이나 사례를 찾지 못했어요</p>
           <p className="mt-1 text-body text-ink-2">다른 단어로 찾아보거나, AI에게 상황을 물어보세요.</p>
         </div>
       )}
 
-      {shownFaqs.length > 0 && (
+      {/* 앱(C안): 질문 묶음은 흰 카드 한 장(머리 '자주 묻는 질문 N' + 모두 보기) 안의 줄. */}
+      {isApp && shownFaqs.length > 0 && (
+        <div aria-busy={isRefreshing} className={refreshingClass}>
+          <AppCard
+            ariaLabel="자주 묻는 질문"
+            title={
+              <>
+                자주 묻는 질문 <span className="font-num tabular-nums">{faqItems.length}</span>
+              </>
+            }
+            aside={tab === ALL_TAB && faqItems.length > FAQ_PREVIEW_COUNT ? <CardAside onClick={() => updateParams({ tab: FAQ_TAB })}>모두 보기</CardAside> : null}
+          >
+            {faqPartialMatch && (
+              <p role="status" className="pb-1 text-m-label text-ink-3">
+                모든 단어가 들어간 질문이 없어서, 일부 단어만 들어간 질문을 보여 드려요.
+              </p>
+            )}
+            <FaqList key={`${topic?.key}-${q}-${tab}`} faqs={shownFaqs} onOpenReference={openReference} bare />
+          </AppCard>
+        </div>
+      )}
+
+      {!isApp && shownFaqs.length > 0 && (
         <section aria-busy={isRefreshing} className={`flex flex-col gap-2 ${refreshingClass}`}>
           {tab === ALL_TAB && (
             <div className="flex items-center justify-between gap-2">
@@ -259,19 +293,59 @@ export const DisputeSearchPage = () => {
       )}
 
       {tab === FAQ_TAB && !isCounting && faqItems.length === 0 && !hasNoResult && (
-        <p className="rounded-card border border-line bg-surface px-5 py-6 text-center text-body text-ink-2">
+        <p className={`px-5 py-6 text-center text-body text-ink-2 ${cardClass(isApp)}`}>
           맞는 질문이 없어요. 사례·판례 탭을 확인해 보세요.
         </p>
       )}
 
-      {showReferences && references.length > 0 && partialMatch && (
+      {/* 앱(C안): 자료 묶음도 흰 카드 한 장 안의 줄(제목 / 유형 · 분류). 원문 링크는 사례 상세에 있다. */}
+      {isApp && showReferences && references.length > 0 && (
+        <div aria-busy={isRefreshing} className={`flex flex-col gap-2 ${refreshingClass}`}>
+          <AppCard
+            ariaLabel="사례·판례·가이드라인"
+            title={
+              <>
+                사례·판례 <span className="font-num tabular-nums">{tab === ALL_TAB ? referenceTotal : meta?.total}</span>
+              </>
+            }
+          >
+            {partialMatch && (
+              <p role="status" className="pb-1 text-m-label text-ink-3">
+                모든 단어가 들어간 자료가 없어서, 일부 단어만 들어간 자료를 보여 드려요.
+              </p>
+            )}
+            <ul>
+              {references.map((reference) => (
+                <li key={reference.id}>
+                  <AppRow
+                    wrap
+                    title={reference.title}
+                    sub={[TYPE_LABELS[reference.type] ?? '참고자료', CATEGORY_LABELS[reference.category]].filter(Boolean).join(' · ')}
+                    onClick={() => openReference(reference.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </AppCard>
+          {totalPages > 1 && (
+            <div className="mt-1 flex flex-col items-center gap-1">
+              <p className="font-num text-sub tabular-nums text-ink-3">
+                총 {meta.total}건 중 {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, meta.total)}
+              </p>
+              <Pagination page={page} totalPages={totalPages} onChange={changePage} ariaLabel="자료 쪽 이동" />
+            </div>
+          )}
+        </div>
+      )}
+
+      {!isApp && showReferences && references.length > 0 && partialMatch && (
         <p role="status" className="rounded-card border border-line bg-surface-2 px-4 py-3 text-body text-ink-2">
           모든 단어가 들어간 자료가 없어서, 일부 단어만 들어간 자료를 보여 드려요. 단어가 많이 들어간 자료(
           {partialMatch.termCount}개 중 최대 {partialMatch.matchedTermCount}개)가 위에 있어요.
         </p>
       )}
 
-      {showReferences && references.length > 0 && (
+      {!isApp && showReferences && references.length > 0 && (
         <section aria-busy={isRefreshing} className={`flex flex-col gap-2 ${refreshingClass}`}>
           {tab === ALL_TAB && (
             <h3 className="pt-2 text-label font-semibold text-ink-2">
@@ -296,11 +370,21 @@ export const DisputeSearchPage = () => {
         </section>
       )}
 
-      <AskAiCard onClick={() => askAi(q)} />
+      {isApp ? (
+        // 앱: 법률 안내 → AI 입구(상황 안내·사례 상세와 같이 맨 끝). 자료 출처 목록은 첫 화면에만 둔다(답·사례마다 출처가 있다).
+        <>
+          <LegalNotice />
+          <AskAiCard onClick={() => askAi(q)} />
+        </>
+      ) : (
+        <>
+          <AskAiCard onClick={() => askAi(q)} />
 
-      <SourceFooter />
+          <SourceFooter />
 
-      <LegalNotice />
+          <LegalNotice />
+        </>
+      )}
     </div>
   );
 };

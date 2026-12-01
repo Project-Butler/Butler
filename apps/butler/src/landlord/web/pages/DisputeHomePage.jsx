@@ -3,7 +3,9 @@ import { useOutletContext } from 'react-router-dom';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { ContactLine } from '../components/DisputeReference/ContactLine';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
-import { DisputeChip, QuestionChipRow } from '../components/DisputeReference/DisputeChips';
+import { AppCard, CardAside } from '../components/DisputeReference/AppCard';
+import { CardChipLine, DisputeChip, QuestionChipRow } from '../components/DisputeReference/DisputeChips';
+import { HelpRouteRow } from '../components/DisputeReference/HelpRouteCard';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
 import { SearchBox } from '../components/DisputeReference/SearchBox';
 import { SourceFooter } from '../components/DisputeReference/SourceFooter';
@@ -25,6 +27,63 @@ export const DisputeHomePage = () => {
 
   const search = (q) => onNavigate('disputeSearch', { q });
   const openTopic = (topicKey) => onNavigate('disputeTopic', { topicKey });
+  const openQuestion = (example) => onNavigate('disputeTopic', { topicKey: example.topicKey, faq: example.faq });
+
+  // 앱(C안): 모든 덩어리를 흰 카드 한 장(AppCard) + 카드 안 줄로. 맨 위 카드는 이 화면의 주 행동(검색)과 자주 묻는 질문 칩.
+  // 자료 수 같은 숫자는 두지 않는다 — 임대인에게 필요한 건 내 상황의 답이지 자료가 몇 건인지가 아니다.
+  if (isApp) {
+    return (
+      <div className="flex flex-col gap-3">
+        <DisputeHeader title="임대차 분쟁 센터" />
+        <AppCard title="자료 찾기" aside={<CardAside onClick={() => onNavigate('disputeSearch')}>전체 보기</CardAside>}>
+          <div className="flex flex-col gap-2 pb-1">
+            {/* 카드 안이라 칸이 좁아 예시는 뺀다(긴 안내 문구가 잘려 보이지 않게). */}
+            <SearchBox
+              value={keyword}
+              onChange={setKeyword}
+              onSubmit={(trimmed) => trimmed && search(trimmed)}
+              onClear={() => setKeyword('')}
+              placeholder="상황이나 궁금한 점을 입력하세요"
+            />
+            <CardChipLine ariaLabel="자주 묻는 질문">
+              {POPULAR_QUESTIONS.map((example) => (
+                <li key={example.label}>
+                  <DisputeChip inset onClick={() => openQuestion(example)}>
+                    {example.label}
+                  </DisputeChip>
+                </li>
+              ))}
+            </CardChipLine>
+          </div>
+        </AppCard>
+
+        <AppCard title="분쟁 유형">
+          <ul>
+            {DISPUTE_TOPICS.map((topic) => (
+              <li key={topic.key}>
+                <TopicTile topic={topic} onClick={() => openTopic(topic.key)} />
+              </li>
+            ))}
+          </ul>
+        </AppCard>
+
+        {/* 기관 상세(대상·비용·기간)는 상황 안내의 '분쟁조정'·'법원' 단계에 있고, 여기서는 언제 어디로 가는지만 보여 준다. */}
+        <AppCard title="도움받을 곳">
+          <ul className="divide-y divide-line">
+            {HELP_ROUTES.map((route) => (
+              <li key={route.key} className="py-3 first:pt-1 last:pb-1">
+                <HelpRouteRow route={route} />
+              </li>
+            ))}
+          </ul>
+        </AppCard>
+
+        <SourceFooter />
+
+        <LegalNotice />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">

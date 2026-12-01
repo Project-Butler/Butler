@@ -19,7 +19,7 @@ import { useGetManagementLogList } from '../hooks/useGetManagementLogList';
 import { useGetPropertyList } from '../hooks/useGetPropertyList';
 import { useHouseLogTimeline } from '../hooks/useHouseLogTimeline';
 import { formatWon, getTodayKST } from '../utils/contract';
-import { buildTodoItems, getHomeRowSummary, groupDotsByDate, toContractDots, toRecordDots } from '../utils/houseLogTimeline';
+import { buildTodoItems, getHomeRowSummary, groupDotsByDate, isOwnershipVerified, isVerificationLost, toContractDots, toRecordDots } from '../utils/houseLogTimeline';
 import { getLogTypeLabel, isFutureLog, TYPE_FILTER_OPTIONS } from '../utils/managementLog';
 import { ROOM_FILTER_OPTIONS } from '../../../shared/room';
 import { formatUnitLabel } from '../utils/unitAddress';
@@ -192,7 +192,7 @@ const SingleHomeOverview = ({ propertyId, propertyName, types, rooms, reloadKey,
   if (timeline.isLoading && logs.length === 0) return <TimelinePlaceholder />;
 
   const showContract = (contractId) => onNavigate('propertyDetail', { propertyId, contractId });
-  const isVerifiedHome = timeline.ownership?.verificationStatus === 'VERIFIED';
+  const isVerifiedHome = isOwnershipVerified(timeline.ownership);
   const handleTodoAction = (action) => {
     if (action.kind === 'RENEW') onNavigate('contractRegister', { propertyId, renewFrom: action.contractId });
     else showContract(action.contractId);
@@ -226,6 +226,7 @@ const SingleHomeOverview = ({ propertyId, propertyName, types, rooms, reloadKey,
         onShowLog={onShowLog}
         onShowContract={showContract}
         canRegisterContract={isVerifiedHome}
+        isVerificationLost={isVerificationLost(timeline.ownership)}
         lapsedContract={todo.some((item) => item.id === 'implicit-renewal-lapsed') ? lapsed : null}
         onRenewLapsed={() => onNavigate('contractRegister', { propertyId, renewFrom: lapsed?.id })}
         onRegisterContract={() => (isVerifiedHome ? onNavigate('contractRegister', { propertyId }) : onNavigate('propertyVerify', { propertyId }))}

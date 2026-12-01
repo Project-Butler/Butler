@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+import { List } from 'lucide-react';
 import { matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { MobileFormLayout } from '@butler/ui';
 import { DisputePage } from '../../../web/pages/DisputePage';
@@ -46,12 +47,26 @@ export const DisputeAppLayout = ({ topBar, onUnauthorized }) => {
   );
 };
 
-// AI 상담(/disputes/chat, 주동욱 님 화면)에 앱 틀(하단 탭 없음)을 씌운다. 화면은 isApp으로 안쪽 제목을 숨기고 입력창을 아래에 붙인다.
+// AI 상담(/disputes/chat, 주동욱 님 화면)에 앱 틀(하단 탭 없음, docs/design/design.md §6-4 A-전체 화면)을 씌운다.
+// 화면은 isApp으로 안쪽 제목을 숨기고 입력창을 아래에 붙인다. [상담 목록]은 바탕에 글자를 두지 않게 상단 바 오른쪽 아이콘으로 옮기고,
+// 열림 상태를 children(함수)에 넘긴다 — listToggle: { isOpen, setOpen }.
 export const DisputeChatAppScreen = ({ children }) => {
   const goBack = useGoBack('disputes');
+  const [isListOpen, setIsListOpen] = useState(false);
+  const action = (
+    <button
+      type="button"
+      aria-label="상담 목록"
+      aria-expanded={isListOpen}
+      onClick={() => setIsListOpen((open) => !open)}
+      className={`flex h-11 w-11 items-center justify-center rounded-full ${isListOpen ? 'bg-accent-soft text-accent-strong' : 'text-ink'}`}
+    >
+      <List size={22} strokeWidth={1.8} aria-hidden="true" />
+    </button>
+  );
   return (
-    <MobileFormLayout shell="landlord-app-detail" topBar={{ title: 'AI 상담', onBack: goBack }}>
-      {children}
+    <MobileFormLayout shell="landlord-app-detail" topBar={{ title: 'AI 상담', onBack: goBack, action }}>
+      {children({ isOpen: isListOpen, setOpen: setIsListOpen })}
     </MobileFormLayout>
   );
 };

@@ -26,8 +26,8 @@ export const useAllHomesTimeline = ({ homes, filter, today, reloadKey }, { onUna
   const logs = useGetAllManagementLogList({ from: axis.start, enabled: isReady, reloadKey }, hookOptions);
 
   const rows = useMemo(
-    () => buildHomeRows({ homes, ownerships: ownerships.data?.items, contracts: contracts.data?.items, logs: logs.data ?? [], filter, today }),
-    [homes, ownerships.data, contracts.data, logs.data, filter, today],
+    () => buildHomeRows({ homes, ownerships: ownerships.data?.items, contracts: contracts.data?.items, logs: logs.data ?? [], filter, today, axis }),
+    [homes, ownerships.data, contracts.data, logs.data, filter, today, axis],
   );
 
   return {
