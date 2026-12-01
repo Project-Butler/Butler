@@ -6,6 +6,7 @@ import { BRIEFING_ERROR_TEXT, BriefingLoading } from '../../web/components/Commu
 import { BRIEFING_POLLS_EMPTY_TEXT, useBriefingPolls } from '../../web/components/CommunityBriefing/BriefingPolls';
 import { BRIEFING_POSTS_EMPTY_TEXT, useBriefingPosts } from '../../web/components/CommunityBriefing/BriefingPosts';
 import { AppCollectingDescription } from '../components/CommunityApp/AppCollectingDescription';
+import { AreaMixNote } from '../../web/components/CommunityMarket/AreaMixNote';
 import { MarketSource } from '../../web/components/CommunityMarket/MarketSource';
 import { PartialBasis } from '../../web/components/CommunityMarket/PartialBasis';
 import { MissingLegend, PriceChart } from '../../web/components/CommunityMarket/PriceChart';
@@ -55,6 +56,8 @@ const MarketCard = ({ building, band, onMore }) => {
           {summary.changeText && <span className="font-num text-num-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
           <span className="font-num text-m-sub tabular-nums text-ink-3">{summary.caption}</span>
         </p>
+        {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341, PC 와 같은 부품 · 문구) — 대표 숫자가 있을 때만 */}
+        {summary.headline && <AreaMixNote building={building} band={band} className="text-m-label" />}
         <div className="pt-1">
           <PriceChart months={months} width={316} height={96} series={series} />
         </div>

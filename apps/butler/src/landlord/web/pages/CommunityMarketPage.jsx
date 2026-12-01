@@ -11,6 +11,7 @@ import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { CollectingDescription } from '../components/CommunityMarket/CollectingDescription';
 import { MarketSource } from '../components/CommunityMarket/MarketSource';
 import { PartialBasis } from '../components/CommunityMarket/PartialBasis';
+import { AreaMixNote } from '../components/CommunityMarket/AreaMixNote';
 import { ChartLegend, MissingLegend, PriceChart } from '../components/CommunityMarket/PriceChart';
 import {
   areaBandsOf,
@@ -86,7 +87,7 @@ export const priceSeries = ({ prices, jeonse, dealType, months }) => {
   return series;
 };
 
-const PriceCard = ({ prices, jeonse, dealType, band }) => {
+const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
   const summary = recentSummary({ prices, jeonse, dealType, band });
   const months = chartMonths(prices.coveredFromYearMonth);
   const series = priceSeries({ prices, jeonse, dealType, months });
@@ -105,6 +106,8 @@ const PriceCard = ({ prices, jeonse, dealType, band }) => {
         {summary.changeText && <span className="font-num text-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
         <span className="font-num text-sub leading-tight tabular-nums text-ink-3">{summary.caption}</span>
       </div>
+      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341) — 대표 숫자가 있을 때만 */}
+      {summary.headline && <AreaMixNote building={building} band={band} />}
       <div className="mt-4">
         <PriceChart months={months} series={series} />
       </div>
@@ -232,7 +235,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
       {showData && (
         <div className="grid items-start gap-7 lg:grid-cols-home">
           <div className="space-y-2">
-            <PriceCard prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} />
+            <PriceCard building={building} prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} />
             {source}
           </div>
           <DealTable deals={data.recentDeals} dealType={dealType} />

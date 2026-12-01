@@ -405,3 +405,29 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
     expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
   });
 });
+
+// #341 — 브리핑 시세 칸도 시세 탭과 같은 부품 · 같은 문구(고른 면적대 = 시세 탭의 기본 선택)
+describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
+  const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
+  const note = async () => (await section('시세')).querySelector('[data-area-mix]');
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('기본 면적대가 60㎡ 이하(35 · 59)면 같은 문구 한 줄', async () => {
+    api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [35.24], dealAreas: PARKRIO }]);
+    renderAt('/community/briefing');
+    await within(await section('시세')).findByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));
+    expect((await note()).textContent).toBe('이 면적대에는 전용 35 · 59㎡가 함께 있어요');
+    expect(await note()).toHaveClass('text-label', 'text-ink-3');
+  });
+
+  it('기본 면적대가 60–85(평형 하나)면 없음', async () => {
+    api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [84.97], dealAreas: PARKRIO }]);
+    renderAt('/community/briefing');
+    await within(await section('시세')).findByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));
+    expect(await note()).toBeNull();
+  });
+});

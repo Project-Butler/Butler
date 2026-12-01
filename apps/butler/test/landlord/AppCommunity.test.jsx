@@ -934,3 +934,57 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     for (const params of saleCalls()) expect(params).toEqual({ complexId: 'complex-1', dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
 });
+
+// #341 — 앱 시세 카드 · 앱 브리핑 시세 카드도 PC 와 같은 부품 · 같은 문구(앱 글자 크기 text-m-label — 13)
+describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 와 같은 문구 (#341)', () => {
+  const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
+  const NOTE = '이 면적대에는 전용 35 · 59㎡가 함께 있어요';
+  const row = (yearMonth, dealCount, avgPrice) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
+  const READY = {
+    ...MARKET_COLLECTING,
+    collectionStatus: 'READY', jobId: null, asOf: '2026-11-16', coveredFromYearMonth: '2025-11',
+    monthly: [row('2026-08', 1, 2200000000), row('2026-10', 2, 2400000000)],
+    recentDeals: [{ contractDate: '2026-10-28', dealType: 'SALE', complexName: '잠실한빛아파트', exclusiveArea: 59.98, floor: 9, price: 2400000000, deposit: null, monthlyRent: null }],
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
+    api.getComplexMarketPrices.mockResolvedValue(READY);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('시세 카드: 60㎡ 이하(35 · 59)면 설명 줄 아래 한 줄 — 60–85 로 바꾸면 사라진다', async () => {
+    api.getMyBuildings.mockResolvedValue([building({ unitAreas: [35.24], dealAreas: PARKRIO })]);
+    renderAt('/landlord/community/market');
+    const card = await screen.findByRole('region', { name: '매매 시세' }, FIRST_RENDER);
+    const note = card.querySelector('[data-area-mix]');
+    expect(note.textContent).toBe(NOTE);
+    expect(note).toHaveClass('text-m-label', 'text-ink-3');
+    expect(note.querySelector('[data-area-mix-tail]')).toHaveClass('whitespace-nowrap');
+    expect(within(note).getByText('59')).toHaveClass('font-num', 'tabular-nums');
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: '면적대' })).getByRole('radio', { name: /60–85㎡/ }));
+    await waitFor(() => expect(document.querySelector('[data-area-mix]')).toBeNull());
+  });
+
+  it('브리핑 시세 카드도 같은 문구, 평형 하나(60–85)면 없음', async () => {
+    api.getMyBuildings.mockResolvedValue([building({ unitAreas: [35.24], dealAreas: PARKRIO })]);
+    const first = renderAt('/landlord/community/briefing');
+    const market = await screen.findByRole('region', { name: '시세' }, FIRST_RENDER);
+    await waitFor(() => expect(market.querySelector('[data-area-mix]')?.textContent).toBe(NOTE));
+    first.unmount();
+
+    api.getMyBuildings.mockResolvedValue([building({ unitAreas: [84.97], dealAreas: PARKRIO })]);
+    renderAt('/landlord/community/briefing');
+    const market2 = await screen.findByRole('region', { name: '시세' }, FIRST_RENDER);
+    await within(market2).findByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));
+    expect(market2.querySelector('[data-area-mix]')).toBeNull();
+  });
+
+  it('모으는 중(대표 숫자 없음)이면 없음', async () => {
+    api.getComplexMarketPrices.mockResolvedValue(MARKET_COLLECTING);
+    api.getMyBuildings.mockResolvedValue([building({ unitAreas: [35.24], dealAreas: PARKRIO })]);
+    renderAt('/landlord/community/market');
+    expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(document.querySelector('[data-area-mix]')).toBeNull();
+  });
+});

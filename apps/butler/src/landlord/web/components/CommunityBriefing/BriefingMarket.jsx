@@ -1,6 +1,7 @@
 import { useGetMarketPrices } from '../../hooks/useGetMarketPrices';
 import { hasNoPartialDeals, partialCoverage, partialMarketEmptyText } from '../../utils/communityMarketCollecting';
 import { chartMonths, chartSeries, recentSummary } from '../../utils/communityMarketSummary';
+import { AreaMixNote } from '../CommunityMarket/AreaMixNote';
 import { MarketSource } from '../CommunityMarket/MarketSource';
 import { PartialBasis } from '../CommunityMarket/PartialBasis';
 import { MissingLegend, PriceChart } from '../CommunityMarket/PriceChart';
@@ -57,6 +58,8 @@ export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
           {summary.changeText && <span className="font-num text-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
           <span className="font-num text-sub leading-tight tabular-nums text-ink-3">{summary.caption}</span>
         </div>
+        {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341) — 대표 숫자가 있을 때만 */}
+        {summary.headline && <AreaMixNote building={building} band={band} />}
         <div className="pt-2">
           <PriceChart months={months} height={160} series={series} />
         </div>
