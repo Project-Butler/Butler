@@ -4,6 +4,7 @@ import { generalRateLimiter } from '../../middlewares/rateLimiter.js';
 import { roleGuard } from '../../middlewares/roleGuard.js';
 import {
   getContract,
+  getPreviousOwnerContractNotice,
   listContracts,
   listRenewalNotices,
   patchContract,
@@ -21,6 +22,8 @@ router.use(authGuard);
 
 router.post('/', roleGuard(['LANDLORD']), generalRateLimiter, postContract);
 router.get('/', roleGuard(['LANDLORD', 'TENANT']), generalRateLimiter, listContracts);
+// 이전 소유자 계약 안내(#301). /:contractId보다 앞에 둔다.
+router.get('/previous-owner-notice', roleGuard(['LANDLORD']), generalRateLimiter, getPreviousOwnerContractNotice);
 router.get('/:contractId', roleGuard(['LANDLORD', 'TENANT', 'ADMIN']), generalRateLimiter, getContract);
 router.patch('/:contractId', roleGuard(['LANDLORD']), generalRateLimiter, patchContract);
 router.post('/:contractId/terminate', roleGuard(['LANDLORD']), generalRateLimiter, postContractTermination);

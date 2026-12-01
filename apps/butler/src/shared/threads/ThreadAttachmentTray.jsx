@@ -13,7 +13,7 @@ export const ThreadAttachmentTray = ({ uploads, disabled = false }) => {
           <li
             key={item.key}
             className={`relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-input border bg-surface-2 text-ink-3 ${
-              item.status === 'error' ? 'border-crit' : 'border-line'
+              item.status === 'error' ? 'border-crit' : 'border-dash'
             }`}
             title={item.status === 'error' ? item.error : item.fileName}
           >

@@ -51,6 +51,7 @@ export { getActivityList } from './apis/activities/getActivityList';
 
 export { getContractList } from './apis/contracts/getContractList';
 export { getContract } from './apis/contracts/getContract';
+export { getPreviousOwnerContractNotice } from './apis/contracts/getPreviousOwnerContractNotice';
 export { postContract } from './apis/contracts/postContract';
 export { patchContract } from './apis/contracts/patchContract';
 export { postContractTermination } from './apis/contracts/postContractTermination';

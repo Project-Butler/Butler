@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Badge, Button, SegmentedControl } from '@butler/ui';
+import { Badge, Button, SegmentedControl, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
@@ -83,7 +83,7 @@ export const BuildingListPage = ({ topBar, onUnauthorized }) => {
           </Button>
         </div>
 
-        <label className="flex h-12 items-center gap-2 rounded-full border border-line bg-surface px-4 focus-within:border-accent">
+        <label className="flex h-12 items-center gap-2 rounded-full border border-dash bg-surface px-4 focus-within:border-accent">
           <input
             type="search"
             aria-label="주소·단지명 검색"
@@ -109,9 +109,7 @@ export const BuildingListPage = ({ topBar, onUnauthorized }) => {
         {properties.error && <NoticeBox>{properties.error.message}</NoticeBox>}
         {contracts.error && <NoticeBox>{contracts.error.message}</NoticeBox>}
         {!properties.data && !properties.error && (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="list" rows={4} className="py-2" />
         )}
 
         {properties.data && cards.length === 0 && (

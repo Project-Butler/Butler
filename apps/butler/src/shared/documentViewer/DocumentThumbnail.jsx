@@ -63,7 +63,7 @@ export const DocumentThumbnail = ({ document, onUnauthorized, onOpen, className 
     }
   };
 
-  const frame = `flex aspect-square items-center justify-center overflow-hidden rounded-input border border-line bg-surface-2 ${className}`;
+  const frame = `flex aspect-square items-center justify-center overflow-hidden rounded-input border border-dash bg-surface-2 ${className}`;
 
   if (error) {
     return (
@@ -86,7 +86,10 @@ export const DocumentThumbnail = ({ document, onUnauthorized, onOpen, className 
   if (!url) {
     return (
       <div className={frame}>
-        <p className="text-chip text-ink-3">불러오는 중</p>
+        <span role="status" aria-busy="true" className="block h-full w-full">
+          <span aria-hidden="true" className="block h-full w-full animate-pulse bg-line motion-reduce:animate-none" />
+          <span className="sr-only">불러오는 중입니다</span>
+        </span>
       </div>
     );
   }

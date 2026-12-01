@@ -1,3 +1,4 @@
+import { PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../../shared/NoticeBox';
 import { ThreadList } from '../../../shared/threads/ThreadList';
 import { useGetThreadList } from '../../../shared/threads/useGetThreadList';
@@ -17,9 +18,7 @@ export const ThreadListPage = ({ user, onUnauthorized }) => {
     <AppTabShell backBar={{ title: '대화', onBack: goBack }}>
       {error && <NoticeBox>{error.message}</NoticeBox>}
       {isLoading ? (
-        <p role="status" className="py-10 text-center text-body text-ink-3">
-          불러오는 중입니다
-        </p>
+        <PageSkeleton variant="list" rows={4} className="py-2" />
       ) : (
         !error && (
           <ThreadList

@@ -39,7 +39,7 @@ export const MoreMenu = ({ items, label = '더보기' }) => {
         <Ellipsis size={22} aria-hidden="true" />
       </button>
       {open && (
-        <ul role="menu" aria-label={label} className="absolute right-0 top-full z-20 min-w-40 rounded-input border border-line bg-surface py-1 shadow-md">
+        <ul role="menu" aria-label={label} className="absolute right-0 top-full z-20 min-w-40 rounded-input border border-dash bg-surface py-1 shadow-md">
           {items.map((item) => (
             <li key={item.key} role="none" className={item.tone === 'danger' ? 'mt-1 border-t border-line pt-1' : undefined}>
               <button

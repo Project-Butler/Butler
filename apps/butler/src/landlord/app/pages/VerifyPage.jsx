@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Phone, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { Button, MobileFormLayout } from '@butler/ui';
+import { Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { IconTile } from '../../web/components/IconTile/IconTile';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { ProgressRing } from '../../web/components/ProgressRing/ProgressRing';
@@ -183,9 +183,7 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
       icon: Shield,
       tone: 'seal',
       body: (
-        <p role="status" className="py-6 text-center text-body text-ink-3">
-          불러오는 중입니다
-        </p>
+        <PageSkeleton variant="text" rows={3} className="py-3" />
       ),
       cta: closeButton(),
     };

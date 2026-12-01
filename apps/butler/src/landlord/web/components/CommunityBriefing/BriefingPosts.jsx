@@ -1,7 +1,7 @@
 import { useGetCommunityPostList } from '../../hooks/useGetCommunityPostList';
 import { formatKstShortDate } from '../../utils/communityFormat';
 import { CategoryChip } from '../CommunityBoard/CategoryChip';
-import { BRIEFING_ERROR_TEXT, BRIEFING_LOADING_TEXT, BriefingNote } from './BriefingNote';
+import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
 export const BRIEFING_POST_SIZE = 5;
@@ -19,7 +19,7 @@ export const BriefingPosts = ({ building, dongName, onOpen, onMore, className = 
   const { list, posts } = useBriefingPosts({ building });
 
   let body;
-  if (list.isPending) body = <BriefingNote>{BRIEFING_LOADING_TEXT}</BriefingNote>;
+  if (list.isPending) body = <BriefingLoading />;
   else if (list.isError) body = <BriefingNote tone="error">{BRIEFING_ERROR_TEXT}</BriefingNote>;
   else if (posts.length === 0) body = <BriefingNote>{BRIEFING_POSTS_EMPTY_TEXT}</BriefingNote>;
   else {

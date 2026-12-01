@@ -324,7 +324,7 @@ const OwnershipSection = ({ propertyId, ownership, onSaved, onEnded, onUnauthori
           </div>
           <div>
             <p className="text-label font-semibold text-ink">종료 사유 (선택)</p>
-            <div role="radiogroup" aria-label="종료 사유" className="mt-1.5 flex gap-1 rounded-btn border border-line bg-surface-2 p-1">
+            <div role="radiogroup" aria-label="종료 사유" className="mt-1.5 flex gap-1 rounded-btn border border-dash bg-surface-2 p-1">
               {END_REASONS.map(({ label: reason }) => {
                 const isSelected = endReason === reason;
                 return (
@@ -448,7 +448,7 @@ const ListingSection = ({ ownership, onSaved, onUnauthorized }) => {
               id="listing-unit-type"
               value={draft.unitType}
               onChange={(event) => setDraft((prev) => ({ ...prev, unitType: event.target.value }))}
-              className="h-12 rounded-input border border-line bg-surface px-3 text-card text-ink outline-none focus:border-accent"
+              className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent"
             >
               <option value="">선택 안 함</option>
               {UNIT_TYPE_OPTIONS.map((option) => (
@@ -462,7 +462,7 @@ const ListingSection = ({ ownership, onSaved, onUnauthorized }) => {
             <p className="text-label font-semibold text-ink">설비</p>
             <div className="grid grid-cols-3 gap-2">
               {EQUIPMENT_OPTIONS.map((option) => (
-                <label key={option.value} className="flex h-10 cursor-pointer items-center gap-2 rounded-input border border-line px-3 text-body text-ink-2 hover:bg-surface-2">
+                <label key={option.value} className="flex h-10 cursor-pointer items-center gap-2 rounded-input border border-dash px-3 text-body text-ink-2 hover:bg-surface-2">
                   <input
                     type="checkbox"
                     className="accent-accent"
@@ -536,7 +536,7 @@ const LogSection = ({ propertyId, canAdd, onNavigate, onUnauthorized }) => {
               className="flex w-full items-start gap-3 text-left"
             >
               <DateTile date={log.occurredOn} />
-              <span className="min-w-0 flex-1 rounded-input border border-line px-4 py-3 transition-colors hover:bg-surface-2">
+              <span className="min-w-0 flex-1 rounded-input border border-dash px-4 py-3 transition-colors hover:bg-surface-2">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="text-body font-semibold text-ink">{log.title}</span>
                   <ManagementLogBadges log={log} />

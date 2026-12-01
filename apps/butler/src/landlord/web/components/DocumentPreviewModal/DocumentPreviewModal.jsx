@@ -12,7 +12,7 @@ const ICONS = { image: ImageIcon, video: FileVideo, pdf: FileText };
 const kindOf = (document) => (isImageDocument(document) ? 'image' : isVideoDocument(document) ? 'video' : 'pdf');
 
 const NAV_BUTTON =
-  'absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-30';
+  'absolute top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-dash bg-surface text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-30';
 
 // PC 웹 공용 미리보기 팝업(문서함·하우스 로그·첨부 칸). 사진·동영상·PDF를 같은 흰 팝업에 보여 준다.
 //   - document: 한 파일만, documents + startIndex: 여러 파일을 이전·다음(←·→)으로 넘긴다(팝업으로 볼 수 있는 파일만 넘긴다).
@@ -119,7 +119,7 @@ export const DocumentPreviewModal = ({ document, documents, startIndex = 0, urls
           </>
         )}
         {/* 팝업 머리·버튼 줄·여백을 뺀 높이(최대 70vh). 1440×900에서도 팝업 안에 스크롤이 생기지 않게 한다. */}
-        <div className="flex h-[min(70vh,calc(100vh-17rem))] items-center justify-center overflow-hidden rounded-input border border-line bg-surface-2">
+        <div className="flex h-[min(70vh,calc(100vh-17rem))] items-center justify-center overflow-hidden rounded-input border border-dash bg-surface-2">
           {!ready && !failed && <PageSkeleton variant="detail" className="w-full p-4" />}
           {failed && <p className="text-body text-ink-3">파일을 열지 못했어요</p>}
           {ready && kind === 'image' &&

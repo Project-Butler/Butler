@@ -50,7 +50,7 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
             {data.locked ? null : data.isClosed ? (
               <div className="space-y-3">
                 <PollResults options={data.options} voteCount={data.voteCount} weightTotal={data.weightTotal} myOptionId={data.myOptionId} myWeight={data.myWeight} />
-                <div className="flex h-11 items-center justify-center rounded-btn border border-line bg-surface-2 text-m-label font-semibold text-ink-3">
+                <div className="flex h-11 items-center justify-center rounded-btn border border-dash bg-surface-2 text-m-label font-semibold text-ink-3">
                   마감된 투표입니다
                 </div>
               </div>

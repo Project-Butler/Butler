@@ -1,13 +1,13 @@
 // @vitest-environment node
-// 디자인 토큰이 Figma Foundations 와 맞는지 (Figma Foundations와 비교해 없는 토큰만 추가, 기존 값은 덮어쓰지 않음).
-// Figma 쪽 값은 get_variable_defs 로 읽은 정의를 옮긴 스냅샷이다.
-//   파일: Butler 화면 구조 · IA · 와이어프레임 (fileKey ttUBxWD5lrOZJlHXZbxM6D) › 01 Foundations (node 2:164), 2026-11-06 확인
+// 디자인 토큰이 기준 값과 맞는지.
+//   색: #311 디자인 개편 가이드(docs/design/design.md §3 라이트, §9 다크 제안값, 2026-11-30). 앱 C안 · 웹 B안 시안에서 뽑은 값이다.
+//   글자 크기: Figma Foundations 스냅샷 (fileKey ttUBxWD5lrOZJlHXZbxM6D › 01 Foundations, node 2:164, 2026-11-06 확인). 개편에서 크기는 바꾸지 않았다.
 import { readFileSync } from 'node:fs';
 import tailwindConfig from '@butler/config/tailwind.config.js';
 import { describe, expect, it } from 'vitest';
 
 // 색은 CSS 변수(rgb 채널)로 두고(#176 다크 모드), 라이트 값은 index.css 의 :root, 다크 값은 :root[data-theme='dark'] 에 있다.
-// tailwind 설정은 그 변수를 가리키므로, 값은 CSS 에서 읽어 hex 로 바꿔 Figma 와 비교한다.
+// tailwind 설정은 그 변수를 가리키므로, 값은 CSS 에서 읽어 hex 로 바꿔 기준 값과 비교한다.
 const css = readFileSync(new URL('../../src/index.css', import.meta.url), 'utf8');
 const readVars = (selector) => {
   const block = css.split(selector)[1]?.split('}')[0] ?? '';
@@ -21,16 +21,26 @@ const DARK_VARS = readVars(":root[data-theme='dark'] {");
 const varName = (path) => path.filter((key) => key !== 'DEFAULT').join('-');
 const scaled = (px) => `calc(${px}px * var(--font-scale, 1))`;
 
-const FIGMA_COLORS = {
+// #311 라이트 색. 회색 계열을 초록빛에서 중립으로 바꾸고, warn 을 주황으로, 초록 면(hero)·로고 점(gold)을 추가했다.
+// ink-3·warn-ink 는 시안 값(#727a86·#c46a12)이 작은 글자 대비 4.5:1 에 못 미쳐 조금 진하게 고른 값이다.
+const DESIGN_COLORS = {
   accent: '#0e6b5c', accentStrong: '#0a5246', accentSoft: '#ddefea',
   seal: '#34479e', sealInk: '#2b3b85', sealSoft: '#e4e8f7', sealBox: '#f6f7fd',
-  ink: '#15201c', ink2: '#4b5a55', ink3: '#5a6863',
+  ink: '#1c2027', ink2: '#4a515c', ink3: '#656d78',
   ok: '#1e7f4e', okInk: '#17643d', okSoft: '#ddf1e5',
-  warn: '#a0600c', warnInk: '#85500a', warnSoft: '#fbebd2',
+  warn: '#e8862e', warnInk: '#ad5710', warnSoft: '#fdf0e4',
   crit: '#b83a28', critInk: '#9c3020', critSoft: '#f8e0db', critBox: '#fdf3f1',
-  ground: '#eef1f0', surface: '#ffffff', surface2: '#f3f6f5', line: '#dce3e0', dash: '#b9c4c0', slot: '#9aa8a3',
+  ground: '#f1f2f4', surface: '#ffffff', surface2: '#f4f5f7', line: '#eceff1', dash: '#d7dbe0', slot: '#aab0b9',
+  hero: '#0e6b5c', heroSub: '#bfe3d8', gold: '#ffd45c',
 };
-// Figma 색 이름 → tailwind theme.extend.colors 안의 경로
+// #311 다크 제안값 중 바뀐 것. 나머지(accent·seal·ok·crit)는 이전 다크 값 그대로다.
+const DESIGN_DARK = {
+  ground: '#121417', surface: '#1a1d21', 'surface-2': '#22262b', line: '#2c3036', dash: '#3a3f46', slot: '#6a717b',
+  ink: '#eceef1', 'ink-2': '#b4bac2', 'ink-3': '#8e959f',
+  warn: '#f0a050', 'warn-ink': '#f4b36e', 'warn-soft': '#3a2a17',
+  hero: '#105448', 'hero-sub': '#bfe3d8', gold: '#ffd45c',
+};
+// 색 이름 → tailwind theme.extend.colors 안의 경로
 const COLOR_PATH = {
   accent: ['accent', 'DEFAULT'], accentStrong: ['accent', 'strong'], accentSoft: ['accent', 'soft'],
   seal: ['seal', 'DEFAULT'], sealInk: ['seal', 'ink'], sealSoft: ['seal', 'soft'], sealBox: ['seal', 'box'],
@@ -39,6 +49,7 @@ const COLOR_PATH = {
   warn: ['warn', 'DEFAULT'], warnInk: ['warn', 'ink'], warnSoft: ['warn', 'soft'],
   crit: ['crit', 'DEFAULT'], critInk: ['crit', 'ink'], critSoft: ['crit', 'soft'], critBox: ['crit', 'box'],
   ground: ['ground'], surface: ['surface'], surface2: ['surface-2'], line: ['line'], dash: ['dash'], slot: ['slot'],
+  hero: ['hero', 'DEFAULT'], heroSub: ['hero', 'sub'], gold: ['gold'],
 };
 
 // 글자 단계: [크기 px, 줄 높이, 자간 %]. 굵기는 클래스(font-medium·font-semibold…)로 따로 정한다.
@@ -72,12 +83,12 @@ const sizeOf = (key) => {
   return { size: Number.parseFloat(String(size).match(/calc\(([\d.]+)px/)?.[1]), lineHeight: Number.parseFloat(options?.lineHeight), letterSpacing: options?.letterSpacing };
 };
 
-describe('색 토큰이 Figma Foundations 와 같다', () => {
-  it('Figma 색 이름마다 tailwind 경로 매핑이 있다 (새 색을 스냅샷에 넣고 매핑을 빼먹지 않게)', () => {
-    expect(Object.keys(COLOR_PATH).sort()).toEqual(Object.keys(FIGMA_COLORS).sort());
+describe('#311: 색 토큰이 디자인 개편 가이드와 같다', () => {
+  it('색 이름마다 tailwind 경로 매핑이 있다 (새 색을 스냅샷에 넣고 매핑을 빼먹지 않게)', () => {
+    expect(Object.keys(COLOR_PATH).sort()).toEqual(Object.keys(DESIGN_COLORS).sort());
   });
 
-  it.each(Object.entries(FIGMA_COLORS))('%s = %s', (name, hex) => {
+  it.each(Object.entries(DESIGN_COLORS))('%s = %s', (name, hex) => {
     const actual = pick(extend.colors, COLOR_PATH[name]);
     expect(actual, `theme.extend.colors.${COLOR_PATH[name].join('.')} 가 없다`).toBeDefined();
     const variable = varName(COLOR_PATH[name]);
@@ -93,8 +104,12 @@ describe('#176: 다크 모드 색', () => {
 
   it('tailwind 색마다 라이트 변수가 있다', () => {
     const used = Object.values(COLOR_PATH).map(varName);
-    // hover 는 Figma 에 없는 채운 버튼용 색이라 따로 확인한다.
+    // hover 는 시안에 없는 채운 버튼용 색이라 따로 확인한다.
     expect(Object.keys(LIGHT_VARS).sort()).toEqual([...used, 'accent-hover', 'seal-hover'].sort());
+  });
+
+  it.each(Object.entries(DESIGN_DARK))('#311 다크 %s = %s', (variable, hex) => {
+    expect(toHex(DARK_VARS[variable] ?? []), `index.css 다크 --color-${variable}`).toBe(hex);
   });
 
   it('글자색(ink)은 다크에서 배경(surface)보다 밝다', () => {
@@ -123,24 +138,7 @@ describe('글자 크기 토큰이 Figma Foundations 와 같다', () => {
   });
 });
 
-describe('#97: 이미 있던 토큰 값은 덮어쓰지 않는다', () => {
-  it('기존 색 22개 라이트 값이 그대로다', () => {
-    const existing = {
-      accent: { DEFAULT: '#0E6B5C', strong: '#0A5246', soft: '#DDEFEA' },
-      seal: { DEFAULT: '#34479E', ink: '#2B3B85', soft: '#E4E8F7' },
-      ink: { DEFAULT: '#15201C', 2: '#4B5A55', 3: '#5A6863' },
-      ok: { DEFAULT: '#1E7F4E', ink: '#17643D', soft: '#DDF1E5' },
-      warn: { DEFAULT: '#A0600C', ink: '#85500A', soft: '#FBEBD2' },
-      crit: { DEFAULT: '#B83A28', ink: '#9C3020', soft: '#F8E0DB' },
-      ground: '#EEF1F0', surface: '#FFFFFF', 'surface-2': '#F3F6F5', line: '#DCE3E0',
-    };
-    const lightHex = (variable) => toHex(LIGHT_VARS[variable] ?? []).toUpperCase();
-    for (const [name, value] of Object.entries(existing)) {
-      if (typeof value === 'string') expect(lightHex(name), name).toBe(value);
-      else for (const [shade, hex] of Object.entries(value)) expect(lightHex(shade === 'DEFAULT' ? name : `${name}-${shade}`), `${name}.${shade}`).toBe(hex);
-    }
-  });
-
+describe('#97: 이미 있던 글자 단계 값은 덮어쓰지 않는다', () => {
   it('기존 글자 단계의 크기(px)·줄 높이·자간이 그대로다. 크기는 글자 배율(--font-scale)을 곱한다 (Figma 와 줄 높이가 다른 곳도 일부러 두었다)', () => {
     const existing = {
       display: [32, '1.25', '-0.02em'], page: [28, '1.3', '-0.02em'], 'page-sm': [24, '1.3', '-0.02em'],
@@ -153,5 +151,24 @@ describe('#97: 이미 있던 토큰 값은 덮어쓰지 않는다', () => {
       expect(options.lineHeight, `${key} 줄 높이`).toBe(lineHeight);
       expect(options.letterSpacing, `${key} 자간`).toBe(letterSpacing);
     }
+  });
+});
+
+describe('#311: 모서리 · 글꼴 · 새 글자 단계', () => {
+  it('카드 모서리는 16(웹 카드), 초록 면·앱 카드는 panel 20. 버튼·입력·칩은 그대로다', () => {
+    expect(extend.borderRadius).toMatchObject({ card: '16px', panel: '20px', btn: '12px', input: '10px', chip: '8px' });
+  });
+
+  it('본문·숫자 글꼴은 Pretendard 이고 IBM Plex 는 쓰지 않는다. 로고 글자만 Plus Jakarta Sans', () => {
+    expect(extend.fontFamily.sans[0]).toBe('Pretendard');
+    expect(extend.fontFamily.num[0]).toBe('Pretendard');
+    expect(extend.fontFamily.logo[0]).toBe('Plus Jakarta Sans');
+    expect(JSON.stringify(extend.fontFamily)).not.toContain('IBM Plex');
+  });
+
+  it('앱 하위 화면 제목 m-title 은 20 / 1.4, 초록 카드 제목 자간(tracking-hero)은 -0.035em', () => {
+    expect(sizeOf('m-title')).toMatchObject({ size: 20, lineHeight: 1.4 });
+    expect(extend.letterSpacing.hero).toBe('-0.035em');
+    expect(extend.letterSpacing.logo).toBe('-0.02em');
   });
 });

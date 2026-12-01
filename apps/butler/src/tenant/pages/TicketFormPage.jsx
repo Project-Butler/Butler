@@ -16,9 +16,9 @@ import { buildTicketChanges, canChangeTicket, toRequestableHomes } from '../util
 const CONTRACT_PARAMS = { sort: 'endDate:asc', size: 50 };
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 3000;
-const SELECT_CLASS = 'h-12 w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent';
+const SELECT_CLASS = 'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent';
 const TEXTAREA_CLASS =
-  'min-h-28 w-full rounded-input border border-line bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+  'min-h-28 w-full rounded-input border border-dash bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 const PICK_CLASS = 'flex h-9 items-center rounded-full border px-3.5 text-m-label';
 
 // 칸 이름. 입력칸(htmlFor)이 있으면 label, 칩 묶음처럼 연결할 입력칸이 없으면 id 를 가진 글자(묶음이 aria-labelledby 로 가리킨다).
@@ -64,7 +64,7 @@ const PickGroup = ({ labelledBy, options, value, onChange, disabled, allowEmpty 
             disabled={disabled}
             onClick={() => onChange(selected && allowEmpty ? '' : option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={`${PICK_CLASS} ${selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-line bg-surface font-medium text-ink-2'}`}
+            className={`${PICK_CLASS} ${selected ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface font-medium text-ink-2'}`}
           >
             {option.label}
           </button>
@@ -181,7 +181,7 @@ export const TicketFormPage = ({ onUnauthorized }) => {
         <div>
           <FieldLabel htmlFor="ticket-home">집</FieldLabel>
           {homes.length === 1 ? (
-            <p id="ticket-home" className="flex min-h-12 items-center justify-between rounded-input border border-line bg-surface-2 px-3.5 text-body text-ink-2">
+            <p id="ticket-home" className="flex min-h-12 items-center justify-between rounded-input border border-dash bg-surface-2 px-3.5 text-body text-ink-2">
               {homes[0].displayName}
               <Lock size={16} strokeWidth={1.8} className="text-ink-3" aria-label="고정" />
             </p>

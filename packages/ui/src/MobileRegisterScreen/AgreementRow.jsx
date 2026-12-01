@@ -16,7 +16,7 @@ export const AgreementRow = ({ id, checked, onChange, error, children }) => (
       <span
         aria-hidden="true"
         className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md peer-focus-visible:ring-2 peer-focus-visible:ring-accent ${
-          checked ? 'bg-accent' : 'border border-line bg-surface'
+          checked ? 'bg-accent' : 'border border-dash bg-surface'
         }`}
       >
         {checked && <img src={checkIcon} alt="" width={14} height={14} />}

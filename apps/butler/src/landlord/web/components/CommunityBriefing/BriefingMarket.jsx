@@ -5,7 +5,7 @@ import { MarketSource } from '../CommunityMarket/MarketSource';
 import { PartialBasis } from '../CommunityMarket/PartialBasis';
 import { MissingLegend, PriceChart } from '../CommunityMarket/PriceChart';
 import { BriefingCollectingNote } from './BriefingCollectingNote';
-import { BRIEFING_ERROR_TEXT, BRIEFING_LOADING_TEXT, BriefingNote } from './BriefingNote';
+import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
 // 브리핑 — 시세: 내 호실 면적대 · 매매 기준 대표 숫자(최근 3개월 평균, 지난달까지) + 증감률 + 무엇의 평균인지 한 줄 + 작은 차트(매매 선 하나).
@@ -42,7 +42,7 @@ export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
   const series = [{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', dotClass: 'bg-accent', ...line }];
 
   let body;
-  if (prices.isPending) body = <BriefingNote>{BRIEFING_LOADING_TEXT}</BriefingNote>;
+  if (prices.isPending) body = <BriefingLoading />;
   else if (prices.isError) body = <BriefingNote tone="error">{BRIEFING_ERROR_TEXT}</BriefingNote>;
   // 하나도 못 모았으면 안내(시도 전 한 줄 / 받기 실패 두 줄) — 최근 거래 칸도 같은 안내(BriefingCollectingNote)
   else if (state === 'COLLECTING') body = <BriefingCollectingNote prices={data} />;

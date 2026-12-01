@@ -139,7 +139,7 @@ const ContractTable = ({ filter, onNavigate, onUnauthorized }) => {
         // 다음 페이지 로드가 실패했으면 page는 이미 N이므로 N+1로 건너뛰지 않고 같은 페이지를 다시 불러온다.
         <div className="border-t border-line p-4 text-center">
           <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
-            {isLoading ? '불러오는 중' : error ? '다시 시도' : '더 보기'}
+            {error ? '다시 시도' : '더 보기'}
           </Button>
         </div>
       )}

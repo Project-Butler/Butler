@@ -4,7 +4,7 @@ export const SegmentedControl = ({ options, value, onChange, ariaLabel, classNam
   <div
     role="group"
     aria-label={ariaLabel}
-    className={`flex overflow-x-auto rounded-btn border border-line bg-surface-2 p-1 ${className}`}
+    className={`flex overflow-x-auto rounded-btn border border-dash bg-surface-2 p-1 ${className}`}
   >
     {options.map((option) => {
       const isSelected = option.value === value;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
-import { Badge, Button, MobileFormLayout } from '@butler/ui';
+import { Badge, Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { DocumentViewer } from '../../../shared/documentViewer/DocumentViewer';
 import { isVideoDocument } from '../../../shared/documentViewer/documentFiles';
 import { useDocumentUrls } from '../../../shared/documentViewer/useDocumentUrls';
@@ -26,7 +26,7 @@ import {
 
 const CARD_CLASS = 'rounded-card border border-line bg-surface';
 const TEXTAREA_CLASS =
-  'min-h-28 w-full rounded-input border border-line bg-surface px-3 py-2.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+  'min-h-28 w-full rounded-input border border-dash bg-surface px-3 py-2.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 const MAX_RESOLUTION_NOTE_LENGTH = 3000;
 
 // 완료 처리: 처리 내용(선택)·비용(선택)을 적고 DONE 으로 바꾼다. 완료되면 서버가 하우스 로그(TICKET_SUMMARY)를 자동으로 남긴다.
@@ -65,7 +65,7 @@ const CompleteSheet = ({ isSubmitting, error, onSubmit, onDone, onClose }) => {
           <label htmlFor="ticket-cost" className="text-m-label font-semibold text-ink">
             비용 (선택)
           </label>
-          <div className="flex h-12 items-center gap-2 rounded-input border border-line bg-surface px-3.5 focus-within:border-accent">
+          <div className="flex h-12 items-center gap-2 rounded-input border border-dash bg-surface px-3.5 focus-within:border-accent">
             <input
               id="ticket-cost"
               inputMode="numeric"
@@ -137,9 +137,7 @@ export const TicketDetailPage = ({ ticketId, openComplete = false, onUnauthorize
         {error ? (
           <NoticeBox>{error.message}</NoticeBox>
         ) : (
-          <p role="status" className="py-10 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="detail" />
         )}
       </MobileFormLayout>
     );

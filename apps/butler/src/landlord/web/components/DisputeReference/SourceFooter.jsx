@@ -1,5 +1,6 @@
 import { useOutletContext } from 'react-router-dom';
 import { BookOpen, ExternalLink, FileText, MessageSquare, Scale } from 'lucide-react';
+import { AppCard } from './AppCard';
 import { DATA_SOURCES } from '../../utils/disputePortal';
 
 const SOURCE_ICONS = { 조정사례: FileText, 상담사례: MessageSquare, '판례·법령': Scale, 가이드: BookOpen };
@@ -10,6 +11,26 @@ const SOURCE_ICONS = { 조정사례: FileText, 상담사례: MessageSquare, '판
 // 레퍼런스 비교는 doc/근거조사 11-12 절.
 export const SourceFooter = () => {
   const { isApp } = useOutletContext();
+  if (isApp) {
+    return (
+      <AppCard title="자료 출처">
+        <ul className="flex flex-wrap gap-x-4">
+          {DATA_SOURCES.map((source) => {
+            const Icon = SOURCE_ICONS[source.label] ?? FileText;
+            return (
+              <li key={source.detail}>
+                <a href={source.href} target="_blank" rel="noreferrer" title={source.detail} className="inline-flex min-h-9 items-center gap-1 text-m-label text-ink-2 hover:text-accent">
+                  <Icon size={14} className="shrink-0 text-ink-3" />
+                  {source.title}
+                  <ExternalLink size={12} className="shrink-0 text-slot" />
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </AppCard>
+    );
+  }
   return (
     <footer className="flex flex-col gap-3 border-t border-line pt-4">
       <section aria-label="자료 출처" className={isApp ? 'flex flex-col gap-1' : 'flex flex-wrap items-center gap-x-4 gap-y-1'}>

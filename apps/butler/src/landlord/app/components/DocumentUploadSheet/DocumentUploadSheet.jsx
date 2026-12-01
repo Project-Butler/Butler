@@ -27,7 +27,7 @@ const FileRow = ({ item, isSaving, onRemove }) => {
   const percent = Math.round(item.progress * 100);
   const Icon = item.mimeType?.startsWith('image/') ? Image : isVideoMimeType(item.mimeType) ? FileVideo : FileText;
   return (
-    <li className="rounded-input border border-line p-2.5">
+    <li className="rounded-input border border-dash p-2.5">
       <div className="flex items-center gap-2.5">
         <Icon size={18} className="shrink-0 text-ink-3" aria-hidden="true" />
         <span className="min-w-0 flex-1">
@@ -128,7 +128,7 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
                 setChosenType(null);
               }}
               className={`min-h-11 rounded-input border px-3 text-body font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                target === candidate ? 'border-accent bg-accent-soft text-accent-strong' : 'border-line bg-surface text-ink-2'
+                target === candidate ? 'border-accent bg-accent-soft text-accent-strong' : 'border-dash bg-surface text-ink-2'
               }`}
             >
               {TARGET_LABELS[candidate]}
@@ -143,7 +143,7 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
             계약
           </label>
           {targets.contracts.length === 1 ? (
-            <p id="document-upload-contract" className="rounded-input border border-line bg-surface-2 px-3 py-3 text-body text-ink">
+            <p id="document-upload-contract" className="rounded-input border border-dash bg-surface-2 px-3 py-3 text-body text-ink">
               {formatContractOption(contract)}
             </p>
           ) : (
@@ -152,7 +152,7 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
               value={contract.id}
               disabled={isSaving}
               onChange={(event) => setChosenContractId(event.target.value)}
-              className="h-12 w-full rounded-input border border-line bg-surface px-3 text-body text-ink outline-none focus:border-accent"
+              className="h-12 w-full rounded-input border border-dash bg-surface px-3 text-body text-ink outline-none focus:border-accent"
             >
               {targets.contracts.map((candidate) => (
                 <option key={candidate.id} value={candidate.id}>

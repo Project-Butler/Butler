@@ -60,7 +60,7 @@ export const BuildingSwitcher = ({ buildings, activeComplexId, onChange }) => {
         aria-haspopup="true"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
-        className="flex items-center gap-2 rounded-input border border-line bg-surface px-3 py-2 text-body font-medium text-ink transition-colors hover:border-accent/40"
+        className="flex items-center gap-2 rounded-input border border-dash bg-surface px-3 py-2 text-body font-medium text-ink transition-colors hover:border-accent/40"
       >
         <Building2 size={16} className="text-ink-3" aria-hidden="true" />
         건물 바꾸기
@@ -71,7 +71,7 @@ export const BuildingSwitcher = ({ buildings, activeComplexId, onChange }) => {
         <div
           role="menu"
           aria-label="보유 건물"
-          className="absolute right-0 top-[calc(100%+6px)] z-10 w-[32rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-btn border border-line bg-surface py-1"
+          className="absolute right-0 top-[calc(100%+6px)] z-10 w-[32rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-btn border border-dash bg-surface py-1"
         >
           {buildings.map((building) => {
             const isActive = building.complexId === activeComplexId;

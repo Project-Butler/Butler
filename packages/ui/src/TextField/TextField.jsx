@@ -17,7 +17,7 @@ export const TextField = ({ label, error, hint, suffix, numeric = false, require
   const messageId = `${inputId}-message`;
   const hasMessage = Boolean(error || hint);
 
-  const borderClass = error ? 'border-crit' : 'border-line focus-within:border-accent';
+  const borderClass = error ? 'border-crit' : 'border-dash focus-within:border-accent';
   const disabledClass = inputProps.disabled ? 'bg-surface-2 text-ink-3' : 'bg-surface text-ink';
   const labelSize = mobile ? 'text-m-label' : 'text-label';
   const inputSize = mobile ? (numeric ? 'text-num-body font-medium' : 'text-body font-normal') : 'text-card font-normal';

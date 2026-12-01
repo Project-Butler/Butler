@@ -30,6 +30,7 @@ import { TenantInviteModal } from '../TenantInviteModal/TenantInviteModal';
 import { daysBetween, formatDday, getTodayKST } from '../../../../shared/contractFormat';
 import { useGetContract } from '../../../../shared/useGetContract';
 import { useGetContractList } from '../../hooks/useGetContractList';
+import { getPreviousOwnerContractMessage, useGetPreviousOwnerContractNotice } from '../../hooks/useGetPreviousOwnerContractNotice';
 import { useGetTenantInvitationList } from '../../hooks/useGetTenantInvitationList';
 import {
   CONTRACT_LEGAL_NOTICE,
@@ -147,7 +148,7 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
         <CalendarPlus size={15} className="text-ink-3" aria-hidden="true" />
         다음 계약
       </p>
-      <div className="rounded-input border border-line bg-surface">
+      <div className="rounded-input border border-dash bg-surface">
         <div className="flex items-center gap-4 px-4 py-3">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
             <Badge tone={kind.tone}>{kind.label}</Badge>
@@ -329,6 +330,12 @@ export const PropertyContractArea = ({
   );
   const coOwnerContract = !currentId ? coOwnerList.data?.items[0] : undefined;
   const coOwnerChecked = !canRegister || Boolean(coOwnerList.data) || Boolean(coOwnerList.error);
+  // 내 계약이 없을 때, 집을 판 이전 소유자의 진행 중 계약이 있으면 종료일만 알려 준다(#301).
+  const previousOwnerNotice = useGetPreviousOwnerContractNotice(propertyId, {
+    enabled: Boolean(canRegister && currentList.data && !currentId),
+    onUnauthorized,
+  });
+  const previousOwnerMessage = !currentId ? getPreviousOwnerContractMessage(previousOwnerNotice.data) : null;
   const [isTerminating, setIsTerminating] = useState(false);
   const pastContracts = extraPast ? [extraPast, ...(pastList.data?.items ?? [])] : (pastList.data?.items ?? []);
   const [inviteModal, setInviteModal] = useState(null); // { contract, startStep } | null
@@ -412,6 +419,11 @@ export const PropertyContractArea = ({
       {currentQuery.error && <NoticeBox className="mx-5 mb-4">{currentQuery.error.message}</NoticeBox>}
       {isLoading && <PageSkeleton variant="text" rows={3} className="px-5 pb-5" />}
 
+      {!isLoading && !contract && previousOwnerMessage && (
+        <NoticeBox tone="warn" className="mx-5 mb-4">
+          {previousOwnerMessage}
+        </NoticeBox>
+      )}
       {!isLoading && !contract && coOwnerContract && <CoOwnerContract contract={coOwnerContract} />}
       {coOwnerList.error && <NoticeBox className="mx-5 mb-4">{coOwnerList.error.message}</NoticeBox>}
       {!isLoading && !contract && currentList.data && coOwnerChecked && !coOwnerContract && (

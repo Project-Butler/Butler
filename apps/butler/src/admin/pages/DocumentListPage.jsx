@@ -24,7 +24,7 @@ const COLUMNS = [
 const MAX_UPLOADER_QUERY_LENGTH = 100;
 
 const inputClass =
-  'h-11 rounded-input border border-line bg-surface px-3 font-num text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent';
+  'h-11 rounded-input border border-dash bg-surface px-3 font-num text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent';
 
 // 형식(mimeType)만 보고 아이콘을 고른다. 파일 내용은 보지 않는다.
 const FileIcon = ({ mimeType }) => {

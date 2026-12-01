@@ -15,7 +15,7 @@ import {
 } from '../../../../shared/upload/attachment';
 
 const UploadingPreview = ({ item }) => (
-  <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-input border border-line bg-surface-2">
+  <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-input border border-dash bg-surface-2">
     {item.previewUrl ? (
       <img src={item.previewUrl} alt={item.fileName} className="h-full w-full object-cover" />
     ) : (

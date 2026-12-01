@@ -1,6 +1,6 @@
-import { Home } from 'lucide-react';
 import { Button } from '../Button/Button';
 import { Card } from '../Card/Card';
+import { LogoTile } from '../LogoTile/LogoTile';
 import { TextField } from '../TextField/TextField';
 import { EmailField } from './EmailField';
 import { AgreementCheckbox, BIRTH_YEAR_MIN, NAME_MAX_LENGTH, todayString } from './registerShared';
@@ -33,9 +33,7 @@ export const RegisterScreen = ({
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-ground px-6 py-10 font-sans">
       <div className="flex flex-col items-center gap-2 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-btn bg-accent text-white">
-          <Home size={22} strokeWidth={2.25} />
-        </span>
+        <LogoTile />
         <p className="text-section font-bold text-seal-ink">{brand}</p>
         {subtitle && <p className="text-body text-ink-2">{subtitle}</p>}
       </div>

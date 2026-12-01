@@ -3,7 +3,7 @@ import { useGetCommunityComplexNewsList } from '../../hooks/useGetCommunityCompl
 import { useGetCommunityNewsList } from '../../hooks/useGetCommunityNewsList';
 import { useGetCommunityNewsSidoList } from '../../hooks/useGetCommunityNewsSidoList';
 import { formatKstShortDate } from '../../utils/communityFormat';
-import { BRIEFING_ERROR_TEXT, BRIEFING_LOADING_TEXT, BriefingNote } from './BriefingNote';
+import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
 export const BRIEFING_NEWS_SIZE = 5;
@@ -42,7 +42,7 @@ export const BriefingNews = ({ building, sigunguName, onMore, className = '' }) 
   const { items, sigungu, isLoading, isError } = useBriefingNews({ building, sigunguName });
 
   let body;
-  if (isLoading) body = <BriefingNote>{BRIEFING_LOADING_TEXT}</BriefingNote>;
+  if (isLoading) body = <BriefingLoading />;
   else if (isError) body = <BriefingNote tone="error">{BRIEFING_ERROR_TEXT}</BriefingNote>;
   else if (items.length === 0) body = <BriefingNote>{BRIEFING_NEWS_EMPTY_TEXT}</BriefingNote>;
   else {

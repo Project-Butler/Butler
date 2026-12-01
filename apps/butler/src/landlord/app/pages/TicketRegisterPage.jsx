@@ -13,9 +13,9 @@ const PROPERTY_PICKER_SIZE = 100;
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 3000;
 const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-line bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
+  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
 const TEXTAREA_CLASS =
-  'min-h-32 w-full rounded-input border border-line bg-surface px-3 py-2.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
+  'min-h-32 w-full rounded-input border border-dash bg-surface px-3 py-2.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 
 const FieldLabel = ({ children, htmlFor, required = false }) => (
   <label htmlFor={htmlFor} className="text-m-label font-semibold text-ink">
@@ -84,7 +84,7 @@ export const TicketRegisterPage = ({ propertyId: initialPropertyId, onUnauthoriz
           className={SELECT_CLASS}
         >
           <option value="" disabled>
-            {owned.data ? '호실 선택' : '불러오는 중'}
+            호실 선택
           </option>
           {properties.map((property) => (
             <option key={property.id} value={property.id}>

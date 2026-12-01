@@ -18,6 +18,9 @@ export default {
         ok: { DEFAULT: color('ok'), ink: color('ok-ink'), soft: color('ok-soft') },
         warn: { DEFAULT: color('warn'), ink: color('warn-ink'), soft: color('warn-soft') },
         crit: { DEFAULT: color('crit'), ink: color('crit-ink'), soft: color('crit-soft'), box: color('crit-box') },
+        // #311 초록 면(bg-hero)과 그 위 보조 글자(text-hero-sub), 초록 면 위 로고 점(gold). hero 는 accent 와 라이트 값이 같지만 다크에서 다르다.
+        hero: { DEFAULT: color('hero'), sub: color('hero-sub') },
+        gold: color('gold'),
         ground: color('ground'),
         surface: color('surface'),
         'surface-2': color('surface-2'),
@@ -26,8 +29,11 @@ export default {
         slot: color('slot'),
       },
       fontFamily: {
-        sans: ['IBM Plex Sans KR', 'Malgun Gothic', 'sans-serif'],
-        num: ['Pretendard', 'IBM Plex Sans KR', 'Malgun Gothic', 'sans-serif'],
+        // #311 모든 글자는 Pretendard. 숫자는 같은 글꼴에 tabular-nums 를 붙여 쓴다(font-num 은 그 자리 표시용으로 남긴다).
+        sans: ['Pretendard', 'Malgun Gothic', 'sans-serif'],
+        num: ['Pretendard', 'Malgun Gothic', 'sans-serif'],
+        // 로고 글자 'Butler' 에만 쓴다(800, 자간 -0.02em).
+        logo: ['Plus Jakarta Sans', 'Pretendard', 'sans-serif'],
       },
       // design.md §3 글자 단계. 굵기·색은 클래스로 따로 지정한다.
       fontSize: {
@@ -61,9 +67,25 @@ export default {
         'num-kpi': [px(28), { lineHeight: '1.3', letterSpacing: '-0.01em' }],
         'num-body': [px(14), { lineHeight: '1.3' }],
         'num-sub': [px(12.5), { lineHeight: '1.3' }],
+        // #311 앱 하위 화면 제목(하우스 로그 등).
+        'm-title': [px(20), { lineHeight: '1.4' }],
       },
+      // 임대인 웹 홈(B안) 2열: 왼쪽 목록 1.95 : 오른쪽 회색 카드 1. home-ticket: 수리·점검 줄(그림 · 제목 · 호실 · 날짜 · 상태 · 꺾쇠).
+      gridTemplateColumns: {
+        home: 'minmax(0, 1.95fr) minmax(0, 1fr)',
+        'home-ticket': '40px minmax(0, 1fr) 180px 72px auto 16px',
+        // 앱 홈 월세 한 줄: 날짜 · 금액 · 호실
+        'home-rent': '3rem 3rem minmax(0, 1fr)',
+      },
+      // #311 hero: 앱 홈 초록 카드 제목(오늘 확인할 일 5건) 자간. logo: 로고 글자 'Butler'(font-logo) 자간.
+      letterSpacing: {
+        hero: '-0.035em',
+        logo: '-0.02em',
+      },
+      // #311 card: 웹 카드 16(14에서 올림). panel: 앱 카드·초록 면(앱 홈 카드·웹 홈 배너) 20.
       borderRadius: {
-        card: '14px',
+        card: '16px',
+        panel: '20px',
         btn: '12px',
         input: '10px',
         chip: '8px',

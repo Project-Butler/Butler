@@ -39,7 +39,7 @@ import { useGetContractList } from './hooks/useGetContractList';
 import { useHistoryDraft } from './hooks/useHistoryDraft';
 import { useApplyDisplaySettings } from './hooks/useDisplaySettings';
 import { useGetOwnershipRenewalNoticeList } from './hooks/useGetOwnershipRenewalNoticeList';
-import { ReadyGate } from '../../shared/ReadyGate/ReadyGate';
+import { ReadyGate, useShellHold } from '../../shared/ReadyGate/ReadyGate';
 import { buildLocation, HOME_PATH, resolvePageGroup, resolveViewKey } from './routes';
 import { PageSkeleton } from '@butler/ui';
 
@@ -371,8 +371,11 @@ export const LandlordWebRoutes = ({ user, verifiedLegalDongCodes, onLogout: onLo
 
   const viewKey = resolveViewKey(location.pathname);
   const pageProps = { onNavigate: navigate, onUnauthorized, verifiedLegalDongCodes, onVerified: onRefreshMe };
+  // 처음 열 때(새로고침 포함)는 사이드바·알림 개수까지 첫 화면과 함께, 데이터가 준비된 뒤 한 번에 나타난다(#314).
+  const { holdProps, onFirstReveal } = useShellHold();
 
   return (
+    <div {...holdProps}>
     <LayoutWithBadges
       onUnauthorized={onUnauthorized}
       verifiedLegalDongCodes={verifiedLegalDongCodes}
@@ -383,7 +386,7 @@ export const LandlordWebRoutes = ({ user, verifiedLegalDongCodes, onLogout: onLo
       subTitle={SUB_TITLE_BY_VIEW[viewKey]}
       onNavigate={navigate}
     >
-      <ReadyGate location={location} group={resolvePageGroup(location.pathname)}>
+      <ReadyGate location={location} group={resolvePageGroup(location.pathname)} holdFirst onFirstReveal={onFirstReveal}>
         <Routes>
           <Route path="/" element={<Navigate to={HOME_PATH} replace />} />
           <Route path="/home" element={<LandlordDashboard userName={user.name} {...pageProps} />} />
@@ -423,5 +426,6 @@ export const LandlordWebRoutes = ({ user, verifiedLegalDongCodes, onLogout: onLo
         </Routes>
       </ReadyGate>
     </LayoutWithBadges>
+    </div>
   );
 };

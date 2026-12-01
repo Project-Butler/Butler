@@ -1,5 +1,5 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, MobileShell } from '@butler/ui';
+import { Button, MobileShell, PageSkeleton } from '@butler/ui';
 import { Bell } from 'lucide-react';
 import { formatNotificationTime } from '../../shared/notifications/formatNotificationTime';
 import { useNotificationList } from '../../shared/notifications/useNotificationList';
@@ -51,9 +51,7 @@ export const NotificationsPage = ({ onUnauthorized }) => {
           </p>
         )}
         {!items && !error && isLoading && (
-          <p role="status" className="pb-5 pt-3 text-body text-ink-3">
-            알림을 불러오는 중이에요
-          </p>
+          <PageSkeleton variant="list" rows={3} className="pb-3 pt-3" />
         )}
         {items && items.length === 0 && <p className="pb-5 pt-3 text-body text-ink-3">아직 받은 알림이 없어요.</p>}
         {items && items.length > 0 && (
@@ -86,7 +84,7 @@ export const NotificationsPage = ({ onUnauthorized }) => {
         )}
         {hasNext && (
           <Button variant="secondary" size="h44" disabled={isLoading} onClick={loadMore} className="mb-4">
-            {isLoading ? '불러오는 중' : '더 보기'}
+            더 보기
           </Button>
         )}
       </section>

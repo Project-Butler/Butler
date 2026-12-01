@@ -19,13 +19,13 @@ import { formatKstDateTime } from '../utils/communityFormat';
 export const OptionRadio = ({ option, checked, disabled, onChange }) => (
   <label
     className={`flex h-[52px] items-center gap-3 rounded-btn border px-3.5 text-body font-medium text-ink ${
-      checked ? 'border-accent bg-accent-soft' : 'border-line bg-surface'
+      checked ? 'border-accent bg-accent-soft' : 'border-dash bg-surface'
     } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
   >
     <span
       aria-hidden="true"
       className={`flex h-5 w-5 flex-none items-center justify-center rounded-full border-2 bg-surface ${
-        checked ? 'border-accent' : 'border-line'
+        checked ? 'border-accent' : 'border-dash'
       }`}
     >
       {checked && <i className="block h-2.5 w-2.5 rounded-full bg-accent" />}
@@ -119,7 +119,7 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
                   myOptionId={data.myOptionId}
                   myWeight={data.myWeight}
                 />
-                <div className="flex h-11 items-center justify-center rounded-btn border border-line bg-surface-2 text-sub font-semibold text-ink-3">
+                <div className="flex h-11 items-center justify-center rounded-btn border border-dash bg-surface-2 text-sub font-semibold text-ink-3">
                   마감된 투표입니다
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { Button, Card, MobileFormLayout } from '@butler/ui';
+import { Button, Card, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { getDocumentList, postDocumentDownloadUrl } from '@butler/api-client';
 import { ContractTerms } from '../../shared/ContractTerms';
 import { getTenantEndedNotice, isEndedByOwnership } from '../../shared/contractFormat';
@@ -28,9 +28,7 @@ export const ContractPage = ({ onUnauthorized }) => {
   return (
     <MobileFormLayout shell="tenant" topBar={{ title: '내 계약', onBack: () => navigate(HOME_PATH) }}>
       {contract.isLoading && (
-        <p role="status" className="text-body text-ink-3">
-          계약을 불러오는 중이에요
-        </p>
+        <PageSkeleton variant="detail" />
       )}
       {contract.error && (
         <Card>
@@ -49,9 +47,7 @@ export const ContractPage = ({ onUnauthorized }) => {
           {isEndedByOwnership(contract.data) && <NoticeBox tone="warn">{getTenantEndedNotice(contract.data.endReason)}</NoticeBox>}
           <ContractTerms contract={toContractTerms(contract.data)} />
           {documents.isLoading && (
-            <p role="status" className="text-m-sub text-ink-3">
-              계약서를 불러오는 중이에요
-            </p>
+            <PageSkeleton variant="text" rows={2} />
           )}
           {documents.error && (
             <p role="alert" className="text-m-sub text-crit-ink">

@@ -1,3 +1,4 @@
+import { PageSkeleton } from '../Skeleton/Skeleton';
 import { MobileFormLayout } from '../MobileShell/MobileFormLayout';
 import { useOAuthSignupForm } from '../OAuthSignupScreen/useOAuthSignupForm';
 import { AgreementRow } from '../MobileRegisterScreen/AgreementRow';
@@ -22,9 +23,7 @@ export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack }) => {
             {loadError}
           </p>
         ) : (
-          <p role="status" className="py-6 text-center text-body text-ink-3">
-            불러오는 중입니다
-          </p>
+          <PageSkeleton variant="text" rows={5} className="py-4" />
         )}
       </MobileFormLayout>
     );

@@ -149,7 +149,7 @@ const ManagementLogTable = ({ propertyId, type, room, q, showProperty, compactPr
         // 다음 페이지 로드가 실패했으면 page는 이미 N이므로 N+1로 건너뛰지 않고 같은 페이지를 다시 불러온다.
         <div className="border-t border-line p-4 text-center">
           <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
-            {isLoading ? '불러오는 중' : error ? '다시 시도' : '더 보기'}
+            {error ? '다시 시도' : '더 보기'}
           </Button>
         </div>
       )}
@@ -162,9 +162,7 @@ const TimelinePlaceholder = ({ error }) => (
     {error ? (
       <NoticeBox>{error.message}</NoticeBox>
     ) : (
-      <p role="status" className="py-6 text-center text-body text-ink-3">
-        불러오는 중입니다
-      </p>
+      <PageSkeleton variant="text" rows={5} className="py-3" />
     )}
   </section>
 );
@@ -337,7 +335,7 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
   );
 
   const propertyField = (
-    <label className="relative flex h-12 w-[320px] max-w-full items-center gap-2 rounded-input border border-line bg-surface px-3 focus-within:border-accent">
+    <label className="relative flex h-12 w-[320px] max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
       <Building2 size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
       <select
         aria-label="호실"

@@ -8,7 +8,7 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 
 // 카드 안 한 칸: 제목 + 개수 + 최근 파일 2개(+ 외 n건). 파일 이름만 보이고 열기는 문서함 화면에서 한다.
 const SummaryColumn = ({ icon: Icon, title, summary, hint }) => (
-  <div className="min-w-0 rounded-input border border-line p-3">
+  <div className="min-w-0 rounded-input border border-dash p-3">
     <p className="flex items-center gap-1.5 text-sub font-semibold text-ink">
       <Icon size={14} aria-hidden="true" />
       {title} <span className="font-num tabular-nums">{summary.count}</span>

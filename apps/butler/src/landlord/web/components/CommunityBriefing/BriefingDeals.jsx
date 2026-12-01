@@ -3,7 +3,7 @@ import { partialCoverage, partialDealsEmptyText } from '../../utils/communityMar
 import { formatWon } from '../../utils/communityMarketSummary';
 import { PartialBasis } from '../CommunityMarket/PartialBasis';
 import { BriefingCollectingNote } from './BriefingCollectingNote';
-import { BRIEFING_ERROR_TEXT, BRIEFING_LOADING_TEXT, BriefingNote } from './BriefingNote';
+import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
 const MAX_DEALS = 5;
@@ -31,7 +31,7 @@ export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
   const { prices, deals, state, emptyText } = useBriefingDeals({ building, band });
 
   let body;
-  if (prices.isPending) body = <BriefingNote>{BRIEFING_LOADING_TEXT}</BriefingNote>;
+  if (prices.isPending) body = <BriefingLoading />;
   else if (prices.isError) body = <BriefingNote tone="error">{BRIEFING_ERROR_TEXT}</BriefingNote>;
   else if (state === 'COLLECTING') body = <BriefingCollectingNote prices={prices.data} />;
   else if (state === 'EMPTY') body = <BriefingNote>{emptyText}</BriefingNote>;

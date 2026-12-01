@@ -92,7 +92,7 @@ export const CommunityPostWritePage = ({ frame, building, post = null, defaultCa
               disabled={mutation.isPending}
               aria-invalid={fieldErrors.body ? true : undefined}
               className={`rounded-input border px-4 py-3 text-card text-ink outline-none focus:border-accent ${
-                fieldErrors.body ? 'border-crit' : 'border-line'
+                fieldErrors.body ? 'border-crit' : 'border-dash'
               }`}
             />
             {fieldErrors.body && <p className="text-chip text-crit-ink">{fieldErrors.body}</p>}

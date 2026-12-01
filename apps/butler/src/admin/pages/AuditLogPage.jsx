@@ -29,7 +29,7 @@ const toKstStartIso = (date, addDays = 0) => {
 const shortId = (id) => (id ? `${id.slice(0, 8)}…` : '-');
 
 const inputClass =
-  'h-11 rounded-input border border-line bg-surface px-3 text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent';
+  'h-11 rounded-input border border-dash bg-surface px-3 text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent';
 
 const FilterField = ({ label, children }) => (
   <label className="flex flex-col gap-1">
@@ -238,7 +238,7 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
       {data?.meta.hasNext && (
         <div className="flex justify-center">
           <Button variant="secondary" onClick={loadMore} disabled={isLoadingMore}>
-            {isLoadingMore ? '불러오는 중…' : '더 보기'}
+            더 보기
           </Button>
         </div>
       )}

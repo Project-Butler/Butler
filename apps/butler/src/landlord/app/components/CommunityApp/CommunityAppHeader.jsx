@@ -76,7 +76,7 @@ export const SectionChips = ({ activeSection, top }) => {
             aria-current={isActive ? 'page' : undefined}
             onClick={() => navigate(`${COMMUNITY_PATH}/${section.key}`)}
             className={`flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 text-m-label ${
-              isActive ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-line bg-surface font-medium text-ink-2'
+              isActive ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface font-medium text-ink-2'
             }`}
           >
             {section.label}
