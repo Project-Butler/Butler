@@ -1,9 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Badge, Button, Card, PageSkeleton, TextField } from '@butler/ui';
-import { Archive, Building2, History, MapPin, Pencil, Plus } from 'lucide-react';
-import { DateTile } from '../components/DateTile/DateTile';
-import { IconTile } from '../components/IconTile/IconTile';
-import { ManagementLogBadges } from '../components/ManagementLogBadges/ManagementLogBadges';
+import { Badge, BuildingArt, Button, PageSkeleton, TextField } from '@butler/ui';
+import { Archive, ClipboardList, FolderOpen, Lock, MapPin, Pencil, Plus } from 'lucide-react';
+import { LogPictogram } from '../components/LogPictogram/LogPictogram';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { OwnershipEndNotices } from '../components/OwnershipEndNotices/OwnershipEndNotices';
 import { PageHeader } from '../components/PageHeader/PageHeader';
@@ -35,7 +33,9 @@ import {
   validatePurchasePrice,
 } from '../utils/formValidation';
 import { END_REASONS, isSoldReason, toOwnershipEndBody, toSameBuildingAcquiredHint } from '../utils/ownershipVerification';
+import { getLogTypeLabel } from '../utils/managementLog';
 import { formatUnitLabel } from '../utils/unitAddress';
+import { getRoomLabel } from '../../../shared/room';
 import {
   EQUIPMENT_OPTIONS,
   formatEquipment,
@@ -59,7 +59,7 @@ const InfoRow = ({ label, value, numeric = false, seal = false, optional = false
 
 const SectionTitle = ({ children, action }) => (
   <div className="flex items-center justify-between gap-3">
-    <h2 className="text-section font-semibold text-ink">{children}</h2>
+    <h2 className="text-section font-bold text-ink">{children}</h2>
     {action}
   </div>
 );
@@ -107,7 +107,7 @@ const BasicInfoSection = ({ property, complex, onSaved, onUnauthorized }) => {
   const showErrorBox = patch.error && !(patch.error.status === 400 && (fieldErrors.exclusiveArea || fieldErrors.floor));
 
   return (
-    <Card className="space-y-4 p-5">
+    <section className="space-y-3 rounded-card bg-surface-2 px-6 py-5">
       <SectionTitle
         action={
           !isEditing && (
@@ -172,7 +172,7 @@ const BasicInfoSection = ({ property, complex, onSaved, onUnauthorized }) => {
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 };
 
@@ -233,7 +233,7 @@ const OwnershipSection = ({ propertyId, ownership, onSaved, onEnded, onUnauthori
     patch.error && !(patch.error.status === 400 && (fieldErrors.acquiredYearMonth || fieldErrors.purchasePrice));
 
   return (
-    <Card className="space-y-4 p-5">
+    <section className="space-y-3 rounded-card bg-surface-2 px-6 py-5">
       <SectionTitle
         action={
           ownership.isActive &&
@@ -324,7 +324,7 @@ const OwnershipSection = ({ propertyId, ownership, onSaved, onEnded, onUnauthori
           </div>
           <div>
             <p className="text-label font-semibold text-ink">종료 사유 (선택)</p>
-            <div role="radiogroup" aria-label="종료 사유" className="mt-1.5 flex gap-1 rounded-btn border border-dash bg-surface-2 p-1">
+            <div role="radiogroup" aria-label="종료 사유" className="mt-1.5 flex gap-1 rounded-btn border border-dash bg-surface p-1">
               {END_REASONS.map(({ label: reason }) => {
                 const isSelected = endReason === reason;
                 return (
@@ -361,7 +361,7 @@ const OwnershipSection = ({ propertyId, ownership, onSaved, onEnded, onUnauthori
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 };
 
@@ -404,7 +404,7 @@ const ListingSection = ({ ownership, onSaved, onUnauthorized }) => {
   };
 
   return (
-    <Card className="space-y-4 p-5">
+    <section className="space-y-3 rounded-card bg-surface-2 px-6 py-5">
       <SectionTitle
         action={
           ownership.isActive &&
@@ -428,7 +428,7 @@ const ListingSection = ({ ownership, onSaved, onUnauthorized }) => {
         <button
           type="button"
           onClick={startEdit}
-          className="flex w-full items-center gap-3 rounded-input border border-dashed border-dash px-4 py-3 text-left text-sub text-ink-3 transition-colors hover:border-accent hover:text-accent"
+          className="flex w-full items-center gap-3 rounded-input border border-dashed border-dash bg-surface px-4 py-3 text-left text-sub text-ink-3 transition-colors hover:border-accent hover:text-accent"
         >
           <Plus size={16} aria-hidden="true" />
           방 구성·설비를 넣으면 계약할 때 편해요 (선택)
@@ -492,62 +492,67 @@ const ListingSection = ({ ownership, onSaved, onUnauthorized }) => {
           </div>
         </div>
       )}
-    </Card>
+    </section>
   );
 };
 
 const LOG_SECTION_SIZE = 5;
 
-// 이 호실의 최근 하우스 로그(S-01): 날짜 타일 + 제목·칩·내용 한 줄. 기록 추가는 지금 소유 중일 때만.
+// 이 호실의 최근 하우스 로그(S-01, docs/25 시안): 카드 없는 섹션 + 하우스 로그 화면과 같은 기록 줄(그림 · 제목/구분·방·내용 · 날짜 · 금액).
+// 기록 추가는 지금 소유 중일 때만.
 const LogSection = ({ propertyId, canAdd, onNavigate, onUnauthorized }) => {
   const logList = useGetManagementLogList({ propertyId, size: LOG_SECTION_SIZE }, { onUnauthorized });
   const logs = logList.data?.items ?? [];
 
   return (
-    <section className="property-detail-page__log-area space-y-4 rounded-card border border-line bg-surface p-5" aria-labelledby="log-area-title">
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="log-area-title" className="flex items-center gap-2 text-section font-semibold text-ink">
-          <History size={20} className="text-ink-3" aria-hidden="true" />
+    <section className="property-detail-page__log-area border-t border-line pt-6" aria-labelledby="log-area-title">
+      <div className="flex items-baseline gap-2 pb-2">
+        <h2 id="log-area-title" className="text-section font-bold text-ink">
           하우스 로그
         </h2>
-        <span className="flex gap-2">
-          {logs.length > 0 && (
-            <Button variant="secondary" size="h44" onClick={() => onNavigate('logs', { propertyId })}>
-              전체 보기
-            </Button>
-          )}
+        {logs.length > 0 && <span className="text-body text-ink-3">최근 {logs.length}건</span>}
+        <span className="ml-auto flex items-center gap-3">
           {canAdd && (
-            <Button variant="secondary" size="h44" onClick={() => onNavigate('propertyLogRegister', { propertyId, fromPage: true })}>
-              <Plus size={16} className="-ml-0.5 mr-1 inline-block" />
+            <button type="button" onClick={() => onNavigate('propertyLogRegister', { propertyId, fromPage: true })} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-surface-2 px-3 text-label font-semibold text-ink">
+              <Plus size={14} aria-hidden="true" />
               기록 추가
-            </Button>
+            </button>
+          )}
+          {logs.length > 0 && (
+            <button type="button" onClick={() => onNavigate('logs', { propertyId })} className="text-body font-bold text-accent hover:text-accent-strong">
+              전체 보기 &gt;
+            </button>
           )}
         </span>
       </div>
       {logList.error && <NoticeBox>{logList.error.message}</NoticeBox>}
-      {logList.isLoading && !logList.data && <PageSkeleton variant="text" rows={3} />}
-      {logList.data && logs.length === 0 && <p className="text-body text-ink-3">아직 하우스 로그가 없어요</p>}
-      <ol className="space-y-3">
-        {logs.map((log) => (
-          <li key={log.id}>
-            <button
-              type="button"
-              onClick={() => onNavigate('logDetail', { logId: log.id })}
-              className="flex w-full items-start gap-3 text-left"
-            >
-              <DateTile date={log.occurredOn} />
-              <span className="min-w-0 flex-1 rounded-input border border-dash px-4 py-3 transition-colors hover:bg-surface-2">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-body font-semibold text-ink">{log.title}</span>
-                  <ManagementLogBadges log={log} />
+      {logList.isLoading && !logList.data && <PageSkeleton variant="list" rows={3} />}
+      {logList.data && logs.length === 0 && <p className="py-4 text-body text-ink-3">아직 하우스 로그가 없어요</p>}
+      <ul>
+        {logs.map((log) => {
+          const marks = [getLogTypeLabel(log.type), log.scope === 'PRIVATE' ? '나만 보기' : null, getRoomLabel(log.room), log.content].filter(Boolean).join(' · ');
+          return (
+            <li key={log.id} className="border-t border-line first:border-t-0">
+              <button
+                type="button"
+                onClick={() => onNavigate('logDetail', { logId: log.id })}
+                className="-mx-2 grid w-[calc(100%+1rem)] grid-cols-[40px_minmax(0,1fr)_56px_96px] items-center gap-4 rounded-btn px-2 py-3 text-left transition-colors hover:bg-surface-2"
+              >
+                <LogPictogram type={log.type} />
+                <span className="min-w-0">
+                  <span className="block truncate text-card-sm font-semibold text-ink">{log.title}</span>
+                  <span className="flex min-w-0 items-center gap-1 text-label text-ink-3">
+                    {log.scope === 'PRIVATE' && <Lock size={12} aria-hidden="true" className="shrink-0" />}
+                    <span className="truncate">{marks}</span>
+                  </span>
                 </span>
-                {log.content && <span className="mt-1 block truncate text-body text-ink-2">{log.content}</span>}
-              </span>
-              <span className="w-24 shrink-0 pt-3 text-right font-num text-body tabular-nums text-ink-2">{log.cost != null ? formatWon(log.cost) : ''}</span>
-            </button>
-          </li>
-        ))}
-      </ol>
+                <span className="text-right font-num text-label tabular-nums text-ink-3">{log.occurredOn.slice(5).replace('-', '.')}</span>
+                <span className="text-right font-num text-body font-semibold tabular-nums text-ink">{log.cost != null ? formatWon(log.cost) : ''}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 };
@@ -600,6 +605,8 @@ export const PropertyDetailPage = ({
 
   const goBack = () => window.history.back();
   const [logReloadKey, setLogReloadKey] = useState(0);
+  // 계약 행동 카드가 들어갈 오른쪽 자리(계약 영역이 portal 로 그린다)
+  const [contractSideSlot, setContractSideSlot] = useState(null);
 
   if (!property) {
     return (
@@ -619,23 +626,41 @@ export const PropertyDetailPage = ({
   const address = complexQuery.data?.roadAddress ?? complexQuery.data?.jibunAddress;
   const ownership = ownershipQuery.data;
 
-  // 호실 상세 = 워크스페이스: 본문(계약 영역·하우스 로그) + 오른쪽 보조 패널(권리자 인증·호실 정보·임대 조건·내 소유 정보).
-  // 버튼은 각 영역 안에만 둔다(머리에는 호실 이름·주소·상태만).
+  // 호실 상세(docs/25 시안 W-상세): 위 줄 오른쪽 바로가기 → 머리(건물 그림 · 이름 · ● 상태 · 인증 칩 · 주소)
+  // → 왼쪽(지금 계약 · 하우스 로그 · 문서함, 카드 없는 섹션) 1.95 : 오른쪽 회색 카드(계약 행동 · 권리자 인증 · 호실 정보 · 임대 조건 · 내 소유 정보) 1.
+  // 계약 행동 카드는 계약 영역이 오른쪽 자리(contractSideSlot)에 그린다(계약 상태를 한곳에서 다루려고).
   return (
     <div className="property-detail-page w-full space-y-5 pb-10">
-      <header className="property-detail-page__header flex items-start gap-4">
-        <IconTile icon={Building2} tone="accent" size="xl" />
+      {property.myRelation?.ownershipId && (
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" size="h44" onClick={() => onNavigate('logs', { propertyId: property.id })}>
+            <ClipboardList size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+            하우스 로그
+          </Button>
+          <Button variant="secondary" size="h44" onClick={() => onNavigate('documents', { propertyId: property.id })}>
+            <FolderOpen size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+            문서함
+          </Button>
+        </div>
+      )}
+      <header className="property-detail-page__header flex items-center gap-4">
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-panel bg-surface-2">
+          <BuildingArt size={40} />
+        </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-h1 font-semibold text-ink">{property.displayName}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
+          <h1 className="truncate text-h1 font-bold text-ink">{property.displayName}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-3 text-label">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+              <i aria-hidden="true" className={`h-2 w-2 rounded-full ${property.status === 'LEASED' ? 'bg-accent' : 'bg-warn'}`} />
+              {status.label}
+            </span>
+            {property.myRelation?.type === 'OWNER' && <Badge tone={verification.tone}>{verification.label}</Badge>}
             {address && (
-              <span className="inline-flex items-center gap-1 text-sub text-ink-3">
+              <span className="inline-flex items-center gap-1 text-ink-3">
                 <MapPin size={13} aria-hidden="true" />
                 {address}
               </span>
             )}
-            <Badge tone={status.tone}>{status.label}</Badge>
-            {property.myRelation?.type === 'OWNER' && <Badge tone={verification.tone}>{verification.label}</Badge>}
           </div>
         </div>
       </header>
@@ -643,8 +668,8 @@ export const PropertyDetailPage = ({
       {complexQuery.error && <NoticeBox>{complexQuery.error.message}</NoticeBox>}
       {ownershipQuery.error && <NoticeBox>{ownershipQuery.error.message}</NoticeBox>}
 
-      <div className="grid grid-cols-3 items-start gap-5">
-        <div className="col-span-2 space-y-5">
+      <div className="grid grid-cols-home items-start gap-7">
+        <div className="min-w-0 space-y-6">
           {property.myRelation?.ownershipId && (
             <PropertyContractArea
               propertyId={property.id}
@@ -653,6 +678,7 @@ export const PropertyDetailPage = ({
               focusContractId={focusContractId}
               autoInviteContractId={inviteContractId}
               onAutoInviteHandled={onInviteHandled}
+              sideSlot={contractSideSlot}
               onNavigate={onNavigate}
               onUnauthorized={onUnauthorized}
             />
@@ -672,6 +698,7 @@ export const PropertyDetailPage = ({
         </div>
 
         <aside className="property-detail-page__side-panel-stack space-y-5">
+          <div ref={setContractSideSlot} className="empty:hidden" />
           {ownership && (
             <VerificationPanel
               ownership={ownership}

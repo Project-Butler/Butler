@@ -82,7 +82,7 @@ const toRegisterNotice = (body, property) => {
   return notices.filter(Boolean).join('. ') || null;
 };
 
-// 부동산 등록(POST /properties) 입력 상태·검증·저장. 웹(PropertyRegisterPage)과 앱(M04)이 같이 쓰고, 모양과 저장 뒤 이동만 화면이 정한다.
+// 부동산 등록(POST /properties) 입력 상태·검증·저장. 웹(PropertyRegisterModal)과 앱(M04)이 같이 쓰고, 모양과 저장 뒤 이동만 화면이 정한다.
 // 한 번에 한 호실씩 등록한다. submit()은 성공하면 { property, notice }, 아니면 null.
 // notice: 같은 건물 인증이 적용됐을 때·이미 등록된 면적·층을 썼을 때의 안내, 없으면 null.
 export const usePropertyRegisterForm = ({ onUnauthorized }) => {

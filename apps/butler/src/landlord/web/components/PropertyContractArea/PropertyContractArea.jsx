@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { queryKey } from '@butler/api-client';
 import { Badge, Button, PageSkeleton } from '@butler/ui';
@@ -10,7 +11,6 @@ import {
   ChevronRight,
   Clock,
   Coins,
-  FileText,
   History,
   Info,
   KeyRound,
@@ -50,13 +50,35 @@ import { getInvitationChip, hasVerifyFailureAlert, isAccountNameDifferent } from
 
 const PAST_SIZE = 10;
 
-const Cell = ({ icon: Icon, label, children }) => (
-  <div className="bg-surface p-4">
-    <Icon size={17} className="text-ink-3" aria-hidden="true" />
-    <p className="mt-2 text-sub text-ink-3">{label}</p>
-    <div className="mt-0.5 flex items-center gap-2 font-num text-body font-semibold tabular-nums text-ink">{children}</div>
+// 계약 정보 한 칸(docs/25 시안: 테두리 칸 → 카드 없는 숫자). icon 은 받지만 그리지 않는다(글자만).
+const Cell = ({ label, children }) => (
+  <div>
+    <p className="text-label text-ink-3">{label}</p>
+    <div className="mt-0.5 flex items-center gap-2 font-num text-card-sm font-semibold tabular-nums text-ink">{children}</div>
   </div>
 );
+
+// 계약 남은 기간 막대(design.md §7-5 웹: 높이 10, 빈 곳 dash, 찬 곳 accent, 손잡이 22). 시작 전이면 그리지 않는다.
+const PeriodBar = ({ contract }) => {
+  const today = getTodayKST();
+  const total = Math.max(1, daysBetween(contract.startDate, contract.endDate));
+  const elapsed = Math.min(100, Math.max(0, (daysBetween(contract.startDate, today) / total) * 100));
+  return (
+    <div className="mt-4" aria-hidden="true">
+      <div className="relative h-2.5 rounded-full bg-dash">
+        <span className="absolute inset-y-0 left-0 rounded-full bg-accent" style={{ width: `${elapsed}%` }} />
+        <span className="absolute top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-accent bg-surface" style={{ left: `${elapsed}%` }} />
+      </div>
+      <div className="relative mt-2 flex justify-between font-num text-chip tabular-nums text-ink-3">
+        <span>{contract.startDate.replaceAll('-', '.')} 시작</span>
+        <span className="absolute -translate-x-1/2 font-bold text-accent" style={{ left: `${elapsed}%` }}>
+          오늘
+        </span>
+        <span>{contract.endDate.replaceAll('-', '.')} 종료</span>
+      </div>
+    </div>
+  );
+};
 
 const CHIP_ICON = { PENDING: Clock, ACCEPTED: Link2 };
 const ACTION_LABEL = { reissue: '링크 다시 만들기', renew: '새 링크 만들기', invite: '임차인 초대' };
@@ -83,7 +105,7 @@ const TenantInviteStatus = ({ contract, invitationsReloadKey, onInvite, onUnauth
   if (!chip.label && !action) return null;
 
   return (
-    <div className="space-y-2 border-b border-line px-5 py-3">
+    <div className="space-y-2 py-3">
       <div className="flex items-center gap-3">
         <p className="text-sub font-semibold text-ink-2">임차인 앱</p>
         {chip.label ? (
@@ -143,13 +165,13 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
     : current && `퇴거 ${current.terminatedOn ?? current.endDate} → 입주 ${contract.startDate}`;
 
   return (
-    <section className="border-t border-line bg-surface-2 px-5 py-4" aria-labelledby="next-contract-title">
+    <section className="mt-4 border-t border-dashed border-dash pt-3" aria-labelledby="next-contract-title">
       <p id="next-contract-title" className="mb-2 flex items-center gap-2 text-label font-semibold text-ink">
         <CalendarPlus size={15} className="text-ink-3" aria-hidden="true" />
         다음 계약
       </p>
-      <div className="rounded-input border border-dash bg-surface">
-        <div className="flex items-center gap-4 px-4 py-3">
+      <div>
+        <div className="flex items-center gap-4">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5">
             <Badge tone={kind.tone}>{kind.label}</Badge>
             <span className="text-body font-semibold text-ink">{contract.tenantName}</span>
@@ -170,7 +192,7 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
           </Button>
         </div>
         {isOpen && (
-          <div className="border-t border-line">
+          <div className="mt-3 rounded-input bg-surface-2">
             {detail.error && <NoticeBox className="m-4">{detail.error.message}</NoticeBox>}
             {!full && !detail.error && <PageSkeleton variant="text" rows={2} className="p-4" />}
             {full && (
@@ -235,7 +257,7 @@ const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
         className="flex w-full items-center gap-3 py-2.5 text-left text-body hover:bg-surface-2"
       >
         {isOpen ? <ChevronDown size={16} className="text-ink-3" aria-hidden="true" /> : <ChevronRight size={16} className="text-ink-3" aria-hidden="true" />}
-        <Badge tone={display.badge.tone}>{display.badge.label}</Badge>
+        <span className="w-16 shrink-0 text-label font-semibold text-ink-3">{display.badge.label}</span>
         <span className="w-24 truncate text-ink">{contract.tenantName}</span>
         <span className="flex-1 font-num tabular-nums text-ink-2">{formatContractAmount(contract)}</span>
         <PastPeriod contract={contract} kind={display.kind} />
@@ -272,7 +294,7 @@ const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
 const CoOwnerContract = ({ contract }) => {
   const status = getContractStatusBadge(contract);
   return (
-    <div className="mx-5 mb-5 flex items-center gap-4 rounded-input bg-surface-2 p-5">
+    <div className="flex items-center gap-4 rounded-input bg-surface-2 p-5">
       <IconTile icon={User} tone="mute" />
       <div className="min-w-0">
         <p className="flex items-center gap-2 text-body font-semibold text-ink">
@@ -299,6 +321,7 @@ export const PropertyContractArea = ({
   focusContractId,
   autoInviteContractId,
   onAutoInviteHandled,
+  sideSlot,
   onNavigate,
   onUnauthorized,
 }) => {
@@ -373,61 +396,83 @@ export const PropertyContractArea = ({
   const isMonthly = contract?.leaseType === 'MONTHLY';
   const goEdit = () => onNavigate('contractEdit', { contractId: contract.id });
 
-  const actions = contract ? (
-    canEdit && (
-      <>
-        {!isTerminating && (
-          <Button variant="secondary" size="h44" onClick={() => setIsTerminating(true)}>
-            해지
-          </Button>
+  // 계약 행동(docs/25 시안: 오른쪽 회색 "계약" 카드). 지금 계약이 있으면 D-day + [갱신 계약 등록](주요) · [계약 수정](보조) · 계약 해지(글자),
+  // 없으면 [계약 등록](인증 완료 호실만). 버튼 조건은 지금과 같다. sideSlot 이 없으면(다른 화면) 섹션 머리에 둔다.
+  const canRegisterHere = !contract && canRegister && currentList.data && coOwnerChecked && !coOwnerContract;
+  const sideCard = (contract || canRegisterHere) && (
+    <section aria-label="계약 행동" className="rounded-card bg-surface-2 px-6 py-5">
+      <div className="flex items-center gap-2">
+        <h2 className="text-section font-bold text-ink">계약</h2>
+        {status && (
+          <span className="ml-auto inline-flex items-center gap-1.5 text-label font-semibold text-ink">
+            <i aria-hidden="true" className={`h-2 w-2 rounded-full ${contract.status === 'UPCOMING' ? 'bg-slot' : dday?.tone === 'danger' || dday?.tone === 'warning' ? 'bg-warn' : 'bg-accent'}`} />
+            {status.label}
+          </span>
         )}
-        <Button variant="secondary" size="h44" onClick={goEdit}>
-          수정
-        </Button>
-        {canRenew && (
-          <Button size="h44" onClick={() => onNavigate('contractRegister', { renewFrom: contract.id })}>
-            <Plus size={16} className="-ml-0.5 mr-1 inline-block" />
+      </div>
+      {contract ? (
+        <p className="mt-1.5 font-num text-kpi font-bold tabular-nums text-accent">
+          {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '—'}
+          <span className="ml-1.5 text-body font-medium text-ink-3">{contract.endDate.replaceAll('-', '.')} 종료</span>
+        </p>
+      ) : (
+        <p className="mt-1.5 text-body text-ink-3">비어 있는 호실이에요. 계약을 등록하면 금액·기간·입금일을 여기서 관리해요.</p>
+      )}
+      <div className="mt-4 grid gap-2">
+        {contract && canEdit && canRenew && (
+          <Button size="h44" className="w-full" onClick={() => onNavigate('contractRegister', { renewFrom: contract.id })}>
+            <Plus size={16} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
             갱신 계약 등록
           </Button>
         )}
-      </>
-    )
-  ) : (
-    canRegister &&
-    currentList.data &&
-    coOwnerChecked &&
-    !coOwnerContract && (
-      <Button size="h44" onClick={() => onNavigate('contractRegister', { propertyId })}>
-        <Plus size={16} className="-ml-0.5 mr-1 inline-block" />
-        계약 등록
-      </Button>
-    )
+        {contract && canEdit && (
+          <Button variant="secondary" size="h44" className="w-full" onClick={goEdit}>
+            계약 수정
+          </Button>
+        )}
+        {contract && canEdit && !isTerminating && (
+          <button type="button" onClick={() => setIsTerminating(true)} className="min-h-10 justify-self-center px-3 text-body font-semibold text-crit-ink">
+            계약 해지
+          </button>
+        )}
+        {canRegisterHere && (
+          <Button size="h44" className="w-full" onClick={() => onNavigate('contractRegister', { propertyId })}>
+            <Plus size={16} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
+            계약 등록
+          </Button>
+        )}
+      </div>
+    </section>
   );
 
   const isLoading = (currentList.isLoading && !currentList.data) || (currentId && !contract && !currentQuery.error);
 
   return (
-    <section className="property-detail-page__contract-area overflow-hidden rounded-card border border-line bg-surface" aria-labelledby="contract-area-title">
-      <div className="flex items-center justify-between gap-3 px-5 py-4">
-        <h2 id="contract-area-title" className="flex items-center gap-2 text-section font-semibold text-ink">
-          <FileText size={20} className="text-ink-3" aria-hidden="true" />
-          계약
+    <section className="property-detail-page__contract-area" aria-labelledby="contract-area-title">
+      {sideSlot ? createPortal(sideCard, sideSlot) : sideCard && <div className="mb-4">{sideCard}</div>}
+      <div className="flex items-baseline gap-2 pb-2">
+        <h2 id="contract-area-title" className="text-section font-bold text-ink">
+          지금 계약
         </h2>
-        <div className="flex items-center gap-2">{actions}</div>
+        {contract && (
+          <span className="text-body text-ink-3">
+            {getLeaseTypeLabel(contract.leaseType)} · {CONTRACT_LEGAL_NOTICE}
+          </span>
+        )}
       </div>
-      {currentList.error && <NoticeBox className="mx-5 mb-4">{currentList.error.message}</NoticeBox>}
-      {currentQuery.error && <NoticeBox className="mx-5 mb-4">{currentQuery.error.message}</NoticeBox>}
-      {isLoading && <PageSkeleton variant="text" rows={3} className="px-5 pb-5" />}
+      {currentList.error && <NoticeBox className="mb-4">{currentList.error.message}</NoticeBox>}
+      {currentQuery.error && <NoticeBox className="mb-4">{currentQuery.error.message}</NoticeBox>}
+      {isLoading && <PageSkeleton variant="text" rows={3} />}
 
       {!isLoading && !contract && previousOwnerMessage && (
-        <NoticeBox tone="warn" className="mx-5 mb-4">
+        <NoticeBox tone="warn" className="mb-4">
           {previousOwnerMessage}
         </NoticeBox>
       )}
       {!isLoading && !contract && coOwnerContract && <CoOwnerContract contract={coOwnerContract} />}
-      {coOwnerList.error && <NoticeBox className="mx-5 mb-4">{coOwnerList.error.message}</NoticeBox>}
+      {coOwnerList.error && <NoticeBox className="mb-4">{coOwnerList.error.message}</NoticeBox>}
       {!isLoading && !contract && currentList.data && coOwnerChecked && !coOwnerContract && (
-        <div className="mx-5 mb-5 flex items-center gap-4 rounded-input bg-surface-2 p-5">
+        <div className="flex items-center gap-4 rounded-input bg-surface-2 p-5">
           <IconTile icon={KeyRound} tone="mute" />
           <div>
             <p className="text-body font-semibold text-ink">비어 있는 호실이에요</p>
@@ -440,27 +485,24 @@ export const PropertyContractArea = ({
 
       {contract && (
         <>
-          {endedOwnershipNotice && <NoticeBox tone="warn" className="mx-5 mb-4">{endedOwnershipNotice}</NoticeBox>}
-          <div className="flex items-center gap-3 border-y border-line px-5 py-3">
-            <IconTile icon={User} tone="mute" />
+          {endedOwnershipNotice && <NoticeBox tone="warn" className="mb-4">{endedOwnershipNotice}</NoticeBox>}
+          <div className="flex items-center gap-3 py-2">
+            <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-2 text-body font-bold text-ink-2">
+              {contract.tenantName?.slice(0, 1)}
+            </span>
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-body font-semibold text-ink">
+              <p className="flex items-center gap-2 text-card-sm font-semibold text-ink">
                 {contract.tenantName}
-                <Badge tone={status.tone}>{status.label}</Badge>
-                {dday && (
-                  <Badge tone={dday.tone} className="font-num tabular-nums">
-                    {dday.label}
-                  </Badge>
-                )}
+                <span className="inline-flex items-center gap-1.5 text-label font-semibold text-ink">
+                  <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${contract.status === 'UPCOMING' ? 'bg-slot' : 'bg-accent'}`} />
+                  {status.label}
+                </span>
               </p>
               <p className="inline-flex items-center gap-1.5 font-num text-sub tabular-nums text-ink-2">
                 <Phone size={13} className="text-ink-3" aria-hidden="true" />
                 {contract.tenant?.phone ? formatPhone(contract.tenant.phone) : '연락처 없음'}
               </p>
             </div>
-            <span className="text-sub text-ink-3">
-              {getLeaseTypeLabel(contract.leaseType)} 계약 · {CONTRACT_LEGAL_NOTICE}
-            </span>
           </div>
           <TenantInviteStatus
             contract={contract}
@@ -468,7 +510,7 @@ export const PropertyContractArea = ({
             onInvite={() => setInviteModal({ contract, startStep: 'documents' })}
             onUnauthorized={onUnauthorized}
           />
-          <div className="grid grid-cols-3 gap-px bg-line">
+          <div className="mt-2 grid grid-cols-3 gap-x-6 gap-y-4">
             <Cell icon={Coins} label="보증금">{formatWon(contract.deposit)}</Cell>
             <Cell icon={Wallet} label="월세">{isMonthly ? formatWon(contract.monthlyRent) : '—'}</Cell>
             <Cell icon={CalendarDays} label="월세 입금일">
@@ -491,18 +533,19 @@ export const PropertyContractArea = ({
               {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '—'}
             </Cell>
           </div>
+          {contract.startDate && contract.endDate && contract.status !== 'UPCOMING' && <PeriodBar contract={contract} />}
           {contract.memo && (
-            <div className="flex items-start gap-2 border-t border-line px-5 py-3 text-body text-ink-2">
+            <div className="mt-3 flex items-start gap-2 text-body text-ink-2">
               <StickyNote size={16} className="mt-0.5 shrink-0 text-ink-3" aria-hidden="true" />
               <span className="whitespace-pre-wrap">{contract.memo}</span>
             </div>
           )}
           {canEdit && isContractInProgress(contract.status) && !isTerminating && (
-            <p className="border-t border-line px-5 py-3 text-sub text-ink-3">
+            <p className="mt-3 text-label text-ink-3">
               진행 중인 계약은 월세 입금일·연락처·메모만 고칠 수 있어요. 조건을 바꾸려면 갱신 계약을 등록하세요.
             </p>
           )}
-          {contract.isReadOnly && <p className="border-t border-line px-5 py-3 text-sub text-ink-3">끝난 계약이나 소유가 끝난 호실의 계약은 보기만 할 수 있어요.</p>}
+          {contract.isReadOnly && <p className="mt-3 text-label text-ink-3">끝난 계약이나 소유가 끝난 호실의 계약은 보기만 할 수 있어요.</p>}
           {isTerminating && (
             <ContractTermination contract={contract} onTerminated={refresh} onCancel={() => setIsTerminating(false)} onUnauthorized={onUnauthorized} />
           )}
@@ -523,7 +566,7 @@ export const PropertyContractArea = ({
       )}
 
       {pastContracts.length > 0 && (
-        <div className="border-t border-line px-5 py-4">
+        <div className="mt-5 border-t border-line pt-4">
           <p className="mb-1 flex items-center gap-2 text-label font-semibold text-ink">
             <History size={15} className="text-ink-3" aria-hidden="true" />
             지난 계약
@@ -535,7 +578,7 @@ export const PropertyContractArea = ({
           </ul>
         </div>
       )}
-      {pastList.error && <NoticeBox className="mx-5 mb-4">{pastList.error.message}</NoticeBox>}
+      {pastList.error && <NoticeBox className="mb-4">{pastList.error.message}</NoticeBox>}
       {inviteModal && (
         <TenantInviteModal
           contract={inviteModal.contract}

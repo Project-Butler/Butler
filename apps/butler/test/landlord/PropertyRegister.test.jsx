@@ -1,6 +1,6 @@
-// 부동산 등록: 웹(PropertyRegisterPage)과 앱(M04, Figma 3:202)이 같은 입력 항목·검증·API(postProperty)를 쓰는지 같은 시나리오로 확인한다.
+// 부동산 등록: 웹(PropertyRegisterModal, 내 부동산 위 폼 팝업 — docs/25 D-03)과 앱(M04, Figma 3:202)이 같은 입력 항목·검증·API(postProperty)를 쓰는지 같은 시나리오로 확인한다.
 // 다른 것은 화면 모양과 저장 뒤 이동뿐이다 — 웹은 권리자 인증 화면, 앱은 앱 홈 + "부동산을 등록했어요" 안내(history state).
-// 주소 검색 창(AddressSearchDialog)은 대역으로 바꿔 "고르면 onResolved(단지)"만 흉내 낸다(검색 자체는 이 테스트 밖).
+// 주소 검색(앱: AddressSearchDialog 창, 웹: 팝업 안 화면 AddressSearchPanel)은 대역으로 바꿔 "고르면 onResolved(단지)"만 흉내 낸다(검색 자체는 이 테스트 밖).
 // 실패 조건: 두 화면이 보내는 바디가 다름 · 필수(주소·호·동 선택) 없이 보내짐 · 서버 칸 오류가 안 보임 · 저장 뒤 엉뚱한 곳으로 감.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,6 +18,17 @@ vi.mock('@butler/api-client', () => api);
 
 const picked = vi.hoisted(() => ({ complex: null }));
 vi.mock('../../src/landlord/web/components/AddressSearchDialog/AddressSearchDialog', () => ({
+  // 웹: 팝업(Modal "주소 검색") 안에 그려지는 검색 칸. 창 틀은 Modal 이 만든다.
+  AddressSearchPanel: ({ onResolved }) => (
+    <div>
+      <button type="button" onClick={() => onResolved(picked.complex)}>
+        주소 고르기(대역)
+      </button>
+      <form onSubmit={(event) => event.preventDefault()}>
+        <button type="submit">검색(대역)</button>
+      </form>
+    </div>
+  ),
   AddressSearchDialog: ({ onResolved, onClose }) => (
     <div role="dialog" aria-label="주소 검색">
       <button type="button" onClick={() => onResolved(picked.complex)}>
@@ -34,7 +45,7 @@ vi.mock('../../src/landlord/web/components/AddressSearchDialog/AddressSearchDial
   ),
 }));
 
-const { PropertyRegisterPage } = await import('../../src/landlord/web/pages/PropertyRegisterPage');
+const { PropertyRegisterModal } = await import('../../src/landlord/web/components/PropertyRegisterModal/PropertyRegisterModal');
 const { LandlordAppRoutes } = await import('../../src/landlord/app/LandlordAppRoutes');
 
 const COMPLEX = { id: 'cx-1', name: '래미안아파트', roadAddress: '서울 강남구 테헤란로 1', jibunAddress: '서울 강남구 역삼동 1', zipCode: '06000', detailBuildingNames: [] };
@@ -46,12 +57,12 @@ const LocationProbe = () => {
   return <p data-testid="location">{`${location.pathname}|${JSON.stringify(location.state)}`}</p>;
 };
 
-// 웹: 페이지를 바로 그린다(onNavigate 로 이동을 본다). 앱: 실제 앱 라우트로 /landlord/properties/new 에 들어간다.
+// 웹: 등록 팝업을 바로 그린다(onRegistered 로 저장 결과를 본다 — 인증 화면 이동은 LandlordWebRoutes 가 한다). 앱: 실제 앱 라우트로 /landlord/properties/new 에 들어간다.
 const SURFACES = {
   web: () => {
-    const onNavigate = vi.fn();
-    render(<PropertyRegisterPage onNavigate={onNavigate} onUnauthorized={vi.fn()} />);
-    return { onNavigate };
+    const onRegistered = vi.fn();
+    render(<PropertyRegisterModal onClose={vi.fn()} onRegistered={onRegistered} onUnauthorized={vi.fn()} />);
+    return { onRegistered };
   },
   app: () => {
     render(
@@ -73,8 +84,15 @@ const chooseAddress = async (complex = COMPLEX) => {
 };
 // '동이 없는 건물이에요' 체크박스와 구분한다. 동 목록이 있으면 '동*'(필수), 없으면 '동 (선택)'.
 const DONG_LABEL = /^동( \(선택\))?\*?$/;
-// 웹은 [등록]이 머리와 폼 아래 두 곳에 있다(같은 상태). 폼 아래(제출 버튼)를 쓴다. 앱은 하나뿐이다.
+// [등록]이 여러 곳에 있으면(같은 상태) 마지막(폼 아래·팝업 아래)을 쓴다.
 const submitButton = () => screen.getAllByRole('button', { name: '등록' }).at(-1);
+
+// 방 구성: 웹은 칩(radiogroup), 앱은 고르기 칸(select).
+const chooseUnitType = async (label) => {
+  const group = screen.queryByRole('radiogroup', { name: '방 구성' });
+  if (group) await userEvent.click(within(group).getByRole('radio', { name: label }));
+  else await userEvent.selectOptions(screen.getByLabelText(/^방 구성/), label);
+};
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -114,9 +132,9 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
     await userEvent.type(screen.getByLabelText(/^호/), '1203');
     await userEvent.type(screen.getByLabelText(/^층/), 'B1');
     await userEvent.type(screen.getByLabelText(/^전용면적/), '39.78');
-    await userEvent.selectOptions(screen.getByLabelText(/^방 구성/), 'TWO_ROOM');
-    await userEvent.click(screen.getByLabelText('에어컨'));
-    await userEvent.click(screen.getByLabelText('냉장고'));
+    await chooseUnitType('투룸');
+    await userEvent.click(screen.getByRole('checkbox', { name: '에어컨' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: '냉장고' }));
     await userEvent.type(screen.getByLabelText(/^기타 설비/), '블라인드');
     await userEvent.click(submitButton());
 
@@ -184,13 +202,13 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
 });
 
 describe('부동산 등록 뒤 이동', () => {
-  it('웹: 권리자 인증 화면으로 간다(기록 바꿈)', async () => {
-    const { onNavigate } = SURFACES.web();
+  it('웹: 저장한 호실을 onRegistered 로 넘긴다(안내 없음)', async () => {
+    const { onRegistered } = SURFACES.web();
     await chooseAddress();
     await userEvent.type(screen.getByLabelText(/^호/), '1203');
     await userEvent.click(submitButton());
 
-    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('propertyVerify', { propertyId: 'new-p' }, { replace: true }));
+    await waitFor(() => expect(onRegistered).toHaveBeenCalledWith({ property: expect.objectContaining({ id: 'new-p' }), notice: null }));
   });
 
   it('앱: 앱 홈으로 가서 "부동산을 등록했어요"를 한 번 보여 준다', async () => {
@@ -220,16 +238,14 @@ describe('부동산 등록 뒤 이동', () => {
   // 같은 건물(다가구 등)에 인증된 내 방이 있으면 서버가 새 방도 인증된 상태로 돌려준다.
   const SHARED = { property: { id: 'new-p', displayName: '다가구주택 202호', exclusiveArea: null, floor: null, myRelation: { type: 'OWNER', verificationStatus: 'VERIFIED' } } };
 
-  it('웹: 같은 건물 인증이 적용됐으면 인증 화면에 그 안내를 넘긴다', async () => {
+  it('웹: 같은 건물 인증이 적용됐으면 그 안내를 함께 넘긴다', async () => {
     api.postProperty.mockResolvedValue(SHARED);
-    const { onNavigate } = SURFACES.web();
+    const { onRegistered } = SURFACES.web();
     await chooseAddress();
     await userEvent.type(screen.getByLabelText(/^호/), '202');
     await userEvent.click(submitButton());
 
-    await waitFor(() =>
-      expect(onNavigate).toHaveBeenCalledWith('propertyVerify', { propertyId: 'new-p', notice: '같은 건물 인증이 적용됐어요' }, { replace: true }),
-    );
+    await waitFor(() => expect(onRegistered).toHaveBeenCalledWith({ property: expect.objectContaining({ id: 'new-p' }), notice: '같은 건물 인증이 적용됐어요' }));
   });
 
   it('앱: 같은 건물 인증이 적용됐으면 등록 안내에 함께 보여 준다', async () => {

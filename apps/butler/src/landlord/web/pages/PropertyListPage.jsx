@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
-import { Archive, Plus } from 'lucide-react';
-import { Badge, Button, PageSkeleton } from '@butler/ui';
+import { Archive, ChevronRight } from 'lucide-react';
+import { BuildingArt, Button, PageSkeleton } from '@butler/ui';
 import { EmptyState } from '../components/EmptyState/EmptyState';
-import { IconTile } from '../components/IconTile/IconTile';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { OwnershipTabs } from '../components/OwnershipTabs/OwnershipTabs';
-import { PageHeader } from '../components/PageHeader/PageHeader';
 import { useGetPropertyList } from '../hooks/useGetPropertyList';
 import { formatUnitSpec } from '../utils/format';
 import { getUnitTypeLabel } from '../utils/unitListing';
+import { RegisterButton } from './BuildingListPage';
 
 const PAGE_SIZE = 20;
+const FORMER_COLUMNS = 'grid-cols-[40px_minmax(0,1fr)_200px_120px_16px]';
 
-// 예전 소유 호실 표. 소유가 끝난 호실은 계속 쌓일 수 있어 카드 대신 표로 본다. 행을 누르면 그때의 호실 상세(읽기 전용).
-const FormerOwnerTable = ({ onNavigate, onUnauthorized, onTotal }) => {
+// 예전 소유 호실 줄(docs/25 시안: 표 → 현재 소유와 같은 줄 모양, 읽기 전용 · 버튼 없음). 줄을 누르면 그때의 호실 상세(읽기 전용).
+const FormerOwnerList = ({ onNavigate, onUnauthorized, onTotal }) => {
   const [page, setPage] = useState(1);
   const { data, error, isLoading, refetch } = useGetPropertyList({ relation: 'FORMER_OWNER', page, size: PAGE_SIZE }, { onUnauthorized });
   const items = data?.items ?? [];
@@ -22,58 +22,59 @@ const FormerOwnerTable = ({ onNavigate, onUnauthorized, onTotal }) => {
   }, [data, onTotal]);
 
   if (error && !data) return <NoticeBox>{error.message}</NoticeBox>;
-  if (isLoading && !data) {
-    return <PageSkeleton variant="list" />;
-  }
+  if (isLoading && !data) return <PageSkeleton variant="list" />;
+  if (items.length === 0) return <EmptyState icon={Archive} title="예전에 소유했던 부동산이 없습니다" description="소유를 끝낸 호실은 여기에 모여요." />;
+
+  // 단지 건물 그림 색: 이 목록에서 단지가 처음 나온 순서
+  const complexIndex = new Map();
+  items.forEach((property) => {
+    if (!complexIndex.has(property.complex.id)) complexIndex.set(property.complex.id, complexIndex.size);
+  });
 
   return (
-    <section className="former-page__table-wrap overflow-hidden rounded-card border border-line bg-surface">
-      {items.length === 0 ? (
-        <EmptyState icon={Archive} title="예전에 소유했던 부동산이 없습니다" description="소유를 끝낸 호실은 여기에 모여요." />
-      ) : (
-        <table className="w-full text-body">
-          <thead>
-            <tr className="border-b border-line bg-surface-2 text-left text-sub font-semibold text-ink-2">
-              <th className="w-full px-5 py-3">호실</th>
-              <th className="whitespace-nowrap px-5 py-3">방 구성 · 면적 · 층</th>
-              <th className="whitespace-nowrap px-5 py-3">상태</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((property) => {
-              const spec = [getUnitTypeLabel(property.myListing?.unitType), formatUnitSpec(property)].filter(Boolean).join(' · ');
-              const open = () => onNavigate('propertyDetail', { propertyId: property.id });
-              return (
-                <tr
-                  key={property.id}
-                  tabIndex={0}
-                  onClick={open}
-                  onKeyDown={(event) => event.key === 'Enter' && open()}
-                  className="cursor-pointer border-b border-line last:border-b-0 hover:bg-surface-2 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                >
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <IconTile icon={Archive} tone="mute" size="sm" />
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-ink">{property.displayName}</p>
-                        {property.complex.roadAddress && <p className="truncate text-sub text-ink-3">{property.complex.roadAddress}</p>}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="whitespace-nowrap px-5 py-4 font-num tabular-nums text-ink-2">{spec || '—'}</td>
-                  <td className="whitespace-nowrap px-5 py-4">
-                    <Badge>소유 종료</Badge>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
-      {error && <NoticeBox className="m-5">{error.message}</NoticeBox>}
+    <section aria-label="예전 소유 호실" className="former-page__list">
+      <div className={`grid ${FORMER_COLUMNS} gap-4 pb-2 text-label text-ink-3`} aria-hidden="true">
+        <span />
+        <span>호실</span>
+        <span>방 구성 · 면적 · 층</span>
+        <span>상태</span>
+      </div>
+      <ul>
+        {items.map((property) => {
+          const spec = [getUnitTypeLabel(property.myListing?.unitType), formatUnitSpec(property)].filter(Boolean).join(' · ');
+          const open = () => onNavigate('propertyDetail', { propertyId: property.id });
+          return (
+            <li key={property.id} className="border-t border-line first:border-t-0">
+              <div
+                role="link"
+                tabIndex={0}
+                aria-label={`${property.displayName} 호실 상세`}
+                onClick={open}
+                onKeyDown={(event) => event.key === 'Enter' && open()}
+                className={`-mx-2 grid cursor-pointer ${FORMER_COLUMNS} items-center gap-4 rounded-btn px-2 py-3 outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2`}
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-btn bg-surface-2">
+                  <BuildingArt index={complexIndex.get(property.complex.id)} size={28} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-card-sm font-semibold text-ink">{property.displayName}</span>
+                  {property.complex.roadAddress && <span className="block truncate text-label text-ink-3">{property.complex.roadAddress}</span>}
+                </span>
+                <span className="truncate font-num text-label tabular-nums text-ink-2">{spec || '—'}</span>
+                <span className="inline-flex items-center gap-1.5 text-label font-semibold text-ink-3">
+                  <i aria-hidden="true" className="h-2 w-2 rounded-full bg-slot" />
+                  소유 종료
+                </span>
+                <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <NoticeBox className="mt-3">{error.message}</NoticeBox>}
       {data.meta.hasNext && (
-        <div className="border-t border-line p-4 text-center">
-          <Button variant="secondary" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
+        <div className="border-t border-line pt-4 text-center">
+          <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
             {error ? '다시 시도' : '더 보기'}
           </Button>
         </div>
@@ -82,8 +83,8 @@ const FormerOwnerTable = ({ onNavigate, onUnauthorized, onTotal }) => {
   );
 };
 
-// 호실 목록(/properties). 현재 소유(OWNER)는 내 부동산 카드 화면으로 보내고, 예전 소유(FORMER_OWNER)는 표로 보여 준다.
-// 두 화면 제목은 "내 부동산", 머리 오른쪽에 같은 탭(OwnershipTabs) + [부동산 등록].
+// 호실 목록(/properties). 현재 소유(OWNER)는 내 부동산 화면으로 보내고, 예전 소유(FORMER_OWNER)는 줄 목록으로 보여 준다.
+// 두 화면 같은 모양: 위 줄 오른쪽 [부동산 등록] → 소유 칩(OwnershipTabs) → 목록.
 export const PropertyListPage = ({ relation, onNavigate, onUnauthorized }) => {
   const currentCount = useGetPropertyList({ relation: 'OWNER', size: 1 }, { onUnauthorized });
   const [formerTotal, setFormerTotal] = useState(null);
@@ -95,20 +96,14 @@ export const PropertyListPage = ({ relation, onNavigate, onUnauthorized }) => {
 
   return (
     <div className="former-page w-full space-y-5 pb-10">
-      <PageHeader
-        title="내 부동산"
-        description="소유가 끝난 호실이에요. 그때 남긴 계약·하우스 로그를 볼 수 있어요."
-        actions={
-          <>
-            <OwnershipTabs active="FORMER_OWNER" counts={{ OWNER: currentCount.data?.meta.total, FORMER_OWNER: formerTotal }} onNavigate={onNavigate} />
-            <Button size="h44" onClick={() => onNavigate('propertyRegister')}>
-              <Plus size={16} className="-ml-0.5 mr-1.5 inline-block" />
-              부동산 등록
-            </Button>
-          </>
-        }
-      />
-      <FormerOwnerTable onNavigate={onNavigate} onUnauthorized={onUnauthorized} onTotal={setFormerTotal} />
+      <div className="flex justify-end">
+        <RegisterButton onClick={() => onNavigate('propertyRegister')} />
+      </div>
+      <div className="flex items-center gap-3">
+        <OwnershipTabs active="FORMER_OWNER" counts={{ OWNER: currentCount.data?.meta.total, FORMER_OWNER: formerTotal }} onNavigate={onNavigate} />
+        <p className="ml-auto text-label text-ink-3">소유가 끝난 호실이에요. 그때 남긴 계약·하우스 로그를 볼 수 있어요.</p>
+      </div>
+      <FormerOwnerList onNavigate={onNavigate} onUnauthorized={onUnauthorized} onTotal={setFormerTotal} />
     </div>
   );
 };
