@@ -21,7 +21,8 @@ const PhotoTile = ({ document, number, entry, onOpen, onError, height }) => (
 // 공유된 계약서(시안 B3 · E2): PDF 등 파일은 줄로 [열기](동영상은 [재생] → 뷰어에서 재생), 사진은 3칸 격자 → 누르면 전체 화면 뷰어(B4).
 // 보기만 한다(올리기 없음, 결정 4). fetchUrl(documentId) 는 화면마다 다르다(초대 확인 세션 주소 · 로그인 문서 주소).
 // variant: 'inline'(B3, 카드 하나 안에) | 'cards'(E2, 파일·사진 칸을 각각 카드로)
-export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title }) => {
+// inlineClassName: inline 카드 모양을 바꿀 때(앱 C안 흰 카드 등). 주지 않으면 지금 모양.
+export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title, inlineClassName = 'rounded-card border border-line bg-surface p-3' }) => {
   const urls = useDocumentUrls(fetchUrl);
   const { files, photos, ordered } = useMemo(() => splitDocuments(documents), [documents]);
   const [viewerIndex, setViewerIndex] = useState(null);
@@ -96,7 +97,7 @@ export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title
           {photoGrid}
         </section>
       ) : (
-        <section aria-label={title} className="space-y-3 rounded-card border border-line bg-surface p-3">
+        <section aria-label={title} className={`space-y-3 ${inlineClassName}`}>
           <p className="text-m-sub font-semibold text-ink-2">
             {title} <span className="font-num tabular-nums">{ordered.length}</span>
           </p>

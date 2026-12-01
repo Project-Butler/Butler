@@ -98,7 +98,7 @@ beforeEach(() => {
 });
 
 describe('수리 요청 탭(①②⑧)', () => {
-  it('진행 중 카드: 상태 칩(접수됨·처리 중)·방·분류·진행 단계, 탭 개수', async () => {
+  it('진행 중 줄: 상태 점 + 글자(접수됨·처리 중)·방, 보낸 달 묶음, 칩 개수', async () => {
     renderAt('/tenant/tickets');
     expect(await screen.findByText('싱크대 아래 물이 새요')).toBeInTheDocument();
     expect(screen.getByText('접수됨')).toBeInTheDocument();
@@ -107,7 +107,8 @@ describe('수리 요청 탭(①②⑧)', () => {
     expect(screen.getByText('욕실·화장실')).toBeInTheDocument();
     expect(await screen.findByRole('tab', { name: /진행 중\s*2/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: /완료\s*1/ })).toBeInTheDocument();
-    expect(screen.getAllByRole('list', { name: /진행 단계/ }).length).toBe(2);
+    expect(screen.getByRole('region', { name: '2026년 11월' })).toBeInTheDocument();
+    expect(screen.getByLabelText('첨부 1개')).toBeInTheDocument();
     expect(api.getTicketList).toHaveBeenCalledWith(expect.objectContaining({ status: 'OPEN,IN_PROGRESS', sort: 'createdAt:desc' }));
   });
 
@@ -187,6 +188,8 @@ describe('수리 요청하기(③) → 보낸 뒤(④)', () => {
     });
     expect(await screen.findByRole('heading', { name: '요청을 보냈어요' })).toBeInTheDocument();
     expect(where()).toBe('/tenant/tickets/tk-new/sent');
+    // 보낸 요청 한 줄(초록 면 없이 흰 카드 안)
+    expect(await screen.findByText('싱크대 아래 물이 새요')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '요청 보기' }));
     expect(where()).toBe('/tenant/tickets/tk-new');
   });
@@ -229,11 +232,13 @@ describe('수리 요청하기(③) → 보낸 뒤(④)', () => {
 });
 
 describe('요청 상세(⑤⑥)와 고치기·취소', () => {
-  it('접수 상태: 세로 단계, 아래 고정 [수정][요청 취소], 하단 탭 없음', async () => {
+  it('접수 상태: 진행 단계, 아래 고정 [고치기], 본문 아래 [요청 취소] 글자 버튼, 하단 탭 없음', async () => {
     renderAt('/tenant/tickets/tk-1');
     expect(await screen.findByRole('heading', { name: '싱크대 아래 물이 새요' })).toBeInTheDocument();
     expect(screen.getByText('임대인이 확인하면 바뀌어요')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '수정' })).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: '진행 단계: 접수' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '고치기' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '요청 취소' })).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '하단 메뉴' })).not.toBeInTheDocument();
   });
 
@@ -249,10 +254,10 @@ describe('요청 상세(⑤⑥)와 고치기·취소', () => {
     expect(screen.getByRole('navigation', { name: '하단 메뉴' })).toBeInTheDocument();
   });
 
-  it('[수정] → 바뀐 칸만 보내고 상세로 돌아간다', async () => {
+  it('[고치기] → 바뀐 칸만 보내고 상세로 돌아간다', async () => {
     api.patchTicket.mockResolvedValue(ticket({ title: '싱크대 누수' }));
     renderAt('/tenant/tickets/tk-1');
-    await userEvent.click(await screen.findByRole('button', { name: '수정' }));
+    await userEvent.click(await screen.findByRole('button', { name: '고치기' }));
     expect(where()).toBe('/tenant/tickets/tk-1/edit');
     const title = await screen.findByDisplayValue('싱크대 아래 물이 새요');
     expect(screen.getByRole('button', { name: '고친 내용 저장' })).toBeDisabled();
@@ -270,9 +275,9 @@ describe('요청 상세(⑤⑥)와 고치기·취소', () => {
     renderAt('/tenant/tickets/tk-1');
     expect(await screen.findByText('창문 레일을 교체했어요.')).toBeInTheDocument();
     expect(screen.getByText('내가 보낸 내용')).toBeInTheDocument();
-    expect(screen.getByText('베란다')).toBeInTheDocument();
+    expect(screen.getByText(/수리 · 베란다/)).toBeInTheDocument();
     expect(screen.queryByText(/비용|원$/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '수정' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '고치기' })).not.toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: '하단 메뉴' })).toBeInTheDocument();
   });
 

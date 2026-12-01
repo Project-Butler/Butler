@@ -39,7 +39,7 @@ const TabScreens = ({ user, onLogout, onUnauthorized }) => {
         <Route path="/" element={<Navigate to={HOME_PATH} replace />} />
         <Route path="/home" element={<HomePage user={user} onUnauthorized={onUnauthorized} />} />
         <Route path="/tickets" element={<TicketListPage onUnauthorized={onUnauthorized} />} />
-        <Route path="/tickets/:ticketId/sent" element={<TicketSentPage />} />
+        <Route path="/tickets/:ticketId/sent" element={<TicketSentPage onUnauthorized={onUnauthorized} />} />
         <Route
           path="/settings"
           element={

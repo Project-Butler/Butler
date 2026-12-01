@@ -1,13 +1,8 @@
 // 임차인 수리 요청 화면의 표시 계산(시안 v2.2, docs/10 D7·D15). 화면 밖에서 테스트할 수 있게 순수 함수로 둔다.
 import { isEndedByOwnership } from '../../shared/contractFormat';
-import { getTicketStatusLabel } from '../../shared/ticketLabels';
 
 // 요청할 수 있는 계약 상태(서버 TICKET_REQUESTABLE_CONTRACT_STATUSES와 같다): 시작 전·진행 중·만료 임박.
 const REQUESTABLE_CONTRACT_STATUSES = ['UPCOMING', 'ACTIVE', 'EXPIRING_SOON'];
-
-// 상태 칩: 글자는 shared 임차인 문구, 색은 임대인 앱과 같다(처리 중 = 점선 pending).
-const STATUS_TONES = { OPEN: 'warning', IN_PROGRESS: 'pending', DONE: 'success', CANCELED: 'default' };
-export const getTenantTicketBadge = (status) => ({ label: getTicketStatusLabel(status, 'TENANT'), tone: STATUS_TONES[status] ?? 'default' });
 
 // 진행 단계(접수 → 처리 중 → 완료). 지금 단계 번호(0~2). 취소는 -1(단계 막대를 그리지 않는다).
 export const TICKET_STEPS = ['접수', '처리 중', '완료'];
