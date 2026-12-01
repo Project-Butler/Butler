@@ -1,23 +1,16 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button, PageSkeleton, TicketPictogram } from '@butler/ui';
+import { Button, PageSkeleton } from '@butler/ui';
 import { getContractList, getTicketList } from '@butler/api-client';
-import { ChevronRight, Paperclip, Plus } from 'lucide-react';
-import { getRoomLabel } from '../../shared/room';
-import { getTicketCategoryLabel, TICKET_TABS } from '../../shared/ticketLabels';
-import { TicketStatusText } from '../../shared/TicketStatusText';
+import { Plus } from 'lucide-react';
+import { TICKET_TABS } from '../../shared/ticketLabels';
+import { TicketRow, toMonthDay } from '../components/TicketRow/TicketRow';
 import { useLoad } from '../hooks/useLoad';
 import { TICKET_NEW_PATH, ticketPath } from '../routes';
-import { formatTicketDateTime, toRequestableHomes } from '../utils/tickets';
+import { toRequestableHomes } from '../utils/tickets';
 
 // 한 사람의 계약·요청은 몇 건뿐이라 한 번에 받는다(서버 최대 100).
 const CONTRACT_PARAMS = { sort: 'endDate:asc', size: 50 };
 const LIST_SIZE = 100;
-
-// 'YYYY-MM-DD HH:mm'(한국 시간) → { month: '2026년 11월', day: '11.24' }
-const toMonthDay = (isoString) => {
-  const text = formatTicketDateTime(isoString) ?? '';
-  return { month: `${text.slice(0, 4)}년 ${Number(text.slice(5, 7))}월`, day: text.slice(5, 10).replace('-', '.') };
-};
 
 // 받은 순서(최근 요청 순)를 지키며 보낸 달마다 묶는다.
 const groupByMonth = (tickets) =>
@@ -28,40 +21,6 @@ const groupByMonth = (tickets) =>
     else groups.push({ month, items: [ticket] });
     return groups;
   }, []);
-
-// 요청 한 줄(design.md §7-3 앱 줄): 그림 · 제목 / ● 상태 · 방(없으면 분류) · 보낸 날 · 꺾쇠. 누르면 상세.
-// 완료 요청은 처리 내용 한 줄을 아래에 붙인다.
-const TicketRow = ({ ticket, onOpen }) => {
-  const where = getRoomLabel(ticket.room) ?? getTicketCategoryLabel(ticket.category);
-  return (
-    <li>
-      <button type="button" onClick={onOpen} className="grid w-full grid-cols-[40px_minmax(0,1fr)_16px] items-center gap-3 py-2 text-left">
-        <TicketPictogram category={ticket.category} done={ticket.status === 'DONE'} />
-        <span className="min-w-0">
-          <span className="block truncate text-card-sm font-medium text-ink">{ticket.title}</span>
-          <span className="flex min-w-0 items-center gap-1 text-m-label text-ink-3">
-            <TicketStatusText status={ticket.status} role="TENANT" size="sm" />
-            <span className="truncate">
-              · <span>{where}</span> · <span className="font-num tabular-nums">{toMonthDay(ticket.createdAt).day}</span> 보냄
-            </span>
-            {ticket.attachments?.length > 0 && (
-              <span className="flex shrink-0 items-center gap-0.5" aria-label={`첨부 ${ticket.attachments.length}개`}>
-                <Paperclip size={12} strokeWidth={1.8} aria-hidden="true" />
-                <span className="font-num tabular-nums" aria-hidden="true">
-                  {ticket.attachments.length}
-                </span>
-              </span>
-            )}
-          </span>
-          {ticket.status === 'DONE' && ticket.resolutionNote && (
-            <span className="mt-0.5 block truncate text-m-label text-ink-2">처리 내용 · {ticket.resolutionNote}</span>
-          )}
-        </span>
-        <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
-      </button>
-    </li>
-  );
-};
 
 // 임차인 수리 요청 탭(docs/24 시안 A-목록): 진행 중 / 완료(취소 포함) 칩과 개수, 흰 카드 하나에 보낸 달마다 묶은 요청 줄.
 // 상단 오른쪽 회색 알약 [+ 요청하기](design.md §7-7). 요청할 수 있는 집(시작 전·진행 중 계약)이 없으면 알약 대신 안내를 보여 준다(이미 보낸 요청은 그대로 보인다).
