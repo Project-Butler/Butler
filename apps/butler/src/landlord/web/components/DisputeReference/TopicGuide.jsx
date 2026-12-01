@@ -6,9 +6,9 @@ import { CATEGORY_LABELS, TYPE_LABELS } from '../../utils/disputeReference';
 import { StepNumber } from './StepNumber';
 import { AskAiCard } from './AskAiCard';
 import { HelpRouteCard, HelpRouteRow } from './HelpRouteCard';
-import { ReferenceCard } from './ReferenceCard';
+import { REFERENCE_LIST_CLASS, ReferenceCard } from './ReferenceCard';
 import { SelfCheckTools } from './SelfCheckTools';
-import { cardClass, hoverClass, insetClass, useIsDisputeApp } from './disputeSurface';
+import { useIsDisputeApp } from './disputeSurface';
 
 // 상황 안내는 GOV.UK 'step by step'처럼 번호 단계로 보여 준다. 처음엔 단계 제목만 보이고, 펼치면 그 단계의 설명과
 // 그 단계에서 쓰는 자료(확인할 것·내 경우·준비 자료·사례·판례)·서식·기관이 나온다. 1단계는 '지금 상황 확인'(checks·cases),
@@ -43,7 +43,7 @@ const BasisToggle = ({ item, basisRefs, onOpenReference }) => {
         <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       {isOpen && (
-        <dl className={`mt-1 flex flex-col gap-1.5 rounded-input px-3 py-2.5 text-sub ${insetClass(isApp)}`}>
+        <dl className={`mt-1 flex flex-col gap-1.5 rounded-input px-3 py-2.5 text-sub ${isApp ? 'bg-surface-2' : 'bg-surface'}`}>
           <div>
             <dt className="font-semibold text-ink-2">근거</dt>
             <dd className="break-keep text-ink">{item.basis}</dd>
@@ -93,7 +93,7 @@ const useOpenSteps = (count) => {
 
 // 웹 상황 안내: 모든 단계를 한 화면에 번호·세로선으로 펼친다(앱은 단계 목차 + 단계 화면, TopicStepParts).
 // precedents: [{ reference, question }] — 자주 묻는 질문의 근거 판례와 그 질문(왜 관련 있는지)
-export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, onAsk, isApp = false }) => {
+export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, onAsk }) => {
   const steps = [FIRST_STEP, ...guide.procedure];
   const { openSteps, isAllOpen, toggleStep, toggleAll } = useOpenSteps(steps.length);
 
@@ -109,7 +109,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
           <Part key={part} title="먼저 확인하세요">
             <ul className="grid items-start gap-3 sm:grid-cols-2">
               {guide.checks.map((check) => (
-                <li key={check.label} className={`flex items-start gap-3 p-4 ${cardClass(isApp)}`}>
+                <li key={check.label} className="flex items-start gap-3 rounded-card bg-surface-2 p-5">
                   <CheckCircle2 size={20} className="shrink-0 text-accent" />
                   <div className="min-w-0">
                     <p className="text-body font-semibold text-ink">{check.label}</p>
@@ -126,7 +126,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
           <Part key={part} title="내 경우에는">
             <ul className="grid items-start gap-3 sm:grid-cols-2">
               {guide.cases.map((item) => (
-                <li key={item.key} className={`flex flex-col p-4 lg:p-5 ${cardClass(isApp)}`}>
+                <li key={item.key} className="flex flex-col rounded-card bg-surface-2 p-5">
                   <p className="text-card font-semibold text-ink">{item.title}</p>
                   <p className="mt-2 break-keep text-body text-ink-2">{item.action}</p>
                   <BasisToggle item={item} basisRefs={basisRefs} onOpenReference={onOpenReference} />
@@ -148,7 +148,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       case 'documents':
         return (
           <Part key={part} title="준비할 자료">
-            <ul className={`grid gap-x-6 gap-y-2 p-4 sm:grid-cols-2 lg:p-5 ${cardClass(isApp)}`}>
+            <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2 rounded-card bg-surface-2 p-5">
               {guide.documents.map((document) => (
                 <li key={document} className="flex items-center gap-2 text-body text-ink">
                   <FileCheck2 size={16} className="shrink-0 text-accent" />
@@ -180,7 +180,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       case 'caseRefs':
         return cases.length > 0 ? (
           <Part key={part} title="비슷한 조정 사례">
-            <ul className="flex flex-col gap-3">
+            <ul className={REFERENCE_LIST_CLASS}>
               {cases.map((reference) => (
                 <li key={reference.id}>
                   <ReferenceCard reference={reference} onOpen={onOpenReference} />
@@ -192,20 +192,20 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       case 'precedents':
         return precedents.length > 0 ? (
           <Part key={part} title="관련 판례">
-            <ul className={`divide-y divide-line ${cardClass(isApp)}`}>
+            <ul className="divide-y divide-line border-y border-line">
               {precedents.map(({ reference, question }) => (
                 <li key={reference.id}>
                   <button
                     type="button"
                     onClick={() => onOpenReference(reference.id)}
-                    className={`flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition-colors lg:px-5 ${hoverClass(isApp)}`}
+                    className="flex min-h-11 w-full items-center gap-3 py-3 text-left transition-colors [@media(hover:hover)]:hover:bg-surface-2 px-2"
                   >
                     <Scale size={18} className="shrink-0 text-ink-3" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-body font-semibold text-ink">{reference.title}</span>
                       <span className="mt-0.5 block text-sub text-ink-2">이런 질문의 근거예요 · {question}</span>
                     </span>
-                    <ChevronRight size={16} className="shrink-0 text-ink-3" />
+                    <ChevronRight size={16} className="shrink-0 text-slot" />
                   </button>
                 </li>
               ))}
@@ -221,11 +221,11 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
     <>
       <section className="flex flex-col gap-3" aria-label="해결 단계">
         <div className="flex items-center justify-between gap-3">
-          <h3 className={isApp ? 'text-m-label font-semibold text-ink-3' : 'text-section font-semibold text-ink'}>해결 단계</h3>
+          <h3 className="text-section font-bold text-ink">해결 단계</h3>
           <button
             type="button"
             onClick={toggleAll}
-            className="flex min-h-11 items-center gap-0.5 px-1 text-label font-semibold text-accent hover:text-accent-strong"
+            className="flex min-h-11 items-center gap-0.5 px-1 text-accent hover:text-accent-strong text-body font-bold"
           >
             {isAllOpen ? '모두 접기' : '모두 펼치기'}
           </button>
@@ -242,7 +242,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
             return (
               <li key={step.title} className="relative flex gap-3 pb-2">
                 {!isLast && <span aria-hidden className="absolute bottom-0 left-4 top-9 w-px bg-line" />}
-                <span className={`relative z-10 mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent font-num text-label font-semibold tabular-nums text-accent-strong ${isApp ? 'bg-ground' : 'bg-surface'}`}>
+                <span className="relative z-10 mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent font-num text-label font-semibold tabular-nums text-accent-strong bg-surface">
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
