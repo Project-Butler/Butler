@@ -1,16 +1,18 @@
-import { useState } from 'react';
-import { CheckCircle2, ChevronDown, ChevronRight, ExternalLink, FileCheck2, Scale } from 'lucide-react';
-import { DOCUMENT_GUIDE } from '../../utils/disputePortal';
-import { TYPE_LABELS } from '../../utils/disputeReference';
+import { useRef, useState } from 'react';
+import { CheckCircle2, ChevronDown, ChevronRight, ChevronUp, ExternalLink, FileCheck2, Scale } from 'lucide-react';
+import { AppCard, AppRow } from './AppCard';
+import { DOCUMENT_GUIDE, FIRST_STEP } from '../../utils/disputePortal';
+import { CATEGORY_LABELS, TYPE_LABELS } from '../../utils/disputeReference';
+import { StepNumber } from './StepNumber';
 import { AskAiCard } from './AskAiCard';
-import { HelpRouteCard } from './HelpRouteCard';
+import { HelpRouteCard, HelpRouteRow } from './HelpRouteCard';
 import { ReferenceCard } from './ReferenceCard';
 import { SelfCheckTools } from './SelfCheckTools';
+import { cardClass, hoverClass, insetClass, useIsDisputeApp } from './disputeSurface';
 
 // 상황 안내는 GOV.UK 'step by step'처럼 번호 단계로 보여 준다. 처음엔 단계 제목만 보이고, 펼치면 그 단계의 설명과
 // 그 단계에서 쓰는 자료(확인할 것·내 경우·준비 자료·사례·판례)·서식·기관이 나온다. 1단계는 '지금 상황 확인'(checks·cases),
 // 2~5단계는 guide.procedure(단계마다 parts·tools·help). 여섯 상황 모두 같은 구조(TOPIC_BRIEFINGS[].guide)를 쓴다.
-const FIRST_STEP = { title: '지금 상황 확인', detail: '아래를 먼저 확인하고, 내 경우에 맞는 안내를 보세요.', parts: ['checks', 'cases'] };
 
 const Part = ({ title, children }) => (
   <div className="flex flex-col gap-2">
@@ -26,6 +28,7 @@ const refTypeLabel = (reference) => (reference.sourceKey.startsWith('law-') ? '�
 // 화면 문장이 짧게 일반화되어 있어서, 왜 그렇게 썼는지와 언제 달라지는지를 바로 확인할 수 있게 한다.
 // basisRefs: sourceKey → 자료(목록 항목). 아직 못 받았거나 없는 자료는 링크를 그리지 않는다.
 const BasisToggle = ({ item, basisRefs, onOpenReference }) => {
+  const isApp = useIsDisputeApp();
   const references = (item.refs ?? []).map((key) => basisRefs.get(key)).filter(Boolean);
   const [isOpen, setIsOpen] = useState(false);
   return (
@@ -40,7 +43,7 @@ const BasisToggle = ({ item, basisRefs, onOpenReference }) => {
         <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
       {isOpen && (
-        <dl className="mt-1 flex flex-col gap-1.5 rounded-input bg-surface-2 px-3 py-2.5 text-sub">
+        <dl className={`mt-1 flex flex-col gap-1.5 rounded-input px-3 py-2.5 text-sub ${insetClass(isApp)}`}>
           <div>
             <dt className="font-semibold text-ink-2">근거</dt>
             <dd className="break-keep text-ink">{item.basis}</dd>
@@ -73,13 +76,10 @@ const BasisToggle = ({ item, basisRefs, onOpenReference }) => {
   );
 };
 
-// precedents: [{ reference, question }] — 자주 묻는 질문의 근거 판례와 그 질문(왜 관련 있는지)
-// isApp: 앱은 섹션 제목을 상단 바(16px)보다 가볍게 A팀 앱 묶음 라벨처럼(첫 화면 '분쟁 유형'과 같음).
-export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, onAsk, isApp = false }) => {
-  const steps = [FIRST_STEP, ...guide.procedure];
-  // 처음엔 모두 펼쳐 둔다(한눈에 읽고, 필요 없는 단계만 접기).
-  const [openSteps, setOpenSteps] = useState(() => new Set(steps.map((_, i) => i)));
-  const isAllOpen = openSteps.size === steps.length;
+// 단계 펼침 상태. 처음엔 모두 펼쳐 둔다(한눈에 읽고, 필요 없는 단계만 접기).
+const useOpenSteps = (count) => {
+  const [openSteps, setOpenSteps] = useState(() => new Set(Array.from({ length: count }, (_, i) => i)));
+  const isAllOpen = openSteps.size === count;
   const toggleStep = (index) =>
     setOpenSteps((current) => {
       const next = new Set(current);
@@ -87,7 +87,15 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       else next.add(index);
       return next;
     });
-  const toggleAll = () => setOpenSteps(isAllOpen ? new Set() : new Set(steps.map((_, i) => i)));
+  const toggleAll = () => setOpenSteps(isAllOpen ? new Set() : new Set(Array.from({ length: count }, (_, i) => i)));
+  return { openSteps, isAllOpen, toggleStep, toggleAll };
+};
+
+// 웹 상황 안내: 모든 단계를 한 화면에 번호·세로선으로 펼친다(앱은 단계 목차 + 단계 화면, TopicStepParts).
+// precedents: [{ reference, question }] — 자주 묻는 질문의 근거 판례와 그 질문(왜 관련 있는지)
+export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, onAsk, isApp = false }) => {
+  const steps = [FIRST_STEP, ...guide.procedure];
+  const { openSteps, isAllOpen, toggleStep, toggleAll } = useOpenSteps(steps.length);
 
   // '내 경우에는' 카드의 [비슷한 사례 보기]: 그 카드 refs 중 첫 조정 사례로 바로 간다.
   const similarCaseOf = (item) =>
@@ -101,7 +109,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
           <Part key={part} title="먼저 확인하세요">
             <ul className="grid items-start gap-3 sm:grid-cols-2">
               {guide.checks.map((check) => (
-                <li key={check.label} className="flex items-start gap-3 rounded-card border border-line bg-surface p-4">
+                <li key={check.label} className={`flex items-start gap-3 p-4 ${cardClass(isApp)}`}>
                   <CheckCircle2 size={20} className="shrink-0 text-accent" />
                   <div className="min-w-0">
                     <p className="text-body font-semibold text-ink">{check.label}</p>
@@ -118,7 +126,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
           <Part key={part} title="내 경우에는">
             <ul className="grid items-start gap-3 sm:grid-cols-2">
               {guide.cases.map((item) => (
-                <li key={item.key} className="flex flex-col rounded-card border border-line bg-surface p-4 lg:p-5">
+                <li key={item.key} className={`flex flex-col p-4 lg:p-5 ${cardClass(isApp)}`}>
                   <p className="text-card font-semibold text-ink">{item.title}</p>
                   <p className="mt-2 break-keep text-body text-ink-2">{item.action}</p>
                   <BasisToggle item={item} basisRefs={basisRefs} onOpenReference={onOpenReference} />
@@ -140,7 +148,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       case 'documents':
         return (
           <Part key={part} title="준비할 자료">
-            <ul className="grid gap-x-6 gap-y-2 rounded-card border border-line bg-surface p-4 sm:grid-cols-2 lg:p-5">
+            <ul className={`grid gap-x-6 gap-y-2 p-4 sm:grid-cols-2 lg:p-5 ${cardClass(isApp)}`}>
               {guide.documents.map((document) => (
                 <li key={document} className="flex items-center gap-2 text-body text-ink">
                   <FileCheck2 size={16} className="shrink-0 text-accent" />
@@ -184,13 +192,13 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       case 'precedents':
         return precedents.length > 0 ? (
           <Part key={part} title="관련 판례">
-            <ul className="divide-y divide-line rounded-card border border-line bg-surface">
+            <ul className={`divide-y divide-line ${cardClass(isApp)}`}>
               {precedents.map(({ reference, question }) => (
                 <li key={reference.id}>
                   <button
                     type="button"
                     onClick={() => onOpenReference(reference.id)}
-                    className="flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition-colors [@media(hover:hover)]:hover:bg-surface-2 lg:px-5"
+                    className={`flex min-h-11 w-full items-center gap-3 px-4 py-3 text-left transition-colors lg:px-5 ${hoverClass(isApp)}`}
                   >
                     <Scale size={18} className="shrink-0 text-ink-3" />
                     <span className="min-w-0 flex-1">
@@ -234,7 +242,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
             return (
               <li key={step.title} className="relative flex gap-3 pb-2">
                 {!isLast && <span aria-hidden className="absolute bottom-0 left-4 top-9 w-px bg-line" />}
-                <span className="relative z-10 mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent bg-surface font-num text-label font-semibold tabular-nums text-accent-strong">
+                <span className={`relative z-10 mt-1.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-accent font-num text-label font-semibold tabular-nums text-accent-strong ${isApp ? 'bg-ground' : 'bg-surface'}`}>
                   {index + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -282,5 +290,208 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
 
       {onAsk && <AskAiCard onClick={onAsk} />}
     </>
+  );
+};
+
+// 앱(C안) 상황 안내: '해결 단계' 카드 한 장에 단계 줄(번호 + 제목 + 한 줄 설명)만 접어 두고, 누르면 그 자리에서 펼친다.
+// 처음부터 다 펼치면 화면 10장 분량이라 읽히지 않아서 기본은 모두 접는다(웹은 넓어서 다 펼친 TopicGuide).
+// 펼친 단계 안은 쓰는 것(확인할 것 · 내 경우 · 준비 자료 · 사례 · 판례 · 서식 · 기관)마다 구역 — 위 선 + 소제목 15/700 + 줄.
+const StepSection = ({ title, children }) => (
+  <section aria-label={title} className="border-t border-line pt-3">
+    <h3 className="pb-1 text-card-sm font-bold text-ink">{title}</h3>
+    {children}
+  </section>
+);
+
+export const TopicGuideApp = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference }) => {
+  const steps = [FIRST_STEP, ...guide.procedure];
+  const [openSteps, setOpenSteps] = useState(() => new Set());
+  const isAllOpen = openSteps.size === steps.length;
+  const toggleStep = (index) =>
+    setOpenSteps((current) => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  const toggleAll = () => setOpenSteps(isAllOpen ? new Set() : new Set(steps.map((_, i) => i)));
+  // 펼친 단계 맨 아래 [접기]: 긴 내용을 다 읽은 자리에서 바로 접고, 접힌 단계 줄이 화면 위로 오게 올린다(안 올리면 다음 단계 한참 아래에 남는다).
+  const stepRefs = useRef([]);
+  const collapseStep = (index) => {
+    toggleStep(index);
+    stepRefs.current[index]?.scrollIntoView?.({ block: 'start' });
+  };
+  const similarCaseOf = (item) =>
+    (item.refs ?? []).map((key) => basisRefs.get(key)).find((reference) => reference?.type === 'CASE');
+  // 1단계는 설명 대신 무엇이 들어 있는지(확인할 것 · 경우 수)를 보조 줄로.
+  const stepSub = (step, index) => (index === 0 ? `확인할 것 ${guide.checks.length} · 내 경우 ${guide.cases.length}` : step.detail);
+
+  const renderPart = (part) => {
+    switch (part) {
+      case 'checks':
+        return (
+          <StepSection key={part} title="먼저 확인하세요">
+            <ul>
+              {guide.checks.map((check) => (
+                <li key={check.label} className="flex items-start gap-3 py-1.5">
+                  <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-accent" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-card-sm font-medium text-ink">{check.label}</p>
+                    <p className="break-keep text-m-label text-ink-3">{check.detail}</p>
+                    <BasisToggle item={check} basisRefs={basisRefs} onOpenReference={onOpenReference} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </StepSection>
+        );
+      case 'cases':
+        return (
+          <StepSection key={part} title="내 경우에는">
+            <ul>
+              {guide.cases.map((item) => (
+                <li key={item.key} className="py-1.5">
+                  <p className="text-card-sm font-medium text-ink">{item.title}</p>
+                  <p className="break-keep text-m-label text-ink-3">{item.action}</p>
+                  <div className="flex flex-wrap items-center gap-x-4">
+                    <BasisToggle item={item} basisRefs={basisRefs} onOpenReference={onOpenReference} />
+                    {similarCaseOf(item) && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenReference(similarCaseOf(item).id)}
+                        className="mt-2 flex min-h-9 items-center gap-0.5 text-sub font-semibold text-accent hover:text-accent-strong"
+                      >
+                        비슷한 사례 보기
+                        <ChevronRight size={14} />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </StepSection>
+        );
+      case 'documents':
+        return (
+          <StepSection key={part} title="준비할 자료">
+            <ul className="flex flex-col gap-1.5 py-1">
+              {guide.documents.map((document) => (
+                <li key={document} className="flex items-center gap-2 text-card-sm text-ink">
+                  <FileCheck2 size={16} className="shrink-0 text-accent" />
+                  {document}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 break-keep text-m-label text-ink-3">{DOCUMENT_GUIDE.text}</p>
+            <ul>
+              {DOCUMENT_GUIDE.links.map((link) => (
+                <li key={link.href}>
+                  <AppRow href={link.href} title={link.label} sub={link.note} />
+                </li>
+              ))}
+            </ul>
+          </StepSection>
+        );
+      case 'caseRefs':
+        return cases.length > 0 ? (
+          <StepSection key={part} title="비슷한 조정 사례">
+            <ul>
+              {cases.map((reference) => (
+                <li key={reference.id}>
+                  <AppRow
+                    wrap
+                    title={reference.title}
+                    sub={[TYPE_LABELS[reference.type], CATEGORY_LABELS[reference.category]].filter(Boolean).join(' · ')}
+                    onClick={() => onOpenReference(reference.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </StepSection>
+        ) : null;
+      case 'precedents':
+        return precedents.length > 0 ? (
+          <StepSection key={part} title="관련 판례">
+            <ul>
+              {precedents.map(({ reference, question }) => (
+                <li key={reference.id}>
+                  <AppRow wrap title={reference.title} sub={`이런 질문의 근거예요 · ${question}`} onClick={() => onOpenReference(reference.id)} />
+                </li>
+              ))}
+            </ul>
+          </StepSection>
+        ) : null;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <AppCard
+      title="해결 단계"
+      aside={
+        <button type="button" onClick={toggleAll} className="flex min-h-11 shrink-0 items-center text-body text-ink-3">
+          {isAllOpen ? '모두 접기' : '모두 펼치기'}
+        </button>
+      }
+    >
+      <ol>
+        {steps.map((step, index) => {
+          const isOpen = openSteps.has(index);
+          const stepTools = guide.tools.filter((tool) => step.tools?.includes(tool.key));
+          const stepRoutes = helpRoutes.filter((route) => step.help?.includes(route.key));
+          const panelId = `guide-step-${index + 1}`;
+          return (
+            <li key={step.title} ref={(element) => {
+                stepRefs.current[index] = element;
+              }} className="scroll-mt-16">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                aria-controls={panelId}
+                onClick={() => toggleStep(index)}
+                className="flex min-h-11 w-full items-center gap-3 py-1.5 text-left"
+              >
+                <StepNumber number={index + 1} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-card-sm font-semibold text-ink">{step.title}</span>
+                  <span className="block break-keep text-m-label text-ink-3">{stepSub(step, index)}</span>
+                </span>
+                <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" className={`shrink-0 text-slot transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isOpen && (
+                <div id={panelId} className="flex flex-col gap-3 pb-3 pt-2">
+                  {step.parts?.map(renderPart)}
+                  {stepTools.length > 0 && (
+                    <StepSection title="서식·도구">
+                      <SelfCheckTools tools={stepTools} bare />
+                    </StepSection>
+                  )}
+                  {stepRoutes.length > 0 && (
+                    <StepSection title="도움받을 곳">
+                      <ul className="divide-y divide-line">
+                        {stepRoutes.map((route) => (
+                          <li key={route.key} className="py-3 first:pt-1 last:pb-0">
+                            <HelpRouteRow route={route} detailed />
+                          </li>
+                        ))}
+                      </ul>
+                    </StepSection>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => collapseStep(index)}
+                    className="flex min-h-11 items-center justify-center gap-0.5 rounded-btn bg-surface-2 text-body text-ink-2"
+                  >
+                    {step.title} 접기
+                    <ChevronUp size={16} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </AppCard>
   );
 };

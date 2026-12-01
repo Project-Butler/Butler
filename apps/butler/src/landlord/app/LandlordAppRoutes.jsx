@@ -131,11 +131,14 @@ const ManagementLogListRoute = ({ onUnauthorized }) => {
 };
 
 // AI 상담: 사례 상세·상황 안내에서 넘긴 질문(history state draft)을 입력창에 미리 채운다(웹 DisputeChatRoute 와 같다).
-const DisputeChatRoute = () => (
-  <DisputeChatAppScreen>
-    <DisputeChatPage isApp initialDraft={useHistoryDraft()} />
-  </DisputeChatAppScreen>
-);
+const DisputeChatRoute = () => {
+  const initialDraft = useHistoryDraft();
+  return (
+    <DisputeChatAppScreen>
+      {(listToggle) => <DisputeChatPage isApp listToggle={listToggle} initialDraft={initialDraft} />}
+    </DisputeChatAppScreen>
+  );
+};
 
 const TicketListRoute = ({ onUnauthorized }) => {
   const [searchParams] = useSearchParams();

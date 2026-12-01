@@ -1,19 +1,16 @@
 import { useEffect } from 'react';
 import { useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@butler/ui';
+import { AppCard } from '../components/DisputeReference/AppCard';
 import { FaqList } from '../components/DisputeReference/FaqList';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
-import { DisputeChip, QuestionChipRow } from '../components/DisputeReference/DisputeChips';
+import { CardChipLine, DisputeChip, QuestionChipRow } from '../components/DisputeReference/DisputeChips';
+import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
-import { TopicGuide } from '../components/DisputeReference/TopicGuide';
+import { TopicGuide, TopicGuideApp } from '../components/DisputeReference/TopicGuide';
 import { useGetDisputeFaqList } from '../hooks/useGetDisputeFaqList';
-import { useGetDisputeReferenceList } from '../hooks/useGetDisputeReferenceList';
-import { findTopic } from '../utils/disputeReference';
-import { HELP_ROUTES, TOPIC_BRIEFINGS, TOPIC_QUESTIONS } from '../utils/disputePortal';
-import { isUnauthorizedError } from '../../../shared/apiError';
-
-// 실제 조정 사례는 요약과 함께 3건만 보여 주고, 나머지는 자료 찾기로 잇는다.
-const CASE_COUNT = 3;
+import { useTopicGuideData } from '../hooks/useTopicGuideData';
+import { HELP_ROUTES, TOPIC_QUESTIONS } from '../utils/disputePortal';
 
 // 앱은 첫 화면과 같이 상단 바보다 가벼운 묶음 라벨.
 const SectionTitle = ({ isApp, children }) => (
@@ -25,10 +22,7 @@ const SectionTitle = ({ isApp, children }) => (
 export const DisputeTopicPage = () => {
   const { topicKey } = useParams();
   const { askAi, openReference, goBack, onNavigate, onUnauthorized, isApp } = useOutletContext();
-  const topic = findTopic(topicKey);
-  const briefing = TOPIC_BRIEFINGS[topicKey];
-  const category = topic?.categories.join(',');
-  const faqs = useGetDisputeFaqList({ category });
+  const { topic, briefing, cases: caseItems, basisRefs, precedents } = useTopicGuideData(topicKey, { onUnauthorized });
   // 맨 위 질문 칩에서 고른 질문(?faq=key). 다른 상황 분류의 질문일 수도 있어서 전체 질문에서 찾는다.
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedFaqKey = searchParams.get('faq');
@@ -36,24 +30,9 @@ export const DisputeTopicPage = () => {
   const toggleFaq = (faq) => setSearchParams(faq === selectedFaqKey ? {} : { faq }, { replace: true });
   const allFaqs = useGetDisputeFaqList({});
   const selectedFaq = selectedFaqKey ? allFaqs.data?.find((faq) => faq.key === selectedFaqKey) : undefined;
-  const cases = useGetDisputeReferenceList({
-    type: 'CASE',
-    category,
-    size: CASE_COUNT,
-  });
-
-  // 상황 안내 문장마다 붙인 근거 자료(refs)를 한 번에 받아 sourceKey로 찾는다.
-  const refKeys = [...new Set([...(briefing?.guide.checks ?? []), ...(briefing?.guide.cases ?? [])].flatMap((item) => item.refs ?? []))];
-  const basisRefList = useGetDisputeReferenceList({ sourceKeys: refKeys.join(','), size: refKeys.length }, { enabled: refKeys.length > 0 });
-  const basisRefs = new Map((basisRefList.data?.data ?? []).map((reference) => [reference.sourceKey, reference]));
-
   useEffect(() => {
     window.scrollTo?.(0, 0);
   }, [topicKey]);
-
-  useEffect(() => {
-    if (isUnauthorizedError(faqs.error) || isUnauthorizedError(cases.error)) onUnauthorized?.();
-  }, [faqs.error, cases.error, onUnauthorized]);
 
   if (!topic || !briefing) {
     return (
@@ -66,9 +45,37 @@ export const DisputeTopicPage = () => {
     );
   }
 
-  const caseItems = cases.data?.data ?? [];
   const askAboutTopic = () => askAi(`${topic.label} 문제로 상담하고 싶어요.\n제 상황: `);
-  const header = (
+  // 앱(C안): 한 줄 정리 + 근거 + 자주 묻는 질문 칩을 흰 카드 한 장에, 고른 질문의 답은 그 아래 카드 한 장에.
+  const appHeader = (
+    <>
+      <AppCard ariaLabel="한 줄 정리" title={<span className="block break-keep">{briefing.headline}</span>}>
+        <p className="text-m-label text-ink-3">근거 · {briefing.laws.join(', ')}</p>
+        {(TOPIC_QUESTIONS[topicKey] ?? []).length > 0 && (
+          <div className="mt-3 border-t border-line pt-2">
+            <CardChipLine ariaLabel="자주 묻는 질문">
+              {TOPIC_QUESTIONS[topicKey].map((question) => (
+                <li key={question.faq}>
+                  <DisputeChip inset selected={question.faq === selectedFaqKey} onClick={() => toggleFaq(question.faq)}>
+                    {question.label}
+                  </DisputeChip>
+                </li>
+              ))}
+            </CardChipLine>
+          </div>
+        )}
+      </AppCard>
+      {selectedFaq && (
+        <AppCard title="고른 질문">
+          <FaqList key={selectedFaq.key} faqs={[selectedFaq]} onOpenReference={openReference} bare />
+        </AppCard>
+      )}
+    </>
+  );
+
+  const header = isApp ? (
+    appHeader
+  ) : (
     <div className="flex flex-col gap-3">
       <DisputeHeader title={topic.label} onBack={goBack} />
       <div className="rounded-card bg-accent-soft p-4 lg:p-5">
@@ -95,18 +102,29 @@ export const DisputeTopicPage = () => {
     </div>
   );
 
-  // 자주 묻는 질문의 근거 판례를 모아, 판례마다 어떤 질문의 근거인지(왜 관련 있는지)를 붙인다.
-  const precedents = [];
-  for (const faq of faqs.data ?? []) {
-    for (const reference of faq.references) {
-      if (reference.type === 'PRECEDENT' && !precedents.some((item) => item.reference.id === reference.id)) {
-        precedents.push({ reference, question: faq.question });
-      }
-    }
+  // 앱(C안): 한 줄 정리 카드 → '해결 단계' 카드(기본은 모두 접힘, TopicGuideApp) → AI 입구.
+  if (isApp) {
+    return (
+      <div className="flex flex-col gap-3">
+        {header}
+        <TopicGuideApp
+          key={topicKey}
+          guide={briefing.guide}
+          helpRoutes={HELP_ROUTES}
+          cases={caseItems}
+          precedents={precedents}
+          basisRefs={basisRefs}
+          onOpenReference={openReference}
+        />
+        <LegalNotice />
+        {/* 안내를 다 보고도 답이 없을 때의 AI 입구(사례 상세와 같이 맨 끝) */}
+        <AskAiCard onClick={askAboutTopic} />
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className={`flex flex-col ${isApp ? 'gap-3' : 'gap-6'}`}>
       {header}
       <TopicGuide
         key={topicKey}
