@@ -41,6 +41,7 @@ import {
   formatWon,
   getContractDdayBadge,
   getContractStatusBadge,
+  getPastContractDisplay,
   getEndedOwnershipNotice,
   getLeaseTypeLabel,
   isContractInProgress,
@@ -203,12 +204,28 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
   );
 };
 
+// 지난 계약의 기간 칸. 중도 해지는 해지일을 강조하고 원래 종료일에 취소선, 시작 전 취소는 시작 예정일·취소일로 쓴다(#307).
+const PastPeriod = ({ contract, kind }) => {
+  if (kind === 'TERMINATED') {
+    return (
+      <span className="text-right font-num tabular-nums text-ink-3">
+        {contract.startDate} ~ <span className="font-semibold text-crit">{contract.terminatedOn} 해지</span>
+        <span className="block text-chip line-through">{contract.endDate}</span>
+      </span>
+    );
+  }
+  if (kind === 'CANCELLED') {
+    return <span className="font-num tabular-nums text-ink-3">시작 예정 {contract.startDate} · {contract.terminatedOn} 취소</span>;
+  }
+  return <span className="font-num tabular-nums text-ink-3">{formatPeriod(contract)}</span>;
+};
+
 // 지난 계약 한 줄: 누르면 펼쳐서 연락처·메모·해지 내용을 본다(계약 상세 페이지를 대신한다).
 const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const detail = useGetContract(isOpen ? contract.id : undefined, { onUnauthorized });
   const full = detail.data;
-  const status = getContractStatusBadge(contract);
+  const display = getPastContractDisplay(contract);
   return (
     <li className="border-b border-line last:border-b-0">
       <button
@@ -218,10 +235,10 @@ const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
         className="flex w-full items-center gap-3 py-2.5 text-left text-body hover:bg-surface-2"
       >
         {isOpen ? <ChevronDown size={16} className="text-ink-3" aria-hidden="true" /> : <ChevronRight size={16} className="text-ink-3" aria-hidden="true" />}
-        <Badge tone={status.tone}>{status.label}</Badge>
+        <Badge tone={display.badge.tone}>{display.badge.label}</Badge>
         <span className="w-24 truncate text-ink">{contract.tenantName}</span>
         <span className="flex-1 font-num tabular-nums text-ink-2">{formatContractAmount(contract)}</span>
-        <span className="font-num tabular-nums text-ink-3">{formatPeriod(contract)}</span>
+        <PastPeriod contract={contract} kind={display.kind} />
       </button>
       {isOpen && (
         <dl className="mb-3 ml-7 grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-input bg-surface-2 p-4 text-sub">
@@ -290,7 +307,7 @@ export const PropertyContractArea = ({
   // 지금 계약(첫째)과 다음 계약(둘째가 시작 전이면, #295). 같은 소유 관계 안에서는 기간이 겹치지 않아 종료일 순이 곧 시작 순이다.
   const currentList = useGetContractList({ ownershipId, status: 'ACTIVE,EXPIRING_SOON,UPCOMING', sort: 'endDate:asc', size: 2 }, hookOptions);
   const pastList = useGetContractList(
-    { ownershipId, status: 'EXPIRED,TERMINATED', includeEndedOwnership: 'true', sort: 'endDate:desc', size: PAST_SIZE },
+    { ownershipId, status: 'EXPIRED,TERMINATED', includeEndedOwnership: 'true', sort: 'startDate:desc', size: PAST_SIZE },
     hookOptions,
   );
   const currentItems = currentList.data?.items ?? [];

@@ -1,14 +1,15 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Badge } from '@butler/ui';
 import { AlertTriangle, ArrowRight, CalendarRange, Check } from 'lucide-react';
+import { PastContractSegments, VACANCY_STYLE } from '../PastContractSegments/PastContractSegments';
 import { TimelinePopover } from '../TimelinePopover/TimelinePopover';
 import { daysBetween, formatDday } from '../../utils/contract';
 import { getLogTypeLabel } from '../../utils/managementLog';
 import {
+  buildPastSegments,
   computeTicks,
   getContractYears,
   getElapsedPercent,
-  getPastBarEnd,
   getPopoverPlacement,
   getTimelineStatus,
   isInAxis,
@@ -22,10 +23,6 @@ export const dotColorOf = (item) => DOT_COLOR_CLASS[item.kind === 'CONTRACT' ? '
 // 통지 기간 빗금(warn 토큰, 다크 모드도 같은 변수).
 const WINDOW_STYLE = {
   background: 'repeating-linear-gradient(135deg, rgb(var(--color-warn-soft)) 0 6px, rgb(var(--color-warn) / 0.28) 6px 12px)',
-};
-// 이전 소유 띠(회색 세로 줄무늬).
-const VACANCY_STYLE = {
-  background: 'repeating-linear-gradient(90deg, rgb(var(--color-ink-3) / 0.1) 0 6px, transparent 6px 10px)',
 };
 const BAND_STYLE = {
   background: 'repeating-linear-gradient(90deg, rgb(var(--color-ink-3) / 0.22) 0 10px, rgb(var(--color-ink-3) / 0.3) 10px 12px)',
@@ -62,7 +59,7 @@ const edgeAlign = (percent) => (percent < 6 ? 'start' : percent > 94 ? 'end' : '
 
 // 한 호실 계약 타임라인 카드(U-15, H-25~H-27·H-30·H-34·H-39).
 // - 계약 막대(지난 부분 채움)·오늘 세로선·통지 기간 빗금·마감 빨간 선·기록·계약 점.
-// - 지난 계약은 회색 막대, 계약이 없으면 회색 빈 상태 + [계약 등록], 갱신 계약은 초록 점선(통지 흐림), 새 임차인 계약은 파랑 점선 + 경계선.
+// - 지난 계약은 한 칸 = 계약 한 건(PastContractSegments), 계약이 없으면 회색 빈 상태 + [계약 등록], 갱신 계약은 초록 점선(통지 흐림), 새 임차인 계약은 파랑 점선 + 경계선.
 // - 이전 소유 띠(band): 내 소유 시작 앞 회색 띠 "이전 소유 기간 · 집 이력 n건".
 // - 점(같은 날은 묶음)을 누르면 작은 카드. 점은 Tab으로 닿는 버튼이다.
 // props: axis, groups(groupDotsByDate 결과), current·next·nextKind·past(classifyContracts), band, today, endedOn·isSold(소유가 끝난 호실),
@@ -88,12 +85,19 @@ export const HouseLogTimeline = ({
   // 해지 없이 만료됐고 통지 기록이 없는 계약(B3). 있으면 빈 상태를 '같은 조건 2년 갱신으로 봐요' + [갱신 계약 등록]으로.
   lapsedContract = null,
   onRenewLapsed,
+  // 인증이 끊겨 서버가 계약을 숨긴 호실(docs/23 규칙 B). 빈 상태를 '다시 인증하면 계약이 보여요'로.
+  isVerificationLost = false,
 }) => {
   const [openKey, setOpenKey] = useState(null);
   const dotRefs = useRef(new Map());
   const anchorRef = useRef(null);
 
   const pct = (date) => toPercent(date, axis);
+  // 지난 계약 칸(지금 계약이 있으면 그 시작 앞까지).
+  const pastLayout = useMemo(() => buildPastSegments(past, axis, { followingStart: current?.startDate ?? null }), [past, axis, current?.startDate]);
+  // 축 앞에 숨은 지난 계약 수는 칸 계산(규칙 A)과 같은 기준으로 센다.
+  const shownHiddenPastCount = pastLayout.hiddenPastCount;
+  const terminatedPercents = pastLayout.segments.filter((segment) => segment.isTerminated && !segment.isTrimmed).map((segment) => pct(segment.end));
   const notice = current?.renewalNotice ?? null;
   const isRenewal = nextKind === 'RENEWAL';
   const status = endedOn ? null : lapsedContract ? { tone: 'warning', label: '만료 · 갱신 확인' } : getTimelineStatus({ current, nextKind, renewalNotice: notice });
@@ -222,17 +226,11 @@ export const HouseLogTimeline = ({
               data-testid="vacancy-bar"
             />
           )}
-          {/* 지난 계약: 회색 막대 */}
-          {past.map((contract) => (
-            <div
-              key={contract.id}
-              className="absolute inset-y-0 bg-ink-3/35"
-              style={{ left: `${pct(contract.startDate)}%`, width: `${Math.max(0.5, pct(getPastBarEnd(contract)) - pct(contract.startDate))}%` }}
-              data-testid="past-contract-bar"
-            />
-          ))}
+          {/* 지난 계약: 한 칸 = 계약 한 건, 누르면 그 계약으로 */}
           {/* 계약 없음: 회색 빈 상태 */}
-          {showEmpty && <div className="absolute inset-0 rounded-full bg-ink-3/20" data-testid="empty-track" />}
+          {showEmpty && <div className="pointer-events-none absolute inset-0 rounded-full bg-ink-3/20" data-testid="empty-track" />}
+          {/* 빈 상태 막대 위에 그려 칸을 올리고 누를 수 있게 한다. */}
+          <PastContractSegments layout={pastLayout} axis={axis} variant="single" onSelect={onShowContract} />
           {/* 지금 계약: 바탕 + 지난 부분 채움 */}
           {current && (
             <div className="absolute inset-y-0 bg-accent-soft" style={{ left: `${currentStart}%`, width: `${currentEnd - currentStart}%` }} data-testid="current-contract-bar">
@@ -335,9 +333,13 @@ export const HouseLogTimeline = ({
         )}
         {showEmpty && !lapsedContract && (
           <div className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-dash bg-surface py-1 pl-4 pr-1 text-body text-ink-2">
-            {canRegisterContract ? '진행 중인 계약이 없어요' : '진행 중인 계약이 없어요 · 계약은 권리자 인증 뒤에 등록해요'}
+            {isVerificationLost
+              ? '다시 인증하면 계약이 보여요'
+              : canRegisterContract
+                ? '진행 중인 계약이 없어요'
+                : '진행 중인 계약이 없어요 · 계약은 권리자 인증 뒤에 등록해요'}
             <button type="button" onClick={onRegisterContract} className="inline-flex h-10 items-center gap-1 rounded-full px-3 font-semibold text-accent-strong hover:bg-accent-soft">
-              {canRegisterContract ? '계약 등록' : '권리자 인증하기'}
+              {canRegisterContract && !isVerificationLost ? '계약 등록' : '권리자 인증하기'}
               <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
@@ -347,6 +349,7 @@ export const HouseLogTimeline = ({
         {ticks
           .filter((tick) => !current || (Math.abs(tick.percent - currentStart) > 6 && Math.abs(tick.percent - currentEnd) > 6))
           .filter((tick) => !isTodayLabelBelow || Math.abs(tick.percent - todayPercent) > 6)
+          .filter((tick) => terminatedPercents.every((percent) => Math.abs(tick.percent - percent) > 6))
           .map((tick) => (
             <Flag key={tick.date} percent={tick.percent} top="26px" className="font-num text-chip text-ink-3">
               {tick.label}
@@ -354,7 +357,7 @@ export const HouseLogTimeline = ({
           ))}
         {past.length > 0 && (
           <Flag percent={pct(past[0].startDate)} top="26px" align={edgeAlign(pct(past[0].startDate))} className="font-num text-chip text-ink-3">
-            {hiddenPastCount > 0 ? `그 전 계약 ${hiddenPastCount}건` : '지난 계약'}
+            {shownHiddenPastCount > 0 ? `그 전 계약 ${shownHiddenPastCount}건` : '지난 계약'}
             <br />
             {past[0].startDate.slice(0, 7)}
           </Flag>
@@ -397,16 +400,22 @@ export const HouseLogTimeline = ({
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-3 text-sub text-ink-2">
         {band && <LegendBar style={BAND_STYLE}>이전 소유 기간 — 넘겨받은 집 이력만(계약·임차인 정보 없음)</LegendBar>}
-        {axis.vacancy && (
+        {(axis.vacancy || pastLayout.vacancies.length > 0) && (
           <LegendBar className="bg-surface-2" style={VACANCY_STYLE}>
-            공실 기간 — 내 소유 뒤 계약 전
+            공실 기간 — 계약이 없던 때
           </LegendBar>
         )}
         <LegendDot className="bg-accent">수리</LegendDot>
         <LegendDot className="bg-ink-3">점검</LegendDot>
         <LegendDot className="bg-warn">메모</LegendDot>
         <LegendDot className="bg-seal">계약·통지</LegendDot>
-        {past.length > 0 && <LegendBar className="bg-ink-3/35">지난 계약(버틀러에 등록된 것만)</LegendBar>}
+        {pastLayout.segments.length > 0 && <LegendBar className="bg-ink-3/30">지난 계약(한 칸 = 계약 한 건)</LegendBar>}
+        {terminatedPercents.length > 0 && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3 w-[3px] bg-crit" aria-hidden="true" />
+            중도 해지한 날
+          </span>
+        )}
         {noticeWindow && (
           <>
             <LegendBar className="border border-warn" style={WINDOW_STYLE}>

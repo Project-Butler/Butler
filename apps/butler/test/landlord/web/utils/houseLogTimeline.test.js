@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addMonths,
   buildHomeRows,
+  buildPastSegments,
+  isCancelledBeforeStart,
+  isOwnershipVerified,
+  isVerificationLost,
   buildTodoItems,
   classifyContracts,
   computeAllHomesAxis,
@@ -132,6 +136,17 @@ describe('계약 나누기 (H-27·H-34)', () => {
     expect(result.current).toBeNull();
     expect(result.past.map((c) => c.id)).toEqual(['c1']);
     expect(result.past[0].cutOn).toBe('2026-10-31');
+  });
+});
+
+describe('축 범위 · 시작 전 취소', () => {
+  it('시작 전 취소 계약은 축을 늘리지 않고 공실(내 소유 시작 ~ 첫 계약)도 실제 계약까지', () => {
+    const cancelled = contract({ id: 'x1', status: 'TERMINATED', startDate: '2024-03-01', endDate: '2026-02-28', terminatedOn: '2024-02-10', renewalNotice: null });
+    const now = contract({ id: 'c1', startDate: '2024-06-01', endDate: '2026-05-31' });
+    const axis = computeAxis({ ...classifyContracts([cancelled, now], { today: TODAY }), today: TODAY, ownStart: '2024-01-01' });
+    expect(axis.start).toBe('2024-01-01');
+    expect(axis.vacancy).toEqual({ start: '2024-01-01', end: '2024-06-01' });
+    expect(axis.hiddenPastCount).toBe(0);
   });
 });
 
@@ -401,8 +416,9 @@ describe('전체 호실 (H-28)', () => {
   it('통지 마감 가까운 순 → 계약 있는 호실 → 계약 없는 호실 → 매도 호실', () => {
     const rows = rowsFixture({});
     expect(rows.map((row) => row.property.id)).toEqual(['p2', 'p1', 'p3', 'p4']);
-    expect(rows[3]).toMatchObject({ endedOn: '2026-10-31', isSold: true, current: null, barEnd: '2026-10-31' });
-    expect(rows[3].bar.id).toBe('c4');
+    // 소유가 끝난 호실은 지금 막대 없이 지난 계약 칸만(끝난 날에서 자름, G2).
+    expect(rows[3]).toMatchObject({ endedOn: '2026-10-31', isSold: true, current: null, bar: null, barEnd: null });
+    expect(rows[3].past.map((item) => [item.id, item.cutOn])).toEqual([['c4', '2026-10-31']]);
     expect(rows.every((row) => row.matchCount === null && row.isDimmed === false)).toBe(true);
   });
 
@@ -444,5 +460,233 @@ describe('전체 호실 (H-28)', () => {
     expect(computeAllHomesAxis([], TODAY)).toEqual({ start: '2025-11-24', end: TODAY });
     const far = [{ bar: { startDate: '2010-01-01' }, barEnd: '2040-01-01' }];
     expect(computeAllHomesAxis(far, TODAY)).toEqual({ start: '2022-11-24', end: '2030-11-24' });
+  });
+});
+
+describe('지난 계약 칸 (docs/23 규칙 A)', () => {
+  const axis = { start: '2024-01-01', end: '2027-12-31' };
+  const past = (id, startDate, endDate, overrides) => contract({ id, status: 'EXPIRED', startDate, endDate, ...overrides });
+
+  it('이어진 계약은 계약 수만큼 칸이 생기고 공실이 없다', () => {
+    const result = buildPastSegments([past('p1', '2024-01-01', '2024-12-31'), past('p2', '2025-01-01', '2025-12-31')], axis, { followingStart: '2026-01-01' });
+    expect(result.segments.map((segment) => [segment.key, segment.start, segment.end, segment.isTrimmed])).toEqual([
+      ['past-p1', '2024-01-01', '2024-12-31', false],
+      ['past-p2', '2025-01-01', '2025-12-31', false],
+    ]);
+    expect(result.vacancies).toEqual([]);
+    expect(result.cancelled).toEqual([]);
+    expect(result.hiddenPastCount).toBe(0);
+  });
+
+  it('시작일 순이 아니게 넘겨도 정렬해서 칸을 만든다', () => {
+    const result = buildPastSegments([past('p2', '2025-01-01', '2025-12-31'), past('p1', '2024-01-01', '2024-12-31')], axis);
+    expect(result.segments.map((segment) => segment.key)).toEqual(['past-p1', 'past-p2']);
+  });
+
+  it('하루 넘는 빈틈은 공실이고, 앞 칸 끝 다음 날이 바로 뒤 칸 시작이면 공실이 아니다', () => {
+    const gap = buildPastSegments([past('p1', '2024-01-01', '2024-12-31'), past('p2', '2025-01-03', '2025-12-31')], axis);
+    expect(gap.vacancies).toEqual([{ key: 'vacancy-p1', start: '2024-12-31', end: '2025-01-03' }]);
+    // 하루만 비어도(2025-01-01) 공실
+    expect(buildPastSegments([past('p1', '2024-01-01', '2024-12-31'), past('p2', '2025-01-02', '2025-12-31')], axis).vacancies).toHaveLength(1);
+    // 바로 이어짐
+    expect(buildPastSegments([past('p1', '2024-01-01', '2024-12-31'), past('p2', '2025-01-01', '2025-12-31')], axis).vacancies).toEqual([]);
+  });
+
+  it('마지막 지난 계약과 지금 계약 시작 사이의 빈틈도 공실', () => {
+    const result = buildPastSegments([past('p1', '2024-01-01', '2024-12-31')], axis, { followingStart: '2025-03-01' });
+    expect(result.vacancies).toEqual([{ key: 'vacancy-p1', start: '2024-12-31', end: '2025-03-01' }]);
+    expect(buildPastSegments([past('p1', '2024-01-01', '2024-12-31')], axis, { followingStart: '2025-01-01' }).vacancies).toEqual([]);
+    expect(buildPastSegments([past('p1', '2024-01-01', '2024-12-31')], axis).vacancies).toEqual([]);
+  });
+
+  it('겹치면 앞 칸을 뒤 칸 시작 하루 전에서 자르고, 보이는 칸은 서로 겹치지 않는다', () => {
+    const result = buildPastSegments([past('p1', '2024-01-01', '2025-06-30'), past('p2', '2025-01-01', '2025-12-31')], axis);
+    const [first, second] = result.segments;
+    expect(first).toMatchObject({ end: '2024-12-31', actualEnd: '2025-06-30', isTrimmed: true });
+    expect(second).toMatchObject({ start: '2025-01-01', isTrimmed: false });
+    expect(first.end < second.start).toBe(true);
+    expect(result.vacancies).toEqual([]);
+  });
+
+  it('지금 계약과 겹치는 마지막 지난 계약도 지금 계약 시작 하루 전에서 자른다', () => {
+    const result = buildPastSegments([past('p1', '2024-01-01', '2025-06-30')], axis, { followingStart: '2025-04-01' });
+    expect(result.segments[0]).toMatchObject({ end: '2025-03-31', actualEnd: '2025-06-30', isTrimmed: true });
+  });
+
+  it('시작 전 취소(해지일 < 시작일)는 칸 없이 시작일에 점만 두고 공실 계산에서 뺀다', () => {
+    const cancelled = past('x', '2025-01-01', '2025-12-31', { status: 'TERMINATED', terminatedOn: '2024-12-01' });
+    expect(isCancelledBeforeStart(cancelled)).toBe(true);
+    expect(isCancelledBeforeStart(past('y', '2025-01-01', '2025-12-31', { status: 'TERMINATED', terminatedOn: '2025-01-01' }))).toBe(false);
+    expect(isCancelledBeforeStart(past('z', '2025-01-01', '2025-12-31'))).toBe(false);
+    const result = buildPastSegments([past('p1', '2024-01-01', '2024-12-31'), cancelled, past('p2', '2025-01-01', '2025-12-31')], axis);
+    expect(result.segments.map((segment) => segment.key)).toEqual(['past-p1', 'past-p2']);
+    expect(result.cancelled).toEqual([{ key: 'cancelled-x', contract: cancelled, date: '2025-01-01' }]);
+    expect(result.vacancies).toEqual([]);
+  });
+
+  it('취소 계약이 사이에 끼어도 앞뒤 칸 사이 빈틈은 공실로 센다', () => {
+    const cancelled = past('x', '2025-01-01', '2025-12-31', { status: 'TERMINATED', terminatedOn: '2024-12-01' });
+    const result = buildPastSegments([past('p1', '2024-01-01', '2024-06-30'), cancelled, past('p2', '2025-01-01', '2025-12-31')], axis);
+    expect(result.vacancies).toEqual([{ key: 'vacancy-p1', start: '2024-06-30', end: '2025-01-01' }]);
+  });
+
+  it('축 앞의 취소 계약은 점을 그리지 않고 숨은 계약 수에 센다', () => {
+    const early = past('x', '2020-02-01', '2021-01-31', { status: 'TERMINATED', terminatedOn: '2020-01-01' });
+    const result = buildPastSegments([early], axis);
+    expect(result.cancelled).toEqual([]);
+    expect(result.hiddenPastCount).toBe(1);
+  });
+
+  it('소유가 끝나 잘린 계약(cutOn)은 그날에서 끝난다', () => {
+    const result = buildPastSegments([past('p1', '2024-01-01', '2026-12-31', { cutOn: '2025-06-30' })], axis);
+    expect(result.segments[0]).toMatchObject({ end: '2025-06-30', actualEnd: '2025-06-30' });
+  });
+
+  it('축 앞에 완전히 숨은 계약은 hiddenPastCount로 세고, 걸친 계약은 축 시작에서 자른다', () => {
+    const hidden = past('old', '2020-01-01', '2021-12-31');
+    const straddle = past('mid', '2023-07-01', '2024-06-30');
+    const result = buildPastSegments([hidden, straddle], axis);
+    expect(result.hiddenPastCount).toBe(1);
+    expect(result.segments.map((segment) => segment.key)).toEqual(['past-mid']);
+    expect(result.segments[0]).toMatchObject({ start: '2024-01-01', end: '2024-06-30', actualEnd: '2024-06-30' });
+  });
+
+  it('칸 폭이 축의 6% 미만이면 이름을 숨긴다', () => {
+    const result = buildPastSegments([past('short', '2024-02-01', '2024-02-20'), past('long', '2025-01-01', '2025-12-31')], axis);
+    expect(result.segments[0].widthPercent).toBeLessThan(6);
+    expect(result.segments[0].showLabel).toBe(false);
+    expect(result.segments[1].widthPercent).toBeGreaterThanOrEqual(6);
+    expect(result.segments[1].showLabel).toBe(true);
+  });
+
+  it('중도 해지된 계약은 해지일에서 끝나고 isTerminated', () => {
+    const result = buildPastSegments(
+      [past('t', '2024-01-01', '2025-12-31', { status: 'TERMINATED', terminatedOn: '2025-03-31' }), past('n', '2026-01-01', '2026-12-31')],
+      axis,
+    );
+    expect(result.segments[0]).toMatchObject({ end: '2025-03-31', actualEnd: '2025-03-31', isTerminated: true });
+    expect(result.segments[1].isTerminated).toBe(false);
+  });
+
+  it('지난 계약이 없으면 모두 비어 있다', () => {
+    expect(buildPastSegments([], axis)).toEqual({ segments: [], vacancies: [], cancelled: [], hiddenPastCount: 0 });
+  });
+});
+
+describe('권리자 인증 끊김 (docs/23 규칙 B)', () => {
+  const own = (overrides) => ({ id: 'o1', endedAt: null, firstVerifiedAt: '2025-01-01T00:00:00Z', verificationStatus: 'VERIFIED', ...overrides });
+
+  it('인증이 끝난 호실만 isOwnershipVerified', () => {
+    expect(isOwnershipVerified(own())).toBe(true);
+    expect(isOwnershipVerified(own({ verificationStatus: 'EXPIRED' }))).toBe(false);
+    expect(isOwnershipVerified(own({ verificationStatus: 'UNVERIFIED' }))).toBe(false);
+    expect(isOwnershipVerified(null)).toBe(false);
+  });
+
+  it('한 번 인증한 뒤 지금 인증이 아니면 끊김(만료·미인증)', () => {
+    expect(isVerificationLost(own())).toBe(false);
+    expect(isVerificationLost(own({ verificationStatus: 'EXPIRED' }))).toBe(true);
+    expect(isVerificationLost(own({ verificationStatus: 'UNVERIFIED' }))).toBe(true);
+  });
+
+  it('한 번도 인증하지 않았거나 소유가 끝났거나 소유 관계가 없으면 끊김이 아니다', () => {
+    expect(isVerificationLost(own({ verificationStatus: 'UNVERIFIED', firstVerifiedAt: null }))).toBe(false);
+    expect(isVerificationLost(own({ verificationStatus: 'EXPIRED', firstVerifiedAt: undefined }))).toBe(false);
+    expect(isVerificationLost(own({ verificationStatus: 'EXPIRED', endedAt: '2026-10-31T03:00:00Z' }))).toBe(false);
+    expect(isVerificationLost(null)).toBe(false);
+    expect(isVerificationLost(undefined)).toBe(false);
+  });
+});
+
+describe('전체 호실 축·지난 계약 칸 (docs/23 G2)', () => {
+  const home = (id, name) => ({ id, displayName: name });
+  const ownership = (id, propertyId, overrides) => ({ id, property: { id: propertyId }, endedAt: null, endReason: null, verificationStatus: 'VERIFIED', firstVerifiedAt: '2024-01-01T00:00:00Z', ...overrides });
+  const expired = (id, ownershipId, startDate, endDate, overrides) => contract({ id, ownershipId, status: 'EXPIRED', startDate, endDate, renewalNotice: null, ...overrides });
+
+  it('지난 계약이 축 시작을 앞으로 늘린다', () => {
+    const rows = [{ bar: { startDate: '2026-05-01' }, barEnd: '2028-04-30', past: [expired('p', 'o1', '2024-03-01', '2025-02-28')] }];
+    expect(computeAllHomesAxis(rows, TODAY)).toEqual({ start: '2024-03-01', end: '2028-04-30' });
+  });
+
+  it('지난 계약이 오늘−1년보다 늦으면 축 시작은 오늘−1년', () => {
+    const rows = [{ bar: { startDate: '2026-05-01' }, barEnd: '2028-04-30', past: [expired('p', 'o1', '2026-01-01', '2026-04-30')] }];
+    expect(computeAllHomesAxis(rows, TODAY).start).toBe('2025-11-24');
+  });
+
+  it('다음 계약 끝이 축 끝을 늘린다(다음 계약을 자르지 않는다)', () => {
+    const rows = [{ bar: { startDate: '2025-03-01' }, barEnd: '2027-02-28', next: { endDate: '2029-02-28' }, past: [] }];
+    expect(computeAllHomesAxis(rows, TODAY).end).toBe('2029-02-28');
+    // 오늘+4년을 넘으면 거기서 자른다
+    expect(computeAllHomesAxis([{ bar: { startDate: '2025-03-01' }, barEnd: '2027-02-28', next: { endDate: '2035-02-28' }, past: [] }], TODAY).end).toBe('2030-11-24');
+  });
+
+  it('2년 넘게 이어진 지금 계약은 시작을 자르지 않고 오늘−4년까지만 자른다', () => {
+    expect(computeAllHomesAxis([{ bar: { startDate: '2023-06-01' }, barEnd: '2027-05-31', past: [] }], TODAY).start).toBe('2023-06-01');
+    expect(computeAllHomesAxis([{ bar: { startDate: '2021-01-01' }, barEnd: '2027-05-31', past: [] }], TODAY).start).toBe('2022-11-24');
+  });
+
+  it('시작 전 취소 지난 계약은 축을 늘리지 않는다', () => {
+    const cancelled = expired('x', 'o1', '2020-01-01', '2020-12-31', { status: 'TERMINATED', terminatedOn: '2019-12-01' });
+    const rows = [{ bar: { startDate: '2026-05-01' }, barEnd: '2028-04-30', past: [cancelled] }];
+    expect(computeAllHomesAxis(rows, TODAY).start).toBe('2025-11-24');
+  });
+
+  it('axis 없이 만들면 칸을 계산하지 않고, 있으면 줄마다 pastSegments·hiddenPastCount를 준다', () => {
+    const args = {
+      homes: [home('p1', '가 호실'), home('p2', '나 호실')],
+      ownerships: [ownership('o1', 'p1'), ownership('o2', 'p2')],
+      contracts: [
+        expired('a1', 'o1', '2024-03-01', '2025-02-28'),
+        expired('a2', 'o1', '2025-03-01', '2025-12-31'),
+        contract({ id: 'a3', ownershipId: 'o1', startDate: '2026-02-01', endDate: '2028-01-31' }),
+        expired('b0', 'o2', '2018-01-01', '2019-12-31'),
+        contract({ id: 'b1', ownershipId: 'o2', startDate: '2026-05-01', endDate: '2028-04-30' }),
+      ],
+      today: TODAY,
+    };
+    const bare = buildHomeRows(args);
+    expect(bare.every((row) => row.pastSegments === null && row.hiddenPastCount === 0)).toBe(true);
+    const axis = computeAllHomesAxis(bare, TODAY);
+    // 2018 계약은 오늘−4년보다 앞이라 축 시작은 오늘−4년
+    expect(axis).toEqual({ start: '2022-11-24', end: '2028-04-30' });
+    const rows = buildHomeRows({ ...args, axis });
+    const byId = Object.fromEntries(rows.map((row) => [row.property.id, row]));
+    expect(byId.p1.bar.id).toBe('a3');
+    expect(byId.p1.pastSegments.segments.map((segment) => segment.key)).toEqual(['past-a1', 'past-a2']);
+    // a2 끝(2025-12-31)과 지금 계약 시작(2026-02-01) 사이 공실
+    expect(byId.p1.pastSegments.vacancies).toEqual([{ key: 'vacancy-a2', start: '2025-12-31', end: '2026-02-01' }]);
+    expect(byId.p1.hiddenPastCount).toBe(0);
+    expect(byId.p2.hiddenPastCount).toBe(1);
+    expect(byId.p2.pastSegments.segments).toEqual([]);
+  });
+
+  it('인증이 끊긴 호실: 계약이 없어도 isVerificationLost, 요약 칩은 "권리자 인증 필요"', () => {
+    const rows = buildHomeRows({
+      homes: [home('p1', '가 호실'), home('p2', '나 호실')],
+      ownerships: [ownership('o1', 'p1', { verificationStatus: 'EXPIRED' }), ownership('o2', 'p2', { verificationStatus: 'UNVERIFIED', firstVerifiedAt: null })],
+      contracts: [],
+      today: TODAY,
+    });
+    const lost = rows.find((row) => row.property.id === 'p1');
+    const never = rows.find((row) => row.property.id === 'p2');
+    expect(lost).toMatchObject({ isVerificationLost: true, current: null, bar: null });
+    expect(getHomeRowSummary(lost, TODAY)).toMatchObject({ tone: 'warning', badge: '권리자 인증 필요' });
+    expect(never.isVerificationLost).toBe(false);
+    expect(getHomeRowSummary(never, TODAY).badge).toBe('계약 없음');
+  });
+
+  it('소유가 끝난 호실: 막대는 없고 지난 계약 칸이 소유 끝난 날에서 잘린다', () => {
+    const args = {
+      homes: [home('p4', '라 호실(매도)')],
+      ownerships: [ownership('o4', 'p4', { endedAt: '2026-10-31T03:00:00Z', endReason: 'SOLD' })],
+      contracts: [contract({ id: 'c4', ownershipId: 'o4', startDate: '2025-01-01', endDate: '2026-12-31' })],
+      today: TODAY,
+    };
+    const axis = computeAllHomesAxis(buildHomeRows(args), TODAY);
+    const [row] = buildHomeRows({ ...args, axis });
+    expect(row.bar).toBeNull();
+    expect(row.isVerificationLost).toBe(false);
+    expect(row.pastSegments.segments).toHaveLength(1);
+    expect(row.pastSegments.segments[0]).toMatchObject({ key: 'past-c4', start: '2025-01-01', end: '2026-10-31', actualEnd: '2026-10-31', isCutByOwnership: true, isTerminated: false });
   });
 });
