@@ -7,19 +7,20 @@ import { COMMUNITY_SECTIONS } from '../../../web/components/CommunityLayout/Sect
 import { VerificationBadge } from '../../../web/components/CommunityLayout/VerificationBadge';
 import { nicknameButtonText } from '../../../web/components/CommunityNickname/NicknameButton';
 import { COMMUNITY_PATH } from '../../../web/routes';
+import { appChipClass, SHELL_BLEED_X } from './AppControls';
 import { DotLine } from './AppListRows';
 
-// 앱 커뮤니티 탭 첫 화면의 머리 — PC 머리(PageHeader + 탭 줄)와 같은 정보를 휴대폰 배치로(머리 두 겹):
-//   상단 바 왼쪽: 단지 이름 ▾(BuildingTitle — 앱 틀의 상단 바 자리에 그린다, 누르면 건물 바꾸기 시트)
-//   그 아래 한 줄: 인증 배지 · 지역 · 닉네임 버튼(HeaderInfoLine) — PC 머리의 배지 · 설명 · 닉네임과 같은 문구
+// 앱 커뮤니티 탭 첫 화면의 머리 — PC 머리(PageHeader + 탭 줄)와 같은 정보를 휴대폰 배치로(앱 C안 "A-탭 첫 화면", design.md §6-4, 12/1 결정 D6):
+//   상단 바: 다른 탭 첫 화면과 같은 로고 · 아이콘 · 아바타(앱 틀 CommunityAppLayout — 공용 TopBar 그대로)
+//   흰 요약 카드(BuildingSummary): 단지 이름 ▾(BuildingTitle — 누르면 건물 바꾸기 시트) · 인증 칩 · 지역 · 닉네임(HeaderInfoLine) · 범위 한 줄
 //   그 아래 칩 줄(SectionChips): PC 탭 줄과 같은 목록 · 이름 · 주소, 화면을 내려도 상단 바 밑에 붙어 있다(sticky)
 // 건물이 하나면 ▾ 없이 이름만(PC 도 그때는 [건물 바꾸기]가 없다).
 
-// 상단 바 왼쪽 "단지 이름 ▾". 이름이 길면 두 줄까지(자르지 않고 줄을 바꾼다 — 세 줄이 넘는 이름만 말줄임)
+// 요약 카드의 "단지 이름 ▾"(18/700). 이름이 길면 두 줄까지(자르지 않고 줄을 바꾼다 — 세 줄이 넘는 이름만 말줄임)
 export const BuildingTitle = ({ building, buildings, onSelectBuilding }) => {
   const [isOpen, setIsOpen] = useState(false);
   const canSwitch = buildings.length > 1;
-  const name = <span className="line-clamp-2 break-keep break-words text-m-card font-semibold text-ink">{building.name}</span>;
+  const name = <span className="line-clamp-2 break-keep break-words text-section font-bold text-ink">{building.name}</span>;
   return (
     <h1 className="min-w-0">
       {canSwitch ? (
@@ -46,27 +47,37 @@ export const BuildingTitle = ({ building, buildings, onSelectBuilding }) => {
   );
 };
 
-// 상단 바 밑 한 줄: 인증 배지 · 지역 · 닉네임 버튼(누르면 닉네임 시트). 좁으면 줄을 바꾼다(자르지 않음)
+// 요약 카드 안 한 줄: 인증 칩 · 지역 · 닉네임 버튼(누르면 닉네임 시트). 좁으면 줄을 바꾼다(자르지 않음). 닉네임 버튼은 누르는 곳 44px
 export const HeaderInfoLine = ({ building, reason, nickname }) => (
-  <DotLine className="text-m-sub text-ink-2">
-    <span className="inline-flex min-h-11 items-center">
+  <DotLine className="text-m-label text-ink-3">
+    <span className="inline-flex items-center">
       <VerificationBadge blockedReason={reason} />
     </span>
     <span>{building.regionName}</span>
     {nickname && (
-      <button type="button" onClick={() => nickname.open()} className="min-h-11 whitespace-nowrap text-left text-m-sub font-semibold text-ink-2">
+      <button type="button" onClick={() => nickname.open()} className="min-h-11 whitespace-nowrap text-left text-m-label font-semibold text-ink-2">
         {nicknameButtonText(nickname.nickname)}
       </button>
     )}
   </DotLine>
 );
 
-// 칩 줄 — 탭 대신. top: 상단 바 높이(px, 앱 틀이 잰다) — 그 밑에 붙어 있게.
-// 칩 다섯 개가 360px 폭에도 한 줄에 들어간다(넘치면 가로로 밀어 본다 — 칩 줄 안에서만)
+// 흰 요약 카드(A-탭 첫 화면 맨 위 — 초록 면이 아니다). 단지 이름 ▾ · 정보 한 줄 · 범위 한 줄(scopeText — 목록 화면만, 선 아래).
+// 브리핑 칸 목록(region)에 섞이지 않게 section 이 아니라 div
+export const BuildingSummary = ({ frame, reason, scopeText }) => (
+  <div className="rounded-panel bg-surface px-4 py-3">
+    <BuildingTitle building={frame.building} buildings={frame.buildings} onSelectBuilding={frame.onSelectBuilding} />
+    <HeaderInfoLine building={frame.building} reason={reason} nickname={frame.nickname} />
+    {scopeText && <p className="mt-1 break-words border-t border-line pt-2 text-m-label text-ink-3">{scopeText}</p>}
+  </div>
+);
+
+// 칩 줄 — 탭 대신(design.md §7-8 칩 모양: 보이는 32 · 누르는 44, 선택 초록 면). top: 상단 바 높이(px, 앱 틀이 잰다) — 그 밑에 붙어 있게.
+// 칩 다섯 개가 360px 폭에도 한 줄에 들어간다(넘치면 가로로 밀어 본다 — 칩 줄 안에서만). 화면 끝까지 닿는 회색 띠(SHELL_BLEED_X)
 export const SectionChips = ({ activeSection, top }) => {
   const navigate = useNavigate();
   return (
-    <nav aria-label="커뮤니티 메뉴" style={{ top }} className="sticky z-[5] -mx-5 flex gap-1.5 overflow-x-auto bg-ground px-5 py-1.5 [scrollbar-width:none]">
+    <nav aria-label="커뮤니티 메뉴" style={{ top }} className={`sticky z-10 flex gap-1.5 overflow-x-auto bg-ground [scrollbar-width:none] ${SHELL_BLEED_X}`}>
       {COMMUNITY_SECTIONS.map((section) => {
         const isActive = section.key === activeSection;
         return (
@@ -75,11 +86,9 @@ export const SectionChips = ({ activeSection, top }) => {
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => navigate(`${COMMUNITY_PATH}/${section.key}`)}
-            className={`flex min-h-11 flex-none items-center whitespace-nowrap rounded-full border px-3 text-m-label ${
-              isActive ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface font-medium text-ink-2'
-            }`}
+            className="flex min-h-11 flex-none items-center"
           >
-            {section.label}
+            <span className={appChipClass(isActive)}>{section.label}</span>
           </button>
         );
       })}
@@ -112,7 +121,7 @@ const BuildingSwitchSheet = ({ buildings, activeComplexId, onPick, onClose }) =>
   return (
     <CommunityDialogFrame dialogRef={dialogRef} labelledBy="community-building-switch-title" onClose={onClose} sheet={sheet}>
       <div className="flex items-center justify-between gap-4">
-        <h2 id="community-building-switch-title" className="text-section font-semibold text-ink">
+        <h2 id="community-building-switch-title" className="text-section font-bold text-ink">
           건물 바꾸기
         </h2>
         <button

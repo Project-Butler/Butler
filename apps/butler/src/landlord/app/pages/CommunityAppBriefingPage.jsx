@@ -48,8 +48,9 @@ const MarketCard = ({ building, band, onMore }) => {
   else if (state === 'EMPTY') body = <AppNote>{emptyText}</AppNote>;
   else {
     body = (
-      <div className="space-y-1 px-4 py-3">
-        {summary.headline && <p className="font-num text-num-kpi font-bold tabular-nums text-ink">{summary.headline}</p>}
+      <div className="space-y-1 px-4 pb-3">
+        {/* 핵심 숫자는 accent(design.md §4-1 "내 자산 큰 숫자" 28 accent) */}
+        {summary.headline && <p className="font-num text-num-kpi font-bold tabular-nums text-accent">{summary.headline}</p>}
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {summary.changeText && <span className="font-num text-num-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
           <span className="font-num text-m-sub tabular-nums text-ink-3">{summary.caption}</span>

@@ -1,9 +1,9 @@
 import { Children } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { StatusDot } from '../../../web/components/CommunityLayout/StatusDot';
 import { AuthorName } from '../../../web/components/CommunityNickname/AuthorName';
-import { DdayBadge } from '../../../web/components/CommunityPoll/DdayBadge';
-import { ScopeChip } from '../../../web/components/CommunityPoll/ScopeChip';
-import { VotedBadge } from '../../../web/components/CommunityPoll/VotedBadge';
+import { DdayText } from '../../../web/components/CommunityPoll/DdayBadge';
+import { scopeLabel } from '../../../web/components/CommunityPoll/ScopeChip';
 import { getCategoryLabel } from '../../../web/utils/communityBoardLabels';
 import { formatKstDate, formatKstShortDate } from '../../../web/utils/communityFormat';
 import { formatDealAmount } from '../../../web/pages/CommunityMarketPage';
@@ -13,11 +13,12 @@ import { formatWon } from '../../../web/utils/communityMarketSummary';
 //   제목이 맨 위, 최대 2줄(넘치면 말줄임). 제목 칸은 폭을 다 쓰고(flex-1) 줄어들어 사라지지 않는다(data-row-title — 점검 스크립트가 본다)
 //   그 아래 작은 글씨 한 줄(넘치면 줄을 바꾼다 — 자르지 않음): 분류 · 닉네임(괄호 표기 그대로) · 날짜 · [댓글 수] / 언론사 · 날짜 / 범위 · D-day · 참여 · 참여함
 //   줄 전체가 눌리고 높이는 44px 이상. 문구 · 날짜 모양 · [댓글 수] 표기는 PC 와 같다(같은 utils · 같은 작은 부품)
+//   글자: 제목 15/500 · 보조 13 ink-3(design.md §4-1 앱 목록). 목록 안이라 색 칩 대신 글자 · 점 + 글자(§8, 12/1 결정 D3 — 웹 투표 카드 · 뉴스 줄과 같은 부품)
 
 const ROW = 'border-t border-line first:border-t-0';
 const PRESSABLE = 'flex min-h-11 w-full text-left active:bg-surface-2';
-const TITLE = 'line-clamp-2 break-words text-m-card font-semibold text-ink';
-const META = 'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-m-sub text-ink-3';
+const TITLE = 'line-clamp-2 break-words text-card-sm font-medium text-ink';
+const META_TEXT = 'text-m-label text-ink-3';
 
 // 가운데 점(·)으로 잇는 짧은 정보 줄(목록 줄 아래 · 앱 머리). 점은 뒤 칸의 왼쪽 여백(pl-4)에 그리고, 칸이 줄을 바꿔 줄 맨 앞에 오면
 // 그 여백이 왼쪽 바깥(-ml-4)으로 밀려 점만 잘린다 — 좁은 폭 · 긴 값에서 점이 줄 끝이나 줄 앞에 매달리지 않는다.
@@ -42,7 +43,7 @@ export const AppPostRow = ({ post, onOpen }) => (
       <span data-row-title className={TITLE}>
         {post.title}
       </span>
-      <DotLine className="text-m-sub text-ink-3">
+      <DotLine className={META_TEXT}>
         <span className="font-semibold text-ink-2">{getCategoryLabel(post.category)}</span>
         <AuthorName nickname={post.authorNickname} label={post.authorLabel} wrap />
         <span className="whitespace-nowrap">
@@ -59,7 +60,7 @@ export const AppPostRow = ({ post, onOpen }) => (
 );
 
 // 기사 한 줄(브리핑 최근 뉴스 · 뉴스 화면). 줄 전체가 원문 링크(새 창), 바깥 링크 표시는 오른쪽 끝.
-// dateFormat: 'short'(브리핑 — MM-DD) | 'long'(뉴스 화면 — YYYY-MM-DD) — PC 각 화면과 같다. isComplex: 앞에 "우리 단지" 칩(브리핑)
+// dateFormat: 'short'(브리핑 — MM-DD) | 'long'(뉴스 화면 — YYYY-MM-DD) — PC 각 화면과 같다. isComplex: 날짜 줄 앞에 "● 우리 단지"(점 + 글자)
 export const AppNewsRow = ({ item, dateFormat = 'long', isComplex = false }) => (
   <li className={ROW}>
     <a href={item.url} target="_blank" rel="noopener noreferrer" className={`${PRESSABLE} items-start gap-3 px-4 py-3`}>
@@ -67,11 +68,9 @@ export const AppNewsRow = ({ item, dateFormat = 'long', isComplex = false }) => 
         <span data-row-title className={TITLE}>
           {item.title}
         </span>
-        <span className="flex items-start gap-1.5">
-          {isComplex && (
-            <span className="flex-none rounded-chip bg-accent-soft px-2 py-0.5 text-m-chip font-semibold text-accent-strong">우리 단지</span>
-          )}
-          <DotLine className="min-w-0 flex-1 text-m-sub text-ink-3">
+        <span className="flex items-start gap-2">
+          {isComplex && <StatusDot tone="accent">우리 단지</StatusDot>}
+          <DotLine className={`min-w-0 flex-1 ${META_TEXT}`}>
             {item.publisher && <span>{item.publisher}</span>}
             <Num>{dateFormat === 'short' ? formatKstShortDate(item.publishedAt) : formatKstDate(item.publishedAt)}</Num>
           </DotLine>
@@ -82,21 +81,21 @@ export const AppNewsRow = ({ item, dateFormat = 'long', isComplex = false }) => 
   </li>
 );
 
-// 투표 한 줄(브리핑 최근 투표 · 투표 목록): 제목 / 범위 칩 · D-day · 참여 N명 · 참여함/미참여 — PC 투표 카드(PollCard)와 같은 정보
+// 투표 한 줄(브리핑 최근 투표 · 투표 목록): 제목 / 범위 · D-day · 참여 N명 · ● 참여함/미참여 — PC 투표 카드(PollCard)와 같은 정보 · 같은 부품
 export const AppPollRow = ({ poll, dongName, onOpen }) => (
   <li className={ROW}>
-    <button type="button" onClick={() => onOpen(poll.id)} className={`${PRESSABLE} flex-col gap-1.5 px-4 py-3`}>
+    <button type="button" onClick={() => onOpen(poll.id)} className={`${PRESSABLE} flex-col gap-1 px-4 py-3`}>
       <span data-row-title className={TITLE}>
         {poll.title}
       </span>
-      <span className={META}>
-        <ScopeChip scope={poll.scope} dongName={dongName} />
-        <DdayBadge closesAt={poll.closesAt} isClosed={poll.isClosed} />
-        <span>
+      <DotLine className={META_TEXT}>
+        <span className="font-semibold text-ink-2">{scopeLabel(poll.scope, dongName)}</span>
+        <DdayText closesAt={poll.closesAt} isClosed={poll.isClosed} />
+        <span className="whitespace-nowrap">
           참여 <Num>{poll.voteCount}</Num>명
         </span>
-        <VotedBadge hasVoted={poll.hasVoted} />
-      </span>
+        <StatusDot tone={poll.hasVoted ? 'ok' : 'muted'}>{poll.hasVoted ? '참여함' : '미참여'}</StatusDot>
+      </DotLine>
     </button>
   </li>
 );

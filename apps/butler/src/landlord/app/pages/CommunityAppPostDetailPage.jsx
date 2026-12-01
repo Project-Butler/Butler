@@ -19,8 +19,9 @@ const MAX_COMMENT_LENGTH = 1000; // CommunityComment.body VarChar(1000) — PC �
 
 // 앱 글 상세 — PC 글 상세(CommunityPostDetailPage)의 휴대폰 배치. 데이터 · 댓글 쓰기/지우기 · 글 지우기 · 신고 · 닉네임 확인은
 // PC 와 같은 훅(usePostDetailState), 문구도 같다. 배치만:
-//   제목(폭 전체, 줄을 바꾼다) → 분류 · 작성자 · 인증 완료 · 날짜(줄을 바꾼다) → 신고 · 수정 · 삭제(44px 글자 버튼) → 본문 카드 → 댓글 카드
-//   PC 의 "제목 줄 오른쪽 작은 버튼"이 제목을 좁히지 않게 그 아래 줄로. 잠금(인증 전)은 작은 안내 카드. 신고는 아래 시트(같은 문구)
+//   A-상세(design.md §6-4): 주제별 흰 카드 — 글 카드(제목 18/700 · 분류 · 작성자 · 인증 칩 · 날짜 · 신고/수정/삭제 → 선 아래 본문) → 댓글 카드
+//   PC 의 "제목 줄 오른쪽 작은 버튼"이 제목을 좁히지 않게 그 아래 줄로. 잠금(미인증)은 글 카드 아래 작은 안내 카드. 신고는 아래 시트(같은 문구)
+//   [등록]은 댓글 카드 안 입력 옆에 둔다(하단 고정 버튼으로 옮기지 않음 — 입력과 떨어지면 무엇을 등록하는지 흐려진다)
 export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, onEdit }) => {
   const {
     post,
@@ -45,17 +46,17 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
     <CommunityAppSubFrame frame={frame} blockedReason={data?.writeBlockedReason ?? null}>
       {post.isPending && <LoadingStatus />}
       {post.isError && (
-        <div className="overflow-hidden rounded-card border border-line bg-surface">
+        <div className="overflow-hidden rounded-panel bg-surface">
           <AppNote tone="error">{getErrorMessage(post.error)}</AppNote>
         </div>
       )}
 
       {data && (
         <>
-          <article className="space-y-3">
+          <article className="space-y-3 rounded-panel bg-surface px-4 py-3">
             <div className="space-y-2">
-              <h2 className="break-words text-m-h1 font-semibold text-ink">{data.title}</h2>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-m-sub">
+              <h2 className="break-words text-section font-bold text-ink">{data.title}</h2>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-m-label">
                 <CategoryChip category={data.category} />
                 <AuthorName nickname={data.authorNickname} label={data.authorLabel} wrap />
                 {/* 인증 칩 — PC 와 같은 부품(남색 + 체크) */}
@@ -82,29 +83,28 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
                 </div>
               )}
             </div>
-            {data.locked ? (
-              <AppLockedNotice description="권리자 인증을 마치면 글 본문과 댓글을 볼 수 있어요" onVerify={frame.verify} />
-            ) : (
-              <div className="rounded-card border border-line bg-surface p-4">
+            {!data.locked && (
+              <div className="border-t border-line pt-3">
                 <p className="whitespace-pre-wrap break-words text-body leading-relaxed text-ink">{data.body}</p>
               </div>
             )}
           </article>
+          {data.locked && <AppLockedNotice description="권리자 인증을 마치면 글 본문과 댓글을 볼 수 있어요" onVerify={frame.verify} />}
 
           {isReported && <NoticeBox tone="info">신고가 접수되었습니다.</NoticeBox>}
           {actionError && <NoticeBox>{actionError}</NoticeBox>}
 
           {!data.locked && (
-            <section aria-labelledby="community-comments-title" className="overflow-hidden rounded-card border border-line bg-surface">
-              <h2 id="community-comments-title" className="border-b border-line px-4 py-3 text-m-card font-semibold text-ink">
+            <section aria-labelledby="community-comments-title" className="overflow-hidden rounded-panel bg-surface">
+              <h2 id="community-comments-title" className="px-4 pb-2 pt-3 text-section font-bold text-ink">
                 댓글 <span className="font-num tabular-nums">{data.commentCount}</span>
               </h2>
               {data.comments.length > 0 && (
                 <ul>
                   {data.comments.map((comment) => (
-                    <li key={comment.id} className="space-y-1 border-b border-line px-4 py-3">
+                    <li key={comment.id} className="space-y-1 border-t border-line px-4 py-3">
                       <div className="flex items-start justify-between gap-2">
-                        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1 text-m-sub">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 py-1 text-m-label">
                           <AuthorName nickname={comment.authorNickname} label={comment.authorLabel} wrap />
                           <span className="whitespace-nowrap font-num font-medium tabular-nums text-ink-3">{formatKstDateTime(comment.createdAt)}</span>
                         </span>
@@ -121,7 +121,7 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
                   ))}
                 </ul>
               )}
-              <form onSubmit={submitComment} className="flex items-start gap-2 px-4 py-3 [&_.rounded-input>input]:min-h-11">
+              <form onSubmit={submitComment} className="flex items-start gap-2 border-t border-line px-4 py-3 [&_.rounded-input>input]:min-h-11">
                 <TextField
                   className="min-w-0 flex-1"
                   aria-label="댓글"
