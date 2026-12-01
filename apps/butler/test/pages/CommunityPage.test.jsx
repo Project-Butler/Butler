@@ -165,13 +165,14 @@ describe('인증 전 미리보기', () => {
     expect(screen.queryByRole('button', { name: '투표하기' })).not.toBeInTheDocument();
   });
 
-  it('게시판 목록: 머리 배지 "인증 전" · 안내 줄 · 글쓰기 비활성과 이유', async () => {
+  // 배지 문구는 12/1 개편에서 "인증 전" → "미인증"(design.md §2-2 화면 표기)
+  it('게시판 목록: 머리 배지 "미인증" · 안내 줄 · 글쓰기 비활성과 이유', async () => {
     api.getMyBuildings.mockResolvedValue([UNVERIFIED]);
     api.getCommunityPostList.mockResolvedValue(listPage([LOCKED_POST]));
     renderAt('/community/board');
 
     expect(await screen.findByText(LOCKED_POST.title)).toBeInTheDocument();
-    expect(screen.getByText('인증 전')).toBeInTheDocument();
+    expect(screen.getByText('미인증')).toBeInTheDocument();
     expect(screen.getByText('권리자 인증을 마치면 글을 읽고 투표에 참여할 수 있어요')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /글쓰기/ })).toBeDisabled();
     expect(screen.getByText('글을 쓰려면 권리자 인증이 필요합니다')).toBeInTheDocument();

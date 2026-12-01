@@ -1,6 +1,6 @@
 import { useGetCommunityPostList } from '../../hooks/useGetCommunityPostList';
+import { getCategoryLabel } from '../../utils/communityBoardLabels';
 import { formatKstShortDate } from '../../utils/communityFormat';
-import { CategoryChip } from '../CommunityBoard/CategoryChip';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
@@ -13,8 +13,8 @@ export const useBriefingPosts = ({ building }) => {
   return { list, posts: list.data?.pages[0]?.data ?? [] };
 };
 
-// 브리핑 — 최근 게시글: 게시판 목록 API 를 5건만. 분류 칩 · 제목(한 줄) · 댓글 수 · 날짜.
-// 줄을 누르면 글 상세 — 인증 전이면 서버가 본문을 주지 않아 잠금 화면이 된다.
+// 브리핑 — 최근 게시글: 게시판 목록 API 를 5건만. 분류 · 제목(한 줄) · 댓글 수 · 날짜.
+// 줄을 누르면 글 상세 — 미인증이면 서버가 본문을 주지 않아 잠금 화면이 된다.
 export const BriefingPosts = ({ building, dongName, onOpen, onMore, className = '' }) => {
   const { list, posts } = useBriefingPosts({ building });
 
@@ -26,13 +26,14 @@ export const BriefingPosts = ({ building, dongName, onOpen, onMore, className = 
     body = (
       <ul>
         {posts.map((post) => (
-          <li key={post.id} className="border-b border-line last:border-b-0">
+          <li key={post.id} className="border-t border-line">
+            {/* 회색 카드 안 줄이라 hover 는 흰 면. 분류는 칩 대신 글자 — 회색 칩(surface-2)은 회색 카드 위에서 묻히고, 목록 줄이라 칩을 두지 않는다 */}
             <button
               type="button"
               onClick={() => onOpen(post.id)}
-              className="flex w-full items-center gap-2.5 px-5 py-3 text-left hover:bg-surface-2"
+              className="flex w-full items-center gap-2.5 px-6 py-3 text-left hover:bg-surface"
             >
-              <CategoryChip category={post.category} />
+              <span className="flex-none whitespace-nowrap text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</span>
               <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">{post.title}</span>
               {post.commentCount > 0 && (
                 <span className="flex-none font-num text-chip font-semibold tabular-nums text-accent-strong" aria-label={`댓글 ${post.commentCount}개`}>

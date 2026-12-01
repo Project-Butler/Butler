@@ -1,13 +1,13 @@
 import { Pencil } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY_PATH } from '../routes';
-import { Button, Card } from '@butler/ui';
+import { Button } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetCommunityPostList } from '../hooks/useGetCommunityPostList';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import { getBlockedMessage, POST_CATEGORIES } from '../utils/communityBoardLabels';
 import { CategoryChip } from '../components/CommunityBoard/CategoryChip';
-import { ChipGroup } from '../components/CommunityBoard/ChipGroup';
+import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { MineToggle } from '../components/CommunityBoard/MineToggle';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
@@ -58,14 +58,16 @@ export const usePostListState = ({ frame, building }) => {
 
 // 게시판 목록 화면.
 // 법정동 단위 — 다른 단지 글이 섞여 보이는 것이 의도다. 분류·내 글 필터는 주소의 쿼리(?category=&mine=true)에 두어
-// 새로고침·뒤로가기에도 남는다. 목록은 "더 보기"로 이어 붙인다. 표는 BuildingListPage 와 같은 클래스.
+// 새로고침·뒤로가기에도 남는다. 목록은 "더 보기"로 이어 붙인다.
+// 배치(W-목록 표 규칙, design.md §8-4): 분류 칩(공용 FilterChip, 넘치면 가로 스크롤) · 내 글 · [글쓰기] → 카드 없이 흰 바탕 위 표
+// (머리 행 surface-2, 줄 사이 line, hover surface-2, 칸 여백 12 / 16).
 export const CommunityPostListPage = ({ frame, building }) => {
   const { category, mine, setFilter, list, posts, canWrite, blockedReason, dongName, openPost, openWrite } = usePostListState({ frame, building });
 
   return (
     <CommunityFrame frame={frame} section="board" scopeText={`${dongName} 임대인`} blockedReason={blockedReason}>
       <div className="flex flex-wrap items-center gap-3">
-        <ChipGroup label="게시판 분류" options={CATEGORY_FILTERS} value={category} onChange={(value) => setFilter({ category: value })} wrap />
+        <FilterChips label="게시판 분류" options={CATEGORY_FILTERS} value={category} onChange={(value) => setFilter({ category: value })} />
         <MineToggle checked={mine} onChange={(value) => setFilter({ mine: value })} />
         {list.isSuccess && !canWrite && (
           <span className="ml-auto text-sub text-ink-3">{getBlockedMessage(blockedReason)}</span>
@@ -84,14 +86,14 @@ export const CommunityPostListPage = ({ frame, building }) => {
           // 게시판 빈 상태
           <EmptyState title="아직 글이 없습니다." description="첫 글을 남겨 보세요." />
         ) : (
-          <Card className="overflow-hidden p-0">
+          <div>
             <table className="w-full text-body">
               <thead>
                 <tr className="border-b border-line bg-surface-2 text-left text-chip text-ink-3">
-                  <th className="w-28 px-5 py-2.5 font-medium">분류</th>
-                  <th className="px-3 py-2.5 font-medium">제목</th>
-                  <th className="w-[32%] px-3 py-2.5 font-medium">작성자</th>
-                  <th className="w-24 px-5 py-2.5 font-medium">작성일</th>
+                  <th className="w-28 px-4 py-2.5 font-medium">분류</th>
+                  <th className="px-4 py-2.5 font-medium">제목</th>
+                  <th className="w-1/3 px-4 py-2.5 font-medium">작성자</th>
+                  <th className="w-24 px-4 py-2.5 font-medium">작성일</th>
                 </tr>
               </thead>
               <tbody>
@@ -99,12 +101,12 @@ export const CommunityPostListPage = ({ frame, building }) => {
                   <tr
                     key={post.id}
                     onClick={() => openPost(post.id)}
-                    className="cursor-pointer border-b border-line last:border-b-0 hover:bg-surface-2"
+                    className="cursor-pointer border-b border-line hover:bg-surface-2"
                   >
-                    <td className="px-5 py-3.5">
+                    <td className="px-4 py-3">
                       <CategoryChip category={post.category} />
                     </td>
-                    <td className="px-3 py-3.5">
+                    <td className="px-4 py-3">
                       {/* 키보드로도 열 수 있게 제목은 버튼. 행 클릭과 겹치지 않게 전파를 막는다 */}
                       <button
                         type="button"
@@ -123,22 +125,22 @@ export const CommunityPostListPage = ({ frame, building }) => {
                       )}
                     </td>
                     {/* "닉네임 (괄호 표기)" — 칸이 좁으면 괄호 부분만 말줄임(max-w-0 으로 칸 너비를 머리 줄에 맞춘다) */}
-                    <td className="max-w-0 px-3 py-3.5">
+                    <td className="max-w-0 px-4 py-3">
                       <AuthorName nickname={post.authorNickname} label={post.authorLabel} />
                     </td>
-                    <td className="px-5 py-3.5 font-num tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</td>
+                    <td className="px-4 py-3 font-num tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
             {list.hasNextPage && (
-              <div className="border-t border-line p-4 text-center">
+              <div className="p-4 text-center">
                 <Button variant="secondary" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
                   더 보기
                 </Button>
               </div>
             )}
-          </Card>
+          </div>
         ))}
     </CommunityFrame>
   );

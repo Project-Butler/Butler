@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Card, TextField } from '@butler/ui';
+import { Button, TextField } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { usePatchCommunityPost } from '../hooks/usePatchCommunityPost';
 import { usePostCommunityPost } from '../hooks/usePostCommunityPost';
@@ -7,12 +7,13 @@ import { toApiError, toFieldErrors } from '../../../shared/apiError';
 import { POST_CATEGORIES } from '../utils/communityBoardLabels';
 import { ChipGroup } from '../components/CommunityBoard/ChipGroup';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
+import { FormSurface } from '../components/CommunityLayout/FormSurface';
 
 const MAX_TITLE_LENGTH = 100; // CommunityPost.title VarChar(100)
 const MAX_BODY_LENGTH = 5000; // 서버 검증과 같은 값
 
-// 글쓰기 · 수정 화면(max-w-3xl). 전용 디자인이 없어 이미 있는 것을 조합했다:
-// 폼은 BuildingEditPage 처럼 Card 안, 분류는 게시판 분류 칩, 제목은 @butler/ui TextField, 내용은 BuildingEditPage 의 설명 칸 모양,
+// 글쓰기 · 수정 화면. 전용 디자인이 없어 이미 있는 것을 조합했다:
+// 폼은 W-폼(카드 없이 흰 바탕 — 앱은 흰 카드, FormSurface), 분류는 폼 칩(ChipGroup), 제목은 @butler/ui TextField, 내용은 BuildingEditPage 의 설명 칸 모양,
 // 버튼은 폼 아래 오른쪽 [취소] [등록](A팀 관행), 오류는 NoticeBox.
 // 떠날 때 입력 확인은 두지 않는다.
 // post 가 있으면 수정 — 작성자 표기는 서버가 바꾸지 않는다.
@@ -57,8 +58,8 @@ export const CommunityPostWritePage = ({ frame, building, post = null, defaultCa
   return (
     <CommunityFrame frame={frame} section="board" onBack={onBack} narrow>
       <form onSubmit={submit} noValidate>
-        <Card className="space-y-6 p-6">
-          <h2 className="text-section font-semibold text-ink">{post ? '글 수정' : '글쓰기'}</h2>
+        <FormSurface className="space-y-6">
+          <h2 className="text-section font-bold text-ink">{post ? '글 수정' : '글쓰기'}</h2>
           <div className="flex flex-col gap-1.5">
             <span className="text-label font-semibold text-ink">분류</span>
             <ChipGroup
@@ -108,7 +109,7 @@ export const CommunityPostWritePage = ({ frame, building, post = null, defaultCa
               {post ? '수정' : '등록'}
             </Button>
           </div>
-        </Card>
+        </FormSurface>
       </form>
     </CommunityFrame>
   );

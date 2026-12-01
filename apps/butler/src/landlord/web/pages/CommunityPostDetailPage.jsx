@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Flag } from 'lucide-react';
-import { Badge, Button, Card, TextField } from '@butler/ui';
+import { Button, TextField } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useDeleteCommunityComment } from '../hooks/useDeleteCommunityComment';
 import { useDeleteCommunityPost } from '../hooks/useDeleteCommunityPost';
@@ -12,6 +12,7 @@ import { ReportDialog } from '../components/CommunityBoard/ReportDialog';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { LockedCard } from '../components/CommunityLayout/LockedCard';
+import { VerificationBadge } from '../components/CommunityLayout/VerificationBadge';
 import { AuthorName } from '../components/CommunityNickname/AuthorName';
 import { getBlockedMessage } from '../utils/communityBoardLabels';
 import { formatKstDateTime } from '../utils/communityFormat';
@@ -29,9 +30,10 @@ const TextButton = ({ children, ...props }) => (
   </button>
 );
 
-// 글 상세 화면(max-w-3xl).
-// 제목 → 분류 · 작성자 · 작성일 → 본문 카드, 제목 줄 오른쪽에 작은 글자 버튼(내 글: 수정 · 삭제 / 남의 글: 신고).
-// 댓글은 아래 별도 카드(목록 + 맨 아래 입력칸). 작성자 옆 '인증 완료'는 글쓴이 표기다 — 글은 인증을 마친 임대인만 쓴다.
+// 글 상세 화면(max-w-3xl, W-상세 — 카드 없이 흰 바탕).
+// 제목 → 분류 · 작성자 · 작성일 → 선 아래 본문, 제목 줄 오른쪽에 작은 글자 버튼(내 글: 수정 · 삭제 / 남의 글: 신고).
+// 댓글은 그 아래 선으로 나눈 섹션(제목 18/700 + 목록 + 맨 아래 입력칸). 작성자 옆 '인증 완료'(남색 + 체크 — 인증 칩)는 글쓴이 표기다 — 글은 인증을 마친 임대인만 쓴다.
+// 잠금 안내만 회색 카드(LockedCard).
 // 머리의 배지는 보는 사람의 이 법정동 자격(writeBlockedReason)이다. 자격이 없어도 내 글·댓글 삭제는 된다(수정은 안 됨).
 // 인증 전 미리보기(locked)면 서버가 본문 · 댓글을 주지 않는다 — 제목 · 분류 · 작성자 · 날짜 아래에 잠금 카드, 신고 · 댓글 없음.
 // 글 상세의 데이터 · 댓글 쓰기/지우기 · 글 지우기 · 신고 상태. 앱 글 상세(app CommunityAppPostDetailPage)도 같은 것을 쓴다 — 동작이 PC 와 같게.
@@ -139,7 +141,7 @@ export const CommunityPostDetailPage = ({ postId, frame, building, onBack, onEdi
           <article className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-start justify-between gap-4">
-                <h2 className="min-w-0 break-words text-section font-semibold text-ink">{data.title}</h2>
+                <h2 className="min-w-0 break-words text-section font-bold text-ink">{data.title}</h2>
                 <div className="flex flex-none gap-4">
                   {data.isMine ? (
                     <>
@@ -161,19 +163,16 @@ export const CommunityPostDetailPage = ({ postId, frame, building, onBack, onEdi
               <div className="flex flex-wrap items-center gap-2">
                 <CategoryChip category={data.category} />
                 <AuthorName nickname={data.authorNickname} label={data.authorLabel} />
-                <Badge tone="success" className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <i aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-ok" />
-                  인증 완료
-                </Badge>
+                <VerificationBadge />
                 <span className="font-num text-sub font-medium tabular-nums text-ink-3">{formatKstDateTime(data.createdAt)}</span>
               </div>
             </div>
             {data.locked ? (
               <LockedCard description="권리자 인증을 마치면 글 본문과 댓글을 볼 수 있어요" onVerify={frame.verify} />
             ) : (
-              <Card className="p-6">
+              <div className="border-t border-line pt-5">
                 <p className="whitespace-pre-wrap break-words text-body leading-relaxed text-ink">{data.body}</p>
-              </Card>
+              </div>
             )}
           </article>
 
@@ -181,9 +180,8 @@ export const CommunityPostDetailPage = ({ postId, frame, building, onBack, onEdi
           {actionError && <NoticeBox>{actionError}</NoticeBox>}
 
           {!data.locked && (
-          <Card className="p-6">
-            <section aria-labelledby="community-comments-title" className="space-y-3">
-              <h2 id="community-comments-title" className="text-section font-semibold text-ink">
+            <section aria-labelledby="community-comments-title" className="space-y-3 border-t border-line pt-6">
+              <h2 id="community-comments-title" className="text-section font-bold text-ink">
                 댓글 <span className="font-num tabular-nums">{data.commentCount}</span>
               </h2>
               {data.comments.length > 0 && (
@@ -225,7 +223,6 @@ export const CommunityPostDetailPage = ({ postId, frame, building, onBack, onEdi
                 </Button>
               </form>
             </section>
-          </Card>
           )}
         </>
       )}

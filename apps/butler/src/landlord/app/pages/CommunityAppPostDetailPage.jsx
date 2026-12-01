@@ -1,8 +1,9 @@
 import { Flag } from 'lucide-react';
-import { Badge, Button, TextField } from '@butler/ui';
+import { Button, TextField } from '@butler/ui';
 import { CategoryChip } from '../../web/components/CommunityBoard/CategoryChip';
 import { ReportDialog } from '../../web/components/CommunityBoard/ReportDialog';
 import { LoadingStatus } from '../../web/components/CommunityLayout/LoadingStatus';
+import { VerificationBadge } from '../../web/components/CommunityLayout/VerificationBadge';
 import { AuthorName } from '../../web/components/CommunityNickname/AuthorName';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { usePostDetailState } from '../../web/pages/CommunityPostDetailPage';
@@ -57,10 +58,8 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 text-m-sub">
                 <CategoryChip category={data.category} />
                 <AuthorName nickname={data.authorNickname} label={data.authorLabel} wrap />
-                <Badge tone="success" className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                  <i aria-hidden="true" className="block h-1.5 w-1.5 rounded-full bg-ok" />
-                  인증 완료
-                </Badge>
+                {/* 인증 칩 — PC 와 같은 부품(남색 + 체크) */}
+                <VerificationBadge />
                 <span className="font-num font-medium tabular-nums text-ink-3">{formatKstDateTime(data.createdAt)}</span>
               </div>
               {(data.isMine || !data.locked) && (

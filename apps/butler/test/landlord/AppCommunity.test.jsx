@@ -243,11 +243,12 @@ describe('앱 커뮤니티: 하위 화면 · 뒤로 가기', () => {
 });
 
 describe('앱 커뮤니티: PC 와 같은 상태 · 규칙', () => {
-  it('인증 전(미리보기) — PC 와 같은 안내 한 줄 + [권리자 인증하기](앱의 권리자 인증 화면으로), 배지 "인증 전"', async () => {
+  // 배지 문구는 12/1 개편에서 "인증 전" → "미인증"(design.md §2-2 화면 표기 — PC 와 같은 부품)
+  it('미인증(미리보기) — PC 와 같은 안내 한 줄 + [권리자 인증하기](앱의 권리자 인증 화면으로), 배지 "미인증"', async () => {
     api.getMyBuildings.mockResolvedValue([building({ verificationStatus: 'UNVERIFIED', verifyPropertyId: 'property-9' })]);
     renderAt('/landlord/community/briefing');
     expect(await screen.findByText('권리자 인증을 마치면 글을 읽고 투표에 참여할 수 있어요', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.getByText('인증 전')).toBeInTheDocument();
+    expect(screen.getByText('미인증')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '권리자 인증하기' }));
     expect(where()).toBe('/landlord/properties/property-9/verify');
   });

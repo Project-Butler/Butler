@@ -5,7 +5,7 @@ import { Button } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetCommunityPollList } from '../hooks/useGetCommunityPollList';
 import { getErrorMessage } from '../utils/getErrorMessage';
-import { ChipGroup } from '../components/CommunityBoard/ChipGroup';
+import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
@@ -56,7 +56,8 @@ export const usePollListState = ({ frame, building }) => {
 };
 
 // 투표 목록 화면.
-// 도구 줄: 범위 칩(전체 · 우리 단지 · 법정동) + 진행중/마감 + [투표 만들기], 아래 면책 문구(상시), 카드 두 칸.
+// 도구 줄: 범위 칩(전체 · 우리 단지 · 법정동 — 공용 FilterChip) + 진행중/마감(공용 SegmentedControl) + [투표 만들기],
+// 아래 면책 문구(상시), 흰 바탕 위 회색 카드 두 칸(카드 안은 칩 대신 글자 · 점 + 글자 — PollCard).
 // 필터는 주소 쿼리(?scope=COMPLEX|REGION&status=CLOSED)에 둔다. "우리 단지"는 현재 건물의 단지다.
 // 만들기 버튼은 법정동 자격이 있을 때만(목록 meta canWrite).
 export const CommunityPollListPage = ({ frame, building }) => {
@@ -69,13 +70,7 @@ export const CommunityPollListPage = ({ frame, building }) => {
     <CommunityFrame frame={frame} section="polls" scopeText={`${dongName} 임대인`} blockedReason={blockedReason}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <ChipGroup
-            label="투표 범위"
-            options={scopeOptions}
-            value={scope}
-            onChange={(value) => setFilter({ scope: value })}
-            wrap
-          />
+          <FilterChips label="투표 범위" options={scopeOptions} value={scope} onChange={(value) => setFilter({ scope: value })} />
           <StatusSegment className="w-44" value={status} onChange={(value) => setFilter({ status: value })} />
           {list.isSuccess && !canWrite && (
             <span className="ml-auto text-sub text-ink-3">{getBlockedMessage(blockedReason, 'poll')}</span>
@@ -100,7 +95,7 @@ export const CommunityPollListPage = ({ frame, building }) => {
           <EmptyState title={status === 'CLOSED' ? '마감된 투표가 없습니다.' : '진행 중인 투표가 없습니다.'} />
         ) : (
           <>
-            <ul aria-label="투표" className="grid gap-4 lg:grid-cols-2">
+            <ul aria-label="투표" className="grid gap-5 lg:grid-cols-2">
               {polls.map((poll) => (
                 <PollCard key={poll.id} poll={poll} dongName={dongName} onOpen={openPoll} />
               ))}

@@ -1,7 +1,7 @@
-import { Card } from '@butler/ui';
+import { CommunityCard } from './CommunityCard';
 
-// 빈 상태: Card 가운데 정렬 — 제목 한 줄 + 설명 한 줄 + 필요하면 버튼(BuildingListPage 빈 상태와 같은 모양).
-// bare 면 Card 없이 안쪽만(카드 안의 빈 상태).
+// 빈 상태: 카드 가운데 정렬 — 제목 한 줄 + 설명 한 줄 + 필요하면 버튼. 카드는 웹 회색 · 앱 흰 카드(CommunityCard, design.md §7-2).
+// 데이터가 없어도 카드 자리를 유지하고 안쪽에 안내만 둔다(design.md §6-1). bare 면 카드 없이 안쪽만(카드 안의 빈 상태).
 export const EmptyState = ({ title, description, children, bare = false }) => {
   const content = (
     <>
@@ -11,5 +11,5 @@ export const EmptyState = ({ title, description, children, bare = false }) => {
     </>
   );
   if (bare) return <div className="flex flex-col items-center gap-3 px-5 py-16 text-center">{content}</div>;
-  return <Card className="flex flex-col items-center gap-3 px-5 py-16 text-center">{content}</Card>;
+  return <CommunityCard className="flex flex-col items-center gap-3 px-6 py-16 text-center">{content}</CommunityCard>;
 };

@@ -50,8 +50,9 @@ export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
   else {
     // 다 모았거나 일부 모음 — 일부 모음이면 큰 숫자 · 증감은 조건이 맞을 때만(recentSummary), 차트는 못 모은 달을 비우고, 맨 아래 "N개월 기준"
     body = (
-      <div className="space-y-1 px-5 py-4">
-        {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-ink">{summary.headline}</div>}
+      <div className="space-y-1 px-6 pb-5">
+        {/* 핵심 숫자는 accent(design.md §3-1 "큰 값") */}
+        {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           {summary.changeText && <span className="font-num text-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
           <span className="font-num text-sub leading-tight tabular-nums text-ink-3">{summary.caption}</span>

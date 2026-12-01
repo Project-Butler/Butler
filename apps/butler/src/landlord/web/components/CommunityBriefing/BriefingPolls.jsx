@@ -17,8 +17,9 @@ export const useBriefingPolls = ({ building }) => {
   return { polls, isLoading: open.isPending || (needsClosed && closed.isPending), isError: open.isError };
 };
 
-// 브리핑 — 최근 투표: 진행 중인 것 먼저 최대 3개, 모자라면 최근 마감한 것으로 채운다. 투표 카드는 투표 목록 것 그대로.
-// 카드를 누르면 투표 상세 — 인증 전이면 서버가 선택지 · 결과를 주지 않아 잠금 화면이 된다.
+// 브리핑 — 최근 투표: 진행 중인 것 먼저 최대 3개, 모자라면 최근 마감한 것으로 채운다. 투표 카드는 투표 목록 것 그대로이고,
+// 회색 카드 안이라 흰 면(onPanel — 카드 안에 테두리 카드를 두지 않는다).
+// 카드를 누르면 투표 상세 — 미인증이면 서버가 선택지 · 결과를 주지 않아 잠금 화면이 된다.
 export const BriefingPolls = ({ building, dongName, onOpen, onMore, className = '' }) => {
   const { polls, isLoading, isError } = useBriefingPolls({ building });
 
@@ -28,9 +29,9 @@ export const BriefingPolls = ({ building, dongName, onOpen, onMore, className = 
   else if (polls.length === 0) body = <BriefingNote>{BRIEFING_POLLS_EMPTY_TEXT}</BriefingNote>;
   else {
     body = (
-      <ul className="grid gap-4 p-5 lg:grid-cols-3">
+      <ul className="grid gap-3 px-6 pb-6 lg:grid-cols-3">
         {polls.map((poll) => (
-          <PollCard key={poll.id} poll={poll} dongName={dongName} onOpen={onOpen} />
+          <PollCard key={poll.id} poll={poll} dongName={dongName} onOpen={onOpen} onPanel />
         ))}
       </ul>
     );

@@ -5,7 +5,7 @@ import { PageSkeleton } from '@butler/ui';
 export const BriefingNote = ({ children, tone = 'muted' }) => (
   <p
     role={tone === 'error' ? 'alert' : 'status'}
-    className={`px-5 py-8 text-center text-body ${tone === 'error' ? 'text-crit-ink' : 'text-ink-3'}`}
+    className={`px-6 py-8 text-center text-body ${tone === 'error' ? 'text-crit-ink' : 'text-ink-3'}`}
   >
     {children}
   </p>
@@ -14,4 +14,4 @@ export const BriefingNote = ({ children, tone = 'muted' }) => (
 export const BRIEFING_ERROR_TEXT = '불러오지 못했어요. 잠시 뒤 다시 열어 주세요';
 
 // 브리핑 섹션을 불러오는 동안의 뼈대. 글자 없이 줄만 보인다(스크린 리더에는 "불러오는 중입니다" 한 줄).
-export const BriefingLoading = ({ className = 'px-5 py-6' }) => <PageSkeleton variant="text" rows={3} className={className} />;
+export const BriefingLoading = ({ className = 'px-6 pb-6 pt-2' }) => <PageSkeleton variant="text" rows={3} className={className} />;

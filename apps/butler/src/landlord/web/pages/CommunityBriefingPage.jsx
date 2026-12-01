@@ -10,7 +10,8 @@ import { AREA_BANDS, areaBandsOf } from '../utils/communityMarketSummary';
 import { splitRegionName } from '../utils/communityFormat';
 
 // 브리핑 — 커뮤니티의 첫 화면(/community/briefing). 동네 소식을 훑어보는 화면이다.
-// 시세 · 최근 거래 · 최근 게시글 · 최근 뉴스 · 최근 투표를 조금씩, 섹션마다 "더보기 ›" 로 그 탭에 들어간다.
+// 시세 · 최근 거래 · 최근 게시글 · 최근 뉴스 · 최근 투표를 조금씩, 섹션마다 "모두 보기 ›" 로 그 탭에 들어간다.
+// 섹션은 흰 바탕 위 회색 카드(W-콘텐츠). 첫 줄은 웹 홈과 같은 2열(grid-cols-home, 1.95 : 1), 열 사이 28(design.md §5-3).
 // 데이터는 이미 있는 목록 API · 훅을 적게(size) 불러 쓴다 — 브리핑 전용 서버 API 는 없다.
 // 섹션마다 따로 불러오고 따로 비거나 실패한다(하나가 실패해도 나머지는 보인다).
 // 인증 전에도 전부 보인다. 게시글 · 투표를 누르면 상세가 잠금 화면이 된다(서버가 잠근다).
@@ -24,11 +25,11 @@ export const CommunityBriefingPage = ({ frame, building }) => {
 
   return (
     <CommunityFrame frame={frame} section="briefing">
-      <div className="grid items-stretch gap-6 lg:grid-cols-3">
-        <BriefingMarket building={building} band={band} onMore={go('market')} className="lg:col-span-2" />
+      <div className="grid items-stretch gap-7 lg:grid-cols-home">
+        <BriefingMarket building={building} band={band} onMore={go('market')} />
         <BriefingDeals building={building} band={band} onMore={go('market')} />
       </div>
-      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+      <div className="grid items-stretch gap-7 lg:grid-cols-2">
         <BriefingPosts building={building} dongName={dong} onOpen={(id) => navigate(`${COMMUNITY_PATH}/posts/${id}`)} onMore={go('board')} />
         <BriefingNews building={building} sigunguName={sigungu} onMore={go('news')} />
       </div>
