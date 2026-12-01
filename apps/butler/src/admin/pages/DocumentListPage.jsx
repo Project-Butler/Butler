@@ -227,7 +227,7 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
                     <td className={FLAT_TD_CLASS}>
                       <span className="flex items-center gap-2.5">
                         <FileTile documentType={document.documentType} mimeType={document.mimeType} />
-                        <span className="block max-w-40 truncate text-ink" title={document.fileName}>
+                        <span className="block max-w-72 truncate text-ink" title={document.fileName}>
                           {document.fileName}
                         </span>
                       </span>
@@ -238,7 +238,7 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
                       <ResourceCell document={document} onNavigate={onNavigate} />
                     </td>
                     <td className={`${FLAT_TD_CLASS} text-ink-2`}>
-                      <span className="block max-w-40 truncate" title={document.property?.displayName}>
+                      <span className="block max-w-60 truncate" title={document.property?.displayName}>
                         {document.property?.displayName ?? '-'}
                       </span>
                     </td>
