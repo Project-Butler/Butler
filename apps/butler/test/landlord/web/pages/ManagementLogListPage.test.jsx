@@ -81,39 +81,13 @@ describe('하우스 로그 집 선택 (U-02)', () => {
     vi.mocked(getTicketList).mockResolvedValue(page([]));
   });
 
-  it('활성 소유 집이 2개 이상이면 집 카드와 모든 집의 처리할 일을 보여 준다', async () => {
+  it('활성 소유 집이 2개 이상이면 집 고르기 화면 없이 모든 집(?all=1)으로 바로 간다(docs/24 D-03)', async () => {
     mockHomes([HOME_A, HOME_B], [FORMER]);
-    vi.mocked(getTicketList).mockResolvedValue(
-      page([
-        { id: 't2', propertyId: 'p1', property: HOME_A, room: 'KITCHEN', title: '주방 수전에서 물이 새요', status: 'IN_PROGRESS', createdAt: '2026-11-20T01:00:00.000Z' },
-        { id: 't1', propertyId: 'p1', property: HOME_A, room: 'BATHROOM', title: '욕실 천장 결로', status: 'OPEN', createdAt: '2026-11-18T01:00:00.000Z' },
-        // 소유가 끝난 집의 요청은 빼야 한다.
-        { id: 't9', propertyId: 'p9', property: FORMER, room: null, title: '예전 집 요청', status: 'OPEN', createdAt: '2026-11-01T01:00:00.000Z' },
-      ]),
-    );
     const { onNavigate } = renderPage();
-
-    const cardA = await screen.findByRole('button', { name: /하늘숲아파트 101동 1203호/ });
-    expect(screen.getByRole('button', { name: /푸른마을 101동 702호/ })).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '기록 찾기' })).not.toBeInTheDocument();
-
-    expect(getTicketList).toHaveBeenCalledWith(expect.objectContaining({ status: 'OPEN,IN_PROGRESS', size: 100 }));
-    // 최근 기록은 집마다 오늘까지 1건
-    await waitFor(() =>
-      expect(getManagementLogList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p2', size: 1, until: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) })),
-    );
-
-    const todo = screen.getByRole('region', { name: '모든 집의 처리할 일' });
-    await within(todo).findByText('욕실 천장 결로');
-    const rows = within(todo).getAllByRole('row').slice(1);
-    expect(rows.map((row) => within(row).getAllByRole('cell')[2].textContent)).toEqual(['욕실 천장 결로', '주방 수전에서 물이 새요']);
-    expect(within(todo).queryByText('예전 집 요청')).not.toBeInTheDocument();
-    expect(within(cardA).getByText(/진행 중 수리 요청/)).toHaveTextContent('2');
-
-    await userEvent.click(cardA);
-    expect(onNavigate).toHaveBeenCalledWith('logs', { propertyId: 'p1' });
-    await userEvent.click(screen.getByRole('button', { name: '모든 집 기록 보기' }));
-    expect(onNavigate).toHaveBeenCalledWith('logs', { all: true });
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('logs', { all: true }, { replace: true }));
+    expect(screen.queryByRole('button', { name: /하늘숲아파트 101동 1203호/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '모든 집 기록 보기' })).not.toBeInTheDocument();
+    expect(getTicketList).not.toHaveBeenCalled();
   });
 
   it('활성 소유 집이 1개면 카드 없이 그 집 표로 바로 간다', async () => {
@@ -221,25 +195,24 @@ describe('하우스 로그 표 (U-06)', () => {
     vi.mocked(getManagementLogList).mockResolvedValue(page([log(), log({ id: 'log-2', room: null, title: '관리비 확인', type: 'NOTE', cost: null })]));
   });
 
-  const headers = () => screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+  // 기록 줄(docs/24 시안): 표 대신 월별 목록 줄. 한 집이면 방 칸(없으면 —), 전체 호실이면 호실·방 칸.
+  const rowOf = async (title) => (await screen.findByText(title)).closest('li');
 
-  it('집을 하나 고르면 호실 열이 없고, 방 칩(없으면 —)을 보여 준다', async () => {
+  it('집을 하나 고르면 호실 칸이 없고, 방(없으면 —)을 보여 준다', async () => {
     renderPage({ propertyId: 'p1' });
-    await screen.findByText('주방 수전 교체');
-    expect(headers()).toEqual(['날짜', '제목', '방', '구분', '비용']);
-    const [first, second] = screen.getAllByRole('row').slice(1);
-    expect(within(first).getAllByRole('cell')[2]).toHaveTextContent('주방');
-    expect(within(second).getAllByRole('cell')[2]).toHaveTextContent('—');
+    const first = await rowOf('주방 수전 교체');
+    expect(within(first).getByText('주방')).toBeInTheDocument();
+    expect(within(first).queryByText('하늘숲아파트 101동 1203호')).not.toBeInTheDocument();
+    expect(within(await rowOf('관리비 확인')).getByText('—')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: /년 \d+월/ })).toBeInTheDocument();
   });
 
-  it('전체 호실이면 호실 열을 넣고, 상세 패널이 열리면 짧은 이름으로', async () => {
+  it('전체 호실이면 호실·방 칸을 넣고, 줄을 누르면 오른쪽 상세 카드에 연다', async () => {
     renderPage({ showAll: true });
-    await screen.findByText('주방 수전 교체');
-    expect(headers()).toEqual(['날짜', '제목', '호실', '방', '구분', '비용']);
-    const first = screen.getAllByRole('row')[1];
-    expect(within(first).getAllByRole('cell')[2]).toHaveTextContent('하늘숲아파트 101동 1203호');
-
-    await userEvent.click(first);
-    expect(within(screen.getAllByRole('row')[1]).getAllByRole('cell')[2].textContent).toBe('101동 1203호');
+    const first = await rowOf('주방 수전 교체');
+    expect(within(first).getByText('하늘숲아파트 101동 1203호')).toBeInTheDocument();
+    expect(within(first).getByText('주방')).toBeInTheDocument();
+    await userEvent.click(within(first).getByRole('button'));
+    expect(within(first).getByRole('button')).toHaveAttribute('aria-current', 'true');
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Badge, Button, PageSkeleton, RequiredMark } from '@butler/ui';
-import { History, Pencil, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { PrivateChip } from '../ManagementLogBadges/ManagementLogBadges';
 import { Modal } from '../Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
@@ -41,10 +41,10 @@ const UploadStatus = ({ uploads }) => (
 
 const footerButtons = ({ onClose, onSubmit, isReady, isSubmitting, label }) => (
   <>
-    <Button variant="secondary" size="h44" onClick={onClose} disabled={isSubmitting}>
+    <Button variant="secondary" size="h48" className="min-w-[120px]" onClick={onClose} disabled={isSubmitting}>
       취소
     </Button>
-    <Button size="h44" onClick={onSubmit} disabled={!isReady || isSubmitting}>
+    <Button size="h48" className="min-w-[120px]" onClick={onSubmit} disabled={!isReady || isSubmitting}>
       {isSubmitting ? '저장 중' : label}
     </Button>
   </>
@@ -113,7 +113,7 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
         value={propertyId}
         onChange={(event) => setPropertyId(event.target.value)}
         disabled={!propertyList.data || isSubmitting}
-        className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2"
+        className="h-12 rounded-input border border-dash bg-surface px-3 text-card-sm text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent disabled:bg-surface-2"
       >
         <option value="" disabled>
           기록할 호실을 선택해 주세요
@@ -162,7 +162,7 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
   }
   const scopeField = (
     <div className="flex flex-col gap-1.5">
-      <span className="text-label font-semibold text-ink">공개 범위</span>
+      <span className="text-label font-semibold text-ink-2">공개 범위</span>
       {scopeContent}
       {isNote && isVerified && !keepPrivate && <p className="text-chip text-ink-3">{HISTORY_NOTICE}</p>}
       {fieldError('scope') && <p className="text-chip text-crit-ink">{fieldError('scope')}</p>}
@@ -172,10 +172,9 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
 
   return (
     <Modal
-      size="lg"
+      variant="form"
       title="기록 추가"
       subtitle={property ? property.displayName : '호실을 골라 주세요'}
-      icon={History}
       onClose={onClose}
       footer={footerButtons({ onClose, onSubmit: handleSubmit, isReady, isSubmitting, label: '기록 저장' })}
     >
@@ -236,8 +235,8 @@ const EditLogBody = ({ log, onClose, onSaved, onUnauthorized }) => {
   // 공개 범위는 정한 뒤 바꿀 수 없어 보기만 한다.
   const scopeField = (
     <div className="flex flex-col gap-1.5">
-      <span className="text-label font-semibold text-ink">공개 범위</span>
-      <p className="flex h-12 items-center gap-2 rounded-input bg-surface-2 px-3.5 text-body text-ink-3">
+      <span className="text-label font-semibold text-ink-2">공개 범위</span>
+      <p className="flex min-h-11 items-center gap-2 text-body text-ink-3">
         <ShieldCheck size={15} aria-hidden="true" />
         {log.scope === 'PRIVATE' ? <PrivateChip /> : <Badge tone={scope.tone}>{scope.label}</Badge>}
         바꿀 수 없어요
@@ -247,10 +246,9 @@ const EditLogBody = ({ log, onClose, onSaved, onUnauthorized }) => {
 
   return (
     <Modal
-      size="lg"
+      variant="form"
       title="기록 수정"
       subtitle={log.property.displayName}
-      icon={Pencil}
       onClose={onClose}
       footer={footerButtons({ onClose, onSubmit: handleSubmit, isReady, isSubmitting: update.isLoading, label: '저장' })}
     >
@@ -277,7 +275,7 @@ const EditLogModal = ({ logId, onClose, onSaved, onUnauthorized }) => {
   const { data: log, error } = useGetManagementLog(logId, { onUnauthorized });
   if (log && !log.isReadOnly) return <EditLogBody key={log.id} log={log} onClose={onClose} onSaved={onSaved} onUnauthorized={onUnauthorized} />;
   return (
-    <Modal size="lg" title="기록 수정" icon={Pencil} onClose={onClose}>
+    <Modal variant="form" title="기록 수정" onClose={onClose}>
       {error && <NoticeBox>{error.message}</NoticeBox>}
       {!log && !error && <PageSkeleton variant="text" rows={5} />}
       {log?.isReadOnly && <NoticeBox>이 기록은 수정할 수 없어요.</NoticeBox>}

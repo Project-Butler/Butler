@@ -112,16 +112,17 @@ afterEach(() => {
 });
 
 describe('한 호실 (H-22)', () => {
-  it('거르기 → 타임라인 → 할 일 → 표 순서, 기록은 축 시작부터 100건씩 읽는다', async () => {
+  it('거르기 → 왼쪽(타임라인 → 기록) · 오른쪽(할 일), 기록은 축 시작부터 100건씩 읽는다', async () => {
     renderPage({ propertyId: 'p1' });
     const timeline = await findTimeline();
     await within(timeline).findByRole('button', { name: '2026-11-21 수리 주방 수전 교체' }, { timeout: 3000 });
     const filter = screen.getByRole('region', { name: '기록 찾기' });
     const todo = screen.getByRole('region', { name: '앞으로 할 일' });
-    const table = await screen.findByRole('table');
+    const records = screen.getByRole('region', { name: '기록' });
     expect(filter.compareDocumentPosition(timeline) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(timeline.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(todo.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(timeline.compareDocumentPosition(records) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 할 일은 오른쪽 열(문서 순서로는 왼쪽 열 다음).
+    expect(records.compareDocumentPosition(todo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(getManagementLogList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p1', from: '2025-03-01', size: 100, page: 1 }));
     expect(getContractList).toHaveBeenCalledWith(expect.objectContaining({ includeEndedOwnership: true }));
     expect(getRenewalNoticeList).toHaveBeenCalledWith('c1');
@@ -208,7 +209,7 @@ describe('한 호실 (H-22)', () => {
     const banner = await screen.findByRole('region', { name: '소유가 끝난 호실' });
     expect(within(banner).getByText('2026-10-31에 매도한 호실이에요')).toBeInTheDocument();
     expect(within(banner).getByRole('button', { name: /목록에서 지우기/ })).toBeInTheDocument();
-    expect(await within(await screen.findByRole('table')).findByText('넘어간 이력')).toBeInTheDocument();
+    expect(await within(screen.getByRole('region', { name: '기록' })).findByText(/넘어간 이력/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '앞으로 할 일' })).not.toBeInTheDocument();
   });
 });
@@ -242,14 +243,11 @@ describe('전체 호실 (H-28)', () => {
   });
 });
 
-describe('머리 부제 (QA U14)', () => {
-  it('전체 호실은 집 수와 "한 달력", 한 호실은 "이 집에서"', async () => {
+describe('화면 머리 (docs/24 §6-2)', () => {
+  it('큰 제목·부제 줄 없이 [기록 추가]만 둔다(화면 이름은 상단 바)', async () => {
     renderPage({ showAll: true });
-    expect(await screen.findByText('집 2채의 계약·수리·점검·통지를 한 달력에서 봐요.')).toBeInTheDocument();
-  });
-
-  it('한 호실은 지금 문구 그대로', async () => {
-    renderPage({ propertyId: 'p1' });
-    expect(await screen.findByText('이 집에서 있었던 일(계약·수리·점검·통지)을 한곳에서 봐요.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '기록 추가' })).toBeInTheDocument();
+    expect(screen.queryByText(/한 달력에서 봐요/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 });

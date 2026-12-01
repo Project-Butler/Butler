@@ -1,60 +1,49 @@
-import { ArrowUpRight, CalendarClock, CalendarX, CheckCircle2, DoorOpen, KeyRound, ListChecks, MailWarning } from 'lucide-react';
-import { IconTile } from '../IconTile/IconTile';
+import { ArrowUpRight } from 'lucide-react';
 import { formatDday } from '../../utils/contract';
 
-const ICON = {
-  notice: MailWarning,
-  end: CalendarX,
-  checklist: ListChecks,
-  renewed: CheckCircle2,
-  window: CalendarClock,
-  moveOut: DoorOpen,
-  moveIn: KeyRound,
-};
-
-// 줄 색(tone): crit 권장 마감 임박 · warn 주의 · ok 끝남 · seal 입주 · mute 보통 · later 아직 먼 일(흐리게 + "나중에")
+// 줄 색(tone): crit 권장 마감 임박 · warn 주의 · ok 끝남 · seal 입주 · mute 보통 · later 아직 먼 일(흐리게 + "나중에").
+// 회색 카드 안이라 줄 바탕색 대신 제목·D-n 글자색으로만 나눈다(docs/24 시안). 주황은 글자에 warn-ink(§3-1).
 const TONE = {
-  crit: { row: 'bg-crit-box', tile: 'crit', title: 'text-crit-ink', chip: 'bg-crit text-white' },
-  warn: { row: 'bg-warn-soft/50', tile: 'warn', title: 'text-warn-ink', chip: 'bg-warn-ink text-white' },
-  ok: { row: 'bg-ok-soft/40', tile: 'ok', title: 'text-ok-ink', chip: 'bg-surface-2 text-ink-2' },
-  seal: { row: '', tile: 'seal', title: 'text-ink', chip: 'bg-surface-2 text-ink-2' },
-  mute: { row: '', tile: 'mute', title: 'text-ink', chip: 'bg-surface-2 text-ink-2' },
-  later: { row: 'text-ink-3', tile: 'mute', title: 'text-ink-3', chip: 'bg-surface-2 text-ink-2' },
+  crit: { title: 'text-crit-ink', dday: 'text-crit-ink' },
+  warn: { title: 'text-warn-ink', dday: 'text-warn-ink' },
+  ok: { title: 'text-ok-ink', dday: 'text-ink-2' },
+  seal: { title: 'text-ink', dday: 'text-ink-2' },
+  mute: { title: 'text-ink', dday: 'text-ink-2' },
+  later: { title: 'text-ink-3', dday: 'text-ink-3' },
 };
 
-// 앞으로 할 일 카드(U-16). items: utils buildTodoItems 결과. 할 일이 없으면 그리지 않는다.
+// 앞으로 할 일(U-16) — 웹 하우스 로그 오른쪽 회색 카드(docs/24 시안 W-목록). items: utils buildTodoItems 결과. 없으면 그리지 않는다.
 // 버튼은 계약 쪽으로 가는 링크뿐(H-23·H-38): onAction(action) — action.kind NOTICE·CONTRACT·RENEW.
 // 퇴거 점검·입주 인수인계는 누를 곳 없는 알림 문구(H-42).
 export const HouseLogTodo = ({ items = [], onAction }) => {
   if (items.length === 0) return null;
   return (
-    <section className="overflow-hidden rounded-card border border-line bg-surface" aria-label="앞으로 할 일">
-      <div className="flex items-center justify-between border-b border-line px-5 py-3">
-        <h2 className="text-card-sm font-semibold text-ink">앞으로 할 일</h2>
-        <p className="text-sub text-ink-3">계약 날짜로 자동 계산</p>
+    <section className="rounded-card bg-surface-2 px-6 py-5" aria-label="앞으로 할 일">
+      <div className="flex items-baseline gap-2 pb-1">
+        <h2 className="text-section font-bold text-ink">앞으로 할 일</h2>
+        <p className="text-body text-ink-3">계약 날짜로 자동 계산</p>
       </div>
       <ul>
         {items.map((item) => {
           const tone = TONE[item.tone] ?? TONE.mute;
           return (
-            <li key={item.id} className={`flex items-center gap-4 border-b border-line px-5 py-4 last:border-b-0 ${tone.row}`}>
-              <IconTile icon={ICON[item.icon] ?? CalendarClock} tone={tone.tile} />
-              <div className="min-w-0 flex-1">
-                <p className={`text-card-sm font-semibold ${tone.title}`}>{item.title}</p>
-                <p className="mt-0.5 text-sub text-ink-2">{item.description}</p>
+            <li key={item.id} className="border-t border-line py-3 first:border-t-0">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className={`text-card-sm font-semibold ${tone.title}`}>{item.title}</p>
+                  <p className="mt-0.5 text-label text-ink-3">{item.description}</p>
+                </div>
+                {item.tone === 'later' ? (
+                  <span className="shrink-0 pt-0.5 text-label font-semibold text-ink-3">나중에</span>
+                ) : (
+                  item.dday != null && <span className={`shrink-0 pt-0.5 font-num text-label font-bold tabular-nums ${tone.dday}`}>{formatDday(item.dday)}</span>
+                )}
               </div>
-              {item.tone === 'later' ? (
-                <span className="shrink-0 rounded-full bg-surface-2 px-2.5 py-1 text-chip font-semibold text-ink-2">나중에</span>
-              ) : (
-                item.dday != null && (
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 font-num text-chip font-semibold tabular-nums ${tone.chip}`}>{formatDday(item.dday)}</span>
-                )
-              )}
               {item.action && (
                 <button
                   type="button"
                   onClick={() => onAction(item.action)}
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-btn border border-dash bg-surface px-4 text-body font-semibold text-ink hover:bg-surface-2"
+                  className="mt-2 inline-flex h-10 items-center gap-1.5 rounded-btn border border-dash bg-surface px-3.5 text-body font-semibold text-ink hover:bg-surface-2"
                 >
                   {item.action.label}
                   <ArrowUpRight size={16} className="text-ink-3" aria-hidden="true" />

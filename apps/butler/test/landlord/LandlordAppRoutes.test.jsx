@@ -110,7 +110,7 @@ describe('임대인 앱: 하단 탭', () => {
 describe('임대인 앱: 준비 중 화면', () => {
   it.each([
     '/landlord/contracts',
-    '/landlord/logs/l-1',
+    '/landlord/logs/l-1/edit',
     '/landlord/no-such-page',
   ])('%s 은 앱 셸 안에서 "준비 중"을 보여 준다 (웹 화면을 그대로 보여 주지 않는다)', (path) => {
     renderAt(path);
@@ -120,7 +120,8 @@ describe('임대인 앱: 준비 중 화면', () => {
   });
 
   it('탭 화면은 그 이름을 제목으로 보여 준다', () => {
-    renderAt('/landlord/logs/l-1');
+    // 하우스 로그 기록 상세(/logs/:logId)는 #322에서 실제 화면이 생겼다. 그 밑 주소(수정 등)는 앱에 없어 "준비 중".
+    renderAt('/landlord/logs/l-1/edit');
     expect(within(screen.getByRole('region', { name: '준비 중' })).getByRole('heading', { name: '내 자산' })).toBeInTheDocument();
   });
 

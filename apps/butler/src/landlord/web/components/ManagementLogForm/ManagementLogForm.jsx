@@ -1,4 +1,7 @@
-import { Badge, SegmentedControl, TextField } from '@butler/ui';
+import { Badge, TextField } from '@butler/ui';
+import { ChoiceChips } from '../../../../shared/ChoiceChips';
+import { TicketCategoryPicker } from '../../../../shared/TicketCategoryPicker';
+import { LogPictogram } from '../LogPictogram/LogPictogram';
 import { AttachmentPicker } from '../AttachmentPicker/AttachmentPicker';
 import { formatNumber } from '../../utils/format';
 import { getLogTypeLabel, WRITABLE_TYPE_OPTIONS } from '../../utils/managementLog';
@@ -38,40 +41,19 @@ export const toLogFields = (form) => ({
 // 사진을 올리는 중이거나 실패한 사진이 남아 있으면 저장하지 않는다(빼거나 끝날 때까지).
 export const isAttachmentReady = (uploads) => !uploads.isUploading && !uploads.hasFailed;
 
-// 방 고르기(하나만): 선택 안 함 + 9가지(H-02). 누르는 칸 40px.
-const RoomPicker = ({ value, onChange, disabled }) => {
-  const options = [{ value: '', label: '선택 안 함' }, ...ROOM_OPTIONS];
-  return (
-    <div className="flex flex-col gap-1.5">
-      <span id="log-room-label" className="text-label font-semibold text-ink">
-        방 (선택)
-      </span>
-      <div role="radiogroup" aria-labelledby="log-room-label" className="flex flex-wrap gap-1.5">
-        {options.map((option) => {
-          const checked = value === option.value;
-          return (
-            <button
-              key={option.value || 'none'}
-              type="button"
-              role="radio"
-              aria-checked={checked}
-              disabled={disabled}
-              onClick={() => onChange(option.value)}
-              className={`inline-flex h-10 items-center rounded-full border px-3.5 text-label transition-colors disabled:opacity-60 ${
-                checked ? 'border-accent bg-accent-soft font-semibold text-accent-strong' : 'border-dash bg-surface font-medium text-ink-2 hover:bg-surface-2'
-              }`}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-};
+// 방 고르기(하나만): 선택 안 함 + 9가지(H-02). 알약 칩(design.md §7-8).
+const ROOM_CHOICES = [{ value: '', label: '선택 안 함' }, ...ROOM_OPTIONS];
+const RoomPicker = ({ value, onChange, disabled }) => (
+  <div className="flex flex-col gap-1.5">
+    <span className="text-label font-semibold text-ink">
+      방 <span className="font-medium text-ink-3">선택</span>
+    </span>
+    <ChoiceChips label="방" options={ROOM_CHOICES} value={value} onChange={onChange} disabled={disabled} />
+  </div>
+);
 
 // 유형·방·제목·내용·날짜·비용·사진 입력. 호실·공개 범위 칸은 쓰는 화면이 propertyField·scopeField로 넘긴다(없으면 생략).
-// 팝업 배치(가로 2칸): 호실 / 날짜 · 비용 / 유형 · 공개 범위 / 방 / 제목 / 내용 / 사진.
+// 팝업 배치(docs/24 2차 시안): 호실 / 유형(그림 선택 칸) / 제목 / 날짜 · 비용 / 방 / 내용 / 사진 / 공개 범위(회색 안내 줄).
 // uploads: useAttachmentUploads() 반환값. 저장할 때 uploads.documentIds를 attachmentDocumentIds로 보낸다.
 // isTypeLocked: 유형을 바꿀 수 없는 기록(수리 요청 완료, H-47) — 유형을 보기만 한다.
 export const ManagementLogForm = ({
@@ -87,7 +69,36 @@ export const ManagementLogForm = ({
 }) => (
   <>
     {propertyField}
-    <div className="grid grid-cols-2 items-start gap-4">
+    <div className="flex flex-col gap-1.5">
+      <span className="text-label font-semibold text-ink">유형</span>
+      {isTypeLocked ? (
+        <p className="flex h-12 items-center gap-2 rounded-input bg-surface-2 px-3.5 text-body text-ink-3">
+          <Badge>{getLogTypeLabel(form.type)}</Badge>
+          바꿀 수 없어요
+        </p>
+      ) : (
+        <TicketCategoryPicker
+          label="유형"
+          options={WRITABLE_TYPE_OPTIONS}
+          renderPicto={(type, size) => <LogPictogram type={type} size={size} />}
+          value={form.type}
+          disabled={disabled}
+          onChange={(value) => onChange('type', value)}
+        />
+      )}
+      {fieldError('type') && <p className="text-chip text-crit-ink">{fieldError('type')}</p>}
+    </div>
+    <TextField
+      label="제목"
+      required
+      placeholder="예: 욕실 배수구 교체"
+      maxLength={MAX_TITLE_LENGTH}
+      value={form.title}
+      onChange={(event) => onChange('title', event.target.value)}
+      error={fieldError('title')}
+      disabled={disabled}
+    />
+    <div className="grid grid-cols-2 items-start gap-3">
       <TextField
         label="날짜"
         required
@@ -109,39 +120,11 @@ export const ManagementLogForm = ({
         error={fieldError('cost')}
         disabled={disabled}
       />
-      <div className="flex flex-col gap-1.5">
-        <span className="text-label font-semibold text-ink">유형</span>
-        {isTypeLocked ? (
-          <p className="flex h-12 items-center gap-2 rounded-input bg-surface-2 px-3.5 text-body text-ink-3">
-            <Badge>{getLogTypeLabel(form.type)}</Badge>
-            바꿀 수 없어요
-          </p>
-        ) : (
-          <SegmentedControl
-            ariaLabel="유형"
-            options={WRITABLE_TYPE_OPTIONS}
-            value={form.type}
-            onChange={(value) => onChange('type', value)}
-          />
-        )}
-        {fieldError('type') && <p className="text-chip text-crit-ink">{fieldError('type')}</p>}
-      </div>
-      {scopeField}
     </div>
     <RoomPicker value={form.room ?? ''} onChange={(value) => onChange('room', value)} disabled={disabled} />
-    <TextField
-      label="제목"
-      required
-      placeholder="예: 욕실 배수구 교체"
-      maxLength={MAX_TITLE_LENGTH}
-      value={form.title}
-      onChange={(event) => onChange('title', event.target.value)}
-      error={fieldError('title')}
-      disabled={disabled}
-    />
     <div className="flex flex-col gap-1.5">
       <label htmlFor="log-content" className="text-label font-semibold text-ink">
-        내용 (선택)
+        내용 <span className="font-medium text-ink-3">선택</span>
       </label>
       <textarea
         id="log-content"
@@ -157,5 +140,7 @@ export const ManagementLogForm = ({
     </div>
     {uploads && <AttachmentPicker uploads={uploads} disabled={disabled} onUnauthorized={onUnauthorized} previewInPopup />}
     {fieldError('attachmentDocumentIds') && <p className="text-chip text-crit-ink">{fieldError('attachmentDocumentIds')}</p>}
+    {/* 공개 범위는 고르는 칸이 아니라 안내(서버가 정한다, H-29). 메모면 [나만 보기] 체크가 이 안에 있다. */}
+    {scopeField && <div className="rounded-btn bg-surface-2 px-4 py-3">{scopeField}</div>}
   </>
 );

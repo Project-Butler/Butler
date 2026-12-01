@@ -363,7 +363,7 @@ describe('M08 하우스 로그', () => {
   it('월별로 묶고, 수정·삭제 동작은 없다(안내 문구도 없음, B8). 행을 누르면 기록 상세', async () => {
     renderAt('/landlord/logs');
     const october = await screen.findByRole('region', { name: '2026년 10월' });
-    expect(within(october).getByText('101동 101호')).toBeInTheDocument();
+    expect(within(october).getByText(/101동 101호/)).toBeInTheDocument();
     expect(within(october).getByText(/보일러 수리 완료/)).toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: '2026년 9월' })).getByText(/수리 요청/)).toBeInTheDocument();
     expect(screen.queryByText(/하우스 로그는 수정·삭제할 수 없습니다/)).not.toBeInTheDocument();
@@ -381,9 +381,11 @@ describe('M08 하우스 로그', () => {
     await waitFor(() => expect(api.getManagementLogList).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'INSPECTION' })));
   });
 
-  it('방 칩은 전체 + 9가지 + 방 없음, 여러 개 고르면 쉼표로, 전체를 누르면 풀린다', async () => {
+  it('방 칩(거르기 시트 안)은 전체 + 9가지 + 방 없음, 여러 개 고르면 쉼표로, 전체를 누르면 풀린다', async () => {
     renderAt('/landlord/logs');
-    const chips = await screen.findByRole('group', { name: '방' });
+    // 방 칩 줄은 시안대로 상단 바 거르기 아이콘의 시트로 옮겼다(docs/24 Q5).
+    await userEvent.click(await within(banner()).findByRole('button', { name: '호실·방 거르기' }));
+    const chips = within(screen.getByRole('dialog', { name: '호실·방 거르기' })).getByRole('group', { name: '방' });
     expect(within(chips).getAllByRole('button').map((chip) => chip.textContent)).toEqual([
       '전체', '현관', '거실', '주방', '욕실·화장실', '침실', '다용도실', '베란다', '보일러실', '기타', '방 없음',
     ]);
@@ -405,8 +407,8 @@ describe('M08 하우스 로그', () => {
 
   it('필터 아이콘으로 호실을 고르면 주소에 남긴다', async () => {
     renderAt('/landlord/logs');
-    await userEvent.click(await within(banner()).findByRole('button', { name: '호실 선택' }));
-    const dialog = screen.getByRole('dialog', { name: '호실 선택' });
+    await userEvent.click(await within(banner()).findByRole('button', { name: '호실·방 거르기' }));
+    const dialog = screen.getByRole('dialog', { name: '호실·방 거르기' });
     await userEvent.click(await within(dialog).findByRole('button', { name: '래미안 101동 102호' }));
     expect(where()).toBe('/landlord/logs?propertyId=p2');
     await waitFor(() => expect(api.getManagementLogList).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: 'p2' })));

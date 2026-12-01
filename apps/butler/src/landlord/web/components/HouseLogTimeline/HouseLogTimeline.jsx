@@ -17,8 +17,9 @@ import {
 } from '../../utils/houseLogTimeline';
 
 // 점 색(시안): 수리·수리 요청 완료 초록, 점검 회색, 메모 주황, 계약·통지 남색.
-export const DOT_COLOR_CLASS = { REPAIR: 'bg-accent', TICKET_SUMMARY: 'bg-accent', INSPECTION: 'bg-ink-3', NOTE: 'bg-warn', CONTRACT: 'bg-seal' };
-export const dotColorOf = (item) => DOT_COLOR_CLASS[item.kind === 'CONTRACT' ? 'CONTRACT' : item.logType] ?? 'bg-ink-3';
+// 점 색은 그림 색을 쓰지 않는다(docs/24 시안 R4): 수리 초록 · 점검 진회색 · 메모 연회색 · 계약·통지 진한 글자색(남색은 인증 전용).
+export const DOT_COLOR_CLASS = { REPAIR: 'bg-accent', TICKET_SUMMARY: 'bg-accent', INSPECTION: 'bg-ink-2', NOTE: 'bg-slot', CONTRACT: 'bg-ink' };
+export const dotColorOf = (item) => DOT_COLOR_CLASS[item.kind === 'CONTRACT' ? 'CONTRACT' : item.logType] ?? 'bg-ink-2';
 
 // 통지 기간 빗금(warn 토큰, 다크 모드도 같은 변수).
 const WINDOW_STYLE = {
@@ -151,7 +152,7 @@ export const HouseLogTimeline = ({
   const isTodayLabelBelow = topFlagPercents.some((percent) => Math.abs(percent - todayPercent) < 9);
 
   return (
-    <section className="rounded-card border border-line bg-surface p-6" aria-label="계약 타임라인">
+    <section className="rounded-card bg-surface-2 p-6" aria-label="계약 타임라인">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-section font-semibold text-ink">
@@ -242,7 +243,7 @@ export const HouseLogTimeline = ({
           {/* 다음 계약: 갱신 초록 점선 / 새 임차인 파랑 점선 */}
           {next && (
             <div
-              className={`absolute inset-y-0 right-0 rounded-r-full border-2 border-l-0 border-dashed ${isRenewal ? 'border-accent bg-ok-soft' : 'border-seal bg-seal-soft'}`}
+              className={`absolute inset-y-0 right-0 rounded-r-full border-2 border-l-0 border-dashed ${isRenewal ? 'border-accent bg-ok-soft' : 'border-ink-2 bg-surface'}`}
               style={{ left: `${pct(next.startDate)}%` }}
               data-testid={isRenewal ? 'renewal-contract-bar' : 'new-tenant-contract-bar'}
             />
@@ -406,9 +407,9 @@ export const HouseLogTimeline = ({
           </LegendBar>
         )}
         <LegendDot className="bg-accent">수리</LegendDot>
-        <LegendDot className="bg-ink-3">점검</LegendDot>
-        <LegendDot className="bg-warn">메모</LegendDot>
-        <LegendDot className="bg-seal">계약·통지</LegendDot>
+        <LegendDot className="bg-ink-2">점검</LegendDot>
+        <LegendDot className="bg-slot">메모</LegendDot>
+        <LegendDot className="bg-ink">계약·통지</LegendDot>
         {pastLayout.segments.length > 0 && <LegendBar className="bg-ink-3/30">지난 계약(한 칸 = 계약 한 건)</LegendBar>}
         {terminatedPercents.length > 0 && (
           <span className="inline-flex items-center gap-1.5">

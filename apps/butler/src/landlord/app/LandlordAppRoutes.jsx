@@ -17,6 +17,7 @@ import { ContractEditPage } from './pages/ContractEditPage';
 import { ContractRegisterPage } from './pages/ContractRegisterPage';
 import { DocumentBoxPage } from './pages/DocumentBoxPage';
 import { HomePage } from './pages/HomePage';
+import { ManagementLogDetailPage } from './pages/ManagementLogDetailPage';
 import { ManagementLogListPage } from './pages/ManagementLogListPage';
 import { MyInfoPage } from './pages/MyInfoPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
@@ -125,6 +126,11 @@ const TenantInviteRoute = ({ onUnauthorized }) => {
   return <TenantInvitePage key={contractId} contractId={contractId} onUnauthorized={onUnauthorized} />;
 };
 
+const ManagementLogDetailRoute = ({ onUnauthorized }) => {
+  const { logId } = useParams();
+  return <ManagementLogDetailPage key={logId} logId={logId} onUnauthorized={onUnauthorized} />;
+};
+
 const ManagementLogListRoute = ({ onUnauthorized }) => {
   const [searchParams] = useSearchParams();
   return <ManagementLogListPage propertyId={searchParams.get('propertyId') ?? undefined} onUnauthorized={onUnauthorized} />;
@@ -225,7 +231,7 @@ const ThreadRoute = ({ user, onUnauthorized }) => {
 // 수리·점검 목록(M09)은 탭 셸을 직접 그리고, 요청 상세·등록·소통(M10)은 하단 탭 없이 고정 버튼 바를 쓴다. 문서함(M11)도 탭 셸을 직접 그린다.
 // 일정·알림(#163)은 홈형 상단 바의 종에서 들어오고, 하단 탭 없이 뒤로 가기 상단 바를 쓴다. 통합 검색(M13)은 상단 바의 돋보기에서 들어오고 검색창 상단 바만 있다.
 // 권리자 인증(/properties/:id/verify)은 하단 탭 없는 전체 화면이다. 휴대폰 본인인증(리디렉션)도 이 주소로 돌아온다.
-// 아래에 없는 하위 주소(/logs/:id 등)는 탭 화면의 "준비 중"으로 간다.
+// 아래에 없는 하위 주소는 탭 화면의 "준비 중"으로 간다. 하우스 로그 기록 상세(/logs/:logId)는 #322에서 만들었다.
 // 로그인·세션은 앱 최상위가 하고, 여기는 user·verifiedLegalDongCodes·onLogout·onUnauthorized·onRefreshMe 를 props 로 받는다.
 export const LandlordAppRoutes = ({ user, verifiedLegalDongCodes, onLogout, onUnauthorized, onRefreshMe }) => (
   <Routes>
@@ -242,6 +248,7 @@ export const LandlordAppRoutes = ({ user, verifiedLegalDongCodes, onLogout, onUn
     <Route path="/contracts/:contractId/edit" element={<ContractEditRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/contracts/:contractId/invite" element={<TenantInviteRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/logs" element={<ManagementLogListRoute onUnauthorized={onUnauthorized} />} />
+    <Route path="/logs/:logId" element={<ManagementLogDetailRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/tickets" element={<TicketListRoute onUnauthorized={onUnauthorized} />} />
     {/* /tickets/:ticketId 가 'new'를 요청 id 로 읽지 않게 앞에 둔다. */}
     <Route path="/tickets/new" element={<TicketRegisterRoute onUnauthorized={onUnauthorized} />} />
