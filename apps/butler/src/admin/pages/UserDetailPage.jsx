@@ -4,8 +4,6 @@ import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
 import { ChevronLeft } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import {
-  CONTRACT_STATUS_LABEL,
-  CONTRACT_STATUS_TONE,
   END_REASON_LABEL,
   ROLE_LABEL,
   USER_STATUS_LABEL,
@@ -15,6 +13,7 @@ import {
 } from '../constants/labels';
 import { useGetAdminUser } from '../hooks/useGetAdminUser';
 import { usePatchAdminUserStatus } from '../hooks/usePatchAdminUserStatus';
+import { getAdminContractBadge } from '../utils/contractStatus';
 import { formatDate, formatDateTime } from '../utils/formatDate';
 
 const MAX_REASON_LENGTH = 500;
@@ -135,24 +134,28 @@ const StatusPanel = ({ user, currentUser, onChanged, onUnauthorized }) => {
 };
 
 // 소유 관계별 계약 요약. 상세를 열면 감사 로그가 남으므로, 여기서는 상태와 기간만 보여 준다.
-const ContractSummaryList = ({ contracts, onNavigate }) => {
+// 계약 요약에는 종료 사유가 없어 소유 관계의 endReason으로 매도 등으로 끝난 계약을 가린다(계약 상세와 같은 표시).
+const ContractSummaryList = ({ contracts, endReason, onNavigate }) => {
   if (contracts.length === 0) return <span className="text-chip text-ink-3">-</span>;
   return (
     <ul className="space-y-1">
-      {contracts.map((contract) => (
-        <li key={contract.id}>
-          <button
-            type="button"
-            onClick={() => onNavigate('contractDetail', { contractId: contract.id })}
-            className="flex items-center gap-2 whitespace-nowrap text-chip text-ink-2 hover:text-ink"
-          >
-            <Badge tone={CONTRACT_STATUS_TONE[contract.status]}>{CONTRACT_STATUS_LABEL[contract.status] ?? contract.status}</Badge>
-            <span className="font-num">
-              {contract.startDate} ~ {contract.endDate}
-            </span>
-          </button>
-        </li>
-      ))}
+      {contracts.map((contract) => {
+        const badge = getAdminContractBadge({ ...contract, endReason });
+        return (
+          <li key={contract.id}>
+            <button
+              type="button"
+              onClick={() => onNavigate('contractDetail', { contractId: contract.id })}
+              className="flex items-center gap-2 whitespace-nowrap text-chip text-ink-2 hover:text-ink"
+            >
+              <Badge tone={badge.tone}>{badge.label}</Badge>
+              <span className="font-num">
+                {contract.startDate} ~ {contract.endDate}
+              </span>
+            </button>
+          </li>
+        );
+      })}
     </ul>
   );
 };
@@ -251,7 +254,7 @@ export const UserDetailPage = ({ onNavigate, onUnauthorized, currentUser }) => {
                         )}
                       </td>
                       <td className="px-5 py-3">
-                        <ContractSummaryList contracts={ownership.contracts} onNavigate={onNavigate} />
+                        <ContractSummaryList contracts={ownership.contracts} endReason={ownership.endReason} onNavigate={onNavigate} />
                       </td>
                     </tr>
                   ))}

@@ -52,7 +52,8 @@ const TICKET_STATUSES = ['OPEN', 'IN_PROGRESS', 'DONE', 'CANCELED'];
 export const JOB_STATUSES = ['PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED'];
 
 // GET /admin/dashboard 요약 카운트. 소유 관계는 활성(endedAt null)만 센다.
-// 계약 active는 contractStatus.js의 ACTIVE·EXPIRING_SOON과 같은 범위(해지 안 됨 + 시작일 ≤ 오늘(KST) ≤ 종료일)다.
+// 계약 active는 contractStatus.js의 ACTIVE·EXPIRING_SOON과 같은 범위(해지 안 됨 + 시작일 ≤ 오늘(KST) ≤ 종료일)에서
+// 소유 관계가 끝난 계약(매도 등, 기록으로만 남음)을 뺀다. 화면이 끝난 계약으로 보여 주는 판단(isEndedByOwnership)과 같다.
 export const getDashboardCounts = async () => {
   const now = getNow();
   const today = new Date(`${getTodayKST()}T00:00:00Z`);
@@ -68,7 +69,7 @@ export const getDashboardCounts = async () => {
       }),
       prisma.ownership.count({ where: { endedAt: null, verificationStatus: 'VERIFIED', verificationExpiresAt: { lt: now } } }),
       prisma.contract.count(),
-      prisma.contract.count({ where: { terminatedOn: null, startDate: { lte: today }, endDate: { gte: today } } }),
+      prisma.contract.count({ where: { terminatedOn: null, startDate: { lte: today }, endDate: { gte: today }, ownership: { endedAt: null } } }),
       prisma.ticket.groupBy({ by: ['status'], _count: { _all: true }, orderBy: { status: 'asc' } }),
       prisma.job.groupBy({ by: ['status'], _count: { _all: true }, orderBy: { status: 'asc' } }),
     ]);
