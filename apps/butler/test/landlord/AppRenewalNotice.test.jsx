@@ -12,6 +12,9 @@ const api = vi.hoisted(() => ({
   getRenewalNoticeList: vi.fn(),
   postRenewalNotice: vi.fn(),
   deleteRenewalNotice: vi.fn(),
+  // 계약 관리 [첨부 문서](ContractDocumentsCard)가 이 계약의 문서를 읽는다.
+  getDocumentList: vi.fn(async () => ({ data: [] })),
+  postDocumentDownloadUrl: vi.fn(),
 }));
 vi.mock('@butler/api-client', () => api);
 

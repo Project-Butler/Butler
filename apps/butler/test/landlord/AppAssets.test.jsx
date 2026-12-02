@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
   getThreadList: vi.fn(),
   getPropertyDocumentBox: vi.fn(),
   postDocumentDownloadUrl: vi.fn(),
+  getDocumentList: vi.fn(),
 }));
 vi.mock('@butler/api-client', () => api);
 
@@ -118,6 +119,7 @@ beforeEach(() => {
   api.getManagementLogList.mockResolvedValue(page([LOG(), LOG({ id: 'l2', occurredOn: '2026-09-03', title: '누수 점검', type: 'INSPECTION', attachments: [], source: { resourceType: 'TICKET' } })]));
   api.getLatestOwnershipVerification.mockResolvedValue({ id: 'a1', ownershipId: 'o1', status: 'VERIFIED', createdAt: '2026-09-02T00:00:00.000Z', finishedAt: '2026-09-02T01:00:00.000Z' });
   api.getPropertyOwnership.mockResolvedValue({ id: 'o1', verificationStatus: 'VERIFIED', verifiedAt: '2026-09-05T01:00:00.000Z', verificationExpiresAt: '2027-09-05T01:00:00.000Z', isActive: true });
+  api.getDocumentList.mockResolvedValue(page([]));
 });
 
 describe('M05 내 자산', () => {
@@ -355,7 +357,7 @@ describe('M06 부동산 상세', () => {
 });
 
 describe('M07 계약 관리', () => {
-  it('현재 계약 행과 D-day, 갱신 진행·첨부 문서는 준비 중, [갱신 의사 묻기]는 비활성', async () => {
+  it('현재 계약 행과 D-day, 갱신 진행은 준비 중, [갱신 의사 묻기]는 비활성', async () => {
     renderAt('/landlord/contracts/c1');
     const card = await screen.findByRole('region', { name: '현재 계약' });
     expect(within(banner()).getByRole('heading', { name: '계약 · 101동 101호' })).toBeInTheDocument();
@@ -367,12 +369,41 @@ describe('M07 계약 관리', () => {
     // 임차인 대화는 부동산 상세 [기본 정보]에서만 연다
     expect(screen.queryByRole('button', { name: /님과 대화/ })).not.toBeInTheDocument();
     expect(within(screen.getByRole('region', { name: '갱신 진행' })).getByText('준비 중')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: '첨부 문서' })).getByText('준비 중')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /갱신 의사 묻기/ })).toBeDisabled();
     expect(screen.queryByRole('navigation', { name: '하단 메뉴' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '계약 수정' }));
     expect(where()).toBe('/landlord/contracts/c1/edit');
+  });
+
+  // 첨부 문서: 이 계약의 문서(GET /documents?resourceType=CONTRACT&resourceId) 최근 3개, [문서함에서 보기]는 이 호실 문서함
+  it('첨부 문서는 이 계약의 문서를 최근 순 3개와 문서 수로 보여 주고, [문서함에서 보기]는 이 호실 문서함으로 간다', async () => {
+    const doc = (id, fileName, createdAt, extra = {}) => ({ id, fileName, documentType: 'CONTRACT_DOCUMENT', mimeType: 'application/pdf', sizeBytes: 1024, createdAt, ...extra });
+    api.getDocumentList.mockResolvedValue(
+      page([
+        doc('d1', '가장_예전.pdf', '2026-01-01T00:00:00.000Z'),
+        doc('d2', '계약서.pdf', '2026-03-01T00:00:00.000Z'),
+        doc('d3', '입주_사진.jpg', '2026-03-02T00:00:00.000Z', { documentType: 'MOVE_PHOTO', mimeType: 'image/jpeg' }),
+        doc('d4', '신고필증.pdf', '2026-03-04T00:00:00.000Z', { documentType: 'LEASE_REPORT' }),
+      ]),
+    );
+    renderAt('/landlord/contracts/c1');
+    const docs = await screen.findByRole('region', { name: /첨부 문서/ });
+    const rows = await within(docs).findAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining('신고필증.pdf'), expect.stringContaining('입주_사진.jpg'), expect.stringContaining('계약서.pdf')]);
+    expect(within(docs).queryByText('가장_예전.pdf')).not.toBeInTheDocument();
+    expect(within(docs).getByRole('heading', { name: /^첨부 문서\s*4$/ })).toBeInTheDocument();
+    expect(within(docs).queryByText('준비 중')).not.toBeInTheDocument();
+    expect(api.getDocumentList).toHaveBeenCalledWith(expect.objectContaining({ resourceType: 'CONTRACT', resourceId: 'c1' }));
+
+    await userEvent.click(within(docs).getByRole('button', { name: /문서함에서 보기/ }));
+    expect(where()).toBe('/landlord/documents?propertyId=p1');
+  });
+
+  it('첨부 문서가 없으면 안내만 보인다', async () => {
+    renderAt('/landlord/contracts/c1');
+    const docs = await screen.findByRole('region', { name: /첨부 문서/ });
+    expect(await within(docs).findByText('아직 이 계약에 올린 문서가 없어요')).toBeInTheDocument();
   });
 
   it('끝난(읽기 전용) 계약은 [계약 수정]이 비활성', async () => {
