@@ -6,6 +6,7 @@ import { ProgressRing } from '../../../web/components/ProgressRing/ProgressRing'
 import { getVerificationPanelState } from '../../../web/components/VerificationPanel/VerificationPanel';
 import { formatDateKST } from '../../../web/utils/format';
 import {
+  VERIFICATION_EXPIRED_LOCK_MESSAGE,
   VERIFICATION_FAILED_MESSAGE,
   VERIFICATION_REVOKED_MESSAGE,
   VERIFICATION_RUNNING_MESSAGE,
@@ -15,6 +16,7 @@ import {
 // 앱 부동산 상세(M06)의 권리자 인증 카드. 상태 판단은 웹 호실 상세 카드(VerificationPanel)와 같다.
 // 할 일이 있거나 진행 중일 때만 그린다. 인증 완료·소유 종료는 위 인증 칩과 [기본 정보]의 건축물대장 대조 카드가 보여 준다.
 // - 미인증: [권리자 인증하기] / 갱신 기간·만료: [인증 다시 하기] / 실패: [문의하기][다시 인증하기] / 취소: [문의하기]
+// - 만료가 지나면 제목을 "권리자 인증이 만료됐어요"로 바꾸고, 막히는 일을 주황 상자 한 줄로 더한다(아래 대조 카드는 회색 "지난 대조"로 남는다)
 // - 진행 중: 도는 링(ProgressRing) + 안내만(버튼 없음)
 export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewalNotice, onVerify, onInquiry }) => {
   const state = getVerificationPanelState({ ownership, attempt, isAttemptRunning });
@@ -33,14 +35,25 @@ export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewal
     </Button>
   );
 
+  // 만료가 지났으면(서버 판정과 같은 시각 비교) 갱신 안내 대신 만료를 알리고, 다시 인증할 때까지 이 호실에서 막히는 일을 적는다.
+  const isExpired = state === 'RENEW' && Boolean(ownership.verificationExpiresAt) && new Date(ownership.verificationExpiresAt) < new Date();
   const view = {
-    RENEW: {
-      icon: ShieldAlert,
-      tone: 'warn',
-      title: '권리자 인증 갱신',
-      text: renewalNotice?.message ?? `${expiresOn}에 끝나요. 다시 인증해 주세요.`,
-      actions: verifyButton('인증 다시 하기'),
-    },
+    RENEW: isExpired
+      ? {
+          icon: ShieldAlert,
+          tone: 'warn',
+          title: '권리자 인증이 만료됐어요',
+          text: `${expiresOn}에 끝났어요. 다시 인증하면 바로 이어서 쓸 수 있어요.`,
+          lock: VERIFICATION_EXPIRED_LOCK_MESSAGE,
+          actions: verifyButton('인증 다시 하기'),
+        }
+      : {
+          icon: ShieldAlert,
+          tone: 'warn',
+          title: '권리자 인증 갱신',
+          text: renewalNotice?.message ?? `${expiresOn}에 끝나요. 다시 인증해 주세요.`,
+          actions: verifyButton('인증 다시 하기'),
+        },
     UNVERIFIED: {
       icon: Shield,
       tone: 'seal',
@@ -88,6 +101,7 @@ export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewal
           </p>
         </div>
       </div>
+      {view.lock && <p className="rounded-btn bg-warn-soft px-3 py-2.5 text-m-sub text-warn-ink">{view.lock}</p>}
       {view.actions && <div className="flex gap-2">{view.actions}</div>}
     </section>
   );

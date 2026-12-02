@@ -5,7 +5,10 @@ import { formatDateKST } from './format';
 export const VERIFICATION_FAILED_MESSAGE = '소유자 정보를 확인하지 못했어요. 관리자에게 문의해 주세요.';
 export const VERIFICATION_PREPARING_MESSAGE = '권리자 인증을 준비 중이에요. 잠시 후 다시 시도해 주세요.';
 export const VERIFICATION_RUNNING_MESSAGE = '소유자 정보를 확인하고 있어요. 화면을 나가도 계속 진행돼요.';
-export const VERIFICATION_REVOKED_MESSAGE = '이 호실의 인증이 취소됐어요. 다시 인증하려면 관리자에게 문의해 주세요.';
+// 인증이 만료됐을 때 이 호실에서 막히는 일. 서버가 계산된 인증 상태로 막는 것만 적는다
+// (계약 등록·보기, 면적·층 수정, 호실 이력 쓰기). 커뮤니티 글쓰기는 동네 단위라 다른 호실 인증으로 열려 있을 수 있어 넣지 않는다.
+export const VERIFICATION_EXPIRED_LOCK_MESSAGE = '다시 인증할 때까지 이 호실의 계약 등록·보기, 면적·층 수정, 호실 이력 쓰기를 할 수 없어요.';
+export const VERIFICATION_REVOKED_MESSAGE ='이 호실의 인증이 취소됐어요. 다시 인증하려면 관리자에게 문의해 주세요.';
 
 // 권리자 인증 시작 전 개인정보 수집·이용 동의 문구(웹 팝업·앱 화면이 같이 쓴다). [항목, 설명]
 // 건축물대장 소유자 정보는 대장 스냅숏(#290)으로 해시·취득 연월만 발급일 + 6개월 보관하고, 서버 정리 작업이 매일 지운다
@@ -27,7 +30,7 @@ export const RUNNER_UNAVAILABLE_CODE = 'VERIFICATION_RUNNER_UNAVAILABLE';
 export const VERIFICATION_REVOKED_CODE = 'VERIFICATION_REVOKED';
 
 // 서버 재인증 대상 조회(RENEWAL_WINDOW_DAYS)와 같은 값
-const RENEWAL_WINDOW_DAYS = 30;
+export const RENEWAL_WINDOW_DAYS = 30;
 
 // 진행 중 = 발급 대기(QUEUED, #292) · 시작 전 · 실행 중
 export const isAttemptActive = (attempt) => ['QUEUED', 'PENDING', 'RUNNING'].includes(attempt?.status);
