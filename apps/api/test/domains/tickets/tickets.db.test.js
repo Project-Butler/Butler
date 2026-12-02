@@ -1,8 +1,9 @@
 // 티켓 서비스(실제 로컬 Postgres). RUN_DB_TESTS=1일 때만 돈다(test/helpers/dbTest.js).
 import { createDbFixture, dbTestSkip } from '../../helpers/dbTest.js';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { after, describe, test } from 'node:test';
-import { getTodayKST } from '../../../src/platform/dateUtils.js';
+import { formatDateKST, getTodayKST } from '../../../src/platform/dateUtils.js';
 import { prisma } from '../../../src/platform/prismaClient.js';
 import {
   canViewTicket,
@@ -46,6 +47,9 @@ describe('티켓 서비스', { skip: dbTestSkip }, () => {
   };
   after(async () => {
     await prisma.auditLog.deleteMany({ where: { resourceType: 'TICKET', actorId: { in: testUserIds } } });
+    const uploads = await prisma.upload.findMany({ where: { userId: { in: testUserIds } }, select: { id: true } });
+    await prisma.document.deleteMany({ where: { uploadId: { in: uploads.map((upload) => upload.id) } } });
+    await prisma.upload.deleteMany({ where: { userId: { in: testUserIds } } });
     await fixture.cleanup();
   });
 
@@ -451,6 +455,131 @@ describe('티켓 서비스', { skip: dbTestSkip }, () => {
       await lease(ended, tenant);
       await own(await createUser('LANDLORD'), endedProperty, VERIFIED());
       await rejectsWith(createTicket(tenant, input(endedProperty.id)), 'PROPERTY_NOT_FOUND');
+    });
+  });
+
+  describe('완료 기록(#352)', () => {
+    const insertUnattachedDocument = async (user, { type = 'PHOTO', mimeType = 'image/jpeg', fileName = '사진.jpg' } = {}) => {
+      const upload = await prisma.upload.create({
+        data: {
+          userId: user.id,
+          fileName,
+          mimeType,
+          sizeBytes: 10n,
+          type,
+          storagePath: `uploads/${randomUUID()}`,
+          expiresAt: new Date(Date.now() + 86400000),
+          completedAt: new Date(),
+        },
+      });
+      return prisma.document.create({
+        data: { uploadId: upload.id, uploaderId: user.id, type, storagePath: upload.storagePath, fileName, mimeType, sizeBytes: 10n },
+      });
+    };
+    const toDate = (days) => shift(days).toISOString().slice(0, 10);
+    const inProgress = async (landlord, tenant, property) => {
+      const ticket = await createTicket(tenant, input(property.id));
+      await updateTicket(landlord, ticket.id, { status: 'IN_PROGRESS' });
+      return ticket;
+    };
+
+    test('임대인 POST occurredOn 저장, 임차인이 보내면 400 + 저장 안 됨', async () => {
+      const { landlord, tenant, property } = await setup();
+      const created = await createTicket(landlord, input(property.id, { occurredOn: toDate(-3) }));
+      assert.equal(created.occurredOn, toDate(-3));
+      assert.equal((await createTicket(landlord, input(property.id))).occurredOn, null);
+      const before = await prisma.ticket.count({ where: { propertyId: property.id } });
+      await rejectsWith(createTicket(tenant, input(property.id, { occurredOn: toDate(-3) })), 'VALIDATION_ERROR');
+      assert.equal(await prisma.ticket.count({ where: { propertyId: property.id } }), before);
+    });
+
+    test('완료일: 과거·미래는 로그 occurredOn = completedOn, 생략하면 오늘', async () => {
+      const { landlord, tenant, property } = await setup({ verified: true });
+      for (const days of [-40, 20]) {
+        const ticket = await inProgress(landlord, tenant, property);
+        const done = await updateTicket(landlord, ticket.id, { status: 'DONE', completedOn: toDate(days) });
+        assert.equal(done.completedOn, toDate(days));
+        const log = await prisma.propertyLog.findUnique({ where: { id: done.historyLogId } });
+        assert.equal(log.occurredOn.toISOString().slice(0, 10), toDate(days));
+      }
+      const ticket = await inProgress(landlord, tenant, property);
+      const done = await updateTicket(landlord, ticket.id, { status: 'DONE' });
+      assert.equal(done.completedOn, TODAY);
+      const log = await prisma.propertyLog.findUnique({ where: { id: done.historyLogId } });
+      assert.equal(log.occurredOn.toISOString().slice(0, 10), TODAY);
+    });
+
+    test('제목: 생략하면 자동 제목, 보내면 그 제목', async () => {
+      const { landlord, tenant, property } = await setup({ verified: true });
+      const first = await inProgress(landlord, tenant, property);
+      const auto = await updateTicket(landlord, first.id, { status: 'DONE' });
+      assert.equal((await prisma.propertyLog.findUnique({ where: { id: auto.historyLogId } })).title, '수리 완료');
+      const second = await inProgress(landlord, tenant, property);
+      const edited = await updateTicket(landlord, second.id, { status: 'DONE', logTitle: '보일러 배관 교체' });
+      assert.equal((await prisma.propertyLog.findUnique({ where: { id: edited.historyLogId } })).title, '보일러 배관 교체');
+    });
+
+    test('첨부는 하우스 로그(MANAGEMENT_LOG)에 붙고 티켓 attachments에는 없다, 영수증 type 유지', async () => {
+      const { landlord, tenant, property } = await setup({ verified: true });
+      const ticket = await inProgress(landlord, tenant, property);
+      const photo = await insertUnattachedDocument(landlord);
+      const receipt = await insertUnattachedDocument(landlord, { type: 'RECEIPT', mimeType: 'application/pdf', fileName: '영수증.pdf' });
+      const done = await updateTicket(landlord, ticket.id, { status: 'DONE', completionDocumentIds: [photo.id, receipt.id] });
+      assert.deepEqual(done.attachments, []);
+      const attached = await prisma.document.findMany({ where: { resourceType: 'MANAGEMENT_LOG', resourceId: done.historyLogId } });
+      assert.deepEqual(attached.map((document) => document.id).sort(), [photo.id, receipt.id].sort());
+      assert.equal(attached.find((document) => document.id === receipt.id).type, 'RECEIPT');
+    });
+
+    test('남의 문서 = 404이고 티켓 상태·로그는 그대로(롤백)', async () => {
+      const { landlord, tenant, property } = await setup({ verified: true });
+      const ticket = await inProgress(landlord, tenant, property);
+      const stranger = await createUser('LANDLORD');
+      const foreign = await insertUnattachedDocument(stranger);
+      await rejectsWith(updateTicket(landlord, ticket.id, { status: 'DONE', completionDocumentIds: [foreign.id] }), 'DOCUMENT_NOT_FOUND');
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      assert.equal(row.status, 'IN_PROGRESS');
+      assert.equal(row.logId, null);
+      assert.equal(await prisma.propertyLog.count({ where: { sourceResourceId: ticket.id } }), 0);
+    });
+
+    test('첨부 11개 = 422 ATTACHMENT_LIMIT_EXCEEDED, 상태 롤백, 10개는 통과', async () => {
+      const { landlord, tenant, property } = await setup({ verified: true });
+      const ticket = await inProgress(landlord, tenant, property);
+      const documents = [];
+      for (let index = 0; index < 11; index += 1) documents.push(await insertUnattachedDocument(landlord));
+      const ids = documents.map((document) => document.id);
+      await rejectsWith(updateTicket(landlord, ticket.id, { status: 'DONE', completionDocumentIds: ids }), 'ATTACHMENT_LIMIT_EXCEEDED');
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      assert.equal(row.status, 'IN_PROGRESS');
+      assert.equal(row.closedAt, null);
+      assert.equal(await prisma.document.count({ where: { id: { in: ids }, resourceType: null } }), 11);
+      const done = await updateTicket(landlord, ticket.id, { status: 'DONE', completionDocumentIds: ids.slice(0, 10) });
+      assert.equal(done.status, 'DONE');
+      assert.equal(await prisma.document.count({ where: { resourceType: 'MANAGEMENT_LOG', resourceId: done.historyLogId } }), 10);
+    });
+
+    test('completedOn: 로그 날짜 수정은 따라가고, 로그가 지워지면 closedAt KST 날짜', async () => {
+      const { landlord, tenant, property } = await setup({ verified: true });
+      const ticket = await inProgress(landlord, tenant, property);
+      const done = await updateTicket(landlord, ticket.id, { status: 'DONE', completedOn: toDate(-5) });
+      await prisma.propertyLog.update({ where: { id: done.historyLogId }, data: { occurredOn: shift(-9) } });
+      assert.equal((await findTicketForUser(landlord, ticket.id)).completedOn, toDate(-9));
+
+      await prisma.ticket.update({ where: { id: ticket.id }, data: { logId: null } });
+      await prisma.propertyLog.delete({ where: { id: done.historyLogId } });
+      const row = await prisma.ticket.findUnique({ where: { id: ticket.id } });
+      const after = await findTicketForUser(landlord, ticket.id);
+      assert.equal(after.historyLogId, null);
+      assert.equal(after.completedOn, formatDateKST(row.closedAt));
+    });
+
+    test('완료가 아닌 티켓은 completedOn이 null(취소 포함)', async () => {
+      const { tenant, property } = await setup();
+      const ticket = await createTicket(tenant, input(property.id));
+      assert.equal(ticket.completedOn, null);
+      const canceled = await updateTicket(tenant, ticket.id, { status: 'CANCELED' });
+      assert.equal(canceled.completedOn, null);
     });
   });
 });

@@ -11,7 +11,7 @@ import { computeOwnershipVerificationStatus } from '../../platform/ownershipStat
 import { prisma } from '../../platform/prismaClient.js';
 import { toRoomWhere } from '../../platform/roomRules.js';
 import { postTicketCard } from '../../platform/ticketThreadCard.js';
-import { appendPropertyHistory } from '../../platform/propertyHistory.js';
+import { appendPropertyHistory, toDbDate } from '../../platform/propertyHistory.js';
 import { toPropertySummary } from '../../platform/propertySerializer.js';
 import {
   buildTicketNotification,
@@ -152,11 +152,17 @@ const lockRequestTarget = async (tx, user, propertyId) => {
 };
 
 // POST /tickets — 사진은 먼저 미연결 문서로 올리고(POST /documents) 그 id를 attachmentDocumentIds로 넘긴다.
-export const createTicket = async (user, { propertyId, attachmentDocumentIds = [], ...input }) => {
+// occurredOn(생긴 날)은 임대인이 직접 등록할 때만 받는다.
+export const createTicket = async (user, { propertyId, attachmentDocumentIds = [], occurredOn = null, ...input }) => {
+  if (occurredOn && user.role !== 'LANDLORD') {
+    throw new AppError('VALIDATION_ERROR', 400, '생긴 날은 임대인만 적을 수 있습니다.', [
+      { field: 'occurredOn', reason: 'OCCURRED_ON_LANDLORD_ONLY: 임대인만 보낼 수 있습니다.' },
+    ]);
+  }
   const created = await prisma.$transaction(async (tx) => {
     const { ownership, contractId } = await lockRequestTarget(tx, user, propertyId);
     const ticket = await tx.ticket.create({
-      data: { ...input, propertyId, ownershipId: ownership.id, contractId, requesterId: user.id },
+      data: { ...input, occurredOn: occurredOn ? toDbDate(occurredOn) : null, propertyId, ownershipId: ownership.id, contractId, requesterId: user.id },
       include: TICKET_INCLUDE,
     });
     await attachDocumentsInTx(tx, user, {
@@ -247,24 +253,27 @@ export const lockWritableTicket = async (tx, user, ticketId) => {
 
 // DONE이 되면 하우스 로그에 요약을 남긴다. 소유 관계가 인증 상태면 호실 이력(다음 소유자에게 넘어감), 아니면 나만 보기.
 // 다음 소유자에게 넘어갈 수 있으므로 임차인이 쓴 제목·설명·이름은 넣지 않는다. 제목은 방·유형으로 만든 중립 문구, 처리 내용·수리 비용만 남긴다.
-const appendTicketSummary = (tx, ticket) =>
+// completedOn·logTitle·completionDocumentIds는 완료 팝업에서 임대인이 고른 값(없으면 오늘·자동 제목·첨부 없음).
+const appendTicketSummary = (tx, ticket, { completedOn, logTitle, completionDocumentIds, user }) =>
   appendPropertyHistory({
     propertyId: ticket.propertyId,
     ownershipId: ticket.ownershipId,
     type: 'TICKET_SUMMARY',
-    title: buildTicketSummaryTitle(ticket),
+    title: logTitle ?? buildTicketSummaryTitle(ticket),
     content: ticket.resolutionNote ?? null,
-    occurredOn: getTodayKST(),
+    occurredOn: completedOn ?? getTodayKST(),
     cost: ticket.cost ?? null,
     room: ticket.room ?? null,
     source: { feature: 'platform', resourceType: TICKET_RESOURCE, resourceId: ticket.id },
+    attachmentDocumentIds: completionDocumentIds ?? [],
+    uploader: user,
     client: tx,
   });
 
 // PATCH /tickets/:ticketId — data는 컨트롤러가 검증한 값(보낸 칸만).
 // 요청자: title·description(OPEN일 때만), status → CANCELED. 활성 소유자: status·resolutionNote·cost.
 // room: 요청자는 OPEN일 때, 활성 소유자는 끝나기 전까지.
-export const updateTicket = async (user, ticketId, { status, ...fields }, req) => {
+export const updateTicket = async (user, ticketId, { status, completedOn, logTitle, completionDocumentIds, ...fields }, req) => {
   const updated = await prisma.$transaction(async (tx) => {
     const { ticket, actor } = await lockTicket(tx, user, ticketId);
     if (isTicketEnded(ticket.status)) throwTicketReadOnly('완료되거나 취소된 요청은 바꿀 수 없습니다.');
@@ -291,7 +300,7 @@ export const updateTicket = async (user, ticketId, { status, ...fields }, req) =
     });
 
     if (statusChanged && status === 'DONE') {
-      const log = await appendTicketSummary(tx, row);
+      const log = await appendTicketSummary(tx, row, { completedOn, logTitle, completionDocumentIds, user });
       row = await tx.ticket.update({ where: { id: row.id }, data: { logId: log.id }, include: TICKET_INCLUDE });
     }
     if (statusChanged) {
