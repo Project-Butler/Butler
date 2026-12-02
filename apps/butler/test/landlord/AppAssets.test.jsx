@@ -119,35 +119,38 @@ beforeEach(() => {
 });
 
 describe('M05 내 자산', () => {
-  it('카드: 계약 중은 임차인·보증금, 공실은 보증금 없이, 미인증은 [인증하기]', async () => {
+  it('단지별 카드: 머리에 단지 이름·n곳·공실, 호실 줄에 임차인·금액, 공실은 금액 없이, 미인증은 ● 인증 필요(버튼 없음)', async () => {
     renderAt('/landlord/buildings');
     const list = await screen.findByRole('list', { name: '부동산 목록' });
-    const [leased, vacant] = within(list).getAllByRole('listitem');
-    expect(within(leased).getByText('임차인 김임차 · 계약 중')).toBeInTheDocument();
-    expect(within(leased).getByText('보증금 5,000만')).toBeInTheDocument();
-    expect(within(leased).getByText('✓ 인증 완료')).toBeInTheDocument();
+    const complex = within(list).getByRole('region', { name: '래미안' });
+    expect(within(complex).getByText('2곳 · 공실 1')).toBeInTheDocument();
+    const [leased, vacant] = within(within(complex).getByRole('list', { name: '래미안 호실' })).getAllByRole('listitem');
+    expect(within(leased).getByText('101동 101호')).toBeInTheDocument();
+    await waitFor(() => expect(within(leased).getByText('김임차 · 5,000만 / 50만')).toBeInTheDocument());
+    expect(within(leased).getByText('2026-10-27 종료')).toBeInTheDocument();
+    expect(within(leased).queryByText('인증 필요')).not.toBeInTheDocument();
     expect(within(vacant).getByText('공실 · 임차인 없음')).toBeInTheDocument();
-    expect(within(vacant).queryByText(/보증금/)).not.toBeInTheDocument();
-    expect(within(vacant).getByText('미인증')).toBeInTheDocument();
-    expect(screen.queryByText('반려')).not.toBeInTheDocument();
+    expect(within(vacant).queryByText(/5,000만/)).not.toBeInTheDocument();
+    expect(within(vacant).getByText('인증 필요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /인증하기/ })).not.toBeInTheDocument();
 
-    await userEvent.click(within(vacant).getByRole('button', { name: '인증하기' }));
-    expect(where()).toBe('/landlord/properties/p2/verify');
+    const summary = screen.getByRole('region', { name: '요약' });
+    expect(summary).toHaveTextContent('계약 중1/ 2곳');
+    expect(within(summary).getByText('공실 1')).toBeInTheDocument();
   });
 
-  it('세그먼트·검색으로 거르고, 카드를 누르면 부동산 상세로 간다', async () => {
+  it('거르기 칩·검색으로 거르고, 호실 줄을 누르면 부동산 상세로 간다', async () => {
     renderAt('/landlord/buildings');
     const segments = await screen.findByRole('group', { name: '계약 상태' });
-    await waitFor(() => expect(within(segments).getByRole('button', { name: /^전체s*2$/ })).toBeInTheDocument());
-    await userEvent.click(within(segments).getByRole('button', { name: /^공실s*1$/ }));
-    expect(within(screen.getByRole('list', { name: '부동산 목록' })).getAllByRole('listitem')).toHaveLength(1);
+    await userEvent.click(within(segments).getByRole('button', { name: /^공실\s*1$/ }));
+    expect(within(screen.getByRole('list', { name: '래미안 호실' })).getAllByRole('listitem')).toHaveLength(1);
 
-    await userEvent.click(within(segments).getByRole('button', { name: /^전체s*2$/ }));
+    await userEvent.click(within(segments).getByRole('button', { name: /^전체\s*2$/ }));
     await userEvent.type(screen.getByRole('searchbox', { name: '주소·단지명 검색' }), '없는 단지');
     expect(screen.getByText('조건에 맞는 부동산이 없어요')).toBeInTheDocument();
 
     await userEvent.clear(screen.getByRole('searchbox', { name: '주소·단지명 검색' }));
-    await userEvent.click(screen.getByText('래미안 101동 101호'));
+    await userEvent.click(screen.getByRole('button', { name: '래미안 101동 101호 상세' }));
     expect(where()).toBe('/landlord/properties/p1');
   });
 
@@ -168,7 +171,7 @@ describe('M05 내 자산', () => {
 });
 
 describe('M06 부동산 상세', () => {
-  it('요약 카드: 칩·준공연도·보증금·월세·D-day(임박 빨강)', async () => {
+  it('요약 카드: 칩·준공연도·임차인·보증금·월세·계약 기간', async () => {
     renderAt('/landlord/properties/p1');
     const summary = await screen.findByRole('region', { name: '요약' });
     expect(within(banner()).getByRole('heading', { name: '래미안 101동 101호' })).toBeInTheDocument();
@@ -177,34 +180,35 @@ describe('M06 부동산 상세', () => {
     expect(within(summary).getByText('임대중')).toBeInTheDocument();
     expect(await within(summary).findByText('5,000만')).toBeInTheDocument();
     expect(within(summary).getByText('50만')).toBeInTheDocument();
-    expect(within(summary).getByText('D-7')).toHaveClass('text-crit-ink');
+    expect(within(summary).getByText('김임차')).toBeInTheDocument();
+    expect(within(summary).getByText('2024-10-28 시작 · 2026-10-27 종료')).toBeInTheDocument();
   });
 
-  it('[기본 정보]: 주소·법정동·동호·면적·등록일, 건축물대장 대조 카드는 소유 관계 인증일만, 등기 고유번호 없음', async () => {
+  it('탭 없이 카드를 쌓는다: 호실 정보(주소·법정동·동호·면적·등록일), 건축물대장 대조 카드는 소유 관계 인증일만, 등기 고유번호 없음', async () => {
     renderAt('/landlord/properties/p1');
-    const panel = await screen.findByRole('tabpanel');
+    const info = await screen.findByRole('region', { name: '호실 정보' });
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
     // 법정동은 주소 바로 아래 줄이다
-    const labels = await within(panel).findAllByRole('term');
+    const labels = await within(info).findAllByRole('term');
     expect(labels.map((term) => term.textContent).slice(0, 3)).toEqual(['주소', '법정동', '동·호']);
-    expect(await within(panel).findByText('서울특별시 강남구 역삼동')).toBeInTheDocument();
-    expect(within(panel).getByText('101동 101호')).toBeInTheDocument();
-    expect(within(panel).getByText('2026-09-02')).toBeInTheDocument();
-    const sealed = await within(panel).findByRole('region', { name: '건축물대장 대조 완료' });
+    expect(await within(info).findByText('서울특별시 강남구 역삼동')).toBeInTheDocument();
+    expect(within(info).getByText('101동 101호')).toBeInTheDocument();
+    expect(within(info).getByText('2026-09-02')).toBeInTheDocument();
+    const sealed = await screen.findByRole('region', { name: '건축물대장 대조 완료' });
     expect(sealed).toHaveTextContent('인증 완료 · 2026-09-05');
     expect(sealed).not.toHaveTextContent('SHA-256');
     expect(screen.queryByText(/고유번호/)).not.toBeInTheDocument();
     expect(screen.queryByText(/등기부 대조/)).not.toBeInTheDocument();
   });
 
-  it('[기본 정보] 인증 시도 기록 없이 인증된 호실(운영자 처리·시드)도 대조 카드를 보여 준다', async () => {
+  it('인증 시도 기록 없이 인증된 호실(운영자 처리·시드)도 대조 카드를 보여 준다', async () => {
     api.getLatestOwnershipVerification.mockResolvedValue(null);
     renderAt('/landlord/properties/p1');
-    const panel = await screen.findByRole('tabpanel');
-    const sealed = await within(panel).findByRole('region', { name: '건축물대장 대조 완료' });
+    const sealed = await screen.findByRole('region', { name: '건축물대장 대조 완료' });
     expect(sealed).toHaveTextContent('인증 완료 · 2026-09-05');
   });
 
-  it('[기본 정보]의 임차인 대화 버튼은 지금 계약으로 대화를 연다', async () => {
+  it('하단 고정 버튼: 임차인이 연결된 지금 계약이면 [OOO님과 대화]로 대화를 연다', async () => {
     api.postThread.mockResolvedValue({ id: 'th1' });
     renderAt('/landlord/properties/p1');
     await userEvent.click(await screen.findByRole('button', { name: '김임차님과 대화' }));
@@ -212,43 +216,51 @@ describe('M06 부동산 상세', () => {
     expect(where()).toBe('/landlord/threads/th1');
   });
 
-  it('[기본 정보] 지금 계약에 임차인 계정이 연결되지 않았으면 대화 버튼이 없다', async () => {
+  it('하단 고정 버튼: 임차인 계정이 연결되지 않았으면 대화 대신 [임차인 초대], 계약 카드에 안내', async () => {
     api.getContractList.mockResolvedValue(page([{ ...CONTRACT, tenant: { ...CONTRACT.tenant, userId: null } }]));
     renderAt('/landlord/properties/p1');
-    const summary = await screen.findByRole('region', { name: '요약' });
-    await within(summary).findByText('5,000만');
+    const card = await screen.findByRole('region', { name: '계약' });
+    expect(await within(card).findByText(/김임차님이 아직 앱에 연결되지 않았어요/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /님과 대화/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '임차인 초대' }));
+    expect(where()).toBe('/landlord/contracts/c1/invite');
   });
 
-  it('[계약] 탭의 계약을 누르면 계약 관리로 간다', async () => {
+  it('하단 고정 버튼: 인증된 공실이면 [계약 등록]', async () => {
+    api.getProperty.mockResolvedValue({ ...VACANT, myRelation: { ...VACANT.myRelation, verificationStatus: 'VERIFIED' } });
+    api.getContractList.mockResolvedValue(page([]));
+    renderAt('/landlord/properties/p2');
+    await userEvent.click(await screen.findByRole('button', { name: '계약 등록' }));
+    expect(where()).toMatch(/^\/landlord\/contracts\/new/);
+  });
+
+  it('계약 카드의 계약을 누르면 계약 관리로 간다', async () => {
     renderAt('/landlord/properties/p1');
-    await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
-    await userEvent.click(await screen.findByRole('button', { name: /김임차/ }));
+    const card = await screen.findByRole('region', { name: '계약' });
+    await userEvent.click(await within(card).findByRole('button', { name: /김임차/ }));
     expect(where()).toBe('/landlord/contracts/c1');
   });
 
-  it('#301 [계약] 탭: 이전 소유자의 진행 중 계약이 있으면 종료일만 안내한다', async () => {
+  it('#301 계약 카드: 이전 소유자의 진행 중 계약이 있으면 종료일만 안내한다', async () => {
     api.getPreviousOwnerContractNotice.mockResolvedValue({ endDate: '2028-02-28' });
     renderAt('/landlord/properties/p1');
-    await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
     expect(
       await screen.findByText('이 호실에 이전 소유자가 등록한 진행 중 계약이 있어요(2028-02-28 종료). 임차인과 새 계약을 등록하고 초대해 주세요.'),
     ).toBeInTheDocument();
     expect(api.getPreviousOwnerContractNotice).toHaveBeenCalledWith('p1');
   });
 
-  it('#290 [계약] 탭: 인증된 소유자면 다른 소유자가 등록한 계약을 등록한 소유자 이름과 함께 보여 준다', async () => {
+  it('#290 계약 카드: 인증된 소유자면 다른 소유자가 등록한 계약을 등록한 소유자 이름과 함께 보여 준다', async () => {
     const theirs = { ...CONTRACT, id: 'c9', tenantName: '박공동', landlord: { id: 'u9', name: '이공유' } };
     api.getContractList.mockImplementation((params) => Promise.resolve(page(params?.coOwners ? [theirs] : [CONTRACT])));
     renderAt('/landlord/properties/p1');
-    await userEvent.click(await screen.findByRole('tab', { name: '계약' }));
     const coOwnerList = await screen.findByRole('list', { name: '다른 소유자의 계약 목록' });
     expect(coOwnerList).toHaveTextContent('박공동');
     expect(coOwnerList).toHaveTextContent('등록한 소유자 · 이공유');
     expect(api.getContractList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p1', coOwners: 'true' }));
   });
 
-  it('[문서]는 최근 문서와 [문서함 열기]로 그 호실 문서함에 간다', async () => {
+  it('문서 카드는 최근 문서와 [문서함 열기]로 그 호실 문서함에 간다', async () => {
     api.getPropertyDocumentBox.mockResolvedValue({
       property: { id: 'p1', displayName: '래미안 101동 101호' },
       documentCount: 1,
@@ -256,17 +268,17 @@ describe('M06 부동산 상세', () => {
       contracts: [],
     });
     renderAt('/landlord/properties/p1');
-    await userEvent.click(await screen.findByRole('tab', { name: '문서' }));
     const recent = await screen.findByRole('list', { name: '최근 문서' });
     expect(within(recent).getByText('등기부.pdf')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '문서함 열기 1' }));
     expect(where()).toBe('/landlord/documents?propertyId=p1');
   });
 
-  it('[하우스 로그] 전체 보기는 호실 필터로 간다', async () => {
+  it('하우스 로그 카드: 최근 기록과 [전체 보기]는 호실 필터로 간다', async () => {
     renderAt('/landlord/properties/p1');
-    await userEvent.click(await screen.findByRole('tab', { name: '하우스 로그' }));
-    await userEvent.click(await screen.findByRole('button', { name: '전체 보기' }));
+    const recent = await screen.findByRole('list', { name: '최근 하우스 로그' });
+    expect(within(recent).getByText('보일러 수리 완료')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '전체 보기' }));
     expect(where()).toBe('/landlord/logs?propertyId=p1');
   });
 
