@@ -15,21 +15,11 @@ import { useGoBack, useGoTo } from '../utils/navigation';
 const CARD_CLASS = 'rounded-card border border-line bg-surface';
 const LEGAL_NOTICE = '계약갱신청구권·차임 증액 한도(5%)는 참고 정보입니다 · 법률 자문 아님';
 
-const PlaceholderCard = ({ title, children }) => (
-  <section aria-label={title} className={`${CARD_CLASS} flex flex-col gap-1 p-4`}>
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="text-m-card font-semibold text-ink">{title}</h2>
-      <Badge mobile>준비 중</Badge>
-    </div>
-    <p className="text-m-sub text-ink-3">{children}</p>
-  </section>
-);
-
-// 임대인 앱 계약 관리 (Figma M07). 하단 탭 대신 하단 고정 버튼 바를 쓴다.
-// 갱신 진행 단계는 저장할 모델·API가 없어 자리만 두고, [갱신 의사 묻기]는 비활성이다. 삭제 요소는 두지 않는다.
+// 임대인 앱 계약 관리 (Figma M07). 하단 탭 대신 하단 고정 버튼 바([계약 수정])를 쓴다. 삭제 요소는 두지 않는다.
+// Figma에 있던 [갱신 의사 묻기]·갱신 진행 칸은 정해진 기능이 없고 웹에도 없어 두지 않는다(갱신은 아래 [갱신 계약 등록]·갱신 거절 통지로).
 // [첨부 문서]는 이 계약의 문서 최근 3개와 [문서함에서 보기](이 호실 문서함)다(ContractDocumentsCard).
 // 지금 계약의 임차인 대화는 부동산 상세 [기본 정보]에서 열고, 임차인 계정이 없으면 초대 카드(#169)를 보여 주며, 끝난 계약은 이미 있는 대화방만 여기서 연다.
-// 끝난 계약(만료·해지)은 '지난 계약'으로 보여 주고 갱신 진행·[갱신 의사 묻기]·갱신 안내를 두지 않는다.
+// 끝난 계약(만료·해지)은 '지난 계약'으로 보여 주고 갱신 안내를 두지 않는다.
 // 갱신 거절 통지 카드(#163)는 계약 응답의 renewalNotice 가 있을 때만(소유자·진행 중·시작 전 계약) 보이고, [통지 기록]이 기록 시트를 연다.
 // [갱신 계약 등록]은 웹 호실 상세 계약 영역과 같은 조건(수정할 수 있는 진행 중 계약)에서만 보이고, 이전 계약 값을 채운 계약 등록 화면을 연다.
 export const ContractDetailPage = ({ contractId, onUnauthorized }) => {
@@ -72,22 +62,15 @@ export const ContractDetailPage = ({ contractId, onUnauthorized }) => {
         )
       }
       cta={
-        <>
-          <Button
-            variant="secondary"
-            size="h52"
-            className={isEnded ? 'flex-1' : undefined}
-            disabled={contract.isReadOnly}
-            onClick={() => goTo('contractEdit', { contractId: contract.id })}
-          >
-            계약 수정
-          </Button>
-          {!isEnded && (
-            <Button size="h52" className="flex-1" disabled>
-              갱신 의사 묻기 (준비 중)
-            </Button>
-          )}
-        </>
+        <Button
+          variant="secondary"
+          size="h52"
+          className="flex-1"
+          disabled={contract.isReadOnly}
+          onClick={() => goTo('contractEdit', { contractId: contract.id })}
+        >
+          계약 수정
+        </Button>
       }
     >
       <section aria-label={getContractCardTitle(contract)} className={`${CARD_CLASS} flex flex-col px-4 pb-1 pt-4`}>
@@ -130,9 +113,6 @@ export const ContractDetailPage = ({ contractId, onUnauthorized }) => {
         <RenewalNoticeCard summary={contract.renewalNotice} onOpenRecords={() => setIsNoticeSheetOpen(true)} />
       )}
 
-      {!isEnded && (
-        <PlaceholderCard title="갱신 진행">갱신 의사 확인 · 조건 협의 · 재계약서 서명 단계를 곧 이곳에서 진행할 수 있어요.</PlaceholderCard>
-      )}
       <ContractDocumentsCard
         contractId={contract.id}
         className={CARD_CLASS}
