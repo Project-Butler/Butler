@@ -16,6 +16,7 @@ import { useGetPropertyDocumentBox } from '../../web/hooks/useGetPropertyDocumen
 import { useGetPropertyOwnership } from '../../web/hooks/useGetPropertyOwnership';
 import { useOpenThread } from '../../web/hooks/useOpenThread';
 import { COMMUNITY_PATH } from '../../web/routes';
+import { saveCurrentComplexId } from '../../web/utils/communityCurrentBuilding';
 import { formatContractAmount, formatPeriod, formatWon, getContractDdayBadge, getContractStatusBadge, getTodayKST } from '../../web/utils/contract';
 import { formatDateKST } from '../../web/utils/format';
 import { getLogTypeLabel } from '../../web/utils/managementLog';
@@ -278,7 +279,7 @@ const getBottomAction = ({ property, isActiveOwner, currentContract }) => {
 };
 
 // 임대인 앱 부동산 상세 (앱 C안 상세 틀: 주제별 흰 카드를 위에서 아래로 + 하단 고정 주요 버튼). 웹 호실 상세와 같은 API를 쓴다.
-// 순서: 요약 → 권리자 인증(할 일이 있을 때만) → 계약 → 하우스 로그 → 문서 → 호실 정보 → 임대 조건 → 내 소유 정보 → 건축물대장 대조 → 커뮤니티 자리.
+// 순서: 요약 → 권리자 인증(할 일이 있을 때만) → 계약 → 하우스 로그 → 문서 → 호실 정보 → 임대 조건 → 내 소유 정보 → 건축물대장 대조 → 이 건물 커뮤니티 바로가기.
 // 호실 정보(면적·층)·임대 조건·내 소유 정보는 카드의 [수정]에서 하단 시트로 고친다. 인증을 마치면 onVerified 로 내 정보(커뮤니티 권한)를 다시 읽는다.
 // 권리자 인증은 건축물대장의 소유자와 대조한다(등기부는 대조하지 않는다). 대조 카드 날짜는 소유 관계의 인증일(verifiedAt)을 쓴다.
 // 호실 삭제(소유 종료)는 지금 소유 중일 때 ⋯ 메뉴 맨 아래에서 확인 시트로 하고, 끝나면 이전 화면으로 돌아간다.
@@ -319,6 +320,12 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
     },
     [refetchProperty, refetchOwnership, refetchRenewal, onVerified],
   );
+  // 커뮤니티는 마지막에 고른 건물로 열린다. 이 건물을 "지금 건물"로 저장하고 가면 이 건물이 골라진 채로 열린다
+  // (커뮤니티 건물 목록에 없으면 커뮤니티가 목록의 첫 건물을 쓴다).
+  const goToCommunity = () => {
+    saveCurrentComplexId(property.complex.id);
+    navigate(COMMUNITY_PATH);
+  };
   const latestAttempt = useGetLatestOwnershipVerification(activeOwnershipId, {
     onFinished: handleVerificationFinished,
     onUnauthorized,
@@ -416,14 +423,10 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
           </section>
         )}
 
-        <button
-          type="button"
-          onClick={() => navigate(COMMUNITY_PATH)}
-          className="flex items-center justify-between gap-3 rounded-panel border border-dashed border-dash bg-surface-2 px-4 py-3.5 text-left"
-        >
+        <button type="button" onClick={goToCommunity} className={`${CARD_CLASS} flex items-center justify-between gap-3 text-left`}>
           <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-m-sub text-ink-3">2팀 피처 자리 · 커뮤니티</span>
-            <span className="text-body font-medium text-ink-2">{property.complex.name} 단지 커뮤니티 · 실거래가 바로가기</span>
+            <span className="text-m-label font-semibold text-ink">{property.complex.name} 커뮤니티</span>
+            <span className="text-m-sub text-ink-3">게시판 · 투표 · 실거래가</span>
           </span>
           <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-ink-3" />
         </button>
