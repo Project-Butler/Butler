@@ -1,7 +1,7 @@
 // 임대인 앱 M05~M08 화면 계산(순수 함수). 실패 조건: 공실에 보증금이 보임 · 세그먼트 수가 목록과 다름 · 검색이 띄어쓰기에 걸림
 // · 갱신·초대 표기가 계약 응답과 다름 · 전세에 월세 행이 남음 · 월별 묶음 순서가 뒤집힘 · 준공연도 없을 때 빈 칸이 남음.
 import { describe, expect, it } from 'vitest';
-import { countSegments, filterAssets, SEGMENTS, toAssetCards } from '../../src/landlord/app/utils/assets';
+import { countSegments, filterAssets, formatAssetSpec, groupByComplex, SEGMENTS, toAssetCards } from '../../src/landlord/app/utils/assets';
 import {
   getContractCardTitle,
   getContractTitle,
@@ -43,38 +43,73 @@ const contract = (overrides) => ({
   ...overrides,
 });
 
-describe('내 자산 카드 (M05)', () => {
-  it('계약 중 호실은 종료일이 가장 가까운 계약의 임차인·보증금을 붙인다', () => {
-    const [card] = toAssetCards([property()], [contract({ id: 'c1' }), contract({ id: 'c2', tenantName: '나중', deposit: 1 })]);
-    expect(card.tenantLine).toBe('임차인 김임차 · 계약 중');
-    expect(card.depositLabel).toBe('보증금 5,000만');
-    expect(card.spec).toBe('쓰리룸 · 전용 84.92m²');
-    expect(card.verification).toEqual({ tone: 'verified', label: '인증 완료' });
-    expect(card.verifyLabel).toBeNull();
+describe('내 자산 줄 (M05, 앱 C안 단지별 카드)', () => {
+  const TODAY = '2026-10-20';
+
+  it('계약 중 호실은 종료일이 가장 가까운 계약의 임차인·보증금/월세와 남은 기간을 붙인다', () => {
+    const [card] = toAssetCards([property()], [contract({ id: 'c1' }), contract({ id: 'c2', tenantName: '나중', deposit: 1 })], TODAY);
+    expect(card.unitLabel).toBe('101동 101호');
+    expect(card.tenantLine).toBe('김임차 · 5,000만 / 50만');
+    expect(card.verifyNeedLabel).toBeNull();
+    // 2026-10-20 → 2026-10-27 종료: 7일 남음, 90일 안이라 임박
+    expect(card.remain).toMatchObject({ upcoming: false, endDate: '2026-10-27', daysLeft: 7, isSoon: true });
+    expect(card.remain.elapsed).toBeGreaterThan(98);
   });
 
-  it('공실이면 보증금을 보여 주지 않는다(계약이 붙어 있어도)', () => {
-    const [card] = toAssetCards([property({ status: 'VACANT' })], [contract()]);
+  it('전세는 전세 금액, 끝이 90일 넘게 남으면 임박이 아니다', () => {
+    const [card] = toAssetCards([property()], [contract({ leaseType: 'JEONSE', deposit: 300000000, monthlyRent: 0, endDate: '2027-10-27' })], TODAY);
+    expect(card.tenantLine).toBe('김임차 · 전세 3억');
+    expect(card.remain.isSoon).toBe(false);
+  });
+
+  it('시작 전 계약은 막대 없이 시작일만', () => {
+    const [card] = toAssetCards([property()], [contract({ status: 'UPCOMING', startDate: '2026-11-01', endDate: '2028-10-31' })], TODAY);
+    expect(card.remain).toEqual({ upcoming: true, startDate: '2026-11-01' });
+  });
+
+  it('공실이면 보증금·남은 기간을 보여 주지 않는다(계약이 붙어 있어도)', () => {
+    const [card] = toAssetCards([property({ status: 'VACANT' })], [contract()], TODAY);
     expect(card.tenantLine).toBe('공실 · 임차인 없음');
-    expect(card.depositLabel).toBeNull();
+    expect(card.remain).toBeNull();
   });
 
-  it('미인증이면 [인증하기], 만료면 [재인증하기], 인증 취소면 버튼 없음', () => {
+  it('인증 표시: 미인증은 인증 필요, 만료는 재인증 필요, 취소는 인증 취소, 인증 완료는 없음', () => {
     const cards = toAssetCards(
       [
         property({ id: 'a', myRelation: { verificationStatus: 'UNVERIFIED' } }),
         property({ id: 'b', myRelation: { verificationStatus: 'EXPIRED' } }),
         property({ id: 'c', myRelation: { verificationStatus: 'REVOKED' } }),
+        property({ id: 'd' }),
       ],
       [],
+      TODAY,
     );
-    expect(cards.map((card) => card.verifyLabel)).toEqual(['인증하기', '재인증하기', null]);
-    expect(cards[0].verification.label).toBe('미인증');
+    expect(cards.map((card) => card.verifyNeedLabel)).toEqual(['인증 필요', '재인증 필요', '인증 취소', null]);
   });
 
-  it('유형·면적이 없으면 그 칸을 뺀다', () => {
-    const [card] = toAssetCards([property({ myListing: null, exclusiveArea: null })], []);
-    expect(card.spec).toBe('');
+  it('유형·면적이 없으면 그 칸을 뺀다(부동산 상세 요약)', () => {
+    expect(formatAssetSpec(property({ myListing: null, exclusiveArea: null }))).toBe('');
+    expect(formatAssetSpec(property())).toBe('쓰리룸 · 전용 84.92m²');
+  });
+
+  it('단지별 묶음: 단지 순서·그림 색은 거르기 전 처음 나온 순서, n곳·공실은 전체 기준', () => {
+    const all = toAssetCards(
+      [
+        property({ id: 'a', complex: { id: 'x', name: '래미안' } }),
+        property({ id: 'b', complex: { id: 'y', name: '자이' }, status: 'VACANT' }),
+        property({ id: 'c', complex: { id: 'x', name: '래미안' }, status: 'VACANT' }),
+      ],
+      [],
+      TODAY,
+    );
+    const groups = groupByComplex(all);
+    expect(groups.map((group) => [group.name, group.index, group.total, group.vacant, group.cards.map((card) => card.id)])).toEqual([
+      ['래미안', 0, 2, 1, ['a', 'c']],
+      ['자이', 1, 1, 1, ['b']],
+    ]);
+    // 계약 중만 거르면 자이 단지는 빠지지만 래미안의 색·n곳은 그대로
+    const leased = groupByComplex(filterAssets(all, { segment: SEGMENTS.LEASED }), all);
+    expect(leased.map((group) => [group.name, group.index, group.total, group.cards.map((card) => card.id)])).toEqual([['래미안', 0, 2, ['a']]]);
   });
 
   it('세그먼트 수와 거르기: 계약 대기도 계약 중으로 센다', () => {

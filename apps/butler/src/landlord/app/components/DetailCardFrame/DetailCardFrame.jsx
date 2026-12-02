@@ -1,11 +1,11 @@
 // Created: 2026-11-25
 import { Button } from '@butler/ui';
 
-// 앱 부동산 상세 [기본 정보]의 카드 틀(호실 정보·임대 조건·내 소유 정보). 제목 + 오른쪽 [수정](onEdit 가 있을 때만) + 내용.
+// 앱 부동산 상세의 정보 카드 틀(호실 정보·임대 조건·내 소유 정보). 흰 카드(테두리 없음) · 제목 18/700 + 오른쪽 [수정](onEdit 가 있을 때만) + 내용.
 export const DetailCardFrame = ({ title, onEdit, children }) => (
-  <section aria-label={title} className="rounded-card border border-line bg-surface px-4">
+  <section aria-label={title} className="rounded-panel bg-surface px-4 pb-1">
     <div className="flex items-center justify-between gap-3 pb-1 pt-3.5">
-      <h3 className="text-card-sm font-semibold text-ink">{title}</h3>
+      <h3 className="text-section font-bold text-ink">{title}</h3>
       {onEdit && (
         <Button variant="secondary" size="sm" onClick={onEdit} aria-label={`${title} 수정`}>
           수정

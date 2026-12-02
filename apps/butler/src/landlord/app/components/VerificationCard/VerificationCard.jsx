@@ -71,7 +71,7 @@ export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewal
   // 진행 중·발급 대기는 남색 연한 바탕(design.md §2-4 안내(인증))으로 눈에 띄게 한다.
   const isRunning = state === 'RUNNING' || state === 'QUEUED';
   return (
-    <section aria-label="권리자 인증" className={`flex flex-col gap-3 rounded-card border border-line p-4 ${isRunning ? 'bg-seal-soft' : 'bg-surface'}`}>
+    <section aria-label="권리자 인증" className={`flex flex-col gap-3 rounded-panel px-4 py-3.5 ${isRunning ? 'bg-seal-soft' : 'bg-surface'}`}>
       <div className="flex items-start gap-3">
         {state === 'RUNNING' ? <ProgressRing surface="surface" label="권리자 인증 진행 중" /> : <IconTile icon={view.icon} tone={view.tone} />}
         <div className="min-w-0 flex-1">

@@ -8,7 +8,7 @@ export const TenantInviteCard = ({ contract, onInvite }) => {
   const entry = getTenantInviteEntry(contract);
   if (!entry) return null;
   return (
-    <section aria-label="임차인 초대" className="flex flex-col gap-3 rounded-card border border-line bg-surface p-4">
+    <section aria-label="임차인 초대" className="flex flex-col gap-3 rounded-panel bg-surface px-4 py-3.5">
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="text-m-card font-semibold text-ink">{contract.tenantName}님이 아직 앱에 연결되지 않았어요</h2>
