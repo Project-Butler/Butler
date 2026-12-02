@@ -137,6 +137,16 @@ describe('P1 목록 · P2 대화', () => {
     expect(onNavigate).toHaveBeenCalledWith('ticketDetail', { ticketId: 'k1' });
   });
 
+  it('웹 모양(#338): 팝업은 흰 바탕·그림자 없음, 상대 말풍선은 웹 회색 면(tone="web")', async () => {
+    renderDock();
+    await userEvent.click(screen.getByRole('button', { name: '말풍선' }));
+    const dialog = screen.getByRole('dialog', { name: '대화' });
+    expect(dialog.className).toMatch(/\bbg-surface\b/);
+    expect(dialog.className).not.toMatch(/shadow-|bg-ground/);
+    await userEvent.click(await screen.findByRole('button', { name: /요청 a/ }));
+    expect((await screen.findByText('본문 m1')).parentElement.className).toMatch(/\bbg-surface-2\b/);
+  });
+
   it('대화에서 사진을 붙여 보낸다', async () => {
     renderDock();
     await userEvent.click(screen.getByRole('button', { name: '말풍선' }));
