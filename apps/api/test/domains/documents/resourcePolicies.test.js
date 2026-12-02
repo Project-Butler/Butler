@@ -64,8 +64,12 @@ test('RENEWAL_NOTICE 정책: 조회·잠금 함수, 상한 5, 없으면 RENEWAL_
   assert.throws(() => policy.throwNotFound(), (error) => error.code === 'RENEWAL_NOTICE_NOT_FOUND' && error.httpStatus === 404);
 });
 
-test('documentWhere가 없는 정책(하우스 로그·티켓·메시지·통지 기록)은 붙은 문서 전부를 본다', async () => {
-  for (const type of ['MANAGEMENT_LOG', 'TICKET', 'THREAD_MESSAGE', 'RENEWAL_NOTICE']) {
+test('MANAGEMENT_LOG 정책은 영수증을 가리는 documentWhere를 가진다(판정은 documents.db.test.js)', () => {
+  assert.equal(typeof getResourcePolicy('MANAGEMENT_LOG').documentWhere, 'function');
+});
+
+test('documentWhere가 없는 정책(티켓·메시지·통지 기록)은 붙은 문서 전부를 본다', async () => {
+  for (const type of ['TICKET', 'THREAD_MESSAGE', 'RENEWAL_NOTICE']) {
     const policy = getResourcePolicy(type);
     assert.equal(policy.documentWhere, undefined);
     assert.deepEqual(await visibleDocumentWhere(policy, { id: 'u' }, 'r'), {});

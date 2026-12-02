@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { canDeleteLog, canEditLog, isHideOnlyLog, resolveCreateScope, toVisibleLogWhere } from '../../src/platform/managementLogRules.js';
+import { canDeleteLog, canEditLog, canSeeReceipt, isHideOnlyLog, resolveCreateScope, toVisibleLogWhere } from '../../src/platform/managementLogRules.js';
 
 const NOW = new Date('2026-11-02T00:00:00Z');
 const PAST = new Date('2026-01-01T00:00:00Z');
@@ -146,4 +146,19 @@ test('숨김만 되는 기록(H-41): 끝난 내 소유 관계의 호실 이력·
   assert.equal(isHideOnlyLog(log('PRIVATE', { endedAt: PAST }), user), false);
   assert.equal(isHideOnlyLog(log('PROPERTY_HISTORY', {}), user), false);
   assert.equal(isHideOnlyLog(log('PROPERTY_HISTORY', { userId: 'seller', endedAt: PAST }), user), false);
+});
+
+test('영수증 보기(canSeeReceipt): 그 소유 관계의 소유자만, 끝난 소유 관계도 포함', () => {
+  assert.equal(canSeeReceipt({ ownership: ownership() }, user), true);
+  assert.equal(canSeeReceipt({ ownership: ownership({ endedAt: PAST }) }, user), true);
+});
+
+test('영수증 보기(canSeeReceipt): 다음 소유자·ADMIN·정보 없음은 false(fail-closed)', () => {
+  assert.equal(canSeeReceipt({ ownership: ownership({ userId: 'seller' }) }, user), false);
+  assert.equal(canSeeReceipt({ ownership: ownership({ userId: 'seller' }) }, { id: 'admin', role: 'ADMIN' }), false);
+  assert.equal(canSeeReceipt({ ownership: ownership() }, { id: 'admin', role: 'ADMIN' }), false);
+  assert.equal(canSeeReceipt({}, user), false);
+  assert.equal(canSeeReceipt(null, user), false);
+  assert.equal(canSeeReceipt({ ownership: ownership() }, null), false);
+  assert.equal(canSeeReceipt({ ownership: ownership({ userId: undefined }) }, {}), false);
 });

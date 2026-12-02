@@ -96,12 +96,12 @@ describe('하우스 로그 첨부', { skip: dbTestSkip }, () => {
     });
   const json = async (response) => ({ status: response.status, body: response.status === 204 ? null : await response.json() });
   const postJson = async (user, pathname, body) => json(await api(user, pathname, { method: 'POST', body: JSON.stringify(body) }));
-  const createSession = (user) =>
-    postJson(user, '/files/upload-sessions', { fileName: '사진.jpg', mimeType: 'image/jpeg', sizeBytes: JPEG.length, documentType: 'PHOTO' });
+  const createSession = (user, documentType = 'PHOTO') =>
+    postJson(user, '/files/upload-sessions', { fileName: '사진.jpg', mimeType: 'image/jpeg', sizeBytes: JPEG.length, documentType });
   const putContent = (uploadUrl) => fetch(`${origin}${uploadUrl}`, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: JPEG });
   // 화면과 같은 순서: 세션 → PUT → 등록(resource 없으면 미연결 문서)
-  const uploadDocument = async (user, resource = {}) => {
-    const session = await createSession(user);
+  const uploadDocument = async (user, resource = {}, documentType = 'PHOTO') => {
+    const session = await createSession(user, documentType);
     assert.equal((await putContent(session.body.data.uploadUrl)).status, 204);
     const registered = await postJson(user, '/documents', { uploadSessionId: session.body.data.id, ...resource });
     assert.equal(registered.status, 201, JSON.stringify(registered.body));
@@ -125,7 +125,7 @@ describe('하우스 로그 첨부', { skip: dbTestSkip }, () => {
 
     const log = await createManagementLog(user, property.id, logInput({ attachmentDocumentIds: docs.map((doc) => doc.id) }));
     assert.equal(log.attachments.length, 3);
-    assert.deepEqual(Object.keys(log.attachments[0]).sort(), ['createdAt', 'fileName', 'id', 'isLocked', 'mimeType', 'sizeBytes']);
+    assert.deepEqual(Object.keys(log.attachments[0]).sort(), ['createdAt', 'documentType', 'fileName', 'id', 'isLocked', 'mimeType', 'sizeBytes']);
     assert.equal(log.attachments[0].sizeBytes, JPEG.length);
     assert.equal(log.attachments[0].isLocked, false);
 
@@ -269,5 +269,24 @@ describe('하우스 로그 첨부', { skip: dbTestSkip }, () => {
     assert.equal((await json(await api(buyer, `/documents/${historyDoc.id}`, { method: 'DELETE' }))).body.error.code, 'DOCUMENT_NOT_DELETABLE');
     // 넘어가지 않는 나만 보기 기록의 문서는 다음 소유자에게 안 보인다
     assert.equal((await api(buyer, `/documents/${privateDoc.id}`)).status, 404);
+  });
+
+  test('영수증(#352): 첨부 응답에 documentType이 실리고, 소유자가 최종 목록으로 고쳐도 RECEIPT가 그대로 남는다', async () => {
+    const user = await landlord();
+    const property = await createProperty();
+    await own(user, property, verified);
+    const photo = await uploadDocument(user);
+    const receipt = await uploadDocument(user, {}, 'RECEIPT');
+    const log = await createManagementLog(user, property.id, logInput({ attachmentDocumentIds: [photo.id, receipt.id] }));
+    assert.deepEqual(log.attachments.map((item) => [item.id, item.documentType]), [[photo.id, 'PHOTO'], [receipt.id, 'RECEIPT']]);
+
+    // 수정(PATCH attachmentDocumentIds 최종 목록): 영수증을 목록에 그대로 두고 사진 하나를 더한다.
+    const added = await uploadDocument(user);
+    const updated = await updateManagementLog(user, log.id, { title: '고친 제목', attachmentDocumentIds: [photo.id, receipt.id, added.id] });
+    const byId = Object.fromEntries(updated.attachments.map((item) => [item.id, item.documentType]));
+    assert.deepEqual(byId, { [photo.id]: 'PHOTO', [receipt.id]: 'RECEIPT', [added.id]: 'PHOTO' });
+    const stored = await prisma.document.findUnique({ where: { id: receipt.id } });
+    assert.equal(stored.type, 'RECEIPT');
+    assert.equal(stored.deletedAt, null);
   });
 });

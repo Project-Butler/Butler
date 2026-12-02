@@ -9,6 +9,8 @@
 //   landlordScopeWhere(user, resourceIds) (선택) 서류함에 들어가는 정책만. 그 사용자가 임대인으로서 볼 수 있는 문서의 Prisma where 조각(async, 넘겨받은 id를 안에서 다시 거른다)
 //   allowedDocumentTypes               (선택) 붙일 수 있는 documentType 목록. 없으면 아무 종류(안 맞으면 422 DOCUMENT_TYPE_NOT_ALLOWED)
 import { AppError } from '../../platform/AppError.js';
+import { canSeeReceipt, RECEIPT_DOCUMENT_TYPE } from '../../platform/managementLogRules.js';
+import { prisma } from '../../platform/prismaClient.js';
 import {
   CONTRACT_RESOURCE,
   MANAGEMENT_LOG_RESOURCE,
@@ -39,6 +41,11 @@ const POLICIES = {
       throw new AppError('MANAGEMENT_LOG_NOT_FOUND', 404, '하우스 로그를 찾을 수 없습니다.');
     },
     maxAttachments: MAX_LOG_ATTACHMENTS,
+    // 영수증(RECEIPT)은 그 기록이 붙은 소유 관계의 소유자만 본다. 기록을 못 찾으면 숨긴다(fail-closed).
+    documentWhere: async (user, logId) => {
+      const log = await prisma.propertyLog.findUnique({ where: { id: logId }, select: { ownership: { select: { userId: true } } } });
+      return canSeeReceipt(log, user) ? {} : { type: { not: RECEIPT_DOCUMENT_TYPE } };
+    },
   },
   [TICKET_RESOURCE]: {
     canView: canViewTicket,

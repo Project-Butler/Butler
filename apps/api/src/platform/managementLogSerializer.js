@@ -1,7 +1,7 @@
 // 하우스 로그 응답 직렬화(DB 의존 없음). 목록·상세·쓰기 응답이 모두 이 함수를 쓴다(계약 5장).
 import { toDateOnlyString } from './dateUtils.js';
 import { toAttachmentResponse } from './documentAttachments.js';
-import { canDeleteLog, canEditLog, isHideOnlyLog } from './managementLogRules.js';
+import { canDeleteLog, canEditLog, canSeeReceipt, isHideOnlyLog, RECEIPT_DOCUMENT_TYPE } from './managementLogRules.js';
 import { toMoney } from './money.js';
 import { toPropertySummary } from './propertySerializer.js';
 
@@ -31,7 +31,10 @@ export const toManagementLogResponse = (log, user, now = new Date()) => ({
     resourceId: log.sourceResourceId ?? null,
   },
   // 붙은 문서(숨기지 않은 것, 올린 순서). 행에 attachments를 붙여 넘긴다(documentAttachments.withAttachments). URL은 넣지 않는다.
-  attachments: (log.attachments ?? []).map(toAttachmentResponse),
+  // 영수증(RECEIPT)은 그 소유 관계의 소유자에게만 보인다(canSeeReceipt, 문서 API의 documentWhere와 같은 판정).
+  attachments: (log.attachments ?? [])
+    .filter((document) => document.type !== RECEIPT_DOCUMENT_TYPE || canSeeReceipt(log, user))
+    .map(toAttachmentResponse),
   isReadOnly: !canEditLog(log, user, now),
   isDeletable: canDeleteLog(log, user, now),
   // 삭제가 숨김인지(H-41): 매도 뒤 판 사람의 넘어간 호실 이력·요약. 지우면 내 화면에서만 사라진다("내 화면에서 삭제").
