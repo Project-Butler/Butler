@@ -158,7 +158,9 @@ const InviteNote = ({ contract }) => {
 // 계약 카드: 이 소유 관계의 계약 전부(끝난 것 포함), 종료일 늦은 것부터.
 // 인증된 소유자면 같은 호실의 인증된 다른 소유자가 등록한 계약(시작 전·진행 중)을 아래에 보기 전용으로 붙인다(#290).
 // 집을 판 이전 소유자의 진행 중 계약이 있으면 종료일만 알려 준다(#301).
-const ContractsCard = ({ ownershipId, propertyId, isVerified, currentContract, onOpen, onUnauthorized }) => {
+// isExpired: 인증 만료면 서버가 이 호실 계약을 내주지 않아(#296, 다시 인증하면 다시 보인다) 목록이 비어 온다.
+// 이때는 "계약이 없어요" 대신 다시 인증하면 보인다고 알린다(계약이 지워진 것처럼 보이지 않게).
+const ContractsCard = ({ ownershipId, propertyId, isVerified, isExpired, currentContract, onOpen, onUnauthorized }) => {
   const list = useGetContractList(
     { ownershipId, includeEndedOwnership: 'true', sort: 'endDate:desc', size: CONTRACT_LIST_SIZE },
     { onUnauthorized, enabled: Boolean(ownershipId) },
@@ -175,7 +177,8 @@ const ContractsCard = ({ ownershipId, propertyId, isVerified, currentContract, o
   if (!ownershipId) body = <EmptyText>등록한 계약이 없어요</EmptyText>;
   else if (list.error && !list.data) body = <NoticeBox>{list.error.message}</NoticeBox>;
   else if (!list.data) body = <Loading />;
-  else if (list.data.items.length === 0) body = <EmptyText>등록한 계약이 없어요</EmptyText>;
+  else if (list.data.items.length === 0)
+    body = <EmptyText>{isExpired ? '권리자 인증을 다시 하면 이 호실의 계약이 다시 보여요' : '등록한 계약이 없어요'}</EmptyText>;
   else body = <ContractRows contracts={list.data.items} onOpen={onOpen} />;
 
   return (
@@ -399,6 +402,7 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
           ownershipId={ownershipId}
           propertyId={property.id}
           isVerified={Boolean(activeOwnershipId) && isVerified}
+          isExpired={Boolean(activeOwnershipId) && isExpired}
           currentContract={currentContract}
           onOpen={(contractId) => goTo('contractDetail', { contractId })}
           onUnauthorized={onUnauthorized}

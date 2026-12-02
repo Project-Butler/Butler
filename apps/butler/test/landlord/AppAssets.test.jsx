@@ -230,10 +230,28 @@ describe('M06 부동산 상세', () => {
     const verify = await screen.findByRole('region', { name: '권리자 인증' });
     expect(within(verify).getByText('권리자 인증이 만료됐어요')).toBeInTheDocument();
     expect(verify).toHaveTextContent('2026-10-01에 끝났어요');
-    expect(verify).toHaveTextContent('계약 등록·보기, 면적·층 수정, 호실 이력 쓰기를 할 수 없어요');
+    expect(verify).toHaveTextContent('이 호실의 계약을 보거나 등록·수정할 수 없고, 면적·층 수정과 하우스 로그를 호실 이력으로 남기는 일도 막혀요');
     expect(within(verify).getByRole('button', { name: '인증 다시 하기' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: '지난 건축물대장 대조' })).toHaveTextContent('2026-09-05 대조 · 만료됨');
     expect(screen.queryByRole('region', { name: '건축물대장 대조 완료' })).not.toBeInTheDocument();
+  });
+
+  // #296 만료면 서버가 이 호실 계약을 내주지 않아 목록이 비어 온다. 지워진 것처럼 "계약이 없어요"로 보이면 안 된다.
+  it('인증이 만료돼 계약 목록이 비어 오면 "계약이 없어요" 대신 다시 인증하면 보인다고 알린다', async () => {
+    api.getProperty.mockResolvedValue({ ...PROPERTY, myRelation: { ...PROPERTY.myRelation, verificationStatus: 'EXPIRED' } });
+    api.getPropertyOwnership.mockResolvedValue({ ...VERIFIED_OWNERSHIP, verificationExpiresAt: '2026-10-01T01:00:00.000Z' });
+    api.getContractList.mockResolvedValue(page([]));
+    renderAt('/landlord/properties/p1');
+    const contracts = await screen.findByRole('region', { name: '계약' });
+    expect(await within(contracts).findByText('권리자 인증을 다시 하면 이 호실의 계약이 다시 보여요')).toBeInTheDocument();
+    expect(within(contracts).queryByText('등록한 계약이 없어요')).not.toBeInTheDocument();
+  });
+
+  it('인증이 유효한데 계약이 없으면 지금처럼 "등록한 계약이 없어요"', async () => {
+    api.getContractList.mockResolvedValue(page([]));
+    renderAt('/landlord/properties/p1');
+    const contracts = await screen.findByRole('region', { name: '계약' });
+    expect(await within(contracts).findByText('등록한 계약이 없어요')).toBeInTheDocument();
   });
 
   it('만료 전 갱신 기간에는 지금처럼 "…에 끝나요" 갱신 안내다', async () => {

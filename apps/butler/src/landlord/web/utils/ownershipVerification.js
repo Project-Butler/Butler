@@ -5,9 +5,12 @@ import { formatDateKST } from './format';
 export const VERIFICATION_FAILED_MESSAGE = '소유자 정보를 확인하지 못했어요. 관리자에게 문의해 주세요.';
 export const VERIFICATION_PREPARING_MESSAGE = '권리자 인증을 준비 중이에요. 잠시 후 다시 시도해 주세요.';
 export const VERIFICATION_RUNNING_MESSAGE = '소유자 정보를 확인하고 있어요. 화면을 나가도 계속 진행돼요.';
-// 인증이 만료됐을 때 이 호실에서 막히는 일. 서버가 계산된 인증 상태로 막는 것만 적는다
-// (계약 등록·보기, 면적·층 수정, 호실 이력 쓰기). 커뮤니티 글쓰기는 동네 단위라 다른 호실 인증으로 열려 있을 수 있어 넣지 않는다.
-export const VERIFICATION_EXPIRED_LOCK_MESSAGE = '다시 인증할 때까지 이 호실의 계약 등록·보기, 면적·층 수정, 호실 이력 쓰기를 할 수 없어요.';
+// 인증이 만료됐을 때 이 호실에서 막히는 일. 서버가 계산된 인증 상태로 막는 것만 적는다.
+// - 계약: 목록·상세 보기, 등록(계약서 사진 채우기 포함), 수정·해지·임차인 초대(contracts·contractOcr)
+// - 면적·층 수정(properties) / 하우스 로그: 쓰기는 되지만 새 기록은 나만 보기로만, 호실 이력으로 남기기·올리기 불가(managementLogRules)
+// 막히지 않는 것: 내 소유 정보 수정, 문서 올리기, 임차인 수리 요청 받기. 커뮤니티 글쓰기는 동네 단위라 다른 호실 인증으로 열려 있을 수 있어 넣지 않는다.
+export const VERIFICATION_EXPIRED_LOCK_MESSAGE =
+  '다시 인증할 때까지 이 호실의 계약을 보거나 등록·수정할 수 없고, 면적·층 수정과 하우스 로그를 호실 이력으로 남기는 일도 막혀요.';
 export const VERIFICATION_REVOKED_MESSAGE ='이 호실의 인증이 취소됐어요. 다시 인증하려면 관리자에게 문의해 주세요.';
 
 // 권리자 인증 시작 전 개인정보 수집·이용 동의 문구(웹 팝업·앱 화면이 같이 쓴다). [항목, 설명]
