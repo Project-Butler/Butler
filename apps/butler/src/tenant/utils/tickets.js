@@ -1,5 +1,6 @@
 // 임차인 수리 요청 화면의 표시 계산(시안 v2.2, docs/10 D7·D15). 화면 밖에서 테스트할 수 있게 순수 함수로 둔다.
 import { isEndedByOwnership } from '../../shared/contractFormat';
+import { getTicketCompletedOn } from '../../shared/ticketDates';
 
 // 요청할 수 있는 계약 상태(서버 TICKET_REQUESTABLE_CONTRACT_STATUSES와 같다): 시작 전·진행 중·만료 임박.
 const REQUESTABLE_CONTRACT_STATUSES = ['UPCOMING', 'ACTIVE', 'EXPIRING_SOON'];
@@ -27,6 +28,9 @@ const toKst = (isoString) => new Date(isoString).toLocaleString('sv-SE', { timeZ
 export const formatTicketDateTime = (isoString) => (isoString ? toKst(isoString) : null);
 export const formatTicketShortDateTime = (isoString) => (isoString ? toKst(isoString).slice(5) : null);
 export const formatTicketShortDate = (isoString) => (isoString ? toKst(isoString).slice(5, 10) : null);
+
+// 완료일 'MM-DD'(완료일이 없으면 null). 서버 completedOn(YYYY-MM-DD)을 쓴다.
+export const formatTicketDoneDate = (ticket) => getTicketCompletedOn(ticket)?.slice(5, 10) ?? null;
 
 // 수정 화면이 보낼 칸: 바뀐 것만(제목·설명·방). 바뀐 게 없으면 빈 객체.
 export const buildTicketChanges = (ticket, form) => {
