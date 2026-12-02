@@ -21,7 +21,7 @@ import { saveCurrentComplexId } from '../../web/utils/communityCurrentBuilding';
 import { formatContractAmount, formatPeriod, formatWon, getContractDdayBadge, getContractStatusBadge, getTodayKST } from '../../web/utils/contract';
 import { formatDateKST } from '../../web/utils/format';
 import { getLogTypeLabel } from '../../web/utils/managementLog';
-import { getDaysUntilExpiry } from '../../web/utils/ownershipVerification';
+import { RENEWAL_WINDOW_DAYS, getDaysUntilExpiry } from '../../web/utils/ownershipVerification';
 import { getPropertyStatusBadge } from '../../web/utils/unitListing';
 import { getVerificationBadge } from '../../web/utils/verificationBadge';
 import { AppTabShell } from '../components/AppTabShell/AppTabShell';
@@ -345,6 +345,7 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
   const today = getTodayKST();
   const currentContract = activeOwnershipId ? (current.data?.items[0] ?? null) : null;
   const isVerified = property.myRelation?.verificationStatus === 'VERIFIED';
+  const isExpired = property.myRelation?.verificationStatus === 'EXPIRED';
   const ownership = ownershipQuery.data;
   const verifiedOn = ownership?.isActive && ownership.verificationStatus === 'VERIFIED' ? formatDateKST(ownership.verifiedAt) : null;
   // 대조 카드 오른쪽 "만료까지 N일"(한국 날짜 기준). 날짜는 내 소유 정보 카드에 있으니 여기서는 남은 날만 보여 준다.
@@ -430,9 +431,23 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
             {daysUntilExpiry !== null && daysUntilExpiry >= 0 && (
               <p className="ml-auto flex shrink-0 flex-col items-end text-m-sub text-ink-3">
                 만료까지
-                <b className="font-num text-section font-bold tabular-nums text-seal-ink">{daysUntilExpiry}일</b>
+                {/* 갱신 기간(위 갱신 카드가 뜨는 30일 이하)에는 숫자를 주황으로 */}
+                <b className={`font-num text-section font-bold tabular-nums ${daysUntilExpiry <= RENEWAL_WINDOW_DAYS ? 'text-warn-ink' : 'text-seal-ink'}`}>
+                  {daysUntilExpiry}일
+                </b>
               </p>
             )}
+          </section>
+        )}
+
+        {/* 만료(서버가 EXPIRED로 내려 줌): 지난 대조를 회색으로만 남긴다. 할 일(인증 다시 하기)은 위 권리자 인증 카드에만 둔다. */}
+        {isExpired && verifiedOn && (
+          <section aria-label="지난 건축물대장 대조" className={`${CARD_CLASS} flex items-center gap-3`}>
+            <IconTile icon={ShieldCheck} tone="mute" />
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <h3 className="text-m-label font-semibold text-ink-2">지난 건축물대장 대조</h3>
+              <p className="font-num text-m-sub tabular-nums text-ink-3">{verifiedOn} 대조 · 만료됨</p>
+            </div>
           </section>
         )}
 

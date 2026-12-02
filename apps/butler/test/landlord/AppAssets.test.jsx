@@ -222,6 +222,30 @@ describe('M06 부동산 상세', () => {
     expect(await screen.findByRole('region', { name: '건축물대장 대조 완료' })).not.toHaveTextContent('만료까지');
   });
 
+  // 만료(서버가 EXPIRED로 내려 줌): 위 카드가 만료와 막히는 일을 알리고, 아래 대조 카드는 회색 "지난 대조"로만 남는다.
+  it('인증이 만료되면 위 카드가 만료·막히는 일·[인증 다시 하기]를 보여 주고, 대조 카드는 지난 대조로 바뀐다', async () => {
+    api.getProperty.mockResolvedValue({ ...PROPERTY, myRelation: { ...PROPERTY.myRelation, verificationStatus: 'EXPIRED' } });
+    api.getPropertyOwnership.mockResolvedValue({ ...VERIFIED_OWNERSHIP, verificationExpiresAt: '2026-10-01T01:00:00.000Z' });
+    renderAt('/landlord/properties/p1');
+    const verify = await screen.findByRole('region', { name: '권리자 인증' });
+    expect(within(verify).getByText('권리자 인증이 만료됐어요')).toBeInTheDocument();
+    expect(verify).toHaveTextContent('2026-10-01에 끝났어요');
+    expect(verify).toHaveTextContent('계약 등록·보기, 면적·층 수정, 호실 이력 쓰기를 할 수 없어요');
+    expect(within(verify).getByRole('button', { name: '인증 다시 하기' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '지난 건축물대장 대조' })).toHaveTextContent('2026-09-05 대조 · 만료됨');
+    expect(screen.queryByRole('region', { name: '건축물대장 대조 완료' })).not.toBeInTheDocument();
+  });
+
+  it('만료 전 갱신 기간에는 지금처럼 "…에 끝나요" 갱신 안내다', async () => {
+    const soon = new Date(Date.now() + 10 * 86400000).toISOString();
+    api.getPropertyOwnership.mockResolvedValue({ ...VERIFIED_OWNERSHIP, verificationExpiresAt: soon });
+    renderAt('/landlord/properties/p1');
+    const verify = await screen.findByRole('region', { name: '권리자 인증' });
+    expect(within(verify).getByText('권리자 인증 갱신')).toBeInTheDocument();
+    expect(verify).toHaveTextContent('에 끝나요');
+    expect(verify).not.toHaveTextContent('할 수 없어요');
+  });
+
   it('하단 고정 버튼: 임차인이 연결된 지금 계약이면 [OOO님과 대화]로 대화를 연다', async () => {
     api.postThread.mockResolvedValue({ id: 'th1' });
     renderAt('/landlord/properties/p1');
