@@ -74,7 +74,8 @@ export const ThreadPage = ({ threadId, user, onUnauthorized }) => {
         )
       }
     >
-      <p className="rounded-input bg-surface-2 px-4 py-3 text-m-sub text-ink-2">{IMMUTABLE_NOTICE}</p>
+      {/* 회색 바탕(ground) 위라 surface-2 상자는 거의 안 보인다(design.md §3-1). 임대인 앱(#323)처럼 가운데 작은 글자로 둔다. */}
+      <p className="text-center text-m-chip text-ink-3">{IMMUTABLE_NOTICE}</p>
 
       {hasOlder && (
         <Button variant="secondary" size="h44" disabled={isLoadingOlder} onClick={loadOlder}>

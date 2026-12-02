@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { READ_ONLY_NOTICE } from '../../src/shared/threads/threadRules';
+import { IMMUTABLE_NOTICE, READ_ONLY_NOTICE } from '../../src/shared/threads/threadRules';
 import { THREADS_PATH, threadPath } from '../../src/tenant/routes';
 
 const api = vi.hoisted(() => ({
@@ -111,6 +111,13 @@ describe('대화 화면', () => {
     expect(screen.getByText('언제 오세요?').closest('li').className).toMatch(/items-end/);
     // 메시지 API는 최신 것부터 준다 — 마지막 메시지는 c2
     await waitFor(() => expect(api.postThreadRead).toHaveBeenCalledWith('a', 'c2'));
+  });
+
+  it('수정·삭제 안내는 회색 상자 없이 가운데 작은 글자(#339, 앱 회색 바탕 위라 상자가 안 보임)', async () => {
+    renderAt(threadPath('a'));
+    const notice = await screen.findByText(IMMUTABLE_NOTICE);
+    expect(notice.className).toMatch(/\btext-center\b/);
+    expect(notice.className).not.toMatch(/bg-surface-2/);
   });
 
   it('카드의 [요청 상세 보기]는 임차인 요청 상세로 간다', async () => {
