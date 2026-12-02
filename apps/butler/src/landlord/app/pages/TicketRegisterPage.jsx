@@ -6,6 +6,7 @@ import { ROOM_NONE_LABEL, ROOM_OPTIONS } from '../../../shared/room';
 import { TicketCategoryPicker } from '../../../shared/TicketCategoryPicker';
 import { AttachmentPicker } from '../../web/components/AttachmentPicker/AttachmentPicker';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
+import { todayDateInputValue } from '../../../shared/ticketDates';
 import { useAttachmentUploads } from '../../../shared/upload/useAttachmentUploads';
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
 import { usePostTicket } from '../../web/hooks/usePostTicket';
@@ -42,7 +43,7 @@ export const TicketRegisterPage = ({ propertyId: initialPropertyId, onUnauthoriz
   // 수리 요청은 사진·PDF와 함께 동영상(MP4·MOV)도 받는다(업로드 규칙의 TICKET).
   const uploads = useAttachmentUploads([], { onUnauthorized, resourceType: 'TICKET', imagePolicy: 'photo' });
   const { createTicket, isLoading: isSubmitting, error } = usePostTicket({ onUnauthorized });
-  const [form, setForm] = useState({ propertyId: initialPropertyId ?? '', category: 'REPAIR', room: '', title: '', description: '' });
+  const [form, setForm] = useState({ propertyId: initialPropertyId ?? '', category: 'REPAIR', room: '', occurredOn: todayDateInputValue(), title: '', description: '' });
 
   const properties = owned.data?.items ?? [];
   const serverErrors = toFieldErrors(error);
@@ -58,6 +59,7 @@ export const TicketRegisterPage = ({ propertyId: initialPropertyId, onUnauthoriz
       propertyId: form.propertyId,
       category: form.category,
       ...(form.room ? { room: form.room } : {}),
+      ...(form.occurredOn ? { occurredOn: form.occurredOn } : {}),
       title: form.title.trim(),
       description: form.description.trim(),
       attachmentDocumentIds: uploads.documentIds,
@@ -109,6 +111,19 @@ export const TicketRegisterPage = ({ propertyId: initialPropertyId, onUnauthoriz
           <FieldLabel required>분류</FieldLabel>
           <TicketCategoryPicker compact value={form.category} disabled={isSubmitting} onChange={(value) => updateField('category', value)} />
           <FieldError>{serverErrors.category}</FieldError>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel htmlFor="ticket-occurred-on">생긴 날</FieldLabel>
+          <input
+            id="ticket-occurred-on"
+            type="date"
+            value={form.occurredOn}
+            disabled={isSubmitting}
+            onChange={(event) => updateField('occurredOn', event.target.value)}
+            className={`${SELECT_CLASS} font-num tabular-nums`}
+          />
+          <FieldError>{serverErrors.occurredOn}</FieldError>
         </div>
 
         <TextField
