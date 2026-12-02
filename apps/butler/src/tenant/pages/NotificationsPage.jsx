@@ -1,25 +1,12 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, MobileShell, PageSkeleton, TicketPictogram } from '@butler/ui';
 import { Bell } from 'lucide-react';
-import { formatMonthDayKST, getTodayKST } from '../../shared/contractFormat';
 import { formatNotificationTime } from '../../shared/notifications/formatNotificationTime';
+import { groupNotificationsByDate } from '../../shared/notifications/groupNotificationsByDate';
 import { useNotificationList } from '../../shared/notifications/useNotificationList';
 import { useNotificationUnreadCount } from '../../shared/notifications/useNotificationUnreadCount';
 import { useTenantTabs } from '../hooks/useTenantTabs';
 import { HOME_PATH, toTenantPath } from '../routes';
-
-// 한국 날짜 'YYYY-MM-DD'
-const toKstDate = (isoString) => new Date(new Date(isoString).getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
-
-// 받은 순서(최신순)를 지키며 날짜마다 묶는다. 오늘은 '오늘', 그 밖은 'M월 D일'.
-const groupByDate = (items, today) =>
-  items.reduce((groups, notification) => {
-    const label = toKstDate(notification.createdAt) === today ? '오늘' : formatMonthDayKST(notification.createdAt);
-    const last = groups[groups.length - 1];
-    if (last?.label === label) last.items.push(notification);
-    else groups.push({ label, items: [notification] });
-    return groups;
-  }, []);
 
 // 알림 종류별 그림 타일: 수리 완료 = 완료 그림, 처리 시작 = 수리 그림, 그 밖 = 종. 서버가 상태를 따로 주지 않아 제목 글자로 가른다.
 const NotificationTile = ({ notification }) => {
@@ -74,7 +61,7 @@ export const NotificationsPage = ({ onUnauthorized }) => {
         {!items && !error && isLoading && <PageSkeleton variant="list" rows={3} className="pb-3 pt-3" />}
         {items && items.length === 0 && <p className="py-3 text-body text-ink-3">아직 받은 알림이 없어요.</p>}
         {items &&
-          groupByDate(items, getTodayKST()).map((group) => (
+          groupNotificationsByDate(items).map((group) => (
             <section key={group.label} aria-label={group.label}>
               <h2 className="pb-0.5 pt-1.5 font-num text-body font-semibold tabular-nums text-ink-2">{group.label}</h2>
               <ul>

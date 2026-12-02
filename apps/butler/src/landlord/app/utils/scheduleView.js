@@ -1,4 +1,4 @@
-import { addDays, daysBetween } from '../../web/utils/contract';
+import { addDays, daysBetween, URGENT_DAYS } from '../../web/utils/contract';
 import { BASE_PATH } from '../../web/routes';
 
 // 일정·알림 화면(#163)과 계약 상세 갱신 거절 통지 카드가 쓰는 값·계산. 날짜는 모두 KST 'YYYY-MM-DD' 문자열이다.
@@ -37,6 +37,23 @@ export const formatScheduleDate = (dateString) => {
 };
 
 export const getDaysUntil = (today, dateString) => daysBetween(today, dateString);
+
+// 예정 일정을 날짜순 그대로 달마다 묶는다(하우스 로그와 같은 월 이름 '2026년 12월').
+export const groupSchedulesByMonth = (items) =>
+  items.reduce((groups, item) => {
+    const [year, month] = item.date.split('-').map(Number);
+    const label = `${year}년 ${month}월`;
+    const last = groups[groups.length - 1];
+    if (last?.label === label) last.items.push(item);
+    else groups.push({ label, items: [item] });
+    return groups;
+  }, []);
+
+// 일정 줄 끝 D-day 글자. 7일 이하로 남으면 주황 굵게, 지난 날은 흐리게(색 칩 대신 글자, design.md §7-4).
+export const getDdayTextClass = (days) => {
+  if (days < 0) return 'font-semibold text-ink-3';
+  return days <= URGENT_DAYS ? 'font-bold text-warn-ink' : 'font-semibold text-ink';
+};
 
 // 알림 받기 토글 → 끌 알림 type(notification-preferences 의 mutedTypes). 수리 요청·이메일 토글은 두지 않는다.
 export const NOTIFICATION_TOGGLES = [
