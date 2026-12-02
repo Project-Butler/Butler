@@ -75,7 +75,6 @@ describe('임대인 앱: 하단 탭', () => {
   });
 
   it.each([
-    ['/landlord/contracts', '탭에 없는 주소'],
     ['/landlord/contracts/c-1/edit', '하단 탭이 없는 입력 화면'],
     ['/landlord/propertiesx', '접두어로 시작만 하는 주소'],
     ['/landlord/homeless', '접두어로 시작만 하는 주소'],
@@ -109,7 +108,7 @@ describe('임대인 앱: 하단 탭', () => {
 
 describe('임대인 앱: 준비 중 화면', () => {
   it.each([
-    '/landlord/contracts',
+    '/landlord/setup',
     '/landlord/logs/l-1/edit',
     '/landlord/no-such-page',
   ])('%s 은 앱 셸 안에서 "준비 중"을 보여 준다 (웹 화면을 그대로 보여 주지 않는다)', (path) => {
