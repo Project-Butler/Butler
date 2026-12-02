@@ -348,3 +348,16 @@ describe('앱 부동산 상세: 예전 소유 호실', () => {
     expect(screen.queryByRole('region', { name: '건축물대장 대조 완료' })).not.toBeInTheDocument();
   });
 });
+
+describe('앱 부동산 상세: 커뮤니티 바로가기', () => {
+  // 실패 조건: 점선 임시 자리("2팀 피처 자리")가 남음 · 눌러도 이 건물이 커뮤니티의 지금 건물로 저장되지 않음.
+  it('"{단지} 커뮤니티"를 누르면 이 건물을 커뮤니티의 지금 건물로 저장하고 커뮤니티로 간다', async () => {
+    window.localStorage.removeItem('butler.community.currentComplexId');
+    renderDetail();
+    const link = await screen.findByRole('button', { name: /래미안 커뮤니티/ });
+    expect(screen.queryByText(/2팀 피처 자리/)).not.toBeInTheDocument();
+    await userEvent.click(link);
+    expect(window.localStorage.getItem('butler.community.currentComplexId')).toBe('cx1');
+    await waitFor(() => expect(screen.queryByRole('region', { name: '내 소유 정보' })).not.toBeInTheDocument());
+  });
+});
