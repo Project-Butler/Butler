@@ -87,6 +87,8 @@ const LocationProbe = () => {
 };
 const where = () => screen.getByTestId('location').textContent;
 
+const VERIFIED_OWNERSHIP = { id: 'o1', verificationStatus: 'VERIFIED', verifiedAt: '2026-09-05T01:00:00.000Z', isActive: true };
+
 const renderAt = (entry, onUnauthorized = vi.fn()) => {
   render(
     <MemoryRouter initialEntries={[entry]}>
@@ -195,7 +197,7 @@ describe('M06 부동산 상세', () => {
     expect(within(info).getByText('101동 101호')).toBeInTheDocument();
     expect(within(info).getByText('2026-09-02')).toBeInTheDocument();
     const sealed = await screen.findByRole('region', { name: '건축물대장 대조 완료' });
-    expect(sealed).toHaveTextContent('인증 완료 · 2026-09-05');
+    expect(sealed).toHaveTextContent('대장의 소유자와 일치 · 2026-09-05');
     expect(sealed).not.toHaveTextContent('SHA-256');
     expect(screen.queryByText(/고유번호/)).not.toBeInTheDocument();
     expect(screen.queryByText(/등기부 대조/)).not.toBeInTheDocument();
@@ -205,7 +207,19 @@ describe('M06 부동산 상세', () => {
     api.getLatestOwnershipVerification.mockResolvedValue(null);
     renderAt('/landlord/properties/p1');
     const sealed = await screen.findByRole('region', { name: '건축물대장 대조 완료' });
-    expect(sealed).toHaveTextContent('인증 완료 · 2026-09-05');
+    expect(sealed).toHaveTextContent('대장의 소유자와 일치 · 2026-09-05');
+  });
+
+  it('대조 카드 오른쪽에 인증 만료까지 남은 날을 보여 준다', async () => {
+    api.getPropertyOwnership.mockResolvedValue({ ...VERIFIED_OWNERSHIP, verificationExpiresAt: '2099-09-05T01:00:00.000Z' });
+    renderAt('/landlord/properties/p1');
+    expect(await screen.findByRole('region', { name: '건축물대장 대조 완료' })).toHaveTextContent(/만료까지\d+일/);
+  });
+
+  it('만료일이 지났으면 남은 날을 감춘다', async () => {
+    api.getPropertyOwnership.mockResolvedValue({ ...VERIFIED_OWNERSHIP, verificationExpiresAt: '2001-09-05T01:00:00.000Z' });
+    renderAt('/landlord/properties/p1');
+    expect(await screen.findByRole('region', { name: '건축물대장 대조 완료' })).not.toHaveTextContent('만료까지');
   });
 
   it('하단 고정 버튼: 임차인이 연결된 지금 계약이면 [OOO님과 대화]로 대화를 연다', async () => {
