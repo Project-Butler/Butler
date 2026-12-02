@@ -216,3 +216,21 @@ describe('하우스 로그 표 (U-06)', () => {
     expect(within(first).getByRole('button')).toHaveAttribute('aria-current', 'true');
   });
 });
+
+describe('앞으로 할 일의 진행 중 수리 요청', () => {
+  it('한 호실 화면 맨 위에 진행 중 요청이 보이고 누르면 요청 상세로 간다', async () => {
+    vi.mocked(getPropertyList).mockReset();
+    vi.mocked(getManagementLogList).mockReset().mockResolvedValue(page([log()]));
+    mockHomes([HOME_A]);
+    vi.mocked(getTicketList)
+      .mockReset()
+      .mockResolvedValue(
+        page([{ id: 't7', title: '욕실 실리콘 교체', category: 'REPAIR', status: 'IN_PROGRESS', createdAt: '2026-11-28T03:00:00Z' }]),
+      );
+    const { onNavigate } = renderPage({ propertyId: 'p1' });
+    const todo = await screen.findByRole('region', { name: '앞으로 할 일' });
+    await userEvent.click(await within(todo).findByRole('button', { name: /욕실 실리콘 교체/ }));
+    expect(onNavigate).toHaveBeenCalledWith('ticketDetail', { ticketId: 't7' });
+    expect(getTicketList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p1', status: 'OPEN,IN_PROGRESS' }));
+  });
+});

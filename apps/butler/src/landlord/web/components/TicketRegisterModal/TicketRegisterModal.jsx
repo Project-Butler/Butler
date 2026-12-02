@@ -4,6 +4,7 @@ import { toFieldErrors } from '../../../../shared/apiError';
 import { ChoiceChips } from '../../../../shared/ChoiceChips';
 import { ROOM_NONE_LABEL, ROOM_OPTIONS } from '../../../../shared/room';
 import { TicketCategoryPicker } from '../../../../shared/TicketCategoryPicker';
+import { todayDateInputValue } from '../../../../shared/ticketDates';
 import { useAttachmentUploads } from '../../../../shared/upload/useAttachmentUploads';
 import { AttachmentPicker } from '../AttachmentPicker/AttachmentPicker';
 import { Modal } from '../Modal/Modal';
@@ -35,7 +36,7 @@ const Field = ({ id, label, required = false, optional = false, error, children 
 export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, onCreated, onUnauthorized }) => {
   const uploads = useAttachmentUploads([], { onUnauthorized, resourceType: 'TICKET', imagePolicy: 'photo' });
   const { createTicket, isLoading: isSubmitting, error } = usePostTicket({ onUnauthorized });
-  const [form, setForm] = useState({ propertyId: '', category: 'REPAIR', room: '', title: '', description: '' });
+  const [form, setForm] = useState({ propertyId: '', category: 'REPAIR', room: '', title: '', description: '', occurredOn: todayDateInputValue() });
   // 호실 목록이 늦게 와도 미리 고를 호실(거르기에서 고른 호실, 하나뿐이면 그 호실)을 채운다. 사용자가 고른 뒤에는 건드리지 않는다.
   const preset = properties.some((property) => property.id === initialPropertyId) ? initialPropertyId : properties.length === 1 ? properties[0].id : '';
   useEffect(() => {
@@ -51,6 +52,7 @@ export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, on
       propertyId: form.propertyId,
       category: form.category,
       ...(form.room ? { room: form.room } : {}),
+      ...(form.occurredOn ? { occurredOn: form.occurredOn } : {}),
       title: form.title.trim(),
       description: form.description.trim(),
       attachmentDocumentIds: uploads.documentIds,
@@ -95,6 +97,17 @@ export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, on
                 </option>
               ))}
             </select>
+        </Field>
+        <Field id="ticket-register-occurred-on" label="생긴 날" error={serverErrors.occurredOn}>
+          <input
+            id="ticket-register-occurred-on"
+            type="date"
+            value={form.occurredOn}
+            disabled={isSubmitting}
+            onChange={(event) => update('occurredOn', event.target.value)}
+            className={`${FIELD_CLASS} h-12 font-num tabular-nums`}
+          />
+          <p className="text-label text-ink-3">기본은 오늘, 앞뒤 날짜도 골라요. 상세에 “생긴 날”로 보여요.</p>
         </Field>
         <Field label="분류" required error={serverErrors.category}>
           <TicketCategoryPicker value={form.category} disabled={isSubmitting} onChange={(value) => update('category', value)} />

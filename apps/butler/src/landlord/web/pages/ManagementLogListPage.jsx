@@ -14,6 +14,7 @@ import { SoldHomeBanner } from '../components/SoldHomeBanner/SoldHomeBanner';
 import { useAllHomesTimeline } from '../hooks/useAllHomesTimeline';
 import { useGetManagementLogList } from '../hooks/useGetManagementLogList';
 import { useGetPropertyList } from '../hooks/useGetPropertyList';
+import { useGetTicketList } from '../hooks/useGetTicketList';
 import { useHouseLogTimeline } from '../hooks/useHouseLogTimeline';
 import { formatWon, getTodayKST } from '../utils/contract';
 import { buildTodoItems, getHomeRowSummary, groupDotsByDate, isOwnershipVerified, isVerificationLost, toContractDots, toRecordDots } from '../utils/houseLogTimeline';
@@ -180,6 +181,8 @@ const SingleHomeOverview = ({ propertyId, propertyName, types, rooms, reloadKey,
       }),
     [logs, axis, types, rooms, current, next, nextKind, past, notices],
   );
+  // 진행 중 수리 요청은 앞으로 할 일 맨 위에(한 호실 화면만, 전체 호실 화면에서는 보이지 않는다).
+  const openTickets = useGetTicketList({ propertyId, status: 'OPEN,IN_PROGRESS', size: 5 }, { onUnauthorized });
   const todo = useMemo(
     () => buildTodoItems({ current, next, nextKind, today, lapsed, lapsedNotices }),
     [current, next, nextKind, today, lapsed, lapsedNotices],
@@ -231,7 +234,14 @@ const SingleHomeOverview = ({ propertyId, propertyName, types, rooms, reloadKey,
       />
     </>
     ),
-    todo: !timeline.endedOn && <HouseLogTodo items={todo} onAction={handleTodoAction} />,
+    todo: !timeline.endedOn && (
+      <HouseLogTodo
+        items={todo}
+        tickets={openTickets.data?.items ?? []}
+        onAction={handleTodoAction}
+        onOpenTicket={(ticket) => onNavigate('ticketDetail', { ticketId: ticket.id })}
+      />
+    ),
   });
 };
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, PageSkeleton } from '@butler/ui';
-import { Building2, ClipboardCheck, History, Pencil, Search, StickyNote, Wrench, X } from 'lucide-react';
+import { Building2, ClipboardCheck, History, Link2, Lock, Pencil, Search, StickyNote, Wrench, X } from 'lucide-react';
+import { splitCompletionAttachments } from '../../../../shared/completionAttachments';
 import { getRoomLabel } from '../../../../shared/room';
 import { DocumentThumbnail } from '../DocumentThumbnail/DocumentThumbnail';
 import { EmptyState } from '../EmptyState/EmptyState';
@@ -82,6 +83,10 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
     );
   }
 
+  // 영수증은 사진·영상과 따로 묶는다(영수증은 올린 임대인에게만 오고 다음 소유자에게 넘어가지 않는다).
+  const { receipts, media } = splitCompletionAttachments(log.attachments);
+  const isFromTicket = log.source?.resourceType === 'TICKET';
+
   return frame(
     <>
       <div className="flex items-start gap-2">
@@ -114,19 +119,41 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
       <SectionLabel>내용</SectionLabel>
       <p className={`whitespace-pre-wrap text-body ${log.content ? 'text-ink' : 'text-ink-3'}`}>{log.content || '내용이 없어요.'}</p>
       <SectionLabel>
-        사진 <span className="font-num font-normal tabular-nums text-ink-3">{log.attachments.length}</span>
+        {isFromTicket ? '완료 사진·영상' : '사진'} <span className="font-num font-normal tabular-nums text-ink-3">{media.length}</span>
       </SectionLabel>
-      {log.attachments.length > 0 ? (
+      {media.length > 0 ? (
         // 다운로드 URL은 패널을 열 때 문서마다 받는다(5분 유효). 사진을 누르면 미리보기 팝업으로 연다.
         <ul className="grid grid-cols-3 gap-2">
-          {log.attachments.map((attachment) => (
+          {media.map((attachment) => (
             <li key={attachment.id}>
-              <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, log.attachments)} />
+              <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, media)} />
             </li>
           ))}
         </ul>
       ) : (
-        <p className="text-body text-ink-3">사진이 없어요.</p>
+        <p className="text-body text-ink-3">{isFromTicket ? '사진·영상이 없어요.' : '사진이 없어요.'}</p>
+      )}
+      {receipts.length > 0 && (
+        <>
+          <SectionLabel>
+            <span className="flex flex-wrap items-center gap-x-2">
+              <span>
+                영수증 <span className="font-num font-normal tabular-nums text-ink-3">{receipts.length}</span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-label font-medium text-ink-3">
+                <Lock size={12} aria-hidden="true" />
+                나만 보기 · 다음 소유자에게 안 넘어가요
+              </span>
+            </span>
+          </SectionLabel>
+          <ul className="grid grid-cols-3 gap-2">
+            {receipts.map((attachment) => (
+              <li key={attachment.id}>
+                <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, receipts)} />
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       {log.isReadOnly && (
         <p className="mt-4 text-label text-ink-3">소유가 끝난 호실의 기록, 다른 소유자의 기록, 인증이 끊긴 호실의 호실 이력·자동 기록은 수정할 수 없어요.</p>
@@ -137,6 +164,12 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
           <Button size="h44" className="w-full" onClick={() => onEdit(log.id)}>
             <Pencil size={15} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
             수정
+          </Button>
+        )}
+        {isFromTicket && log.source.resourceId && (
+          <Button variant="secondary" size="h44" className="w-full" onClick={() => onNavigate('ticketDetail', { ticketId: log.source.resourceId })}>
+            <Link2 size={15} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+            수리 요청 보기
           </Button>
         )}
         <Button variant="secondary" size="h44" className="w-full" onClick={() => onNavigate('propertyDetail', { propertyId: log.propertyId })}>

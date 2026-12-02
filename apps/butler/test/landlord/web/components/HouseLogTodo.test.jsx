@@ -68,3 +68,23 @@ describe('앞으로 할 일', () => {
     expect(screen.queryByRole('region', { name: '앞으로 할 일' })).not.toBeInTheDocument();
   });
 });
+describe('앞으로 할 일: 진행 중 수리 요청', () => {
+  const tickets = [{ id: 't1', title: '욕실 실리콘 교체', category: 'REPAIR', status: 'IN_PROGRESS', createdAt: '2026-11-28T03:00:00Z' }];
+
+  it('수리 요청 줄이 계약 일정보다 위에 보이고 누르면 요청을 연다', async () => {
+    const onOpenTicket = vi.fn();
+    render(<HouseLogTodo items={buildTodoItems({ today: TODAY, current })} tickets={tickets} onAction={vi.fn()} onOpenTicket={onOpenTicket} />);
+    const [ticketRow, noticeRow] = rows();
+    expect(ticketRow).toHaveTextContent('욕실 실리콘 교체');
+    expect(ticketRow).toHaveTextContent('처리 중');
+    expect(ticketRow).toHaveTextContent('11.28 접수');
+    expect(noticeRow).toHaveTextContent('갱신 거절 통지');
+    await userEvent.click(within(ticketRow).getByRole('button'));
+    expect(onOpenTicket).toHaveBeenCalledWith(tickets[0]);
+  });
+
+  it('계약 일정이 없어도 수리 요청만으로 카드가 보인다', () => {
+    render(<HouseLogTodo items={[]} tickets={tickets} onAction={vi.fn()} />);
+    expect(rows()).toHaveLength(1);
+  });
+});
