@@ -128,6 +128,7 @@ const DockConversation = ({ dock, threadId, active }) => {
             <MessageList
               messages={messages}
               myUserId={dock.userId}
+              tone="web"
               onUnauthorized={dock.onUnauthorized}
               emptyText={readOnly ? EMPTY_READ_ONLY_THREAD_TEXT : undefined}
               onOpenTicket={dock.onNavigate ? (ticketId) => dock.onNavigate('ticketDetail', { ticketId }) : undefined}
@@ -168,9 +169,9 @@ const DockBar = ({ dock, threads, barRef }) => {
       type="button"
       onClick={dock.expand}
       aria-label={`${label} 펼치기${unread > 0 ? `, 안 읽은 메시지 ${unread}개` : ''}`}
-      className="fixed bottom-6 right-6 z-30 flex h-14 max-w-[280px] items-center gap-2.5 rounded-full border border-dash bg-surface pl-3 pr-4 shadow-xl motion-safe:animate-[thread-dock-up_0.2s_ease-out]"
+      className="fixed bottom-6 right-6 z-30 flex h-14 max-w-[280px] items-center gap-2.5 rounded-full border border-dash bg-surface pl-3 pr-4 motion-safe:animate-[thread-dock-up_0.2s_ease-out]"
     >
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-chip font-semibold text-accent-strong">
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface-2 text-chip font-semibold text-ink-2">
         {name?.trim()?.[0] ?? '대'}
       </span>
       <span className="min-w-0 truncate text-body font-semibold text-ink">{label}</span>
@@ -186,6 +187,7 @@ const DockBar = ({ dock, threads, barRef }) => {
 
 // 오른쪽 아래 대화 팝업(시안 P1~P4). 막지 않는 창이라 뒤 화면은 그대로 쓸 수 있다(바깥 클릭·Esc 로 닫지 않음).
 // 1024 이상: 오른쪽 아래 380 × 최대 640 / 미만: 위 막대 아래부터 오른쪽 패널.
+// 모양(design.md §12): 웹이라 흰 바탕(surface), 그림자 없이 1px dash 테두리로 뒤 화면과 나눈다. 말풍선·카드는 웹 회색 면(tone="web").
 export const ThreadDock = () => {
   const dock = useThreadDock();
   const threads = useGetThreadList({ onUnauthorized: dock?.onUnauthorized, enabled: Boolean(dock) && dock.status !== 'closed' });
@@ -214,7 +216,7 @@ export const ThreadDock = () => {
         aria-modal="false"
         aria-labelledby={TITLE_ID}
         hidden={!isOpen}
-        className={`fixed bottom-0 right-0 top-16 z-30 w-full max-w-[380px] flex-col overflow-hidden border-l border-dash bg-ground shadow-2xl motion-safe:animate-[thread-dock-up_0.2s_ease-out] lg:right-6 lg:top-auto lg:h-[min(640px,calc(100vh-24px))] lg:w-[380px] lg:rounded-t-[20px] lg:border ${isOpen ? 'flex' : 'hidden'}`}
+        className={`fixed bottom-0 right-0 top-16 z-30 w-full max-w-[380px] flex-col overflow-hidden border-l border-dash bg-surface motion-safe:animate-[thread-dock-up_0.2s_ease-out] lg:right-6 lg:top-auto lg:h-[min(640px,calc(100vh-24px))] lg:w-[380px] lg:rounded-t-[20px] lg:border ${isOpen ? 'flex' : 'hidden'}`}
       >
         {dock.view === 'thread' && dock.threadId ? (
           <DockConversation key={dock.threadId} dock={dock} threadId={dock.threadId} active={isOpen} />
