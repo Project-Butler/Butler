@@ -84,8 +84,21 @@ const chooseAddress = async (complex = COMPLEX) => {
 };
 // '동이 없는 건물이에요' 체크박스와 구분한다. 동 목록이 있으면 '동*'(필수), 없으면 '동 (선택)'.
 const DONG_LABEL = /^동( \(선택\))?\*?$/;
+// 앱의 '호실' 카드(region 이름)와 구분한다.
+const UNIT_LABEL = /^호\*?$/;
 // [등록]이 여러 곳에 있으면(같은 상태) 마지막(폼 아래·팝업 아래)을 쓴다.
 const submitButton = () => screen.getAllByRole('button', { name: '등록' }).at(-1);
+// 앱은 두 단계(1 / 2 주소·호실 → [다음] → 2 / 2 임대 조건 → [등록])다. 지금 단계의 주요 버튼: 앱 1단계는 [다음], 그 밖은 [등록].
+const primaryButton = () => screen.queryByRole('button', { name: '다음' }) ?? submitButton();
+// 앱 1단계면 [다음]으로 2단계(임대 조건)로 넘어간다. 웹은 한 화면이라 할 일이 없다.
+const goToListingStep = async () => {
+  const next = screen.queryByRole('button', { name: '다음' });
+  if (next) await userEvent.click(next);
+};
+const submitForm = async () => {
+  await goToListingStep();
+  await userEvent.click(submitButton());
+};
 
 // 방 구성: 웹은 칩(radiogroup), 앱은 고르기 칸(select).
 const chooseUnitType = async (label) => {
@@ -106,20 +119,20 @@ beforeEach(() => {
 describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
   const renderPage = SURFACES[surface];
 
-  it('주소를 고르고 호를 넣기 전에는 [등록]을 누를 수 없다', async () => {
+  it('주소를 고르고 호를 넣기 전에는 [등록](앱은 [다음])을 누를 수 없다', async () => {
     renderPage();
-    expect(submitButton()).toBeDisabled();
+    expect(primaryButton()).toBeDisabled();
     await chooseAddress();
-    expect(submitButton()).toBeDisabled();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    expect(submitButton()).toBeEnabled();
+    expect(primaryButton()).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    expect(primaryButton()).toBeEnabled();
   });
 
   it('필수만 넣으면 { complexId, buildingNo: "", unitNo } 만 보낸다(선택 칸은 보내지 않는다)', async () => {
     renderPage();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    await submitForm();
 
     await waitFor(() => expect(api.postProperty).toHaveBeenCalledTimes(1));
     expect(api.postProperty).toHaveBeenCalledWith({ complexId: 'cx-1', buildingNo: '', unitNo: '1203' });
@@ -129,14 +142,15 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
     renderPage();
     await chooseAddress();
     await userEvent.type(screen.getByLabelText(DONG_LABEL), '101');
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
     await userEvent.type(screen.getByLabelText(/^층/), 'B1');
     await userEvent.type(screen.getByLabelText(/^전용면적/), '39.78');
+    await goToListingStep();
     await chooseUnitType('투룸');
     await userEvent.click(screen.getByRole('checkbox', { name: '에어컨' }));
     await userEvent.click(screen.getByRole('checkbox', { name: '냉장고' }));
     await userEvent.type(screen.getByLabelText(/^기타 설비/), '블라인드');
-    await userEvent.click(submitButton());
+    await submitForm();
 
     await waitFor(() => expect(api.postProperty).toHaveBeenCalledTimes(1));
     expect(api.postProperty).toHaveBeenCalledWith({
@@ -151,29 +165,29 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
     });
   });
 
-  it('주소에 동 목록이 있으면 동을 골라야 [등록]할 수 있고, 고른 이름을 그대로 보낸다', async () => {
+  it('주소에 동 목록이 있으면 동을 골라야 [등록](앱은 [다음])할 수 있고, 고른 이름을 그대로 보낸다', async () => {
     renderPage();
     await chooseAddress(COMPLEX_WITH_DONGS);
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    expect(submitButton()).toBeDisabled();
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    expect(primaryButton()).toBeDisabled();
 
     await userEvent.selectOptions(screen.getByLabelText(DONG_LABEL), '102동');
-    await userEvent.click(submitButton());
+    await submitForm();
 
     await waitFor(() => expect(api.postProperty).toHaveBeenCalledWith({ complexId: 'cx-1', buildingNo: '102동', unitNo: '1203' }));
   });
 
-  it('전용면적 형식이 틀리면 칸 아래에 오류를 보여 주고 [등록]을 막는다', async () => {
+  it('전용면적 형식이 틀리면 칸 아래에 오류를 보여 주고 [등록](앱은 [다음])을 막는다', async () => {
     renderPage();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
     await userEvent.type(screen.getByLabelText(/^전용면적/), '84.9.');
 
     expect(screen.getByLabelText(/^전용면적/)).toHaveAttribute('aria-invalid', 'true');
-    expect(submitButton()).toBeDisabled();
+    expect(primaryButton()).toBeDisabled();
   });
 
-  it('서버가 칸 오류(400 details)를 주면 그 칸 아래에 보여 준다', async () => {
+  it('서버가 칸 오류(400 details)를 주면 그 칸 아래에 보여 준다(앱은 그 칸이 있는 1단계로 돌아간다)', async () => {
     api.postProperty.mockRejectedValue(
       Object.assign(new Error('x'), {
         response: { status: 400, data: { error: { code: 'VALIDATION_ERROR', message: '입력값 오류', details: [{ field: 'unitNo', reason: '이미 등록한 호실이에요.' }] } } },
@@ -181,11 +195,11 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
     );
     renderPage();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    await submitForm();
 
     expect(await screen.findByText('이미 등록한 호실이에요.')).toBeInTheDocument();
-    expect(screen.getByLabelText(/^호/)).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText(UNIT_LABEL)).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('칸에 붙일 수 없는 오류는 서버 문구를 그대로 보여 준다', async () => {
@@ -194,8 +208,8 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
     );
     renderPage();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    await submitForm();
 
     expect(await screen.findByText('잠시 후 다시 시도해 주세요.')).toBeInTheDocument();
   });
@@ -205,8 +219,8 @@ describe('부동산 등록 뒤 이동', () => {
   it('웹: 저장한 호실을 onRegistered 로 넘긴다(안내 없음)', async () => {
     const { onRegistered } = SURFACES.web();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    await submitForm();
 
     await waitFor(() => expect(onRegistered).toHaveBeenCalledWith({ property: expect.objectContaining({ id: 'new-p' }), notice: null }));
   });
@@ -214,8 +228,8 @@ describe('부동산 등록 뒤 이동', () => {
   it('앱: 앱 홈으로 가서 "부동산을 등록했어요"를 한 번 보여 준다', async () => {
     SURFACES.app();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    await submitForm();
 
     expect(await screen.findByRole('status')).toHaveTextContent('부동산을 등록했어요');
     expect(screen.getByTestId('location').textContent.split('|')[0]).toBe('/landlord/home');
@@ -226,9 +240,9 @@ describe('부동산 등록 뒤 이동', () => {
     api.postProperty.mockResolvedValue({ property: { id: 'new-p', displayName: '래미안아파트 1203호', exclusiveArea: 84.97, floor: 12 } });
     SURFACES.app();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
     await userEvent.type(screen.getByLabelText(/^전용면적/), '39.78');
-    await userEvent.click(submitButton());
+    await submitForm();
 
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('부동산을 등록했어요');
@@ -242,8 +256,8 @@ describe('부동산 등록 뒤 이동', () => {
     api.postProperty.mockResolvedValue(SHARED);
     const { onRegistered } = SURFACES.web();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '202');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '202');
+    await submitForm();
 
     await waitFor(() => expect(onRegistered).toHaveBeenCalledWith({ property: expect.objectContaining({ id: 'new-p' }), notice: '같은 건물 인증이 적용됐어요' }));
   });
@@ -252,8 +266,8 @@ describe('부동산 등록 뒤 이동', () => {
     api.postProperty.mockResolvedValue(SHARED);
     SURFACES.app();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '202');
-    await userEvent.click(submitButton());
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '202');
+    await submitForm();
 
     expect(await screen.findByRole('status')).toHaveTextContent('부동산을 등록했어요. 같은 건물 인증이 적용됐어요');
   });
@@ -263,20 +277,55 @@ describe('앱 부동산 등록(M04) 화면', () => {
   it('주소 검색 창 안에서 검색(제출)해도 부동산 등록은 보내지 않는다(검색 창은 등록 form 밖)', async () => {
     SURFACES.app();
     await chooseAddress();
-    await userEvent.type(screen.getByLabelText(/^호/), '1203');
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
     await userEvent.click(screen.getByRole('button', { name: /^검색$/ }));
     await userEvent.click(within(screen.getByRole('dialog', { name: '주소 검색' })).getByRole('button', { name: '검색(대역)' }));
 
     expect(api.postProperty).not.toHaveBeenCalled();
   });
 
-  it('하단 탭 없이 뒤로 가기 상단 바(부동산 등록)와 권리자 인증 안내를 보여 주고, 저장할 곳 없는 "유형"은 없다', () => {
+  it('하단 탭 없이 뒤로 가기 상단 바(부동산 등록 · 1 / 2)이고, 저장할 곳 없는 "유형"은 없다', () => {
     SURFACES.app();
     expect(screen.getByRole('heading', { name: '부동산 등록' })).toBeInTheDocument();
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '하단 메뉴' })).toBeNull();
-    expect(screen.getByText('권리자 인증 안내')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '주소' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '호실' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '임대 조건' })).toBeNull();
     expect(screen.queryByText('유형')).toBeNull();
     expect(screen.queryByText('아파트')).toBeNull();
+  });
+
+  it('[다음]을 누르면 2 / 2 임대 조건과 권리자 인증 안내, [이전]·뒤로 가기는 넣은 값 그대로 1단계로 돌아간다', async () => {
+    SURFACES.app();
+    await chooseAddress();
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '임대 조건' })).toBeInTheDocument();
+    expect(screen.getByText('권리자 인증 안내')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '주소' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: '에어컨' }));
+    await userEvent.click(screen.getByRole('button', { name: '이전' }));
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getByLabelText(UNIT_LABEL)).toHaveValue('1203');
+
+    await userEvent.click(screen.getByRole('button', { name: '다음' }));
+    expect(screen.getByRole('checkbox', { name: '에어컨' })).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: '뒤로 가기' }));
+    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent.split('|')[0]).toBe('/landlord/properties/new');
+  });
+
+  it('1단계에서 Enter(제출)는 등록하지 않고 2단계로 넘어가기만 한다', async () => {
+    SURFACES.app();
+    await chooseAddress();
+    await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203{Enter}');
+
+    expect(api.postProperty).not.toHaveBeenCalled();
+    expect(screen.getByText('2 / 2')).toBeInTheDocument();
   });
 
   it('주소를 고르면 단지명과 주소를 보여 준다', async () => {
