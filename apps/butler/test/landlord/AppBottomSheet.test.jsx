@@ -138,3 +138,62 @@ describe('앱 하단 시트 애니메이션', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('큰 시트 선택지(closeButton · onOpened, 주소 검색)', () => {
+  it('onOpened 는 올라오는 애니메이션이 끝난 뒤에 한 번 부른다(도중에 포커스를 주면 화면이 흔들린다)', async () => {
+    const onOpened = vi.fn();
+    render(
+      <BottomSheet label="큰 시트" onClose={vi.fn()} closeButton tall onOpened={onOpened}>
+        <p>내용</p>
+      </BottomSheet>,
+    );
+    expect(onOpened).not.toHaveBeenCalled();
+    await finishAll();
+    expect(onOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it('움직일 수 없는 환경(동작 줄이기)이면 onOpened 를 바로 부른다', () => {
+    setReducedMotion(true);
+    const onOpened = vi.fn();
+    render(
+      <BottomSheet label="큰 시트" onClose={vi.fn()} onOpened={onOpened}>
+        <p>내용</p>
+      </BottomSheet>,
+    );
+    expect(onOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it('closeButton 이면 ✕와 Esc가 내려간 뒤 닫는다. 없으면 Esc로 닫지 않는다', async () => {
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <BottomSheet label="큰 시트" onClose={onClose} closeButton>
+        <p>내용</p>
+      </BottomSheet>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
+    await finishAll();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    setReducedMotion(true);
+    const onEsc = vi.fn();
+    const second = render(
+      <BottomSheet label="큰 시트" onClose={onEsc} closeButton>
+        <p>내용</p>
+      </BottomSheet>,
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(onEsc).toHaveBeenCalledTimes(1);
+    second.unmount();
+
+    const onPlain = vi.fn();
+    render(
+      <BottomSheet label="보통 시트" onClose={onPlain}>
+        <p>내용</p>
+      </BottomSheet>,
+    );
+    expect(screen.queryByRole('button', { name: '닫기' })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(onPlain).not.toHaveBeenCalled();
+  });
+});

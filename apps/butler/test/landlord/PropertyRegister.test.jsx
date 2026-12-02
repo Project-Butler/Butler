@@ -18,26 +18,13 @@ vi.mock('@butler/api-client', () => api);
 
 const picked = vi.hoisted(() => ({ complex: null }));
 vi.mock('../../src/landlord/web/components/AddressSearchDialog/AddressSearchDialog', () => ({
-  // 웹: 팝업(Modal "주소 검색") 안에 그려지는 검색 칸. 창 틀은 Modal 이 만든다.
+  // 검색 칸. 웹은 팝업(Modal "주소 검색") 안, 앱은 아래 시트(AddressSearchSheet, dialog "주소 검색") 안에 그려진다. 창 틀은 각 화면이 만든다.
+  // 실제 검색 칸처럼 안에 form 이 있다. 제출 이벤트가 등록 form 으로 새면 안 된다.
   AddressSearchPanel: ({ onResolved }) => (
     <div>
       <button type="button" onClick={() => onResolved(picked.complex)}>
         주소 고르기(대역)
       </button>
-      <form onSubmit={(event) => event.preventDefault()}>
-        <button type="submit">검색(대역)</button>
-      </form>
-    </div>
-  ),
-  AddressSearchDialog: ({ onResolved, onClose }) => (
-    <div role="dialog" aria-label="주소 검색">
-      <button type="button" onClick={() => onResolved(picked.complex)}>
-        주소 고르기(대역)
-      </button>
-      <button type="button" onClick={onClose}>
-        닫기(대역)
-      </button>
-      {/* 실제 검색 창처럼 안에 form 이 있다. 제출 이벤트가 등록 form 으로 새면 안 된다. */}
       <form onSubmit={(event) => event.preventDefault()}>
         <button type="submit">검색(대역)</button>
       </form>
@@ -328,7 +315,21 @@ describe('앱 부동산 등록(M04) 화면', () => {
     expect(screen.getByText('2 / 2')).toBeInTheDocument();
   });
 
-  it('주소를 고르면 단지명과 주소를 보여 준다', async () => {
+  it('주소 검색은 아래 시트로 열리고, ✕·Esc로 닫으면 주소를 고르지 않은 채 등록 화면에 남는다', async () => {
+    SURFACES.app();
+    await userEvent.click(screen.getByRole('button', { name: /^검색$/ }));
+    const sheet = screen.getByRole('dialog', { name: '주소 검색' });
+    await userEvent.click(within(sheet).getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog', { name: '주소 검색' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: /^검색$/ }));
+    expect(screen.getByRole('dialog', { name: '주소 검색' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: '주소 검색' })).toBeNull();
+    expect(screen.getByLabelText('단지명')).toHaveValue('');
+  });
+
+  it('주소를 고르면 시트가 닫히고 단지명과 주소를 보여 준다', async () => {
     SURFACES.app();
     await chooseAddress();
     expect(screen.getByLabelText('단지명')).toHaveValue('래미안아파트');
