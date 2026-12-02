@@ -11,7 +11,7 @@ export const Switch = ({ checked, onChange, label, disabled = false }) => (
   >
     <span
       aria-hidden="true"
-      className={`absolute top-0.5 h-6 w-6 rounded-full bg-surface shadow transition-all ${checked ? 'left-[22px]' : 'left-0.5'}`}
+      className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-surface transition-transform ${checked ? 'translate-x-5' : 'translate-x-0'}`}
     />
   </button>
 );
