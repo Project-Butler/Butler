@@ -34,6 +34,7 @@ import {
   findLatestAttempt,
   findRenewalTargets,
   purgeExpiredIdentityVerificationUses,
+  purgeExpiredLedgerSnapshots,
   receiveRunnerResult,
   releaseQueuedAttempts,
   runAttempt,
@@ -201,7 +202,7 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
 
     const consent = await prisma.consent.findFirst({ where: { userId: user.id } });
     assert.equal(consent.type, 'OWNERSHIP_VERIFICATION');
-    assert.equal(consent.version, '2026-11-18-identity-verification');
+    assert.equal(consent.version, '2026-12-02-ledger-snapshot');
     assert.equal((await auditsOf(ownership, 'OWNERSHIP_VERIFICATION_REQUESTED')).length, 1);
     assert.equal((await auditsOf(ownership, 'OWNERSHIP_VERIFICATION_APPLIED')).length, 1);
     assert.equal((await activitiesOf(user, 'OWNERSHIP_VERIFICATION_REQUESTED')).length, 1);
@@ -840,6 +841,38 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.deepEqual(Object.keys(result), ['deleted']);
     const left = await prisma.identityVerificationUse.findMany({ where: { userId: user.id }, select: { identityVerificationId: true } });
     assert.deepEqual(left.map((row) => row.identityVerificationId).sort(), [edgeId, recentId].sort());
+  });
+
+  test('대장 스냅숏 정리: 보관 기간(발급 + 6개월)이 지난 스냅숏만 소유자 줄과 함께 지우고, 지운 건수만 돌려준다', async () => {
+    const now = new Date();
+    const makeSnapshot = async (expiresAt) => {
+      const property = await createProperty();
+      return prisma.ledgerSnapshot.create({
+        data: {
+          targetKey: `UNIT:${property.id}`,
+          ledgerKind: 'UNIT_EXCLUSIVE',
+          propertyId: property.id,
+          attemptId: randomUUID(),
+          issuedAt: new Date(expiresAt.getTime() - 180 * DAY),
+          expiresAt,
+          owners: { create: [{ ownerHash: 'a'.repeat(64), acquiredYearMonth: '2020-01' }] },
+        },
+      });
+    };
+    const expired = await makeSnapshot(new Date(now.getTime() - 1000));
+    const edge = await makeSnapshot(now);
+    const valid = await makeSnapshot(new Date(now.getTime() + DAY));
+    try {
+      const result = await purgeExpiredLedgerSnapshots({ now });
+      assert.ok(result.deleted >= 2);
+      assert.deepEqual(Object.keys(result), ['deleted']);
+      const left = await prisma.ledgerSnapshot.findMany({ where: { id: { in: [expired.id, edge.id, valid.id] } }, select: { id: true } });
+      assert.deepEqual(left.map((row) => row.id), [valid.id]);
+      assert.equal(await prisma.ledgerSnapshotOwner.count({ where: { snapshotId: { in: [expired.id, edge.id] } } }), 0);
+      assert.equal(await prisma.ledgerSnapshotOwner.count({ where: { snapshotId: valid.id } }), 1);
+    } finally {
+      await prisma.ledgerSnapshot.deleteMany({ where: { id: { in: [expired.id, edge.id, valid.id] } } });
+    }
   });
 
   test('사용 기록 정리 cron 경로: CRON_SECRET 이 없으면 숨기고(404), 있으면 Bearer 가 틀릴 때 401', async () => {

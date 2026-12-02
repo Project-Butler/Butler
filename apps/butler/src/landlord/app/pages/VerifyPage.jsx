@@ -45,20 +45,34 @@ const ConsentNotice = () => (
 
 const CheckRow = ({ checked, disabled, onChange, muted = false, children }) => (
   <label className={`flex min-h-11 cursor-pointer items-center gap-2 text-body ${muted ? 'text-ink-2' : 'text-ink'}`}>
-    <input type="checkbox" className="accent-accent" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+    <input type="checkbox" className="h-5 w-5 shrink-0 accent-accent" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
     {children}
   </label>
 );
 
-// 화면 위 머리: 상태 아이콘(진행 중이면 도는 링) + 제목 + 호실 이름
+// 카드 위 가운데 머리: 큰 상태 아이콘(진행 중이면 도는 링) + 제목 + 호실 이름
 const Heading = ({ icon, tone, isRunning, title, propertyName }) => (
-  <section className="flex items-start gap-3">
-    {isRunning ? <ProgressRing size="lg" label="권리자 인증 진행 중" /> : <IconTile icon={icon} tone={tone} size="lg" />}
-    <div className="min-w-0 flex-1">
-      <h2 className={`text-m-card font-semibold ${isRunning ? 'text-seal-ink' : 'text-ink'}`}>{title}</h2>
-      {propertyName && <p className="mt-0.5 truncate text-m-sub text-ink-3">{propertyName}</p>}
+  <div className="flex flex-col items-center gap-2.5 pt-1.5 text-center">
+    {isRunning ? <ProgressRing size="xl" label="권리자 인증 진행 중" /> : <IconTile icon={icon} tone={tone} size="xl" />}
+    <div className="min-w-0 max-w-full">
+      <h2 className={`text-section font-bold ${isRunning ? 'text-seal-ink' : 'text-ink'}`}>{title}</h2>
+      {propertyName && <p className="mt-0.5 truncate text-m-label text-ink-3">{propertyName}</p>}
     </div>
-  </section>
+  </div>
+);
+
+// 인증을 마친 뒤 인증일·만료일. 남색 확인 상자(인증에만 쓰는 색, 부동산 상세의 건축물대장 대조 완료와 같은 모양).
+const VerifiedDates = ({ ownership }) => (
+  <dl className="rounded-card border border-seal bg-seal-box px-4 text-seal-ink">
+    <div className="flex items-center justify-between gap-4 border-b border-seal-soft py-3">
+      <dt className="text-m-label">인증일</dt>
+      <dd className="font-num text-body font-semibold tabular-nums">{formatDateKST(ownership.verifiedAt) ?? '—'}</dd>
+    </div>
+    <div className="flex items-center justify-between gap-4 py-3">
+      <dt className="text-m-label">인증 만료일</dt>
+      <dd className="font-num text-body font-semibold tabular-nums">{formatDateKST(ownership.verificationExpiresAt) ?? '—'}</dd>
+    </div>
+  </dl>
 );
 
 // 임대인 앱 권리자 인증 화면(/properties/:propertyId/verify). 웹은 호실 상세 위 팝업(VerifyModal)이고, 앱은 하단 탭 없는 전체 화면이다.
@@ -222,18 +236,7 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
       icon: ShieldCheck,
       tone: 'seal',
       title: '권리자 인증을 마쳤어요',
-      body: (
-        <dl className="rounded-card border border-line bg-surface px-4">
-          <div className="flex items-center justify-between gap-4 border-b border-line py-3">
-            <dt className="text-m-label text-ink-3">인증일</dt>
-            <dd className="font-num text-body tabular-nums text-seal-ink">{formatDateKST(ownership.verifiedAt) ?? '—'}</dd>
-          </div>
-          <div className="flex items-center justify-between gap-4 py-3">
-            <dt className="text-m-label text-ink-3">인증 만료일</dt>
-            <dd className="font-num text-body tabular-nums text-seal-ink">{formatDateKST(ownership.verificationExpiresAt) ?? '—'}</dd>
-          </div>
-        </dl>
-      ),
+      body: <VerifiedDates ownership={ownership} />,
       cta: (
         <>
           <Button type="button" variant="secondary" size="h52" className="flex-1" onClick={() => goTo('propertyRegister')}>
@@ -303,16 +306,20 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
 
   return (
     <MobileFormLayout shell="landlord-app-form" topBar={{ title: action === 'RENEW' ? '권리자 재인증' : '권리자 인증', onBack: goBack }} cta={view.cta}>
-      <Heading
-        icon={view.icon}
-        tone={view.tone}
-        isRunning={view.isRunning}
-        title={view.title ?? '권리자 인증'}
-        propertyName={property?.displayName}
-      />
-      {notice && <NoticeBox tone="info">{notice}</NoticeBox>}
-      {latest.error && <NoticeBox>{latest.error.message}</NoticeBox>}
-      {view.body}
+      {/* 흰 카드 하나: 가운데 머리 → 구분선 → 상태별 내용(인증 한 가지 일에 집중) */}
+      <section aria-label="권리자 인증" className="flex flex-col gap-4 rounded-panel bg-surface p-4">
+        <Heading
+          icon={view.icon}
+          tone={view.tone}
+          isRunning={view.isRunning}
+          title={view.title ?? '권리자 인증'}
+          propertyName={property?.displayName}
+        />
+        <hr className="-mx-4 border-line" />
+        {notice && <NoticeBox tone="info">{notice}</NoticeBox>}
+        {latest.error && <NoticeBox>{latest.error.message}</NoticeBox>}
+        {view.body}
+      </section>
     </MobileFormLayout>
   );
 };
