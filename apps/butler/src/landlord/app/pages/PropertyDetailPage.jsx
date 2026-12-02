@@ -1,7 +1,7 @@
 // Created: 2026-12-02 17:10
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ChevronRight, ShieldCheck } from 'lucide-react';
+import { ChevronRight, Plus, ShieldCheck } from 'lucide-react';
 import { Badge, Button, PageSkeleton } from '@butler/ui';
 import { IconTile } from '../../web/components/IconTile/IconTile';
 import { LogPictogram } from '../../web/components/LogPictogram/LogPictogram';
@@ -202,7 +202,8 @@ const ContractsCard = ({ ownershipId, propertyId, isVerified, isExpired, current
 };
 
 // 하우스 로그 카드: 최근 기록 몇 건(그림 · 제목 · 종류·날짜 · 금액) + [전체 보기 >](호실 필터).
-const LogsCard = ({ propertyId, onOpen, onAll, onUnauthorized }) => {
+// onAdd: 지금 소유 중일 때만 카드 아래 [기록 추가](이 호실로 잠근 기록 추가 화면, #378). 예전 소유면 주지 않는다.
+const LogsCard = ({ propertyId, onOpen, onAll, onAdd, onUnauthorized }) => {
   const list = useGetManagementLogList({ propertyId, size: LOG_PREVIEW_SIZE }, { onUnauthorized });
   const logs = list.data?.items ?? [];
   return (
@@ -228,6 +229,16 @@ const LogsCard = ({ propertyId, onOpen, onAll, onUnauthorized }) => {
             </li>
           ))}
         </ul>
+      )}
+      {onAdd && (
+        <button
+          type="button"
+          onClick={onAdd}
+          className="mt-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-input bg-surface-2 text-body font-semibold text-ink-2"
+        >
+          <Plus size={16} aria-hidden="true" />
+          기록 추가
+        </button>
       )}
     </section>
   );
@@ -411,6 +422,7 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
           propertyId={property.id}
           onOpen={(logId) => goTo('logDetail', { logId })}
           onAll={() => goTo('logs', { propertyId: property.id })}
+          onAdd={activeOwnershipId ? () => goTo('propertyLogRegister', { propertyId: property.id }) : undefined}
           onUnauthorized={onUnauthorized}
         />
 

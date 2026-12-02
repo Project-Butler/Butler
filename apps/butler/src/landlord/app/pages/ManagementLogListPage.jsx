@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, Lock, SlidersHorizontal } from 'lucide-react';
+import { Check, Lock, Plus, SlidersHorizontal } from 'lucide-react';
 import { Button, FilterChip, PageSkeleton } from '@butler/ui';
 import { LogPictogram } from '../../web/components/LogPictogram/LogPictogram';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
@@ -129,7 +129,8 @@ const FilterSheet = ({ properties, propertyId, rooms, onSelectProperty, onToggle
 
 // 임대인 앱 하우스 로그(docs/24 시안 A-목록 + 타임라인). 웹과 같은 API·같은 유형·방 거르기.
 // 위: 유형 칩 → 타임라인 카드(한 집이면 그 집 막대 + 다음 할 일, 전체면 호실별 작은 막대) → 흰 카드 하나에 월별 기록.
-// 호실·방은 상단 바 거르기 아이콘(또는 타임라인 [바꾸기])의 시트에서 고른다. 하우스 로그는 고치거나 지우지 않는 원칙이라 목록에 수정·삭제 동작이 없다.
+// 호실·방은 상단 바 거르기 아이콘(또는 타임라인 [바꾸기])의 시트에서 고른다. 목록에는 수정·삭제 동작이 없다(기록 상세의 [⋯]에서 한다).
+// 상단 바 오른쪽 [+]는 기록 추가(#378, 고른 호실이 있으면 미리 골라 둔다).
 export const ManagementLogListPage = ({ propertyId, onUnauthorized }) => {
   const goTo = useGoTo();
   const goBack = useGoBack('buildingList');
@@ -165,9 +166,24 @@ export const ManagementLogListPage = ({ propertyId, onUnauthorized }) => {
       <SlidersHorizontal size={20} aria-hidden="true" />
     </button>
   );
+  const actions = (
+    <div className="flex items-center gap-1">
+      {filterButton}
+      <button
+        type="button"
+        aria-label="기록 추가"
+        onClick={() => goTo('logRegister', { propertyId })}
+        className="flex h-11 w-11 items-center justify-center"
+      >
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white">
+          <Plus size={20} aria-hidden="true" />
+        </span>
+      </button>
+    </div>
+  );
 
   return (
-    <AppTabShell backBar={{ title: '하우스 로그', onBack: goBack, action: filterButton }}>
+    <AppTabShell backBar={{ title: '하우스 로그', onBack: goBack, action: actions }}>
       <div className="flex flex-col gap-3">
         <div role="group" aria-label="유형" className={CHIP_ROW_CLASS}>
           {[{ value: null, label: '전체' }, ...TYPE_FILTER_OPTIONS].map((option) => (

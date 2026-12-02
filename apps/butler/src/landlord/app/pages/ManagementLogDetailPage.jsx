@@ -1,4 +1,5 @@
-import { ChevronRight, Lock } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronRight, Ellipsis, FileText, Lock, Trash2 } from 'lucide-react';
 import { PageSkeleton } from '@butler/ui';
 import { splitCompletionAttachments } from '../../../shared/completionAttachments';
 import { getRoomLabel } from '../../../shared/room';
@@ -11,6 +12,8 @@ import { useGetManagementLog } from '../../web/hooks/useGetManagementLog';
 import { formatWon } from '../../web/utils/contract';
 import { getLogTypeLabel } from '../../web/utils/managementLog';
 import { AppTabShell } from '../components/AppTabShell/AppTabShell';
+import { BottomSheet, useBottomSheet } from '../components/BottomSheet/BottomSheet';
+import { LogDeleteDialog } from '../components/LogDeleteDialog/LogDeleteDialog';
 import { useGoBack, useGoTo } from '../utils/navigation';
 
 // 앱 흰 카드(design.md §7-2): 회색 바탕 위 흰 면, 모서리 20, 테두리 없음.
@@ -23,19 +26,56 @@ const InfoRow = ({ label, children }) => (
   </div>
 );
 
-// 임대인 앱 하우스 로그 기록 상세(docs/24 시안 A-상세, 새로 만듦 — 전에는 '준비 중').
-// 보기만 한다: 하우스 로그는 앱에서 고치거나 지우지 않는다(수정·삭제는 웹). 하단 탭은 그대로 둔다(빼는 것은 A-전체 화면뿐).
+// 상단 바 [⋯]에서 여는 메뉴 시트(docs/28 시안 C). 고르면 시트가 내려간 뒤 그 동작을 한다.
+const LogMenuSheet = ({ canEdit, canDelete, deleteLabel, onEdit, onDelete, onClose }) => {
+  const sheet = useBottomSheet();
+  const itemClass = 'flex min-h-12 w-full items-center gap-3 text-left text-card-sm font-medium text-ink';
+  return (
+    <BottomSheet label="기록 관리" sheet={sheet} onClose={onClose}>
+      <div className="-mt-2 flex flex-col">
+        {canEdit && (
+          <button type="button" className={itemClass} onClick={() => sheet.close(onEdit)}>
+            <FileText size={20} className="text-ink-2" aria-hidden="true" />
+            기록 수정
+          </button>
+        )}
+        {canDelete && (
+          <button type="button" className={itemClass} onClick={() => sheet.close(onDelete)}>
+            <Trash2 size={20} className="text-ink-2" aria-hidden="true" />
+            {deleteLabel}
+          </button>
+        )}
+      </div>
+    </BottomSheet>
+  );
+};
+
+// 임대인 앱 하우스 로그 기록 상세(docs/24 시안 A-상세). 하단 탭은 그대로 둔다(빼는 것은 A-전체 화면뿐).
+// 상단 바 [⋯] → [기록 수정](서버가 isReadOnly가 아니라고 할 때)·[기록 삭제](isDeletable일 때, 매도 뒤 넘어간 기록은 '내 화면에서 삭제'). 둘 다 없으면 [⋯]도 없다(웹과 같은 규칙).
 export const ManagementLogDetailPage = ({ logId, onUnauthorized }) => {
   const goTo = useGoTo();
   const goBack = useGoBack('logs');
   const { data: log, error } = useGetManagementLog(logId, { onUnauthorized });
+  const [dialog, setDialog] = useState(null);
+  const canEdit = Boolean(log) && !log.isReadOnly;
+  const canDelete = Boolean(log?.isDeletable);
   // 사진·동영상·PDF는 공용 미리보기 팝업으로 연다(웹 기록 상세와 같다).
   const { openPreview, preview } = useDocumentPreview({ onUnauthorized });
   const { receipts, media } = splitCompletionAttachments(log?.attachments);
   const isTicketLog = log?.source?.resourceType === 'TICKET' && Boolean(log.source.resourceId);
 
   return (
-    <AppTabShell backBar={{ title: '기록', onBack: goBack }}>
+    <AppTabShell
+      backBar={{
+        title: '기록',
+        onBack: goBack,
+        action: (canEdit || canDelete) && (
+          <button type="button" aria-label="기록 메뉴" aria-haspopup="dialog" onClick={() => setDialog('menu')} className="flex h-11 w-11 items-center justify-center text-ink-2">
+            <Ellipsis size={22} aria-hidden="true" />
+          </button>
+        ),
+      }}
+    >
       {!log ? (
         error ? (
           <NoticeBox>{error.status === 404 ? '기록을 찾을 수 없어요.' : error.message}</NoticeBox>
@@ -130,10 +170,25 @@ export const ManagementLogDetailPage = ({ logId, onUnauthorized }) => {
             호실 보기
             <ChevronRight size={16} strokeWidth={1.8} className="text-slot" aria-hidden="true" />
           </button>
-          <p className="px-1 text-m-label text-ink-3">기록 수정·삭제는 PC 하우스 로그에서 할 수 있어요.</p>
         </div>
       )}
       {preview}
+      {dialog === 'menu' && (
+        <LogMenuSheet
+          canEdit={canEdit}
+          canDelete={canDelete}
+          deleteLabel={log.isHideOnly ? '내 화면에서 삭제' : '기록 삭제'}
+          onEdit={() => {
+            setDialog(null);
+            goTo('logEdit', { logId: log.id });
+          }}
+          onDelete={() => setDialog('delete')}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog === 'delete' && (
+        <LogDeleteDialog log={log} onClose={() => setDialog(null)} onDeleted={() => goTo('logs', {}, { replace: true })} onUnauthorized={onUnauthorized} />
+      )}
     </AppTabShell>
   );
 };
