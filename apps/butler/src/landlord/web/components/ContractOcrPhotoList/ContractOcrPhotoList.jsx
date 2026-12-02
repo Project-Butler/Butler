@@ -10,8 +10,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, GripVertical, ImagePlus, X } from 'lucide-react';
 import { Button } from '@butler/ui';
 
-const ICON_BUTTON_CLASS =
-  'flex h-11 w-11 shrink-0 items-center justify-center rounded-input text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:cursor-not-allowed disabled:text-line disabled:hover:bg-transparent';
+const ICON_BUTTON_BASE =
+  'flex h-11 w-11 shrink-0 items-center justify-center rounded-input transition-colors disabled:cursor-not-allowed disabled:text-line disabled:hover:bg-transparent';
+const ICON_BUTTON_CLASS = `${ICON_BUTTON_BASE} text-ink-2 hover:bg-surface-2 hover:text-ink`;
+// [빼기](X)는 사진을 목록에서 지우는 동작이라 위험 색(crit)으로 위·아래 버튼과 구분한다.
+const REMOVE_BUTTON_CLASS = `${ICON_BUTTON_BASE} text-crit-ink hover:bg-crit-box`;
 
 const MOUSE_DRAG_DISTANCE = 4;
 const LONG_PRESS_MS = 300;
@@ -221,7 +224,7 @@ export const ContractOcrPhotoList = ({ photos, maxPhotos, onReorder, onRemove, o
                 </button>
                 <button
                   type="button"
-                  className={ICON_BUTTON_CLASS}
+                  className={REMOVE_BUTTON_CLASS}
                   onClick={() => onRemove(photo.id)}
                   disabled={disabled || Boolean(drag)}
                   aria-label={`${index + 1}쪽 빼기`}

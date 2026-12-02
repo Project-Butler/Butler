@@ -39,9 +39,7 @@ export const getMoreMenuTargets = (property) => {
   if (action === 'VERIFY' || action === 'RENEW') {
     targets.push({ key: 'verify', label: action === 'VERIFY' ? '권리자 인증' : '권리자 재인증', target: { key: 'propertyVerify', params: { propertyId } } });
   }
-  if (relation.verificationStatus === 'VERIFIED' && property.status === 'VACANT') {
-    targets.push({ key: 'contract', label: '계약 등록', target: { key: 'contractRegister', params: { propertyId } } });
-  }
+  // 계약 등록은 하단 고정 버튼(인증된 공실)이 맡아서 ⋯ 메뉴에는 두지 않는다(같은 동작이 두 군데 있지 않게).
   targets.push({ key: 'log', label: '하우스 로그 기록 추가', target: { key: 'propertyLogRegister', params: { propertyId } } });
   targets.push({ key: 'tickets', label: '수리·점검', target: { key: 'tickets', params: { propertyId } } });
   return targets;

@@ -149,10 +149,10 @@ describe('부동산 상세 (M06)', () => {
   it('⋯ 메뉴는 이동형 동작만, 상태에 맞게', () => {
     const keys = (overrides) => getMoreMenuTargets(property(overrides)).map((item) => item.key);
     expect(keys({})).toEqual(['log', 'tickets']);
-    expect(keys({ status: 'VACANT' })).toEqual(['contract', 'log', 'tickets']);
+    // 인증된 공실의 계약 등록은 하단 고정 버튼이 맡아 메뉴에 없다.
+    expect(keys({ status: 'VACANT' })).toEqual(['log', 'tickets']);
     expect(keys({ myRelation: { type: 'OWNER', verificationStatus: 'UNVERIFIED' } })).toEqual(['verify', 'log', 'tickets']);
     expect(keys({ myRelation: { type: 'FORMER_OWNER', verificationStatus: 'VERIFIED' } })).toEqual([]);
-    expect(getMoreMenuTargets(property({ status: 'VACANT' }))[0].target).toEqual({ key: 'contractRegister', params: { propertyId: 'p1' } });
   });
 });
 
