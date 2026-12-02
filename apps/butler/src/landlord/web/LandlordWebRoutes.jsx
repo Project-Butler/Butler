@@ -20,7 +20,6 @@ import { PropertyListPage } from './pages/PropertyListPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { SetupPage } from './pages/SetupPage';
-import { SupportInquiryPage } from './pages/SupportInquiryPage';
 import { DisputeChatPage } from './pages/DisputeChatPage';
 import { DisputeHomePage } from './pages/DisputeHomePage';
 import { DisputePage } from './pages/DisputePage';
@@ -75,7 +74,6 @@ const SUB_TITLE_BY_VIEW = {
   propertyDetail: '호실 상세',
   propertyRegister: '부동산 등록',
   propertyVerify: '권리자 인증',
-  supportInquiry: '관리자 문의',
   contracts: '계약 목록',
   contractRegister: '계약 등록',
   contractEdit: '계약 수정',
@@ -440,7 +438,6 @@ export const LandlordWebRoutes = ({ user, verifiedLegalDongCodes, onLogout: onLo
           <Route path="/properties/new" element={<BuildingListRoute isRegisterOpen {...pageProps} />} />
           <Route path="/properties/:propertyId" element={<PropertyDetailRoute {...pageProps} />} />
           <Route path="/properties/:propertyId/verify" element={<PropertyDetailRoute isVerifyOpen {...pageProps} />} />
-          <Route path="/support/inquiry" element={<SupportInquiryPage />} />
           <Route path="/contracts" element={<ContractListPage {...pageProps} />} />
           <Route path="/contracts/new" element={<ContractRegisterRoute {...pageProps} />} />
           <Route path="/contracts/:contractId" element={<ContractDetailRoute {...pageProps} />} />

@@ -17,7 +17,7 @@ const unverified = { id: 'o1', isActive: true, verificationStatus: 'UNVERIFIED',
 const idleLatest = () => ({ data: null, isActive: false, isLoading: false, error: null, trackAttempt: vi.fn() });
 
 const renderModal = (props = {}) => {
-  const handlers = { onClose: vi.fn(), onInquiry: vi.fn(), onRegisterAnother: vi.fn(), onRevoked: vi.fn() };
+  const handlers = { onClose: vi.fn(), onRegisterAnother: vi.fn(), onRevoked: vi.fn() };
   const latest = props.latest ?? idleLatest();
   render(<VerifyModal propertyName="테스트 단지 1동 101호" ownership={unverified} latest={latest} {...handlers} {...props} />);
   return { ...handlers, latest };
@@ -45,6 +45,19 @@ describe('VerifyModal (권리자 인증 팝업)', () => {
       expect(postOwnershipVerification).toHaveBeenCalledWith({ ownershipId: 'o1', consent: true, identityVerificationId: 'iv1', testMode: false }),
     );
     await waitFor(() => expect(latest.trackAttempt).toHaveBeenCalledWith({ id: 'a1', status: 'PENDING' }));
+  });
+
+  it('인증이 취소된 호실은 안내와 [닫기]만 있고 문의 버튼이 없다', () => {
+    renderModal({ ownership: { ...unverified, verificationStatus: 'REVOKED' } });
+    expect(screen.getByText('권리자 인증 취소')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: '닫기' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /문의/ })).not.toBeInTheDocument();
+  });
+
+  it('최근 시도가 실패면 실패 안내만 있고 문의 버튼이 없다', () => {
+    renderModal({ latest: { ...idleLatest(), data: { id: 'a1', status: 'FAILED' } } });
+    expect(screen.getByText(/소유자 정보를 확인하지 못했어요/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /문의/ })).not.toBeInTheDocument();
   });
 
   it('본인인증을 마치지 못하면 권리자 인증을 요청하지 않고 안내를 보여 준다', async () => {

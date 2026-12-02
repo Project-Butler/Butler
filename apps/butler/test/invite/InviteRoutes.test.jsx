@@ -163,7 +163,7 @@ describe('로그인 전: B1 → B2 → B3', () => {
     expect(screen.getByRole('button', { name: '확인' })).toBeDisabled();
   });
 
-  it('하루 한도(429 DAILY_LIMIT)면 B2b, 문의는 준비 중 안내(횟수 없음)', async () => {
+  it('하루 한도(429 DAILY_LIMIT)면 B2b, 문의 버튼 없이 안내만(횟수 없음)', async () => {
     api.postTenantInvitationVerify.mockRejectedValue(httpError(429, 'INVITATION_VERIFY_DAILY_LIMIT', [{ retryAfterSeconds: 3600 }]));
     renderAt('/invite/tok');
     await userEvent.click(await screen.findByRole('button', { name: '계약서 확인하기' }));
@@ -171,8 +171,7 @@ describe('로그인 전: B1 → B2 → B3', () => {
     await userEvent.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByRole('heading', { name: '오늘은 더 확인할 수 없어요' })).toBeInTheDocument();
     expect(screen.queryByText(/\d+회/)).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '관리자에게 문의하기' }));
-    expect(screen.getByText('문의 접수는 준비 중이에요')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /문의/ })).not.toBeInTheDocument();
   });
 
   it('?oauth_error= 로 돌아오면 B1 에 문구를 보여 주고 주소에서 지운다', async () => {

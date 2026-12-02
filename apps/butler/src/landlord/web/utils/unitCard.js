@@ -32,7 +32,7 @@ export const getNextEvent = ({ contract, ownership, logs = [], today }) => {
 };
 
 // 카드 바닥의 "해야 할 행동" 하나. 인증이 먼저(인증해야 계약 등록 가능), 그다음 계약 등록, 월세 입금일 입력.
-// VERIFY: 첫 인증 · RENEW: 재인증 · INQUIRY: 인증 취소(관리자 문의) · CONTRACT: 공실 · RENT_DAY: 월세 입금일 없음 · null: 할 일 없음
+// VERIFY: 첫 인증 · RENEW: 재인증 · INQUIRY: 인증 취소(버튼 없음) · CONTRACT: 공실 · RENT_DAY: 월세 입금일 없음 · null: 할 일 없음
 export const getNeededAction = ({ property, contract, ownership, now = new Date() }) => {
   const verification = getVerificationAction(ownership, now);
   if (verification) return verification;

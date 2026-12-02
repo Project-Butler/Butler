@@ -1,7 +1,7 @@
 // Created: 2026-11-23 15:27
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Phone, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { IconTile } from '../../web/components/IconTile/IconTile';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
@@ -254,15 +254,7 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
       tone: 'crit',
       title: '권리자 인증 취소',
       body: <NoticeBox>{VERIFICATION_REVOKED_MESSAGE}</NoticeBox>,
-      cta: (
-        <>
-          {closeButton()}
-          <Button type="button" size="h52" className="flex-1" onClick={() => goTo('supportInquiry')}>
-            <Phone size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
-            문의하기
-          </Button>
-        </>
-      ),
+      cta: closeButton(),
     };
   } else {
     view = {
@@ -271,7 +263,7 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
       title: action === 'RENEW' ? '권리자 재인증' : '권리자 인증',
       body: (
         <>
-          {latest.data?.status === 'FAILED' && !startError && !identityError && <VerificationFailedNotice onInquiry={() => goTo('supportInquiry')} />}
+          {latest.data?.status === 'FAILED' && !startError && !identityError && <VerificationFailedNotice />}
           <div className="flex flex-col gap-3">
             <p className="text-m-label font-semibold text-ink">개인정보 수집·이용 동의</p>
             <ConsentNotice />

@@ -3,7 +3,7 @@ import { PageHeader } from '../PageHeader/PageHeader';
 // 구역 폼 화면 틀(폼·위저드): 머리(제목·설명·[취소][주 버튼]) + 왼쪽 3칸 폼(위 안내 띠 · 구역들 · 아래 버튼 줄) + 오른쪽 1칸 요약.
 // 주 버튼은 머리와 폼 아래 두 곳에 둔다(긴 폼에서 위·아래 어디서든 바로 저장). 아래 버튼 줄은 폼 안이라 Enter로도 제출된다.
 // actions: 머리·아래에 같이 쓸 버튼 렌더 함수(place: 'header' | 'footer'), notice: 폼 위 안내 띠(선택), summary: 오른쪽 패널
-// showRequiredHint: 필수 칸이 없는 화면(관리자 문의)은 false
+// showRequiredHint: 필수 칸이 없는 화면은 false
 export const FormPageLayout = ({ className = '', title, description, actions, notice, summary, onSubmit, showRequiredHint = true, children }) => (
   <div className={`${className} w-full space-y-5 pb-10`}>
     <PageHeader title={title} description={description} actions={actions('header')} />

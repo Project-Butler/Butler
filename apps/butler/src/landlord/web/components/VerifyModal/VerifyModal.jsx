@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, PageSkeleton } from '@butler/ui';
-import { Phone, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Modal } from '../Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { VerificationFailedNotice } from '../VerificationFailedNotice/VerificationFailedNotice';
@@ -33,7 +33,7 @@ const ConsentNotice = () => (
 // [인증 시작]을 누르면 본인인증 창을 먼저 열고, 본인인증을 마쳐야 권리자 인증을 요청한다.
 // 인증 절차(단계·방식·소요 시간)는 화면에 보여 주지 않는다. 진행·완료·취소 상태는 문구와 버튼만 바뀐다.
 // - ownership: 지금 소유 중인 소유 관계(없으면 isNotOwner), latest: useGetLatestOwnershipVerification 결과
-export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notice, onClose, onInquiry, onRegisterAnother, onRevoked, onUnauthorized }) => {
+export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notice, onClose, onRegisterAnother, onRevoked, onUnauthorized }) => {
   const start = usePostOwnershipVerification({ onUnauthorized });
   const [isConsented, setIsConsented] = useState(false);
   // [임시·시연용] 테스트 모드: 본인인증은 하되 본인인증 인적사항과 회원 정보 대조를 건너뛴다. 운영 배포 전 제거.
@@ -158,15 +158,7 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
       tone: 'crit',
       title: '권리자 인증 취소',
       body: <NoticeBox>{VERIFICATION_REVOKED_MESSAGE}</NoticeBox>,
-      footer: (
-        <>
-          {closeButton()}
-          <Button size="h44" onClick={onInquiry}>
-            <Phone size={15} className="-ml-0.5 mr-1.5 inline-block" />
-            문의하기
-          </Button>
-        </>
-      ),
+      footer: closeButton(),
     };
   } else {
     view = {
@@ -175,7 +167,7 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
       title: action === 'RENEW' ? '권리자 재인증' : '권리자 인증',
       body: (
         <div className="space-y-4">
-          {latest.data?.status === 'FAILED' && !startError && !identityError && <VerificationFailedNotice onInquiry={onInquiry} />}
+          {latest.data?.status === 'FAILED' && !startError && !identityError && <VerificationFailedNotice />}
           <p className="text-label font-semibold text-ink">개인정보 수집·이용 동의</p>
           <ConsentNotice />
           <label className="flex min-h-11 cursor-pointer items-center gap-2 text-body text-ink">

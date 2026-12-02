@@ -706,7 +706,6 @@ export const PropertyDetailPage = ({
               isAttemptRunning={latestAttempt.isActive}
               renewalNotice={renewal.notices.find((notice) => notice.id === ownership.id)}
               onVerify={() => onNavigate('propertyVerify', { propertyId: property.id, fromDetail: true })}
-              onInquiry={() => onNavigate('supportInquiry')}
             />
           )}
           <BasicInfoSection property={property} complex={complexQuery.data} onSaved={propertyQuery.refetch} onUnauthorized={onUnauthorized} />
@@ -746,7 +745,6 @@ export const PropertyDetailPage = ({
           latest={latestAttempt}
           notice={verifyNotice}
           onClose={onCloseVerify}
-          onInquiry={() => onNavigate('supportInquiry')}
           onRegisterAnother={() => onNavigate('propertyRegister')}
           onRevoked={refetchOwnership}
           onUnauthorized={onUnauthorized}
