@@ -167,6 +167,34 @@ describe('M05 내 자산', () => {
     expect(where()).toBe('/landlord/properties/new');
   });
 
+  it('예전 소유 호실이 있으면 맨 아래에 "예전 소유 호실 n곳" 줄, 누르면 예전 소유 목록으로 간다', async () => {
+    api.getPropertyList.mockImplementation(({ relation, size }) =>
+      Promise.resolve(relation === 'OWNER' ? page([PROPERTY, VACANT]) : { data: [], meta: { page: 1, size, total: 2, hasNext: true } }),
+    );
+    renderAt('/landlord/buildings');
+    const row = await screen.findByRole('button', { name: /예전 소유 호실/ });
+    expect(row).toHaveTextContent('2곳');
+    expect(api.getPropertyList).toHaveBeenCalledWith(expect.objectContaining({ relation: 'FORMER_OWNER', size: 1 }));
+    await userEvent.click(row);
+    expect(where()).toBe('/landlord/properties?relation=FORMER_OWNER');
+  });
+
+  it('예전 소유 호실이 없으면 줄도 없다', async () => {
+    renderAt('/landlord/buildings');
+    await screen.findByRole('list', { name: '부동산 목록' });
+    await waitFor(() => expect(api.getPropertyList).toHaveBeenCalledWith(expect.objectContaining({ relation: 'FORMER_OWNER', size: 1 })));
+    expect(screen.queryByRole('button', { name: /예전 소유 호실/ })).not.toBeInTheDocument();
+  });
+
+  it('지금 소유한 호실이 없어도 예전 소유가 있으면 줄을 둔다', async () => {
+    api.getPropertyList.mockImplementation(({ relation, size }) =>
+      Promise.resolve(relation === 'OWNER' ? page([]) : { data: [], meta: { page: 1, size, total: 1, hasNext: false } }),
+    );
+    renderAt('/landlord/buildings');
+    await screen.findByRole('region', { name: '부동산 없음' });
+    expect(await screen.findByRole('button', { name: /예전 소유 호실/ })).toHaveTextContent('1곳');
+  });
+
   it('오류는 안내로, 401은 onUnauthorized', async () => {
     api.getPropertyList.mockRejectedValue(unauthorized());
     const { onUnauthorized } = renderAt('/landlord/buildings');

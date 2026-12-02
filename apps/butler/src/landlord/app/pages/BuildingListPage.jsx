@@ -1,7 +1,7 @@
 // Created: 2026-12-02 17:08
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { ChevronRight, Clock, Plus } from 'lucide-react';
 import { Badge, BuildingArt, Button, Card, FilterChip, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
@@ -112,6 +112,8 @@ export const BuildingListPage = ({ topBar, onUnauthorized }) => {
     hookOptions,
   );
 
+  // 예전 소유 호실 수만 센다(1건만 받는다). 0이거나 아직 못 받았으면 줄을 두지 않는다.
+  const formerTotal = useGetPropertyList({ relation: 'FORMER_OWNER', size: 1 }, hookOptions).data?.meta.total ?? 0;
   const cards = properties.data ? toAssetCards(properties.data.items, contracts.data?.items ?? [], getTodayKST()) : [];
   const counts = countSegments(cards);
   const groups = groupByComplex(filterAssets(cards, { query, segment }), cards);
@@ -182,6 +184,19 @@ export const BuildingListPage = ({ topBar, onUnauthorized }) => {
               <ComplexCard key={group.id} group={group} onOpen={(propertyId) => goTo('propertyDetail', { propertyId })} />
             ))}
           </ul>
+        )}
+
+        {formerTotal > 0 && (
+          <button
+            type="button"
+            onClick={() => goTo('properties', { relation: 'FORMER_OWNER' })}
+            className="flex items-center gap-2.5 rounded-panel bg-transparent px-4 py-3.5 text-left text-card-sm font-semibold text-ink-2 shadow-[inset_0_0_0_1px_var(--dash)]"
+          >
+            <Clock size={18} aria-hidden="true" className="text-ink-3" />
+            예전 소유 호실
+            <span className="ml-auto font-num text-body font-normal tabular-nums text-ink-3">{formerTotal}곳</span>
+            <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
+          </button>
         )}
       </div>
     </AppTabShell>
