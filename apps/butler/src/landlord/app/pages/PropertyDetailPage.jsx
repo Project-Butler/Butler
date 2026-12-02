@@ -394,7 +394,6 @@ export const PropertyDetailPage = ({ propertyId, verifiedLegalDongCodes, onVerif
             isAttemptRunning={latestAttempt.isActive}
             renewalNotice={renewal.notices.find((notice) => notice.id === ownership.id)}
             onVerify={() => goTo('propertyVerify', { propertyId: property.id })}
-            onInquiry={() => goTo('supportInquiry')}
           />
         )}
 

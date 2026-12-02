@@ -1,6 +1,6 @@
 // Created: 2026-11-23 15:27
 import { Badge, Button } from '@butler/ui';
-import { Clock, Phone, Shield, ShieldAlert } from 'lucide-react';
+import { Clock, Shield, ShieldAlert } from 'lucide-react';
 import { IconTile } from '../../../web/components/IconTile/IconTile';
 import { ProgressRing } from '../../../web/components/ProgressRing/ProgressRing';
 import { getVerificationPanelState } from '../../../web/components/VerificationPanel/VerificationPanel';
@@ -15,10 +15,10 @@ import {
 
 // 앱 부동산 상세(M06)의 권리자 인증 카드. 상태 판단은 웹 호실 상세 카드(VerificationPanel)와 같다.
 // 할 일이 있거나 진행 중일 때만 그린다. 인증 완료·소유 종료는 위 인증 칩과 [기본 정보]의 건축물대장 대조 카드가 보여 준다.
-// - 미인증: [권리자 인증하기] / 갱신 기간·만료: [인증 다시 하기] / 실패: [문의하기][다시 인증하기] / 취소: [문의하기]
+// - 미인증: [권리자 인증하기] / 갱신 기간·만료: [인증 다시 하기] / 실패: [다시 인증하기] / 취소: 안내만
 // - 만료가 지나면 제목을 "권리자 인증이 만료됐어요"로 바꾸고, 막히는 일을 주황 상자 한 줄로 더한다(아래 대조 카드는 회색 "지난 대조"로 남는다)
 // - 진행 중: 도는 링(ProgressRing) + 안내만(버튼 없음)
-export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewalNotice, onVerify, onInquiry }) => {
+export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewalNotice, onVerify }) => {
   const state = getVerificationPanelState({ ownership, attempt, isAttemptRunning });
   if (state === 'VERIFIED' || state === 'ENDED') return null;
 
@@ -26,12 +26,6 @@ export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewal
   const verifyButton = (label) => (
     <Button type="button" variant="verifyOutline" size="h48" className="flex-1" onClick={onVerify}>
       {label}
-    </Button>
-  );
-  const inquiryButton = (
-    <Button type="button" variant="secondary" size="h48" className="flex-1" onClick={onInquiry}>
-      <Phone size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
-      문의하기
     </Button>
   );
 
@@ -68,14 +62,9 @@ export const VerificationCard = ({ ownership, attempt, isAttemptRunning, renewal
       chip: '실패',
       text: VERIFICATION_FAILED_MESSAGE,
       alert: true,
-      actions: (
-        <>
-          {inquiryButton}
-          {verifyButton('다시 인증하기')}
-        </>
-      ),
+      actions: verifyButton('다시 인증하기'),
     },
-    REVOKED: { icon: ShieldAlert, tone: 'crit', title: '권리자 인증 취소', chip: '취소', text: VERIFICATION_REVOKED_MESSAGE, alert: true, actions: inquiryButton },
+    REVOKED: { icon: ShieldAlert, tone: 'crit', title: '권리자 인증 취소', chip: '취소', text: VERIFICATION_REVOKED_MESSAGE, alert: true },
     RUNNING: { title: '권리자 인증 진행 중', text: VERIFICATION_RUNNING_MESSAGE },
     // 발급 대기(#292): 시계 아이콘 + 언제 확인하는지 안내만
     QUEUED: { icon: Clock, tone: 'seal', title: '권리자 인증 발급 대기', text: getQueuedMessage(attempt) },

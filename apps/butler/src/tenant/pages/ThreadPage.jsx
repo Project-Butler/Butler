@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
@@ -8,6 +7,7 @@ import { ThreadComposer } from '../../shared/threads/ThreadComposer';
 import { EMPTY_READ_ONLY_THREAD_TEXT, IMMUTABLE_NOTICE, READ_ONLY_NOTICE } from '../../shared/threads/threadRules';
 import { getThreadCounterpartName, getThreadCounterpartRoleLabel } from '../../shared/threads/threadView';
 import { useThreadComposer } from '../../shared/threads/useThreadComposer';
+import { useScrollToLatest } from '../../shared/threads/useScrollToLatest';
 import { useThreadConversation } from '../../shared/threads/useThreadConversation';
 import { contractPath, THREADS_PATH, ticketPath } from '../routes';
 
@@ -24,18 +24,14 @@ const CONTEXT_PATH = {
 export const ThreadPage = ({ threadId, user, onUnauthorized }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const endRef = useRef(null);
   const conversation = useThreadConversation(threadId, { onUnauthorized });
   const { thread, messages, error, hasOlder, isLoadingOlder, olderError, loadOlder } = conversation;
   // 끝난 대화는 첨부를 쓰지 않으니 업로드 규칙도 받지 않는다.
   const composer = useThreadComposer(conversation, { onUnauthorized, attachEnabled: Boolean(thread) && !thread.isReadOnly });
   const goBack = () => (location.key === 'default' ? navigate(THREADS_PATH, { replace: true }) : navigate(-1));
 
-  const lastMessageId = messages.length > 0 ? messages[messages.length - 1].id : null;
-  // 새 메시지가 붙으면 맨 아래로 내린다(이전 메시지를 위에 붙일 때는 마지막 메시지가 그대로라 움직이지 않는다).
-  useEffect(() => {
-    if (lastMessageId) endRef.current?.scrollIntoView?.({ block: 'end' });
-  }, [lastMessageId]);
+  // 들어오거나 새 메시지가 붙으면 가장 최근 글이 입력칸 바로 위에 보이게 맨 아래로 내린다.
+  useScrollToLatest(messages.length > 0 ? messages[messages.length - 1].id : null);
 
   if (!thread) {
     return (
@@ -93,7 +89,6 @@ export const ThreadPage = ({ threadId, user, onUnauthorized }) => {
       />
 
       {composer.errorText && <NoticeBox>{composer.errorText}</NoticeBox>}
-      <div ref={endRef} />
     </MobileFormLayout>
   );
 };

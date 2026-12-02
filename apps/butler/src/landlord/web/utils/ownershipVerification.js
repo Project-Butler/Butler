@@ -66,7 +66,7 @@ const isWithinRenewalWindow = ({ verificationExpiresAt }, now) => {
   return days !== null && days <= RENEWAL_WINDOW_DAYS;
 };
 
-// 호실 상세·인증 화면의 다음 행동. VERIFY: 첫 인증, RENEW: 재인증, INQUIRY: 관리자 문의, null: 할 일 없음.
+// 호실 상세·인증 화면의 다음 행동. VERIFY: 첫 인증, RENEW: 재인증, INQUIRY: 인증 취소(안내만), null: 할 일 없음.
 export const getVerificationAction = (ownership, now = new Date()) => {
   if (!ownership?.isActive) return null;
   switch (ownership.verificationStatus) {

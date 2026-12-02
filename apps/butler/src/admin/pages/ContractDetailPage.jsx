@@ -1,9 +1,10 @@
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Lock } from 'lucide-react';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { CONTRACT_STATUS_LABEL, CONTRACT_STATUS_TONE, LEASE_TYPE_LABEL } from '../constants/labels';
+import { LEASE_TYPE_LABEL } from '../constants/labels';
 import { useGetContract } from '../../shared/useGetContract';
+import { getAdminContractBadge, getAdminEndedNotice } from '../utils/contractStatus';
 import { formatDateTime } from '../utils/formatDate';
 import { formatWon } from '../utils/formatMoney';
 
@@ -16,6 +17,7 @@ const InfoRow = ({ label, children }) => (
 
 // 계약 상세(읽기 전용). 운영자는 계약을 건별로만 보고, 수정·해지하지 않는다.
 // 어떤 칸을 보여 줄지는 서버(contractSerializer)가 정한다. 값이 null이거나 가려져 와도 '-'나 받은 값 그대로 보여 준다.
+// 매도 등으로 소유가 끝난 계약은 '매도로 종료' 같은 상태와 안내 한 줄을 보여 주고, 기간의 D-day는 뺀다.
 export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
   const { contractId } = useParams();
   const location = useLocation();
@@ -26,6 +28,9 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
   const goBack = () => (location.key === 'default' ? onNavigate('contracts') : routerNavigate(-1));
   const openAuditLogs = () =>
     onNavigate('auditLogs', undefined, `?${new URLSearchParams({ resourceType: 'CONTRACT', resourceId: contractId })}`);
+
+  const badge = contract ? getAdminContractBadge(contract) : null;
+  const endedNotice = contract ? getAdminEndedNotice(contract) : null;
 
   return (
     <div className="space-y-4">
@@ -49,7 +54,7 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-h1 font-bold text-ink">{contract.property?.displayName ?? '-'}</h2>
-                <Badge tone={CONTRACT_STATUS_TONE[contract.status]}>{CONTRACT_STATUS_LABEL[contract.status] ?? contract.status}</Badge>
+                <Badge tone={badge.tone}>{badge.label}</Badge>
               </div>
               <p className="mt-1 font-num text-chip text-ink-3">{contract.id}</p>
             </div>
@@ -57,6 +62,13 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
               이 계약의 감사 로그
             </Button>
           </div>
+
+          {endedNotice && (
+            <p role="status" className="flex items-center gap-2 rounded-card bg-surface-2 px-4 py-3 text-body text-ink-2">
+              <Lock size={16} className="shrink-0" aria-hidden="true" />
+              {endedNotice}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-4">
             <Card className="p-5">
@@ -76,7 +88,7 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
                     {contract.startDate ?? '-'} ~ {contract.endDate ?? '-'}
                   </span>
                   {/* 공백을 두어 폭이 좁으면 D-day가 통째로 다음 줄로 내려가게 한다 */}
-                  {contract.daysUntilEnd != null && (
+                  {contract.daysUntilEnd != null && !endedNotice && (
                     <>
                       {' '}
                       <span className="ml-1 whitespace-nowrap text-chip text-ink-3">D-{contract.daysUntilEnd}</span>

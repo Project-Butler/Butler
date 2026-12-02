@@ -14,11 +14,10 @@ const STATUS_DOT = { LEASED: 'bg-accent', CONTRACT_PENDING: 'bg-warn', VACANT: '
 const SOON_DAYS = 90;
 const EVENT_LABEL = { CONTRACT_START: '시작', RENT: '입금일', CONTRACT_END: '종료', VERIFICATION_EXPIRY: '인증 만료' };
 
-// 줄 끝 "해야 할 행동"(utils/unitCard getNeededAction 결과 → 문구·이동). 지금 카드와 같은 행동이다.
+// 줄 끝 "해야 할 행동"(utils/unitCard getNeededAction 결과 → 문구·이동). 지금 카드와 같은 행동이다. 인증 취소(INQUIRY)는 버튼 없이 둔다. 인증 취소(INQUIRY)는 버튼 없이 둔다.
 const ACTIONS = {
   VERIFY: { label: '권리자 인증하기', variant: 'verifyOutline', key: 'propertyVerify' },
   RENEW: { label: '인증 다시 하기', variant: 'verifyOutline', key: 'propertyVerify' },
-  INQUIRY: { label: '문의하기', variant: 'secondary', key: 'supportInquiry' },
   CONTRACT: { label: '계약 등록', variant: 'primary', key: 'contractRegister' },
   RENT_DAY: { label: '입금일 입력', variant: 'secondary', key: 'propertyDetail' },
 };
@@ -72,7 +71,6 @@ export const UnitRow = ({ property, contract, ownership, nextEvent, action, artI
   const runAction = (event) => {
     event.stopPropagation();
     if (actionDef.key === 'contractRegister') onNavigate('contractRegister', { propertyId: property.id });
-    else if (actionDef.key === 'supportInquiry') onNavigate('supportInquiry');
     else onNavigate(actionDef.key, { propertyId: property.id });
   };
 

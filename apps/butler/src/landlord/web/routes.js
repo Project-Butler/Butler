@@ -19,7 +19,6 @@ export const ROUTE_TABLE = [
   { key: 'propertyRegister', path: '/properties/new' },
   { key: 'propertyDetail', path: '/properties/:propertyId' },
   { key: 'propertyVerify', path: '/properties/:propertyId/verify' },
-  { key: 'supportInquiry', path: '/support/inquiry' },
   { key: 'contracts', path: '/contracts' },
   { key: 'contractRegister', path: '/contracts/new' },
   { key: 'contractEdit', path: '/contracts/:contractId/edit' },
@@ -84,7 +83,6 @@ const BUILDERS = {
     pathname: `/properties/${propertyId}/verify`,
     state: notice || fromDetail ? { ...(notice && { notice }), ...(fromDetail && { fromDetail }) } : undefined,
   }),
-  supportInquiry: () => ({ pathname: '/support/inquiry' }),
   contracts: () => ({ pathname: '/contracts' }),
   // 사이드바 '계약' 메뉴 key(leases)도 계약 목록으로 보낸다.
   leases: () => ({ pathname: '/contracts' }),
