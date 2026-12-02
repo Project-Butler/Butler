@@ -85,6 +85,15 @@ describe('임대인 앱 내 정보', () => {
     expect(account.queryByText(/인증 필요/)).toBeNull();
     unmount();
 
+    // 모두 인증했지만 곧 만료되는 호실이 있으면 '인증 필요'가 아니라 '재인증 필요'만 보인다.
+    api.getPropertyOwnershipList.mockResolvedValue(page([{ ...VERIFIED, verificationExpiresAt: new Date(Date.now() + 7 * 86400000).toISOString() }]));
+    const renewing = render(<MemoryRouter><MyInfoPage user={USER} verifiedLegalDongCodes={[]} onLogout={vi.fn()} onUnauthorized={vi.fn()} /></MemoryRouter>);
+    const renewAccount = within(screen.getByRole('region', { name: '계정' }));
+    expect(await renewAccount.findByText('재인증 필요 1')).toBeInTheDocument();
+    expect(renewAccount.getByText('/ 1곳')).toBeInTheDocument();
+    expect(renewAccount.queryByText(/^인증 필요/)).toBeNull();
+    renewing.unmount();
+
     api.getPropertyOwnershipList.mockResolvedValue(page([]));
     renderPage();
     await screen.findByRole('button', { name: '부동산 등록하기' });
@@ -188,7 +197,7 @@ describe('toVerificationRows', () => {
       ['재인증하기', '2026-11-01에 인증 만료'],
       [null, '인증 취소 · 관리자에게 문의해 주세요'],
     ]);
-    // 만료 임박 인증 완료는 인증 수에 들고 인증 필요에도 든다. 만료·취소는 인증 수에 들지 않는다.
-    expect(toVerificationSummary(rows)).toEqual({ total: 3, verified: 1, needed: 2 });
+    // 만료 임박 인증 완료는 인증 수와 재인증에 들고, 첫 인증 필요에는 들지 않는다. 만료는 재인증, 취소는 어디에도 들지 않는다.
+    expect(toVerificationSummary(rows)).toEqual({ total: 3, verified: 1, needed: 0, renew: 2 });
   });
 });

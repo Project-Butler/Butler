@@ -37,10 +37,19 @@ const ProfileCard = ({ user, summary }) => (
             <span className="font-num text-card-sm font-medium tabular-nums text-ink-2">/ {summary.total}곳</span>
           </span>
         </p>
-        {summary.needed > 0 && (
-          <Badge mobile tone="warning" className="shrink-0">
-            인증 필요 {summary.needed}
-          </Badge>
+        {(summary.needed > 0 || summary.renew > 0) && (
+          <span className="flex shrink-0 flex-wrap justify-end gap-1.5">
+            {summary.needed > 0 && (
+              <Badge mobile tone="warning">
+                인증 필요 {summary.needed}
+              </Badge>
+            )}
+            {summary.renew > 0 && (
+              <Badge mobile tone="warning">
+                재인증 필요 {summary.renew}
+              </Badge>
+            )}
+          </span>
         )}
       </div>
     )}
