@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Button, MobileFormLayout, RequiredMark, TextField } from '@butler/ui';
-import { AddressSearchDialog } from '../../web/components/AddressSearchDialog/AddressSearchDialog';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { DONG_CUSTOM, DONG_NONE, usePropertyRegisterForm } from '../../web/hooks/usePropertyRegisterForm';
 import { HOME_PATH } from '../../web/routes';
@@ -10,6 +9,7 @@ import { toAreaInput } from '../../web/utils/formValidation';
 import { normalizeBuildingNo } from '../../web/utils/unitAddress';
 import { EQUIPMENT_OPTIONS, MAX_EQUIPMENT_ETC_LENGTH, UNIT_TYPE_OPTIONS } from '../../web/utils/unitListing';
 import searchIcon from '../assets/icon-search.svg';
+import { AddressSearchSheet } from '../components/AddressSearchSheet/AddressSearchSheet';
 import { CheckboxChip } from '../components/CheckboxChip/CheckboxChip';
 
 const REGISTERED_NOTICE = '부동산을 등록했어요';
@@ -107,7 +107,7 @@ export const PropertyRegisterPage = ({ onUnauthorized }) => {
       shell="landlord-app-form"
       topBar={{ title: '부동산 등록', onBack: goBack, step: `${step} / 2` }}
       onSubmit={handleSubmit}
-      overlay={isDialogOpen && <AddressSearchDialog onResolved={handleResolved} onClose={closeDialog} onUnauthorized={onUnauthorized} />}
+      overlay={isDialogOpen && <AddressSearchSheet onResolved={handleResolved} onClose={closeDialog} onUnauthorized={onUnauthorized} />}
       cta={
         step === 1 ? (
           <Button type="submit" size="h52" className="flex-1" disabled={!isStep1Ready}>
