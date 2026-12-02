@@ -1,6 +1,6 @@
 // 임대인 앱 M05 내 자산 · M06 부동산 상세 · M07 계약 관리 · M08 하우스 로그. 웹과 같은 API로 Figma 배치대로 보이는지 본다.
 // 실패 조건: 공실에 보증금 · API에 없는 반려 칩/문서가 실제처럼 보임 · 버튼이 엉뚱한 주소로 감 · 401에 onUnauthorized 를 안 부름
-// · 하우스 로그에 수정·삭제 동작이 생김 · [갱신 의사 묻기]가 눌림.
+// · 하우스 로그에 수정·삭제 동작이 생김 · 정해진 기능이 없는 [갱신 의사 묻기]·갱신 진행 칸이 다시 생김.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -357,7 +357,7 @@ describe('M06 부동산 상세', () => {
 });
 
 describe('M07 계약 관리', () => {
-  it('현재 계약 행과 D-day, 갱신 진행은 준비 중, [갱신 의사 묻기]는 비활성', async () => {
+  it('현재 계약 행과 D-day, 하단은 [계약 수정]만이고 갱신 진행·[갱신 의사 묻기]는 없다', async () => {
     renderAt('/landlord/contracts/c1');
     const card = await screen.findByRole('region', { name: '현재 계약' });
     expect(within(banner()).getByRole('heading', { name: '계약 · 101동 101호' })).toBeInTheDocument();
@@ -368,8 +368,9 @@ describe('M07 계약 관리', () => {
     expect(within(card).getByText('월세 · 갱신 1회 남음')).toBeInTheDocument();
     // 임차인 대화는 부동산 상세 [기본 정보]에서만 연다
     expect(screen.queryByRole('button', { name: /님과 대화/ })).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: '갱신 진행' })).getByText('준비 중')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /갱신 의사 묻기/ })).toBeDisabled();
+    expect(screen.queryByRole('region', { name: '갱신 진행' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /갱신 의사 묻기/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('준비 중')).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: '하단 메뉴' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '계약 수정' }));
@@ -431,7 +432,7 @@ describe('M07 계약 관리', () => {
     expect(screen.queryByRole('button', { name: /대화/ })).not.toBeInTheDocument();
   });
 
-  it('끝난 계약은 지난 계약: 갱신 진행·[갱신 의사 묻기]·갱신 안내가 없다', async () => {
+  it('끝난 계약은 지난 계약: 갱신 안내가 없고 [계약 수정]은 비활성', async () => {
     api.getContract.mockResolvedValue({ ...CONTRACT, status: 'EXPIRED', daysUntilEnd: null, isReadOnly: true });
     api.getThreadList.mockResolvedValue(page([]));
     renderAt('/landlord/contracts/c1');
