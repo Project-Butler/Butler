@@ -37,18 +37,18 @@ describe('관리자 문서 목록', { skip: dbTestSkip }, () => {
 
   let seq = 0;
   // 문서 한 건(업로드 행 포함). createdAt을 정할 수 있다.
-  const createDocument = async (uploader, resourceType, resourceId, { createdAt, deletedAt = null, fileName } = {}) => {
+  const createDocument = async (uploader, resourceType, resourceId, { createdAt, deletedAt = null, fileName, type = 'OTHER' } = {}) => {
     seq += 1;
     const uploadId = randomUUID();
     await prisma.upload.create({
       data: {
         id: uploadId, userId: uploader.id, fileName: fileName ?? `file-${seq}.pdf`, mimeType: 'application/pdf', sizeBytes: 1024n,
-        type: 'OTHER', storagePath: `uploads/${uploadId}`, expiresAt: new Date(Date.now() + 86400000),
+        type, storagePath: `uploads/${uploadId}`, expiresAt: new Date(Date.now() + 86400000),
       },
     });
     return prisma.document.create({
       data: {
-        uploadId, uploaderId: uploader.id, type: 'OTHER', resourceType, resourceId, storagePath: `uploads/${uploadId}`,
+        uploadId, uploaderId: uploader.id, type, resourceType, resourceId, storagePath: `uploads/${uploadId}`,
         fileName: fileName ?? `file-${seq}.pdf`, mimeType: 'application/pdf', sizeBytes: 1024n, deletedAt,
         ...(createdAt && { createdAt }),
       },
@@ -218,5 +218,14 @@ describe('관리자 문서 목록', { skip: dbTestSkip }, () => {
     assert.equal(first.meta.total, all.length);
     assert.equal(first.meta.hasNext, true);
     assert.deepEqual([...first.items, ...second.items].map((item) => item.id), all.slice(0, 4).map((item) => item.id));
+  });
+
+  test('하우스 로그 영수증은 메타데이터로 나오고(documentType RECEIPT), 응답에 내용 접근 칸은 없다(#352)', async () => {
+    const receipt = await createDocument(landlord, 'MANAGEMENT_LOG', log.id, { type: 'RECEIPT', fileName: '영수증.pdf' });
+    const item = findItem(await listFor([landlord]), receipt);
+    assert.ok(item);
+    assert.equal(item.documentType, 'RECEIPT');
+    assert.equal(item.property?.id, property.id);
+    assert.deepEqual(Object.keys(item).sort(), RESPONSE_KEYS);
   });
 });

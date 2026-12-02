@@ -1,5 +1,6 @@
 // 티켓 요청 형식 검사와 응답. 권한·상태 규칙은 service.js.
 import { AppError } from '../../platform/AppError.js';
+import { isValidLogDate } from '../../platform/managementLogRules.js';
 import { MAX_TICKET_ATTACHMENTS } from '../documents/fileRules.js';
 import {
   assertAllowedBody,
@@ -19,8 +20,13 @@ import { parseRoom, parseRoomFilter } from '../../platform/roomRules.js';
 import { isUuid } from '../../platform/uuid.js';
 import { createTicket, findTicketForUser, findTickets, throwTicketNotFound, updateTicket } from './service.js';
 
-const CREATE_FIELDS = ['propertyId', 'category', 'room', 'title', 'description', 'attachmentDocumentIds'];
-const UPDATE_FIELDS = ['title', 'description', 'status', 'resolutionNote', 'cost', 'room'];
+const CREATE_FIELDS = ['propertyId', 'category', 'room', 'title', 'description', 'attachmentDocumentIds', 'occurredOn'];
+const UPDATE_FIELDS = ['title', 'description', 'status', 'resolutionNote', 'cost', 'room', 'completedOn', 'logTitle', 'completionDocumentIds'];
+// 완료 기록 칸은 status: 'DONE'과 함께일 때만 받는다.
+const COMPLETION_FIELDS = ['completedOn', 'logTitle', 'completionDocumentIds'];
+const MAX_LOG_TITLE_LENGTH = 100;
+// 형식 상한. 실제 개수(10) 판정은 appendPropertyHistory 한 곳에서 한다.
+const MAX_COMPLETION_DOCUMENT_FORMAT_COUNT = 50;
 const SORT_PATTERN = /^createdAt(?::(asc|desc))?$/;
 
 const parseText = (field, max) => (value, details) => {
@@ -54,6 +60,23 @@ const parseEnum = (field, allowed) => (value, details) => {
   return undefined;
 };
 
+const parseDate = (field) => (value, details) => {
+  if (isValidLogDate(value)) return value;
+  details.push({ field, reason: 'YYYY-MM-DD 날짜여야 합니다.' });
+  return undefined;
+};
+
+// 완료 기록에 붙일 문서 id. 형식만 본다(UUID 배열, 중복 없음, 넉넉한 상한).
+const parseCompletionDocumentIds = (value, details) => {
+  const field = 'completionDocumentIds';
+  if (!Array.isArray(value)) details.push({ field, reason: '문서 id 배열이어야 합니다.' });
+  else if (value.length > MAX_COMPLETION_DOCUMENT_FORMAT_COUNT) details.push({ field, reason: `${MAX_COMPLETION_DOCUMENT_FORMAT_COUNT}개 이하여야 합니다.` });
+  else if (!value.every(isUuid)) details.push({ field, reason: 'UUID 배열이어야 합니다.' });
+  else if (new Set(value).size !== value.length) details.push({ field, reason: '같은 문서를 두 번 넣을 수 없습니다.' });
+  else return value;
+  return undefined;
+};
+
 const UPDATE_PARSERS = {
   title: parseTitle,
   description: parseDescription,
@@ -61,6 +84,9 @@ const UPDATE_PARSERS = {
   resolutionNote: parseResolutionNote,
   cost: parseCost,
   room: (value, details) => parseRoom(value, details),
+  completedOn: parseDate('completedOn'),
+  logTitle: parseText('logTitle', MAX_LOG_TITLE_LENGTH),
+  completionDocumentIds: parseCompletionDocumentIds,
 };
 
 // 미연결 문서 id 목록. 최대 10개, 중복 없음.
@@ -89,6 +115,8 @@ const parseCreateBody = (body) => {
     propertyId: body.propertyId,
     category: parseEnum('category', TICKET_CATEGORIES)(body.category, details),
     room: body.room === undefined ? null : parseRoom(body.room, details),
+    // 임대인이 직접 등록할 때만(서비스가 확인). 없으면 저장하지 않는다.
+    occurredOn: body.occurredOn === undefined ? null : parseDate('occurredOn')(body.occurredOn, details),
     title: parseTitle(body.title, details),
     description: parseDescription(body.description, details),
     attachmentDocumentIds: parseAttachmentIds(body.attachmentDocumentIds ?? [], details),
@@ -106,6 +134,10 @@ const parseUpdateBody = (body) => {
   }
   const details = [];
   const data = {};
+  const completionSent = COMPLETION_FIELDS.filter((field) => body[field] !== undefined);
+  if (completionSent.length > 0 && body.status !== 'DONE') {
+    for (const field of completionSent) details.push({ field, reason: 'COMPLETED_ON_REQUIRES_DONE: status가 DONE일 때만 보낼 수 있습니다.' });
+  }
   for (const field of UPDATE_FIELDS) {
     if (body[field] !== undefined) data[field] = UPDATE_PARSERS[field](body[field], details);
   }

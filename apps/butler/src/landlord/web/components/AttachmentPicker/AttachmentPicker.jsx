@@ -44,7 +44,8 @@ const UploadingPreview = ({ item }) => (
 // 형식·크기는 고를 때 미리 검사하고, 업로드 진행·미리보기·빼기를 보여 준다.
 // label: 칸 이름(기본 '사진 (선택)', 동영상을 받는 곳은 '사진·동영상 (선택)'). 갱신 거절 통지 증빙처럼 PDF 도 받는 곳은 다른 이름을 준다.
 // previewInPopup: 올라간 파일을 누르면 새 탭 대신 미리보기 팝업으로 연다(PC 웹). 앱 화면은 지금처럼 새 탭.
-export const AttachmentPicker = ({ uploads, label, disabled = false, onUnauthorized, previewInPopup = false }) => {
+// addLabel: 추가 버튼·파일 선택 이름(예: 영수증 칸은 '영수증 추가', #352). 없으면 지금처럼 사진·동영상 기준.
+export const AttachmentPicker = ({ uploads, label, addLabel, disabled = false, onUnauthorized, previewInPopup = false }) => {
   const inputRef = useRef(null);
   const { openPreview, preview } = useDocumentPreview({ onUnauthorized });
   const { items, addFiles, remove, notice, storageUnavailable } = uploads;
@@ -59,6 +60,7 @@ export const AttachmentPicker = ({ uploads, label, disabled = false, onUnauthori
   const kinds = uploads.kinds ?? DEFAULT_FILE_KINDS;
   const acceptsVideo = kinds.includes('VIDEO');
   const title = label ?? (acceptsVideo ? '사진·동영상 (선택)' : '사진 (선택)');
+  const buttonLabel = addLabel ?? (acceptsVideo ? '사진·동영상 추가' : '사진 추가');
 
   const handleChange = (event) => {
     addFiles(event.target.files);
@@ -82,7 +84,7 @@ export const AttachmentPicker = ({ uploads, label, disabled = false, onUnauthori
           disabled={disabled || storageUnavailable || isFull}
         >
           <ImagePlus size={14} className="-ml-0.5 mr-1 inline-block" />
-          {acceptsVideo ? '사진·동영상 추가' : '사진 추가'}
+          {buttonLabel}
         </Button>
         <input
           ref={inputRef}
@@ -91,7 +93,7 @@ export const AttachmentPicker = ({ uploads, label, disabled = false, onUnauthori
           accept={buildAttachmentAccept(rules, kinds)}
           onChange={handleChange}
           className="hidden"
-          aria-label="사진 파일 선택"
+          aria-label={addLabel ? `${addLabel} 파일 선택` : '사진 파일 선택'}
         />
       </div>
       <p className="text-chip text-ink-3">{describeAttachmentLimits(rules, kinds)}</p>

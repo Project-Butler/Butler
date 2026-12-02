@@ -116,4 +116,33 @@ describe('LogInspector (하우스 로그 오른쪽 기록 상세)', () => {
     renderInspector('log-1');
     expect(await screen.findByText('나만 보기')).toBeInTheDocument();
   });
+
+  it('완료 첨부: 사진·영상과 영수증을 따로 묶고 영수증에는 나만 보기 안내가 붙는다', async () => {
+    vi.mocked(getManagementLog).mockResolvedValue({
+      ...log,
+      attachments: [
+        { id: 'd1', fileName: 'a.jpg', mimeType: 'image/jpeg', sizeBytes: 10, documentType: 'PHOTO' },
+        { id: 'd2', fileName: 'b.mp4', mimeType: 'video/mp4', sizeBytes: 10, documentType: 'PHOTO' },
+        { id: 'd3', fileName: 'receipt.jpg', mimeType: 'image/jpeg', sizeBytes: 10, documentType: 'RECEIPT' },
+      ],
+    });
+    renderInspector('log-1');
+    expect(await screen.findByRole('heading', { name: /^사진 2/ })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /^영수증 1/ })).toHaveTextContent('나만 보기 · 다음 소유자에게 안 넘어가요');
+  });
+
+  it('영수증이 없으면 영수증 묶음이 없다', async () => {
+    vi.mocked(getManagementLog).mockResolvedValue({ ...log, attachments: [{ id: 'd1', fileName: 'a.jpg', mimeType: 'image/jpeg', sizeBytes: 10, documentType: 'PHOTO' }] });
+    renderInspector('log-1');
+    await screen.findByRole('heading', { name: '욕실 배수구 교체' });
+    expect(screen.queryByRole('heading', { name: /영수증/ })).not.toBeInTheDocument();
+  });
+
+  it('수리 요청에서 만든 기록은 [수리 요청 보기]로 그 요청 상세에 간다', async () => {
+    vi.mocked(getManagementLog).mockResolvedValue({ ...log, type: 'TICKET_SUMMARY', source: { feature: 'TICKET', resourceType: 'TICKET', resourceId: 't1' } });
+    const { onNavigate } = renderInspector('log-1');
+    expect(await screen.findByRole('heading', { name: /^완료 사진·영상/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '수리 요청 보기' }));
+    expect(onNavigate).toHaveBeenCalledWith('ticketDetail', { ticketId: 't1' });
+  });
 });

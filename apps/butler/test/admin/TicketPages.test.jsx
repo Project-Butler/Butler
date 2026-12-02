@@ -122,6 +122,15 @@ describe('관리자 유지보수 상세', () => {
     expect(screen.queryByRole('button', { name: /처리 시작|완료 처리|취소/ })).not.toBeInTheDocument();
   });
 
+  it('완료된 요청은 끝난 시각 대신 완료일(날짜만)을 보여 준다', async () => {
+    vi.mocked(getTicket).mockResolvedValue(ticket({ status: 'DONE', closedAt: '2026-11-25T02:00:00Z', completedOn: '2026-11-20' }));
+    renderDetail();
+
+    expect(await screen.findByText('완료일')).toBeInTheDocument();
+    expect(screen.getByText('2026-11-20')).toBeInTheDocument();
+    expect(screen.queryByText('끝난 시각')).not.toBeInTheDocument();
+  });
+
   it('요청자·계약·감사 로그로 이동한다', async () => {
     vi.mocked(getTicket).mockResolvedValue(ticket());
     const { onNavigate } = renderDetail();

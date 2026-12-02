@@ -432,4 +432,36 @@ describe('파일·문서 API', { skip: dbTestSkip }, () => {
       await clearStorageContentLimits();
     }
   });
+
+  test('영수증(#352): 하우스 로그 문서 목록·상세·download-url에서 소유자는 보고 ADMIN은 영수증만 404', async () => {
+    const owner = await landlord();
+    const admin = await fixture.createUser('ADMIN');
+    userIds.push(admin.id);
+    const property = await createProperty();
+    await own(owner, property, verified);
+    const photo = await uploadDocument(owner);
+    const receipt = await uploadDocument(owner, { documentType: 'RECEIPT' });
+    const log = await createManagementLog(owner, property.id, {
+      type: 'REPAIR',
+      title: '영수증 기록',
+      occurredOn: getTodayKST(),
+      attachmentDocumentIds: [photo.id, receipt.id],
+    });
+    const list = (user) => api(user, `/documents?resourceType=MANAGEMENT_LOG&resourceId=${log.id}`).then(json);
+
+    const ownerList = await list(owner);
+    assert.deepEqual(ownerList.body.data.map((item) => item.id).sort(), [photo.id, receipt.id].sort());
+    assert.equal((await api(owner, `/documents/${receipt.id}`).then(json)).status, 200);
+    assert.equal((await postJson(owner, `/documents/${receipt.id}/download-url`, {})).status, 200);
+
+    const adminList = await list(admin);
+    assert.deepEqual(adminList.body.data.map((item) => item.id), [photo.id]);
+    assert.equal(adminList.body.meta.total, 1);
+    assert.equal((await api(admin, `/documents/${photo.id}`).then(json)).status, 200);
+    assert.equal((await api(admin, `/documents/${receipt.id}`).then(json)).status, 404);
+    assert.equal((await postJson(admin, `/documents/${receipt.id}/download-url`, {})).status, 404);
+    // 기록을 볼 수 없는 사람은 기존처럼 기록 404
+    const stranger = await landlord();
+    assert.equal((await list(stranger)).status, 404);
+  });
 });

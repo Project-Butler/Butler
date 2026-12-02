@@ -74,3 +74,36 @@ test('방: 만들기·수정은 6가지 방 또는 null, 목록 필터는 NONE�
   assertInvalid(await call(patchTicket, { params: { ticketId: PROPERTY_ID }, body: { room: 'ATTIC' } }), 'room');
   assertInvalid(await call(listTickets, { query: { room: 'KITCHEN,ATTIC' } }), 'room');
 });
+
+test('만들기: occurredOn은 실제 있는 날짜만, 임차인이 보내면 400(서비스 첫 줄)', async () => {
+  for (const value of ['2026-02-30', '2026/12/01', 'x', null, 20261201]) {
+    assertInvalid(await call(postTicket, { body: { ...VALID, occurredOn: value } }), 'occurredOn');
+  }
+  const error = await call(postTicket, { body: { ...VALID, occurredOn: '2020-01-01' } });
+  assertInvalid(error, 'occurredOn');
+  assert.match(error.details[0].reason, /OCCURRED_ON_LANDLORD_ONLY/);
+});
+
+test('수정: 완료 칸(completedOn·logTitle·completionDocumentIds)은 status DONE과 함께만', async () => {
+  const patch = (body) => call(patchTicket, { params: { ticketId: PROPERTY_ID }, body });
+  const ids = [PROPERTY_ID];
+  for (const body of [{ completedOn: '2026-12-01' }, { logTitle: '보일러 교체' }, { completionDocumentIds: ids }, { status: 'IN_PROGRESS', completedOn: '2026-12-01' }]) {
+    const error = await patch(body);
+    assertInvalid(error, Object.keys(body).find((key) => key !== 'status'));
+    assert.match(error.details[0].reason, /COMPLETED_ON_REQUIRES_DONE/);
+  }
+});
+
+test('수정: 완료일은 날짜 형식, logTitle 1~100자, 문서 id는 형식·중복·50개 상한', async () => {
+  const patch = (body) => call(patchTicket, { params: { ticketId: PROPERTY_ID }, body: { status: 'DONE', ...body } });
+  assertInvalid(await patch({ completedOn: '2026-02-30' }), 'completedOn');
+  assertInvalid(await patch({ completedOn: '12/01' }), 'completedOn');
+  assertInvalid(await patch({ logTitle: '' }), 'logTitle');
+  assertInvalid(await patch({ logTitle: '   ' }), 'logTitle');
+  assertInvalid(await patch({ logTitle: '가'.repeat(101) }), 'logTitle');
+  assertInvalid(await patch({ completionDocumentIds: 'x' }), 'completionDocumentIds');
+  assertInvalid(await patch({ completionDocumentIds: ['x'] }), 'completionDocumentIds');
+  assertInvalid(await patch({ completionDocumentIds: [PROPERTY_ID, PROPERTY_ID] }), 'completionDocumentIds');
+  const many = Array.from({ length: 51 }, (_, index) => `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`);
+  assertInvalid(await patch({ completionDocumentIds: many }), 'completionDocumentIds');
+});

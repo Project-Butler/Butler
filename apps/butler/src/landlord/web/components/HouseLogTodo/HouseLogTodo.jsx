@@ -1,4 +1,6 @@
+import { TicketPictogram } from '@butler/ui';
 import { ArrowUpRight } from 'lucide-react';
+import { getTicketCategoryLabel, getTicketStatusLabel } from '../../../../shared/ticketLabels';
 import { formatDday } from '../../utils/contract';
 
 // 줄 색(tone): crit 권장 마감 임박 · warn 주의 · ok 끝남 · seal 입주 · mute 보통 · later 아직 먼 일(흐리게 + "나중에").
@@ -15,15 +17,33 @@ const TONE = {
 // 앞으로 할 일(U-16) — 웹 하우스 로그 오른쪽 회색 카드(docs/24 시안 W-목록). items: utils buildTodoItems 결과. 없으면 그리지 않는다.
 // 버튼은 계약 쪽으로 가는 링크뿐(H-23·H-38): onAction(action) — action.kind NOTICE·CONTRACT·RENEW.
 // 퇴거 점검·입주 인수인계는 누를 곳 없는 알림 문구(H-42).
-export const HouseLogTodo = ({ items = [], onAction }) => {
-  if (items.length === 0) return null;
+// tickets: 진행 중 수리 요청(OPEN·IN_PROGRESS)이 있으면 맨 위에 줄로 보이고, 누르면 onOpenTicket(ticket)(요청 상세로).
+const formatReceivedOn = (createdAt) => (createdAt ? new Date(createdAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5).replace('-', '.') : null);
+
+export const HouseLogTodo = ({ items = [], tickets = [], onAction, onOpenTicket }) => {
+  if (items.length === 0 && tickets.length === 0) return null;
   return (
     <section className="rounded-card bg-surface-2 px-6 py-5" aria-label="앞으로 할 일">
       <div className="flex items-baseline gap-2 pb-1">
         <h2 className="text-section font-bold text-ink">앞으로 할 일</h2>
-        <p className="text-body text-ink-3">계약 날짜로 자동 계산</p>
+        <p className="text-body text-ink-3">{tickets.length > 0 ? '계약 날짜 · 진행 중 수리 요청' : '계약 날짜로 자동 계산'}</p>
       </div>
       <ul>
+        {tickets.map((ticket) => (
+          <li key={`ticket-${ticket.id}`} className="border-t border-line py-3 first:border-t-0">
+            <button type="button" onClick={() => onOpenTicket?.(ticket)} className="flex w-full items-start gap-3 text-left">
+              <TicketPictogram category={ticket.category} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-card-sm font-semibold text-ink">{ticket.title}</span>
+                <span className="mt-0.5 block text-label text-ink-3">
+                  수리 요청{getTicketCategoryLabel(ticket.category) ? ` · ${getTicketCategoryLabel(ticket.category)}` : ''}
+                  {formatReceivedOn(ticket.createdAt) ? ` · ${formatReceivedOn(ticket.createdAt)} 접수` : ''}
+                </span>
+              </span>
+              <span className="shrink-0 pt-0.5 text-label font-bold text-ink-2">{getTicketStatusLabel(ticket.status, 'LANDLORD')}</span>
+            </button>
+          </li>
+        ))}
         {items.map((item) => {
           const tone = TONE[item.tone] ?? TONE.mute;
           return (

@@ -36,14 +36,14 @@ test('기본값: 사진·PDF 20MB, 동영상 50MB, 동영상은 OWNERSHIP·CONTR
   assert.equal(rules.kinds.IMAGE.maxBytes, 20 * MB);
   assert.equal(rules.kinds.PDF.maxBytes, 20 * MB);
   assert.equal(rules.kinds.VIDEO.maxBytes, 50 * MB);
-  for (const resourceType of ['OWNERSHIP', 'CONTRACT', 'TICKET', 'THREAD_MESSAGE']) {
+  for (const resourceType of ['OWNERSHIP', 'CONTRACT', 'TICKET', 'THREAD_MESSAGE', 'MANAGEMENT_LOG']) {
     assert.deepEqual(kindsForResource(rules, resourceType), ['IMAGE', 'PDF', 'VIDEO']);
   }
-  for (const resourceType of ['MANAGEMENT_LOG', 'RENEWAL_NOTICE', 'PROPERTY', 'UNKNOWN', undefined]) {
+  for (const resourceType of ['RENEWAL_NOTICE', 'PROPERTY', 'UNKNOWN', undefined]) {
     assert.deepEqual(kindsForResource(rules, resourceType), ['IMAGE', 'PDF']);
   }
   assert.equal(isKindAllowedFor(rules, 'TICKET', 'VIDEO'), true);
-  assert.equal(isKindAllowedFor(rules, 'MANAGEMENT_LOG', 'VIDEO'), false);
+  assert.equal(isKindAllowedFor(rules, 'MANAGEMENT_LOG', 'VIDEO'), true);
   assert.equal(getMaxUploadBytes(rules), 50 * MB);
 });
 
@@ -72,7 +72,7 @@ test('환경 변수로 크기·동영상 위치를 바꾼다(요청마다 읽음
 test('UPLOAD_VIDEO_RESOURCE_TYPES: none이면 동영상을 어디에도 받지 않고, 빈 값은 기본값', () => {
   for (const value of ['none', 'NONE', ' none ']) {
     const rules = getUploadRules({ UPLOAD_VIDEO_RESOURCE_TYPES: value });
-    for (const resourceType of ['OWNERSHIP', 'CONTRACT', 'TICKET', 'THREAD_MESSAGE']) assert.equal(isKindAllowedFor(rules, resourceType, 'VIDEO'), false);
+    for (const resourceType of ['OWNERSHIP', 'CONTRACT', 'TICKET', 'THREAD_MESSAGE', 'MANAGEMENT_LOG']) assert.equal(isKindAllowedFor(rules, resourceType, 'VIDEO'), false);
   }
   // .env.example을 그대로 복사한 빈 값은 기본값(동영상 켜짐)
   for (const value of ['', '  ']) assert.equal(isKindAllowedFor(getUploadRules({ UPLOAD_VIDEO_RESOURCE_TYPES: value }), 'TICKET', 'VIDEO'), true);
@@ -136,7 +136,7 @@ test('화면용 응답: 묶음별 형식·확장자·크기, 위치별 묶음, �
   assert.deepEqual(response.resourceMaxBytes, { THREAD_MESSAGE: { IMAGE: 10 * MB, PDF: 10 * MB } });
   assert.deepEqual(response.kinds.VIDEO, { mimeTypes: ['video/mp4', 'video/quicktime'], extensions: ['mp4', 'mov', 'm4v'], maxBytes: 50 * MB });
   assert.deepEqual(response.resourceKinds.TICKET, ['IMAGE', 'PDF', 'VIDEO']);
-  assert.deepEqual(response.resourceKinds.MANAGEMENT_LOG, ['IMAGE', 'PDF']);
+  assert.deepEqual(response.resourceKinds.MANAGEMENT_LOG, ['IMAGE', 'PDF', 'VIDEO']);
   assert.equal(response.uploadSessionTtlMs.VIDEO, 30 * 60 * 1000);
   assert.equal(response.viewUrlTtlMs.PDF, 5 * 60 * 1000);
 });

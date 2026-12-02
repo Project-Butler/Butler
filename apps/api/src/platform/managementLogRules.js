@@ -9,6 +9,13 @@ export const MANAGEMENT_LOG_EDITABLE_FIELDS = ['type', 'title', 'content', 'occu
 // 목록 검색어(q) 길이. 통합 검색과 같다(domains/search/searchQuery.js).
 export const MAX_LOG_QUERY_LENGTH = 50;
 
+// 영수증 문서 종류(documentType). 하우스 로그에서는 그 소유 관계의 소유자만 본다(canSeeReceipt).
+export const RECEIPT_DOCUMENT_TYPE = 'RECEIPT';
+
+// 영수증을 볼 수 있는지(3장 14·16). 기록이 붙은 소유 관계의 소유자(끝난 소유 관계 포함)만 true.
+// 다음 소유자·ADMIN·판단할 수 없는 경우(사용자·소유 관계 정보 없음)는 모두 false(fail-closed).
+export const canSeeReceipt = (log, user) => Boolean(user?.id) && log?.ownership?.userId === user.id;
+
 // 'YYYY-MM-DD'이고 실제로 있는 날짜인지. 오래된 수리 이력과 미래 예정도 쓰므로 범위는 막지 않는다(D-10).
 // 연도 오타(0998 등)만 거른다.
 export const isValidLogDate = (value) => {

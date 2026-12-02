@@ -49,7 +49,7 @@ describe('수리·점검 (M09)', () => {
   it('상세 행: 한국 시간 접수일, 완료일·비용은 있을 때만', () => {
     expect(toTicketRows(ticket()).map((row) => row.label)).toEqual(['유형', '요청', '접수일']);
     expect(toTicketRows(ticket())[2].value).toBe('2026-10-19 14:30');
-    const done = toTicketRows(ticket({ status: 'DONE', closedAt: '2026-10-20T16:00:00.000Z', cost: 150000 }));
+    const done = toTicketRows(ticket({ status: 'DONE', closedAt: '2026-10-20T16:00:00.000Z', completedOn: '2026-10-21', cost: 150000 }));
     expect(done.find((row) => row.label === '완료일').value).toBe('2026-10-21');
     expect(done.find((row) => row.label === '비용').value).toBe('150,000원');
   });

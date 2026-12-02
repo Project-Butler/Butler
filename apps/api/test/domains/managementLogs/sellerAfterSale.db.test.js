@@ -312,4 +312,61 @@ describe('매도 뒤 판 사람(H-41)', { skip: dbTestSkip }, () => {
     // 지운 관계에는 다시 쓸 수 없다.
     assert.equal((await send(seller, 'POST', `/properties/${property.id}/management-logs`, { type: 'NOTE', title: '다시', occurredOn: TODAY })).status, 404);
   });
+
+  test('3단계 완료 첨부(#352): 매도 뒤 다음 소유자는 사진·영상은 보고 영수증은 못 보며, 판 사람은 영수증을 본다', async () => {
+    const seller = await landlord();
+    const buyer = await landlord();
+    const admin = await fixture.createUser('ADMIN');
+    userIds.push(admin.id);
+    const property = await createProperty();
+    const sellerOwnership = await own(seller, property);
+    const photo = await uploadDocument(seller, {}, { fileName: '현장.jpg', documentType: 'PHOTO' });
+    const receipt = await uploadDocument(seller, {}, { fileName: '영수증.jpg', documentType: 'RECEIPT' });
+    const log = await createManagementLog(seller, property.id, {
+      type: 'REPAIR',
+      title: '영수증가림 보일러 교체',
+      occurredOn: TODAY,
+      cost: 120000,
+      attachmentDocumentIds: [photo.id, receipt.id],
+    });
+    const resource = `resourceType=MANAGEMENT_LOG&resourceId=${log.id}`;
+    const attachmentIds = async (user) => (await get(user, `/management-logs/${log.id}`)).body.data.attachments.map((item) => item.id);
+    const listedIds = async (user) => (await get(user, `/documents?${resource}`)).body.data.map((item) => item.id);
+
+    // 판매 전: 소유자는 둘 다 본다. 응답에 documentType이 실린다.
+    const beforeSale = await get(seller, `/management-logs/${log.id}`);
+    assert.deepEqual(beforeSale.body.data.attachments.map((item) => [item.id, item.documentType]), [[photo.id, 'PHOTO'], [receipt.id, 'RECEIPT']]);
+
+    await sell(seller, sellerOwnership);
+    await own(buyer, property);
+
+    // 다음 소유자: 로그 응답(상세·목록)에서 영수증이 빠지고 비용은 남는다. 문서 목록·상세·download-url도 영수증은 404.
+    assert.deepEqual(await attachmentIds(buyer), [photo.id]);
+    const buyerList = await get(buyer, `/properties/${property.id}/management-logs`);
+    assert.deepEqual(buyerList.body.data.find((item) => item.id === log.id).attachments.map((item) => item.id), [photo.id]);
+    assert.equal((await get(buyer, `/management-logs/${log.id}`)).body.data.cost, 120000);
+    assert.deepEqual(await listedIds(buyer), [photo.id]);
+    assert.equal((await get(buyer, `/documents/${photo.id}`)).status, 200);
+    assert.equal((await send(buyer, 'POST', `/documents/${photo.id}/download-url`, {})).status, 200);
+    assert.equal((await get(buyer, `/documents/${receipt.id}`)).status, 404);
+    assert.equal((await send(buyer, 'POST', `/documents/${receipt.id}/download-url`, {})).status, 404);
+
+    // 판 사람: 영수증도 그대로 보인다(끝난 소유 관계의 userId 비교). 소유 종료 뒤에는 지울 수 없다(잠김, 422).
+    assert.deepEqual((await attachmentIds(seller)).sort(), [photo.id, receipt.id].sort());
+    assert.deepEqual((await listedIds(seller)).sort(), [photo.id, receipt.id].sort());
+    assert.equal((await get(seller, `/documents/${receipt.id}`)).status, 200);
+    assert.equal((await send(seller, 'POST', `/documents/${receipt.id}/download-url`, {})).status, 200);
+    assert.equal((await send(seller, 'DELETE', `/documents/${receipt.id}`)).status, 422);
+
+    // 다음 소유자는 첨부를 고칠 수 없다.
+    assert.equal((await send(buyer, 'PATCH', `/management-logs/${log.id}`, { attachmentDocumentIds: [photo.id] })).status, 404);
+    assert.equal((await prisma.document.findUnique({ where: { id: receipt.id } })).deletedAt, null);
+
+    // ADMIN: 로그 응답에서 영수증이 빠지고, 영수증 문서는 열 수 없으며 사진은 열린다.
+    assert.deepEqual(await attachmentIds(admin), [photo.id]);
+    assert.equal((await get(admin, `/documents/${receipt.id}`)).status, 404);
+    assert.equal((await send(admin, 'POST', `/documents/${receipt.id}/download-url`, {})).status, 404);
+    assert.equal((await get(admin, `/documents/${photo.id}`)).status, 200);
+    assert.deepEqual(await listedIds(admin), [photo.id]);
+  });
 });

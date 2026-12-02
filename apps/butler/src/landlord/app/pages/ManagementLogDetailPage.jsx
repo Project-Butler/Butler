@@ -1,5 +1,6 @@
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import { PageSkeleton } from '@butler/ui';
+import { splitCompletionAttachments } from '../../../shared/completionAttachments';
 import { getRoomLabel } from '../../../shared/room';
 import { DocumentThumbnail } from '../../web/components/DocumentThumbnail/DocumentThumbnail';
 import { LogPictogram } from '../../web/components/LogPictogram/LogPictogram';
@@ -30,6 +31,8 @@ export const ManagementLogDetailPage = ({ logId, onUnauthorized }) => {
   const { data: log, error } = useGetManagementLog(logId, { onUnauthorized });
   // 사진·동영상·PDF는 공용 미리보기 팝업으로 연다(웹 기록 상세와 같다).
   const { openPreview, preview } = useDocumentPreview({ onUnauthorized });
+  const { receipts, media } = splitCompletionAttachments(log?.attachments);
+  const isTicketLog = log?.source?.resourceType === 'TICKET' && Boolean(log.source.resourceId);
 
   return (
     <AppTabShell backBar={{ title: '기록', onBack: goBack }}>
@@ -67,7 +70,7 @@ export const ManagementLogDetailPage = ({ logId, onUnauthorized }) => {
           <section aria-label="내용" className={CARD_CLASS}>
             <h2 className="pb-1.5 text-section font-bold text-ink">내용</h2>
             <p className={`whitespace-pre-wrap text-card-sm ${log.content ? 'text-ink' : 'text-ink-3'}`}>{log.content || '내용이 없어요.'}</p>
-            {log.attachments.length > 0 && (
+            {!isTicketLog && log.attachments.length > 0 && (
               <ul className="mt-3 grid grid-cols-3 gap-2">
                 {log.attachments.map((attachment) => (
                   <li key={attachment.id}>
@@ -77,6 +80,47 @@ export const ManagementLogDetailPage = ({ logId, onUnauthorized }) => {
               </ul>
             )}
           </section>
+
+          {isTicketLog && log.attachments.length > 0 && (
+            <section aria-label="완료 사진·영수증" className={CARD_CLASS}>
+              <h2 className="pb-1.5 text-section font-bold text-ink">완료 사진·영수증</h2>
+              {media.length > 0 && (
+                <ul className="grid grid-cols-3 gap-2">
+                  {media.map((attachment) => (
+                    <li key={attachment.id}>
+                      <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, media)} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {receipts.length > 0 && (
+                <ul className={media.length > 0 ? 'mt-3' : ''}>
+                  {receipts.map((attachment) => (
+                    <li key={attachment.id} className="flex items-center justify-between gap-2 border-b border-line py-2.5 last:border-b-0">
+                      <button type="button" onClick={() => openPreview(attachment, receipts)} className="min-w-0 truncate text-left text-card-sm font-medium text-ink">
+                        {attachment.fileName}
+                      </button>
+                      <span className="flex shrink-0 items-center gap-1 text-m-sub text-ink-3">
+                        <Lock size={12} aria-hidden="true" />
+                        나만 보기
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          {isTicketLog && (
+            <button
+              type="button"
+              onClick={() => goTo('ticketDetail', { ticketId: log.source.resourceId })}
+              className={`${CARD_CLASS} flex items-center justify-between gap-2 text-left text-card-sm font-medium text-ink`}
+            >
+              수리 요청 보기
+              <ChevronRight size={16} strokeWidth={1.8} className="text-slot" aria-hidden="true" />
+            </button>
+          )}
 
           <button
             type="button"

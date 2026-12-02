@@ -68,6 +68,30 @@ describe('앱 하우스 로그 기록 상세', () => {
     expect(api.getManagementLog).toHaveBeenCalledWith('l1');
   });
 
+  it('수리 요청 기록이면 완료 사진·영수증 카드(영수증은 나만 보기)와 수리 요청 보기 링크를 보여 준다', async () => {
+    api.getManagementLog.mockResolvedValue({
+      ...LOG,
+      source: { resourceType: 'TICKET', resourceId: 't1' },
+      attachments: [
+        { id: 'a1', fileName: 'after.jpg', mimeType: 'image/jpeg', sizeBytes: 10, documentType: 'PHOTO' },
+        { id: 'a2', fileName: '영수증.pdf', mimeType: 'application/pdf', sizeBytes: 10, documentType: 'RECEIPT' },
+      ],
+    });
+    renderAt('/landlord/logs/l1');
+    const card = await screen.findByRole('region', { name: '완료 사진·영수증' });
+    expect(within(card).getByText('영수증.pdf')).toBeInTheDocument();
+    expect(within(card).getByText('나만 보기')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '수리 요청 보기' }));
+    expect(screen.getByTestId('where')).toHaveTextContent('/landlord/tickets/t1');
+  });
+
+  it('수리 요청이 아닌 기록에는 완료 카드와 수리 요청 링크가 없다', async () => {
+    renderAt('/landlord/logs/l1');
+    await screen.findByRole('region', { name: '기록' });
+    expect(screen.queryByRole('region', { name: '완료 사진·영수증' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '수리 요청 보기' })).not.toBeInTheDocument();
+  });
+
   it('[호실 보기]는 그 호실 상세로 간다', async () => {
     renderAt('/landlord/logs/l1');
     await userEvent.click(await screen.findByRole('button', { name: '호실 보기' }));

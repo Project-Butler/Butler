@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Lock } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
 import { Button, MobileFormLayout, PageSkeleton, TicketPictogram } from '@butler/ui';
 import { DocumentViewer } from '../../../shared/documentViewer/DocumentViewer';
@@ -9,7 +9,11 @@ import { getTicketThreadContext } from '../../../shared/threads/ticketCard';
 import { TicketStatusText } from '../../../shared/TicketStatusText';
 import { DocumentThumbnail } from '../../web/components/DocumentThumbnail/DocumentThumbnail';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
+import { remainingCount } from '../../../shared/completionAttachments';
+import { todayDateInputValue } from '../../../shared/ticketDates';
 import { formatAttachmentCount } from '../../../shared/upload/attachment';
+import { useAttachmentUploads } from '../../../shared/upload/useAttachmentUploads';
+import { AttachmentPicker } from '../../web/components/AttachmentPicker/AttachmentPicker';
 import { useGetTicket } from '../../web/hooks/useGetTicket';
 import { useOpenThread } from '../../web/hooks/useOpenThread';
 import { usePatchTicket } from '../../web/hooks/usePatchTicket';
@@ -17,9 +21,9 @@ import { formatUnitLabel } from '../../web/utils/unitAddress';
 import { BottomSheet, useBottomSheet } from '../components/BottomSheet/BottomSheet';
 import { useGoBack, useGoTo } from '../utils/navigation';
 import {
+  buildDefaultLogTitle,
   canCancelTicket,
   canOpenTicketThread,
-  buildTicketSummaryTitle,
   getPrimaryTicketAction,
   toCompleteBody,
   toTicketRows,
@@ -30,25 +34,77 @@ const CARD_CLASS = 'rounded-panel bg-surface';
 const TEXTAREA_CLASS =
   'min-h-28 w-full rounded-input border border-dash bg-surface px-3 py-2.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 const MAX_RESOLUTION_NOTE_LENGTH = 3000;
+const MAX_LOG_TITLE_LENGTH = 100;
+const INPUT_CLASS =
+  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 
 // 완료 처리: 처리 내용(선택)·비용(선택)을 적고 DONE 으로 바꾼다. 완료되면 서버가 하우스 로그(TICKET_SUMMARY)를 자동으로 남긴다.
 // onSubmit(body)는 바뀐 요청(실패면 null)을 돌려준다. 성공하면 시트가 내려간 뒤 onDone(바뀐 요청)을 부른다.
-const CompleteSheet = ({ ticket, isSubmitting, error, onSubmit, onDone, onClose }) => {
+const CompleteSheet = ({ ticket, isSubmitting, error, onSubmit, onDone, onClose, onUnauthorized }) => {
   const sheet = useBottomSheet();
+  const defaultTitle = buildDefaultLogTitle(ticket);
+  const [completedOn, setCompletedOn] = useState(() => todayDateInputValue());
+  const [logTitle, setLogTitle] = useState(defaultTitle);
   const [resolutionNote, setResolutionNote] = useState('');
   const [cost, setCost] = useState('');
+  // 사진·동영상과 영수증은 합쳐서 10개까지: 한쪽이 찬 만큼 다른 쪽 한도가 줄어든다.
+  const [mediaCount, setMediaCount] = useState(0);
+  const [receiptCount, setReceiptCount] = useState(0);
+  const media = useAttachmentUploads([], { onUnauthorized, resourceType: 'MANAGEMENT_LOG', imagePolicy: 'photo', maxCount: remainingCount(receiptCount) });
+  const receipts = useAttachmentUploads([], { onUnauthorized, documentType: 'RECEIPT', imagePolicy: 'document', maxCount: remainingCount(mediaCount) });
+  if (mediaCount !== media.items.length) setMediaCount(media.items.length);
+  if (receiptCount !== receipts.items.length) setReceiptCount(receipts.items.length);
+  const isUploading = media.isUploading || receipts.isUploading;
+  const hasFailed = media.hasFailed || receipts.hasFailed;
+  const isBusy = isSubmitting || isUploading;
 
   return (
     <BottomSheet label="완료 처리" onClose={onClose} sheet={sheet}>
       <form
         noValidate
-        className="flex flex-col gap-4"
+        className="flex max-h-[70dvh] flex-col gap-4 overflow-y-auto"
         onSubmit={async (event) => {
           event.preventDefault();
-          const updated = await onSubmit(toCompleteBody({ resolutionNote, cost }));
+          const updated = await onSubmit(
+            toCompleteBody({
+              resolutionNote,
+              cost,
+              completedOn,
+              logTitle,
+              ticket,
+              completionDocumentIds: [...media.documentIds, ...receipts.documentIds],
+            }),
+          );
           if (updated) sheet.close(() => onDone(updated));
         }}
       >
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="ticket-completed-on" className="text-m-label font-semibold text-ink">
+            완료한 날
+          </label>
+          <input
+            id="ticket-completed-on"
+            type="date"
+            value={completedOn}
+            disabled={isSubmitting}
+            onChange={(event) => setCompletedOn(event.target.value)}
+            className={`${INPUT_CLASS} font-num tabular-nums`}
+          />
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="ticket-log-title" className="flex items-center gap-1.5 text-m-label font-semibold text-ink">
+            하우스 로그 제목
+            {logTitle === defaultTitle && <span className="rounded-full bg-surface-2 px-2 py-0.5 text-chip font-medium text-ink-3">자동 제목</span>}
+          </label>
+          <input
+            id="ticket-log-title"
+            value={logTitle}
+            maxLength={MAX_LOG_TITLE_LENGTH}
+            disabled={isSubmitting}
+            onChange={(event) => setLogTitle(event.target.value)}
+            className={INPUT_CLASS}
+          />
+        </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="ticket-resolution-note" className="text-m-label font-semibold text-ink">
             처리 내용 <span className="font-medium text-ink-3">선택</span>
@@ -81,25 +137,19 @@ const CompleteSheet = ({ ticket, isSubmitting, error, onSubmit, onDone, onClose 
           </div>
           <p className="text-m-sub text-ink-3">비용은 임대인에게만 보여요.</p>
         </div>
-        {/* 하우스 로그에 남을 모양(docs/24 2차 시안): 완료 그림 + 요약 제목 + 비용. */}
-        <div className="flex items-start gap-2.5 rounded-btn bg-surface-2 px-3.5 py-3 text-m-sub text-ink-2">
-          <TicketPictogram category={ticket.category} done size={20} className="mt-0.5" />
-          <p>
-            하우스 로그에{' '}
-            <b className="text-ink">
-              {buildTicketSummaryTitle(ticket)}
-              {cost ? ` · ${Number(cost).toLocaleString('ko-KR')}원` : ''}
-            </b>
-            으로 남아요. 완료하면 이후에는 바꿀 수 없어요.
-          </p>
-        </div>
+        <AttachmentPicker uploads={media} label="사진·동영상 (선택)" disabled={isSubmitting} onUnauthorized={onUnauthorized} />
+        <AttachmentPicker uploads={receipts} label="영수증 (선택)" addLabel="영수증 추가" disabled={isSubmitting} onUnauthorized={onUnauthorized} />
+        <p className="flex items-center gap-1.5 text-m-sub text-ink-3">
+          <Lock size={12} aria-hidden="true" />
+          영수증은 나만 볼 수 있어요. 완료하면 이후에는 바꿀 수 없어요.
+        </p>
         {error && <NoticeBox>{error}</NoticeBox>}
         <div className="flex gap-2.5">
           <Button variant="secondary" size="h52" onClick={() => sheet.close(onClose)} disabled={isSubmitting}>
             닫기
           </Button>
-          <Button type="submit" size="h52" className="flex-1" disabled={isSubmitting}>
-            {isSubmitting ? '처리 중' : '완료 처리'}
+          <Button type="submit" size="h52" className="flex-1" disabled={isBusy || hasFailed}>
+            {isSubmitting ? '처리 중' : isUploading ? '올리는 중' : '완료 처리'}
           </Button>
         </div>
       </form>
@@ -205,7 +255,7 @@ export const TicketDetailPage = ({ ticketId, openComplete = false, onUnauthorize
       topBar={{ title: '수리·점검', onBack: goBack }}
       overlay={
         openSheet === 'complete' ? (
-          <CompleteSheet ticket={ticket} isSubmitting={isUpdating} error={actionError} onSubmit={patch} onDone={handleSheetDone} onClose={closeSheet} />
+          <CompleteSheet ticket={ticket} isSubmitting={isUpdating} error={actionError} onSubmit={patch} onDone={handleSheetDone} onClose={closeSheet} onUnauthorized={onUnauthorized} />
         ) : openSheet === 'cancel' ? (
           <CancelSheet
             isSubmitting={isUpdating}

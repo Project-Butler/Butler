@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useAttachmentUploads } from '../../../src/shared/upload/useAttachmentUploads';
+import { remainingCount } from '../../../src/shared/completionAttachments';
 
 const api = vi.hoisted(() => ({
   getUploadRules: vi.fn(),
@@ -96,5 +97,52 @@ describe('useAttachmentUploads countNotice', () => {
     expect(screen.getByTestId('notice')).toHaveTextContent('최대 2개');
     // 넘친 파일은 붙지 않는다
     expect(screen.getByTestId('count')).toHaveTextContent('2');
+  });
+});
+
+describe('useAttachmentUploads documentType·maxCount', () => {
+  it('documentType를 주면 업로드 세션 요청에 그 값을 쓴다', async () => {
+    render(<Probe options={{ documentType: 'RECEIPT' }} />);
+    await userEvent.upload(screen.getByLabelText('파일'), [jpeg('a.jpg')]);
+    await waitFor(() => expect(latest.documentIds).toEqual(['doc-1']));
+    expect(api.postUploadSession).toHaveBeenCalledWith(expect.objectContaining({ documentType: 'RECEIPT' }));
+  });
+
+  it('주지 않으면 파일 형식으로 고른다(사진은 PHOTO)', async () => {
+    render(<Probe options={{}} />);
+    await userEvent.upload(screen.getByLabelText('파일'), [jpeg('a.jpg')]);
+    await waitFor(() => expect(latest.documentIds).toEqual(['doc-1']));
+    expect(api.postUploadSession).toHaveBeenCalledWith(expect.objectContaining({ documentType: 'PHOTO' }));
+  });
+
+  it('maxCount는 이미 붙은 첨부도 센다', async () => {
+    const existing = [{ id: 'e1', fileName: 'e1.jpg', mimeType: 'image/jpeg', sizeBytes: 1, isLocked: false }];
+    const Initial = ({ max }) => {
+      const uploads = useAttachmentUploads(existing, { maxCount: max });
+      latest = uploads;
+      return <input type="file" multiple aria-label="파일" onChange={(event) => uploads.addFiles(event.target.files)} />;
+    };
+    render(<Initial max={2} />);
+    await userEvent.upload(screen.getByLabelText('파일'), [jpeg('a.jpg'), jpeg('b.jpg')]);
+    await waitFor(() => expect(latest.isUploading).toBe(false));
+    expect(latest.items).toHaveLength(2);
+  });
+
+  it('한쪽 목록이 줄면 다른 쪽 maxCount가 늘어 더 붙일 수 있다', async () => {
+    const Pair = ({ otherCount }) => {
+      const uploads = useAttachmentUploads([], { maxCount: remainingCount(otherCount) });
+      latest = uploads;
+      return <input type="file" multiple aria-label="파일" onChange={(event) => uploads.addFiles(event.target.files)} />;
+    };
+    const { rerender } = render(<Pair otherCount={9} />);
+    expect(latest.maxCount).toBe(1);
+    await userEvent.upload(screen.getByLabelText('파일'), [jpeg('a.jpg'), jpeg('b.jpg')]);
+    await waitFor(() => expect(latest.isUploading).toBe(false));
+    expect(latest.items).toHaveLength(1);
+    rerender(<Pair otherCount={7} />);
+    expect(latest.maxCount).toBe(3);
+    await userEvent.upload(screen.getByLabelText('파일'), [jpeg('c.jpg'), jpeg('d.jpg')]);
+    await waitFor(() => expect(latest.isUploading).toBe(false));
+    expect(latest.items).toHaveLength(3);
   });
 });

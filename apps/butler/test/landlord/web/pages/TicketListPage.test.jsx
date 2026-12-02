@@ -215,7 +215,7 @@ describe('상세 패널과 처리', () => {
     await userEvent.type(within(dialog).getByLabelText(/처리 내용/), '모터 교체');
     await userEvent.type(within(dialog).getByLabelText(/비용/), '80000');
     await userEvent.click(within(dialog).getByRole('button', { name: '완료 처리' }));
-    expect(patchTicket).toHaveBeenCalledWith('t2', { status: 'DONE', resolutionNote: '모터 교체', cost: 80000 });
+    expect(patchTicket).toHaveBeenCalledWith('t2', { status: 'DONE', resolutionNote: '모터 교체', cost: 80000, completedOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
@@ -270,6 +270,7 @@ describe('요청 등록 팝업', () => {
       room: 'BOILER_ROOM',
       title: '보일러 점검',
       description: '12월 첫 주 방문',
+      occurredOn: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       attachmentDocumentIds: [],
     });
     expect(onCloseRegister).toHaveBeenCalledWith({ ticketId: 't9' });

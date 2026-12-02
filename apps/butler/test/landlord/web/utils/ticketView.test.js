@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildTicketSummaryTitle, canProcessTicket, filterActionableTickets, findTicketSegment, TICKET_STATUS_SEGMENTS, toActivePropertyIds, toFilterParam } from '../../../../src/landlord/web/utils/ticketView';
+import { buildDefaultLogTitle, buildTicketSummaryTitle, toCompleteBody, toTicketRows, canProcessTicket, filterActionableTickets, findTicketSegment, TICKET_STATUS_SEGMENTS, toActivePropertyIds, toFilterParam } from '../../../../src/landlord/web/utils/ticketView';
 import { buildNotificationMenu, toLandlordWebPath } from '../../../../src/landlord/web/utils/notificationMenu';
 
 describe('PC 수리 요청 표시 계산', () => {
@@ -69,5 +69,22 @@ describe('PC 위 막대 종', () => {
     menu.items[0].onClick();
     expect(onRead).toHaveBeenCalledWith('n1');
     expect(onOpenPath).toHaveBeenCalledWith('/landlord/tickets/t1');
+  });
+});
+
+describe('완료 처리 바디·완료일 행', () => {
+  const ticket = { room: 'KITCHEN', category: 'REPAIR' };
+  it('기본 제목과 같으면 logTitle을 보내지 않고, 고쳤으면 보낸다', () => {
+    const base = { resolutionNote: '', cost: '', completedOn: '2026-12-01', ticket, completionDocumentIds: ['d1'] };
+    expect(toCompleteBody({ ...base, logTitle: buildDefaultLogTitle(ticket) })).toEqual({ status: 'DONE', completedOn: '2026-12-01', completionDocumentIds: ['d1'] });
+    expect(toCompleteBody({ ...base, logTitle: ' 싱크대 교체 ', completionDocumentIds: [] })).toEqual({ status: 'DONE', completedOn: '2026-12-01', logTitle: '싱크대 교체' });
+  });
+
+  it('완료일 행은 completedOn, 취소일은 closedAt', () => {
+    const done = toTicketRows({ status: 'DONE', category: 'REPAIR', completedOn: '2026-11-30', closedAt: '2026-12-01T10:00:00Z' });
+    expect(done.find((r) => r.label === '완료일').value).toBe('2026-11-30');
+    const canceled = toTicketRows({ status: 'CANCELED', category: 'REPAIR', closedAt: '2026-12-01T10:00:00Z' });
+    expect(canceled.find((r) => r.label === '취소일')).toBeTruthy();
+    expect(canceled.find((r) => r.label === '완료일')).toBeUndefined();
   });
 });

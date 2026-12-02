@@ -4,7 +4,7 @@
 // 회사가 바꾸는 값은 환경 변수로 받는다(요청마다 다시 읽는다 — storage/index.js와 같은 방식).
 //   UPLOAD_MAX_DOCUMENT_MB      사진·PDF 최대 크기(기본 20)
 //   UPLOAD_MAX_VIDEO_MB         동영상 최대 크기(기본 50, Supabase Free 업로드 상한)
-//   UPLOAD_VIDEO_RESOURCE_TYPES 동영상을 받는 곳(쉼표 구분, 비우면 기본 OWNERSHIP,CONTRACT,TICKET,THREAD_MESSAGE, none이면 동영상 끔)
+//   UPLOAD_VIDEO_RESOURCE_TYPES 동영상을 받는 곳(쉼표 구분, 비우면 기본 OWNERSHIP,CONTRACT,TICKET,THREAD_MESSAGE,MANAGEMENT_LOG, none이면 동영상 끔)
 //   UPLOAD_MAX_THREAD_MESSAGE_MB 대화 메시지 첨부 사진·PDF 최대 크기(기본 10, #280). 묶음 한도보다 크면 묶음 한도
 // 저장소(Supabase 버킷·프로젝트 전역 업로드 한도)보다 크게 두면 저장소 업로드가 실패한다(README).
 import { AppError } from './AppError.js';
@@ -17,7 +17,8 @@ export const MAX_CONFIGURABLE_MB = 5120;
 
 export const KNOWN_RESOURCE_TYPES = ['PROPERTY', 'OWNERSHIP', 'CONTRACT', 'TICKET', 'MANAGEMENT_LOG', 'THREAD_MESSAGE', 'RENEWAL_NOTICE'];
 // 대화 메시지(THREAD_MESSAGE)도 동영상을 받는다(2026-11-26, docs/19).
-export const DEFAULT_VIDEO_RESOURCE_TYPES = ['OWNERSHIP', 'CONTRACT', 'TICKET', 'THREAD_MESSAGE'];
+// 하우스 로그(MANAGEMENT_LOG)도 받는다(2026-12-02, 수리 요청 완료 첨부 #352).
+export const DEFAULT_VIDEO_RESOURCE_TYPES = ['OWNERSHIP', 'CONTRACT', 'TICKET', 'THREAD_MESSAGE', 'MANAGEMENT_LOG'];
 // 표에 없는 곳이 받는 묶음
 export const DEFAULT_FILE_KINDS = ['IMAGE', 'PDF'];
 

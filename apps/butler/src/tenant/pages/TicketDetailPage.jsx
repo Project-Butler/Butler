@@ -12,7 +12,7 @@ import { TicketStepBar } from '../components/TicketStepBar/TicketStepBar';
 import { useLoad } from '../hooks/useLoad';
 import { useTenantTabs } from '../hooks/useTenantTabs';
 import { ticketEditPath, TICKETS_PATH } from '../routes';
-import { canChangeTicket, formatTicketDateTime, formatTicketShortDate } from '../utils/tickets';
+import { canChangeTicket, formatTicketDateTime, formatTicketDoneDate, formatTicketShortDate } from '../utils/tickets';
 
 // 앱 C안 흰 카드(design.md §8-3). 테두리·그림자 없음.
 const CARD = 'rounded-panel bg-surface p-4';
@@ -53,7 +53,7 @@ const TicketBody = ({ ticket }) => {
           </p>
         ) : (
           <div className="mt-4">
-            <TicketStepBar status={ticket.status} doneLabel={formatTicketShortDate(ticket.closedAt)} />
+            <TicketStepBar status={ticket.status} doneLabel={formatTicketDoneDate(ticket)} />
             {STEP_NOTES[ticket.status] && <p className="mt-3 text-center text-m-sub text-ink-3">{STEP_NOTES[ticket.status]}</p>}
           </div>
         )}

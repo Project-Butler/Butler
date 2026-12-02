@@ -42,10 +42,12 @@ const toExistingItem = (attachment) => ({
 // fetchRules: false 면 업로드 규칙을 받지 않고 기본값(사진·PDF)을 쓴다(첨부를 아직 켜지 않은 화면에서 요청을 늘리지 않게).
 // countNotice: 개수를 넘을 때 안내(문자열 또는 (maxCount) => 문자열). 빼면 하우스 로그 문구 그대로.
 // clear(): 보낸 뒤(대화 메시지처럼 이미 붙은 뒤) 목록을 비운다. 문서는 지우지 않는다. 올리는 중인 칸이 있을 때는 부르지 않는다.
+// documentType: 올리는 문서 종류(예: 'RECEIPT'). 주면 파일 형식으로 고른 종류 대신 이걸 쓴다. 빼면 사진 'PHOTO'·PDF 'OTHER'.
+// maxCount는 이미 붙은 첨부(initialAttachments)도 센다 — 목록 길이(items)로 남은 자리를 계산한다.
 // imagePolicy: 사진 줄이기 기준('photo' · 'document' · 'original'). 기본은 줄이지 않음 — 줄일 화면에서만 준다(#280).
 export const useAttachmentUploads = (
   initialAttachments = [],
-  { onUnauthorized, maxCount = MAX_LOG_ATTACHMENTS, resourceType, countNotice, fetchRules = true, imagePolicy = 'original' } = {},
+  { onUnauthorized, maxCount = MAX_LOG_ATTACHMENTS, resourceType, countNotice, fetchRules = true, imagePolicy = 'original', documentType } = {},
 ) => {
   const rules = useGetUploadRules({ enabled: fetchRules });
   const kinds = useMemo(() => allowedFileKinds(rules, resourceType), [rules, resourceType]);
@@ -98,7 +100,7 @@ export const useAttachmentUploads = (
           patchItem(key, { fileName: uploadTarget.name, sizeBytes: uploadTarget.size, mimeType, previewUrl });
         }
         const session = await uploadFile(uploadTarget, {
-          documentType: toDocumentType(mimeType),
+          documentType: documentType ?? toDocumentType(mimeType),
           targetResourceType: resourceType,
           onProgress: (progress) => patchItem(key, { progress }),
         });
@@ -127,7 +129,7 @@ export const useAttachmentUploads = (
         patchItem(key, { status: 'error', error: apiError.message });
       }
     },
-    [dropItem, onUnauthorized, patchItem, resourceType, rules, kinds, imagePolicy],
+    [dropItem, onUnauthorized, patchItem, resourceType, rules, kinds, imagePolicy, documentType],
   );
 
   const addFiles = useCallback(

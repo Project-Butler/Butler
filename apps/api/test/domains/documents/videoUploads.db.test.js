@@ -1,5 +1,5 @@
 // 동영상 업로드(실제 로컬 Postgres + 임시 폴더의 실제 파일). RUN_DB_TESTS=1일 때만 돈다(test/helpers/dbTest.js).
-// 동영상은 문서함(OWNERSHIP·CONTRACT)과 수리 요청(TICKET)에만 붙고, 하우스 로그·메시지·갱신 통지에는 붙지 않는다(platform/uploadRules.js).
+// 동영상은 문서함(OWNERSHIP·CONTRACT)·수리 요청(TICKET)·대화 메시지·하우스 로그(#352)에 붙고, 갱신 통지에는 붙지 않는다(platform/uploadRules.js).
 import { createDbFixture, dbTestSkip } from '../../helpers/dbTest.js';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -159,7 +159,7 @@ describe('동영상 업로드', { skip: dbTestSkip }, () => {
     assert.deepEqual(body.data.kinds.VIDEO, { mimeTypes: ['video/mp4', 'video/quicktime'], extensions: ['mp4', 'mov', 'm4v'], maxBytes: 50 * MB });
     assert.equal(body.data.kinds.IMAGE.maxBytes, 20 * MB);
     assert.deepEqual(body.data.resourceKinds.TICKET, ['IMAGE', 'PDF', 'VIDEO']);
-    assert.deepEqual(body.data.resourceKinds.MANAGEMENT_LOG, ['IMAGE', 'PDF']);
+    assert.deepEqual(body.data.resourceKinds.MANAGEMENT_LOG, ['IMAGE', 'PDF', 'VIDEO']);
     assert.equal(body.data.uploadSessionTtlMs.VIDEO, 30 * 60 * 1000);
     assert.equal(body.data.viewUrlTtlMs.VIDEO, 60 * 60 * 1000);
 
@@ -195,13 +195,14 @@ describe('동영상 업로드', { skip: dbTestSkip }, () => {
     const noTarget = await createSession(user, { targetResourceType: undefined });
     assert.equal(noTarget.status, 422);
     assert.equal(noTarget.body.error.code, 'FILE_TYPE_NOT_ALLOWED');
-    for (const target of ['MANAGEMENT_LOG', 'RENEWAL_NOTICE', 'PROPERTY']) {
+    for (const target of ['RENEWAL_NOTICE', 'PROPERTY']) {
       const rejected = await createSession(user, { targetResourceType: target });
       assert.equal(rejected.status, 422, target);
       assert.equal(rejected.body.error.message, '이 곳에는 동영상을 올릴 수 없습니다.');
     }
-    // 대화 메시지는 동영상을 받는다(50MB)
+    // 대화 메시지·하우스 로그(#352)는 동영상을 받는다(50MB)
     assert.equal((await createSession(user, { targetResourceType: 'THREAD_MESSAGE' })).status, 201);
+    assert.equal((await createSession(user, { targetResourceType: 'MANAGEMENT_LOG' })).status, 201);
     const unknown = await createSession(user, { targetResourceType: 'NOPE' });
     assert.equal(unknown.status, 400);
     assert.equal(unknown.body.error.details[0].field, 'targetResourceType');
@@ -287,20 +288,19 @@ describe('동영상 업로드', { skip: dbTestSkip }, () => {
     assert.equal((await fetch(`${origin}${url.body.data.url}`, { headers: { Range: 'bytes=0-1,5-6' } })).status, 200);
   });
 
-  test('붙이기: 동영상은 하우스 로그에 붙일 수 없다(POST /documents), 남의 동영상은 404가 먼저', async () => {
+  test('붙이기: 동영상은 하우스 로그에 붙는다(#352, POST /documents), 남의 동영상은 404가 먼저', async () => {
     const { landlord, property } = await setup();
     const log = await createManagementLog(landlord, property.id, { scope: 'PRIVATE', type: 'REPAIR', title: '누수', occurredOn: TODAY });
     // 세션은 TICKET으로 받아도 붙일 곳에서 다시 본다
     const registered = await uploadVideo(landlord, { target: 'TICKET', documentType: 'PHOTO', resource: { resourceType: 'MANAGEMENT_LOG', resourceId: log.id } });
-    assert.equal(registered.status, 422);
-    assert.equal(registered.body.error.code, 'FILE_TYPE_NOT_ALLOWED');
+    assert.equal(registered.status, 201, JSON.stringify(registered.body));
     // 남의 하우스 로그면 형식보다 404가 먼저
     const stranger = await createUser('LANDLORD');
     const strangerVideo = await uploadVideo(stranger, { target: 'TICKET', documentType: 'PHOTO', resource: { resourceType: 'MANAGEMENT_LOG', resourceId: log.id } });
     assert.equal(strangerVideo.status, 404);
   });
 
-  test('붙이기 4경로: 수리 요청 생성은 동영상을 받고, 하우스 로그·메시지·갱신 통지는 422', async () => {
+  test('붙이기 4경로: 수리 요청 생성·하우스 로그(#352)는 동영상을 받고, 갱신 통지는 422', async () => {
     const { landlord, tenant, property } = await setup();
     const tenantVideo = await uploadVideo(tenant, { content: MOV, mimeType: 'video/quicktime', target: 'TICKET', documentType: 'PHOTO' });
     assert.equal(tenantVideo.status, 201);
@@ -314,14 +314,13 @@ describe('동영상 업로드', { skip: dbTestSkip }, () => {
     assert.equal(ticket.attachments.length, 1);
     assert.equal(ticket.attachments[0].mimeType, 'video/quicktime');
 
-    // 하우스 로그 작성
+    // 하우스 로그 작성(#352부터 동영상 허용)
+    const attachedVideo = await uploadVideo(landlord, { target: 'TICKET', documentType: 'PHOTO' });
+    const videoLog = await createManagementLog(landlord, property.id, { scope: 'PRIVATE', type: 'REPAIR', title: '영상', occurredOn: TODAY, attachmentDocumentIds: [attachedVideo.body.data.id] });
+    assert.equal(videoLog.attachments.length, 1);
     const logVideo = await uploadVideo(landlord, { target: 'TICKET', documentType: 'PHOTO' });
-    await rejectsWith(
-      createManagementLog(landlord, property.id, { scope: 'PRIVATE', type: 'REPAIR', title: '영상', occurredOn: TODAY, attachmentDocumentIds: [logVideo.body.data.id] }),
-      'FILE_TYPE_NOT_ALLOWED',
-    );
-    // 메시지·갱신 통지(같은 공용 함수). 막히면 문서는 미연결로 남는다(트랜잭션 되돌림).
-    for (const resourceType of [MANAGEMENT_LOG_RESOURCE, RENEWAL_NOTICE_RESOURCE]) {
+    // 갱신 통지(같은 공용 함수). 막히면 문서는 미연결로 남는다(트랜잭션 되돌림).
+    for (const resourceType of [RENEWAL_NOTICE_RESOURCE]) {
       await rejectsWith(
         prisma.$transaction((tx) =>
           attachDocumentsInTx(tx, landlord, { resourceType, resourceId: randomUUID(), documentIds: [logVideo.body.data.id], now: new Date() }),

@@ -18,6 +18,8 @@ export const toAttachmentResponse = (document) => ({
   sizeBytes: Number(document.sizeBytes),
   createdAt: document.createdAt.toISOString(),
   isLocked: document.isLocked,
+  // 문서 종류(PHOTO·RECEIPT 등). 화면이 하우스 로그 첨부를 사진·영상과 영수증으로 나눈다(호환 추가).
+  documentType: document.type,
 });
 
 const activeDocumentsWhere = (resourceType, resourceIds) => ({ resourceType, resourceId: { in: resourceIds }, deletedAt: null });

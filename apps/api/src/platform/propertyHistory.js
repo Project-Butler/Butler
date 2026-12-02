@@ -1,4 +1,8 @@
 // 하우스 로그 저장 경로와 시스템 기록용 공유 함수(계약 9장 appendPropertyHistory).
+import { MAX_LOG_ATTACHMENTS } from '../domains/documents/fileRules.js';
+import { AppError } from './AppError.js';
+import { getNow } from './dateUtils.js';
+import { attachDocumentsInTx, MANAGEMENT_LOG_RESOURCE } from './documentAttachments.js';
 import { isOwnershipVerified } from './managementLogRules.js';
 import { prisma } from './prismaClient.js';
 
@@ -33,7 +37,8 @@ export const insertPropertyLog = (
 // 호출자 책임: title·content에 임차인 이름·연락처와 계약 금액을 넣지 않는다(다음 소유자에게 넘어갈 수 있다). 수리 비용은 넣는다.
 // source: { feature, resourceType, resourceId }. 본 작업과 같은 트랜잭션에 넣을 때 client로 tx를 넘긴다.
 // room: 방(위치) 태그, 선택(platform/roomRules.js).
-// attachmentDocumentIds는 문서 기능이 생기면 연결한다. TODO(documents)
+// attachmentDocumentIds: 이 기록에 붙일 미연결 문서 id. uploader(그 문서를 올린 사용자)와 함께 넘기고, 같은 client(tx)로 붙인다.
+// 개수 한도(MAX_LOG_ATTACHMENTS)는 여기서 한 번만 판정한다(422 ATTACHMENT_LIMIT_EXCEEDED). 올린 사람·형식·크기는 attachDocumentsInTx가 본다.
 export const appendPropertyHistory = async ({
   propertyId,
   ownershipId,
@@ -44,12 +49,20 @@ export const appendPropertyHistory = async ({
   cost,
   room = null,
   source,
+  attachmentDocumentIds = [],
+  uploader = null,
   client = prisma,
 }) => {
   if (!source?.feature) throw new TypeError('appendPropertyHistory: source.feature가 필요합니다.');
+  if (attachmentDocumentIds.length > MAX_LOG_ATTACHMENTS) {
+    throw new AppError('ATTACHMENT_LIMIT_EXCEEDED', 422, `하우스 로그에는 파일을 ${MAX_LOG_ATTACHMENTS}개까지 붙일 수 있습니다.`, [
+      { field: 'completionDocumentIds', reason: `${MAX_LOG_ATTACHMENTS}개까지 붙일 수 있습니다.` },
+    ]);
+  }
+  if (attachmentDocumentIds.length > 0 && !uploader) throw new TypeError('appendPropertyHistory: 첨부에는 uploader가 필요합니다.');
 
   const ownership = await client.ownership.findUnique({ where: { id: ownershipId } });
-  return insertPropertyLog(client, {
+  const log = await insertPropertyLog(client, {
     propertyId,
     ownershipId,
     scope: isOwnershipVerified(ownership) ? 'PROPERTY_HISTORY' : 'PRIVATE',
@@ -61,4 +74,11 @@ export const appendPropertyHistory = async ({
     room,
     source,
   });
+  await attachDocumentsInTx(client, uploader, {
+    resourceType: MANAGEMENT_LOG_RESOURCE,
+    resourceId: log.id,
+    documentIds: attachmentDocumentIds,
+    now: getNow(),
+  });
+  return log;
 };

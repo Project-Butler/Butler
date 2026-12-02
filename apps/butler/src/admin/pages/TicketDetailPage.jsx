@@ -7,6 +7,7 @@ import { ROLE_LABEL } from '../constants/labels';
 import { useGetAdminTicket } from '../hooks/useGetAdminTicket';
 import { formatDateTime } from '../utils/formatDate';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
+import { getTicketCompletedOn } from '../../shared/ticketDates';
 import { getRoomLabel } from '../../shared/room';
 import { getTicketCategoryLabel } from '../../shared/ticketLabels';
 import { TicketStatusText } from '../../shared/TicketStatusText';
@@ -119,8 +120,12 @@ export const TicketDetailPage = ({ onNavigate, onUnauthorized }) => {
                 <InfoRow label="처리 메모">
                   {ticket.resolutionNote && <span className="whitespace-pre-wrap">{ticket.resolutionNote}</span>}
                 </InfoRow>
-                <InfoRow label="끝난 시각">
-                  {ticket.closedAt && <span className="font-num">{formatDateTime(ticket.closedAt)}</span>}
+                <InfoRow label={ticket.status === 'DONE' ? '완료일' : '끝난 시각'}>
+                  {ticket.status === 'DONE' ? (
+                    getTicketCompletedOn(ticket) && <span className="font-num">{getTicketCompletedOn(ticket)}</span>
+                  ) : (
+                    ticket.closedAt && <span className="font-num">{formatDateTime(ticket.closedAt)}</span>
+                  )}
                 </InfoRow>
                 <InfoRow label="하우스 로그">{ticket.historyLogId ? '완료 요약 기록됨' : null}</InfoRow>
               </dl>

@@ -281,6 +281,15 @@ describe('요청 상세(⑤⑥)와 고치기·취소', () => {
     expect(screen.getByRole('navigation', { name: '하단 메뉴' })).toBeInTheDocument();
   });
 
+  it('완료 단계 막대의 날짜는 completedOn(완료일)이고 closedAt과 달라도 completedOn을 쓴다', async () => {
+    api.getTicket.mockResolvedValue(
+      ticket({ status: 'DONE', isReadOnly: true, closedAt: '2026-11-24T05:00:00Z', completedOn: '2026-11-20' }),
+    );
+    renderAt('/tenant/tickets/tk-1');
+    expect(await screen.findByText('11-20')).toBeInTheDocument();
+    expect(screen.queryByText('11-24')).not.toBeInTheDocument();
+  });
+
   it('첨부: 사진은 격자, 동영상은 [재생]', async () => {
     api.getTicket.mockResolvedValue(
       ticket({

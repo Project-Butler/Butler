@@ -11,6 +11,7 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { useDocumentPreview } from '../../hooks/useDocumentPreview';
 import { useGetTicket } from '../../hooks/useGetTicket';
 import { usePatchTicket } from '../../hooks/usePatchTicket';
+import { getTicketCompletedOn } from '../../../../shared/ticketDates';
 import { formatWon } from '../../utils/contract';
 import { canCancelTicket, canOpenTicketThread, formatTicketDateTime, getPrimaryTicketAction, getRequesterLabel } from '../../utils/ticketView';
 import { useThreadDock } from '../ThreadDock/ThreadDockContext';
@@ -125,7 +126,9 @@ export const TicketInspector = ({ ticketId, canProcess = () => false, onClose, o
         <InfoRow label="분류">{[getTicketCategoryLabel(ticket.category), getRoomLabel(ticket.room)].filter(Boolean).join(' · ')}</InfoRow>
         <InfoRow label="요청">{getRequesterLabel(ticket)}</InfoRow>
         <InfoRow label="요청일">{formatTicketDateTime(ticket.createdAt)}</InfoRow>
-        {ticket.closedAt && <InfoRow label={isDone ? '완료일' : '취소일'}>{formatTicketDateTime(ticket.closedAt).slice(0, 10)}</InfoRow>}
+        {ticket.occurredOn && <InfoRow label="생긴 날">{ticket.occurredOn}</InfoRow>}
+        {isDone && getTicketCompletedOn(ticket) && <InfoRow label="완료일">{getTicketCompletedOn(ticket)}</InfoRow>}
+        {ticket.status === 'CANCELED' && ticket.closedAt && <InfoRow label="취소일">{formatTicketDateTime(ticket.closedAt).slice(0, 10)}</InfoRow>}
         {ticket.cost != null && (
           <InfoRow label="비용">
             <span className="font-bold">{formatWon(ticket.cost)}</span>

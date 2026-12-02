@@ -1,6 +1,7 @@
 // 임대인 앱 수리·점검(M09) 표시 계산. 화면 밖에서 테스트할 수 있게 순수 함수로 둔다.
 import { getRoomLabel } from '../../../shared/room';
 import { getTicketCategoryLabel, getTicketStatusLabel } from '../../../shared/ticketLabels';
+import { getTicketCompletedOn } from '../../../shared/ticketDates';
 import { formatDateKST, formatNumber } from './format';
 
 // 상태 칩 색. 글자는 shared/ticketLabels(임대인 문구).
@@ -35,18 +36,24 @@ export const toTicketRows = (ticket) =>
     { label: '유형', value: getTicketCategoryLabel(ticket.category) },
     { label: '요청', value: getRequesterLabel(ticket) },
     { label: '접수일', value: formatTicketDateTime(ticket.createdAt), numeric: true },
-    { label: '완료일', value: ticket.status === 'DONE' ? formatDateKST(ticket.closedAt) : null, numeric: true },
+    { label: '완료일', value: getTicketCompletedOn(ticket), numeric: true },
     { label: '취소일', value: ticket.status === 'CANCELED' ? formatDateKST(ticket.closedAt) : null, numeric: true },
     { label: '비용', value: ticket.cost != null ? `${formatNumber(ticket.cost)}원` : null, numeric: true },
   ].filter((row) => row.value);
 
 // 완료 처리 입력 → PATCH 바디. 비용은 숫자만 남기고, 비우면 보내지 않는다. 처리 내용도 비우면 보내지 않는다.
-export const toCompleteBody = ({ resolutionNote, cost }) => {
+// completedOn: 완료일(YYYY-MM-DD). logTitle: 하우스 로그 제목 — 비었거나 기본 제목과 같으면(고치지 않았으면) 보내지 않는다(서버가 기본 제목을 만든다).
+// ticket: 기본 제목을 만들 요청({ room, category }). completionDocumentIds: 완료 증빙 문서 id(비었으면 보내지 않는다).
+export const toCompleteBody = ({ resolutionNote, cost, completedOn, logTitle, ticket, completionDocumentIds }) => {
   const body = { status: 'DONE' };
   const note = resolutionNote.trim();
   if (note) body.resolutionNote = note;
   const digits = String(cost ?? '').replace(/[^0-9]/g, '');
   if (digits) body.cost = Number(digits);
+  if (completedOn) body.completedOn = completedOn;
+  const title = (logTitle ?? '').trim();
+  if (title && (!ticket || title !== buildDefaultLogTitle(ticket))) body.logTitle = title;
+  if (completionDocumentIds?.length) body.completionDocumentIds = completionDocumentIds;
   return body;
 };
 
@@ -85,6 +92,9 @@ export const toFilterParam = (options, values) =>
 // '[방 ]유형 완료'. 방이 없거나 OTHER 면 방을 빼고, 유형 OTHER 는 '요청 처리 완료'.
 export const buildTicketSummaryTitle = ({ room, category }) => {
   const roomLabel = room && room !== 'OTHER' ? getRoomLabel(room) : null;
-  const action = category === 'OTHER' ? '요청 처리 완료' : `${getTicketCategoryLabel(category)} 완료`;
+  const action = category === 'OTHER' || !getTicketCategoryLabel(category) ? '요청 처리 완료' : `${getTicketCategoryLabel(category)} 완료`;
   return roomLabel ? `${roomLabel} ${action}` : action;
 };
+
+// 완료 모달 제목 칸의 기본값. 서버 buildTicketSummaryTitle 과 글자까지 같다.
+export const buildDefaultLogTitle = (ticket) => buildTicketSummaryTitle(ticket);

@@ -253,7 +253,7 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
         />
       </div>
 
-      {completing && <TicketCompleteModal ticket={completing} isVerified={isVerified(completing)} onSubmit={handleComplete} onClose={() => setCompleting(null)} />}
+      {completing && <TicketCompleteModal ticket={completing} isVerified={isVerified(completing)} onSubmit={handleComplete} onClose={() => setCompleting(null)} onUnauthorized={onUnauthorized} />}
       {isRegisterOpen && (
         <TicketRegisterModal
           properties={properties}
