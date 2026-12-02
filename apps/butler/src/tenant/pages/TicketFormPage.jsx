@@ -178,7 +178,7 @@ export const TicketFormPage = ({ onUnauthorized }) => {
                   ))}
                 </select>
               )}
-              <p className="mt-1.5 text-m-sub text-ink-3">시작 전·진행 중인 계약이 하나면 고정, 여러 개면 여기서 골라요.</p>
+              {homes.length > 1 && <p className="mt-1.5 text-m-sub text-ink-3">요청할 집을 골라 주세요.</p>}
               <FieldError>{serverErrors.propertyId}</FieldError>
             </div>
           )}
