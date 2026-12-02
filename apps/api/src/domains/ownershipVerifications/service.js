@@ -29,11 +29,13 @@ import {
   identityVerificationError,
 } from './identityVerification.js';
 import { findPropertyRetryAt, findUserSlotAt, lockUserQuotaInTx, propertyLimitError } from './issueQuota.js';
-import { findValidSnapshot, hashOwner, loadUserOwnerHash, toSnapshotOwners } from './ledgerSnapshot.js';
+import { findValidSnapshot, hashOwner, loadUserOwnerHash, purgeExpiredSnapshots, toSnapshotOwners } from './ledgerSnapshot.js';
 import { selectRunner as defaultSelectRunner } from './runners/index.js';
 
 export const CONSENT_TYPE = 'OWNERSHIP_VERIFICATION';
-export const CONSENT_VERSION = '2026-11-18-identity-verification';
+// 동의 문구(apps/butler landlord/web/utils/ownershipVerification.js VERIFICATION_CONSENT_ROWS)를 바꾸면 판을 올린다.
+// 2026-12-02: 대장 소유자 정보(해시·취득 연월) 6개월 보관과 다른 소유자 인증 대조 용도를 문구에 넣음.
+export const CONSENT_VERSION = '2026-12-02-ledger-snapshot';
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const START_TX_OPTIONS = { maxWait: 10_000, timeout: 20_000 };
@@ -162,6 +164,10 @@ export const purgeExpiredIdentityVerificationUses = async ({ now = getNow() } = 
   const { count } = await prisma.identityVerificationUse.deleteMany({ where: { usedAt: { lt: cutoff } } });
   return { deleted: count };
 };
+
+// 같은 cron(/api/cron/ownership-identity-verifications)에서 함께 부른다. 보관 기간(발급 + 6개월)이 지난 대장 스냅숏을 지운다.
+// 지운 건수만 돌려준다(대상·소유자 해시는 응답·로그에 남기지 않는다).
+export const purgeExpiredLedgerSnapshots = async ({ now = getNow() } = {}) => ({ deleted: await purgeExpiredSnapshots(prisma, now) });
 
 // 대장 스냅숏에서 요청자 줄을 찾는다(#290). 있으면 { snapshot, acquiredYearMonth }, 없으면 null.
 const findSnapshotMatch = async (tx, property, ownerHash, now) => {

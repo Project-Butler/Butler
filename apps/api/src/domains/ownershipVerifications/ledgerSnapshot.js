@@ -77,6 +77,13 @@ export const findValidSnapshot = (client, property, now) =>
     orderBy: [{ issuedAt: 'desc' }, { id: 'asc' }],
   });
 
+// 보관 기간(발급 + 6개월, expiresAt)이 지난 스냅숏을 지운다. 소유자 줄(ledger_snapshot_owners)은 FK CASCADE로 같이 지워진다.
+// 만료된 스냅숏은 대조에 쓰지 않으므로(findValidSnapshot) 남겨 둘 이유가 없다. 동의 문구의 보유 기간과 맞춘다. 지운 건수를 돌려준다.
+export const purgeExpiredSnapshots = async (client, now) => {
+  const { count } = await client.ledgerSnapshot.deleteMany({ where: { expiresAt: { lte: now } } });
+  return count;
+};
+
 // 같은 대상의 스냅숏 쓰기를 줄 세운다(트랜잭션이 끝나면 풀린다). 일반건축물대장은 방마다 호실 행 잠금이 달라
 // 같은 건물의 두 인증이 동시에 스냅숏을 덮어쓰지 않게 한다.
 export const lockSnapshotTargetInTx = (tx, ledgerKind, property) =>

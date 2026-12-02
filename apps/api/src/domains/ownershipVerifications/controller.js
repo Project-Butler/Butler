@@ -13,6 +13,7 @@ import {
   findLatestAttempt,
   findRenewalTargets,
   purgeExpiredIdentityVerificationUses,
+  purgeExpiredLedgerSnapshots,
   receiveRunnerResult,
   releaseQueuedAttempts,
   startOwnershipVerification,
@@ -143,10 +144,19 @@ export const runVerificationQueueRelease = async (req, res, next) => {
   }
 };
 
-// GET /api/cron/ownership-identity-verifications (cronRouter.js) — 하루 한 번. 지운 건수만 돌려준다.
+// GET /api/cron/ownership-identity-verifications (cronRouter.js) — 하루 한 번. 보관 기간이 지난 본인인증 사용 기록(하루)과
+// 대장 스냅숏(발급 + 6개월)을 지운다. 지운 건수만 돌려준다: { deleted(본인인증 사용 기록), deletedSnapshots(대장 스냅숏) }.
+// 한쪽이 실패해도 다른 쪽은 지운다(다음 날 다시 돈다). 둘 다 실패하면 오류로 끝낸다.
 export const runIdentityVerificationUsePurge = async (req, res, next) => {
   try {
-    sendData(res, await purgeExpiredIdentityVerificationUses());
+    const [uses, snapshots] = await Promise.allSettled([purgeExpiredIdentityVerificationUses(), purgeExpiredLedgerSnapshots()]);
+    if (uses.status === 'rejected' && snapshots.status === 'rejected') throw uses.reason;
+    if (uses.status === 'rejected') console.error('[ownershipVerifications] 본인인증 사용 기록 정리 실패', uses.reason?.message);
+    if (snapshots.status === 'rejected') console.error('[ownershipVerifications] 대장 스냅숏 정리 실패', snapshots.reason?.message);
+    sendData(res, {
+      deleted: uses.status === 'fulfilled' ? uses.value.deleted : null,
+      deletedSnapshots: snapshots.status === 'fulfilled' ? snapshots.value.deleted : null,
+    });
   } catch (error) {
     next(error);
   }
