@@ -1,49 +1,82 @@
 import { useState } from 'react';
-import { ChevronRight, FileText, Plus, Wallet } from 'lucide-react';
-import { Badge, Button, PageSkeleton, SegmentedControl } from '@butler/ui';
+import { ChevronRight, FileText, Plus } from 'lucide-react';
+import { BuildingArt, Button, FilterChip, PageSkeleton } from '@butler/ui';
 import { EmptyState } from '../components/EmptyState/EmptyState';
-import { IconTile } from '../components/IconTile/IconTile';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
-import { PageHeader } from '../components/PageHeader/PageHeader';
-import { TableToolbar } from '../components/TableToolbar/TableToolbar';
 import { useGetContractList } from '../hooks/useGetContractList';
+import { useGetPropertyList } from '../hooks/useGetPropertyList';
 import {
   CONTRACT_FILTERS,
   CONTRACT_LEGAL_NOTICE,
-  formatContractAmount,
+  daysBetween,
+  formatManwon,
   formatRentPaymentDay,
   getContractDdayBadge,
   getContractStatusBadge,
   getLeaseTypeLabel,
+  getTodayKST,
+  isContractInProgress,
 } from '../utils/contract';
 
 const PAGE_SIZE = 20;
+// 요약 카드에 셀 진행 중 계약은 한 번에 받는다(목록 API 최대 크기). 임대인 호실은 평균 2~3, 많아야 5개다.
+const SUMMARY_SIZE = 100;
+const SOON_DAYS = 180;
+const MAX_CELLS = 10;
+const ROW_COLUMNS = 'grid-cols-[40px_minmax(0,1fr)_64px_52px_76px_140px_16px]';
 
-// 세그먼트 옆 개수: 필터마다 1건만 받아 meta.total을 읽는다.
+// 칩 옆 개수: 필터마다 1건만 받아 meta.total을 읽는다.
 const useFilterCount = (filter, hookOptions) => useGetContractList({ ...filter.query, size: 1 }, hookOptions).data?.meta.total;
 
-const getRowTone = (contract, dday) => {
-  if (contract.status === 'EXPIRED' || contract.status === 'TERMINATED') return 'mute';
-  return dday?.tone === 'warning' || dday?.tone === 'danger' ? 'warn' : 'accent';
+// 단지 건물 그림 색: 목록에서 단지가 처음 나온 순서(design.md §7-10)
+const toComplexIndex = (contracts) => {
+  const order = new Map();
+  contracts.forEach((contract) => {
+    const key = contract.property.complex?.id ?? contract.property.id;
+    if (!order.has(key)) order.set(key, order.size);
+  });
+  return order;
 };
 
-const TH = 'whitespace-nowrap px-5 py-3 text-sub font-semibold text-ink-2';
+const STATUS_DOT = { ACTIVE: 'bg-accent', EXPIRING_SOON: 'bg-warn', UPCOMING: 'bg-slot', EXPIRED: 'bg-slot', TERMINATED: 'bg-slot' };
 
-// 한 필터의 표. 필터가 바뀌면 key로 새로 시작해 page가 1로 돌아간다. 정렬은 종료일 오름차순(D-17).
-// 행을 누르면 그 계약의 호실 상세(계약 영역)로 간다. 계약 상세 페이지는 호실 상세로 합쳤다.
-const ContractTable = ({ filter, onNavigate, onUnauthorized }) => {
+// 종료일 칸: D-day 글자 + 남은 기간 얇은 막대(§7-5, 임박이면 warn). 진행 중이 아니면 날짜만.
+const EndCell = ({ contract, today }) => {
+  const dday = getContractDdayBadge(contract);
+  const isSoon = dday?.tone === 'warning' || dday?.tone === 'danger';
+  const inProgress = isContractInProgress(contract.status) && contract.startDate && contract.endDate;
+  const elapsed = inProgress
+    ? Math.min(100, Math.max(0, (daysBetween(contract.startDate, today) / Math.max(1, daysBetween(contract.startDate, contract.endDate))) * 100))
+    : 0;
+  return (
+    <span className="flex min-w-0 flex-col gap-1.5">
+      <span className="truncate whitespace-nowrap font-num text-label tabular-nums text-ink-3">
+        {dday && <b className={`font-semibold ${isSoon ? 'text-warn-ink' : 'text-ink-2'}`}>{dday.label} · </b>}
+        {contract.endDate.replaceAll('-', '.')}
+      </span>
+      {inProgress && (
+        <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-surface-2">
+          <span className={`block h-full ${isSoon ? 'bg-warn' : 'bg-slot'}`} style={{ width: `${elapsed}%` }} />
+        </span>
+      )}
+    </span>
+  );
+};
+
+// 한 필터의 줄 목록. 필터가 바뀌면 key로 새로 시작해 page가 1로 돌아간다. 정렬은 종료일 오름차순(D-17).
+// 줄을 누르면 그 계약의 호실 상세(계약 영역)로 간다. 계약 상세 페이지는 호실 상세로 합쳤다.
+const ContractRows = ({ filter, onNavigate, onUnauthorized }) => {
   const [page, setPage] = useState(1);
   const { data, error, isLoading, refetch } = useGetContractList(
     { ...filter.query, sort: 'endDate:asc', page, size: PAGE_SIZE },
     { onUnauthorized },
   );
   const items = data?.items ?? [];
+  const today = getTodayKST();
   const goDetail = (contract) => onNavigate('propertyDetail', { propertyId: contract.property.id, contractId: contract.id });
 
-  if (error && !data) return <NoticeBox className="m-5">{error.message}</NoticeBox>;
-  if (isLoading && !data) {
-    return <PageSkeleton variant="list" />;
-  }
+  if (error && !data) return <NoticeBox>{error.message}</NoticeBox>;
+  if (isLoading && !data) return <PageSkeleton variant="list" />;
   if (items.length === 0) {
     return (
       <EmptyState
@@ -62,82 +95,69 @@ const ContractTable = ({ filter, onNavigate, onUnauthorized }) => {
     );
   }
 
+  const complexIndex = toComplexIndex(items);
+
   return (
     <>
-      <table className="w-full text-body">
-        <thead>
-          <tr className="border-b border-line bg-surface-2 text-left">
-            <th className={`${TH} w-full`}>호실</th>
-            <th className={TH}>임차인</th>
-            <th className={`${TH} text-right`}>보증금 / 월세</th>
-            <th className={TH}>월세 입금일</th>
-            <th className={`${TH} text-right`}>종료일</th>
-            <th className={`${TH} w-10`}>
-              <span className="sr-only">이동</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((contract) => {
-            const status = getContractStatusBadge(contract);
-            const dday = getContractDdayBadge(contract);
-            const isMonthly = contract.leaseType === 'MONTHLY';
-            return (
-              <tr
-                key={contract.id}
+      <div className={`grid ${ROW_COLUMNS} gap-3 pb-2 text-label text-ink-3`} aria-hidden="true">
+        <span />
+        <span>호실 · 임차인</span>
+        <span className="text-right">보증금</span>
+        <span className="text-right">월세</span>
+        <span>입금일</span>
+        <span>종료일</span>
+      </div>
+      <ul aria-label="계약">
+        {items.map((contract) => {
+          const status = getContractStatusBadge(contract);
+          const isMonthly = contract.leaseType === 'MONTHLY';
+          return (
+            <li key={contract.id} className="border-t border-line first:border-t-0">
+              <div
+                role="link"
                 tabIndex={0}
+                aria-label={`${contract.property.displayName} 계약`}
                 onClick={() => goDetail(contract)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') goDetail(contract);
-                }}
-                className="cursor-pointer border-b border-line outline-none last:border-b-0 hover:bg-surface-2 focus-visible:bg-surface-2"
+                onKeyDown={(event) => event.key === 'Enter' && goDetail(contract)}
+                className={`-mx-2 grid cursor-pointer ${ROW_COLUMNS} items-center gap-3 rounded-btn px-2 py-3 outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2`}
               >
-                <td className="px-5 py-4">
-                  <div className="flex items-center gap-3">
-                    <IconTile icon={FileText} tone={getRowTone(contract, dday)} size="sm" />
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-ink">{contract.property.displayName}</p>
-                      <div className="mt-1 flex gap-1.5">
-                        <Badge tone={status.tone}>{status.label}</Badge>
-                        <Badge>{getLeaseTypeLabel(contract.leaseType)}</Badge>
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td className="whitespace-nowrap px-5 py-4 text-ink-2">{contract.tenantName}</td>
-                <td className="whitespace-nowrap px-5 py-4 text-right font-num font-semibold tabular-nums text-ink">{formatContractAmount(contract)}</td>
-                <td className="whitespace-nowrap px-5 py-4">
+                <span className="flex h-10 w-10 items-center justify-center rounded-btn bg-surface-2">
+                  <BuildingArt index={complexIndex.get(contract.property.complex?.id ?? contract.property.id)} size={28} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-card-sm font-semibold text-ink">{contract.property.displayName}</span>
+                  <span className="flex min-w-0 items-center gap-1 truncate text-label text-ink-3">
+                    {contract.tenantName} · {getLeaseTypeLabel(contract.leaseType)} ·
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-ink">
+                      <i aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[contract.status] ?? 'bg-slot'}`} />
+                      {status.label}
+                    </span>
+                  </span>
+                </span>
+                <span className="text-right font-num text-label font-semibold tabular-nums text-ink">{formatManwon(contract.deposit)}</span>
+                <span className="text-right font-num text-label font-semibold tabular-nums text-ink">
+                  {isMonthly ? formatManwon(contract.monthlyRent) : '—'}
+                </span>
+                <span className="text-label">
                   {!isMonthly ? (
                     <span className="text-ink-3">—</span>
                   ) : contract.rentPaymentDay != null ? (
-                    <span className="font-num tabular-nums">{formatRentPaymentDay(contract.rentPaymentDay)}</span>
+                    <span className="font-num tabular-nums text-ink-2">{formatRentPaymentDay(contract.rentPaymentDay)}</span>
                   ) : (
-                    <Badge tone="warning">
-                      <Wallet size={12} className="mr-1 inline-block" aria-hidden="true" />
-                      입력 필요
-                    </Badge>
+                    <span className="font-semibold text-warn-ink">입력 필요</span>
                   )}
-                </td>
-                <td className="whitespace-nowrap px-5 py-4 text-right font-num tabular-nums text-ink-2">
-                  {contract.endDate}
-                  {dday && (
-                    <Badge tone={dday.tone} className="ml-2 font-num tabular-nums">
-                      {dday.label}
-                    </Badge>
-                  )}
-                </td>
-                <td className="px-5 py-4 text-ink-3">
-                  <ChevronRight size={18} aria-hidden="true" />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      {error && <NoticeBox className="m-5">{error.message}</NoticeBox>}
+                </span>
+                <EndCell contract={contract} today={today} />
+                <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {error && <NoticeBox className="mt-3">{error.message}</NoticeBox>}
       {data.meta.hasNext && (
         // 다음 페이지 로드가 실패했으면 page는 이미 N이므로 N+1로 건너뛰지 않고 같은 페이지를 다시 불러온다.
-        <div className="border-t border-line p-4 text-center">
+        <div className="border-t border-line pt-4 text-center">
           <Button variant="secondary" size="h44" disabled={isLoading} onClick={() => (error ? refetch() : setPage((prev) => prev + 1))}>
             {error ? '다시 시도' : '더 보기'}
           </Button>
@@ -147,7 +167,53 @@ const ContractTable = ({ filter, onNavigate, onUnauthorized }) => {
   );
 };
 
-// 계약 목록(S-01, CRUD 표): 머리에는 [계약 등록]만, 표 위 작업 줄에 상태 세그먼트(개수 포함)·정렬 안내.
+// 오른쪽 회색 요약 카드(docs/25 시안, 추천): 계약 중 호실 n / 내 호실 m 칸 막대 + 6개월 안 만료 · 입금일 입력 필요 · 시작 전.
+// 모두 지금 목록 응답으로 센다(새 API 없음).
+const ContractSummaryCard = ({ hookOptions, upcomingCount }) => {
+  const active = useGetContractList({ ...CONTRACT_FILTERS[0].query, size: SUMMARY_SIZE }, hookOptions).data;
+  const total = useGetPropertyList({ relation: 'OWNER', size: 1 }, hookOptions).data?.meta.total;
+  if (!active || total == null) return <PageSkeleton variant="text" rows={3} className="rounded-card bg-surface-2 px-6 py-5" />;
+  const today = getTodayKST();
+  const items = active.items;
+  const leasedCount = new Set(items.map((contract) => contract.property.id)).size;
+  const soonCount = items.filter((contract) => daysBetween(today, contract.endDate) <= SOON_DAYS).length;
+  const needPayDay = items.filter((contract) => contract.leaseType === 'MONTHLY' && contract.rentPaymentDay == null).length;
+  const cells = Math.min(Math.max(total, leasedCount), MAX_CELLS);
+
+  return (
+    <section aria-label="계약 요약" className="rounded-card bg-surface-2 px-6 py-5">
+      <h2 className="text-section font-bold text-ink">계약 중</h2>
+      <p className="mt-1.5 font-num text-kpi font-bold tabular-nums text-accent">
+        {leasedCount}
+        <span className="ml-1.5 text-body font-medium text-ink-3">/ {total}곳</span>
+      </p>
+      {cells > 0 && (
+        <div className="mt-3 flex gap-1" aria-hidden="true">
+          {Array.from({ length: cells }, (_, index) => (
+            <i key={index} className={`h-2 flex-1 rounded-full ${index < Math.min(leasedCount, cells) ? 'bg-accent' : 'bg-surface'}`} />
+          ))}
+        </div>
+      )}
+      <dl className="mt-4 space-y-2 text-label">
+        <div className="flex justify-between">
+          <dt className="text-ink-2">6개월 안에 끝나는 계약</dt>
+          <dd className={`font-num font-bold tabular-nums ${soonCount > 0 ? 'text-warn-ink' : 'text-ink'}`}>{soonCount}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-ink-2">월세 입금일 입력 필요</dt>
+          <dd className={`font-num font-bold tabular-nums ${needPayDay > 0 ? 'text-warn-ink' : 'text-ink'}`}>{needPayDay}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-ink-2">시작 전 계약</dt>
+          <dd className="font-num font-bold tabular-nums text-ink">{upcomingCount ?? '—'}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+};
+
+// 계약 목록(S-01, docs/25 시안 W-목록): 위 줄 오른쪽 [계약 등록](D-01) → 상태 칩(개수) · 정렬 안내 →
+// 왼쪽 계약 줄 1.95 : 오른쪽 요약 회색 카드 1.
 export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
   const hookOptions = { onUnauthorized };
   const [filterKey, setFilterKey] = useState(CONTRACT_FILTERS[0].key);
@@ -158,27 +224,33 @@ export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
     useFilterCount(CONTRACT_FILTERS[2], hookOptions),
     useFilterCount(CONTRACT_FILTERS[3], hookOptions),
   ];
-  const filterOptions = CONTRACT_FILTERS.map((item, index) => ({ value: item.key, label: item.label, count: counts[index] }));
 
   return (
     <div className="contracts-page w-full space-y-5 pb-10">
-      <PageHeader
-        title="계약"
-        description={`${CONTRACT_LEGAL_NOTICE}. 행을 누르면 호실 상세의 계약으로 가요.`}
-        actions={
-          <Button onClick={() => onNavigate('contractRegister')}>
-            <Plus size={16} className="-ml-0.5 mr-1 inline-block" />
-            계약 등록
-          </Button>
-        }
-      />
-
-      <section className="contracts-page__table-wrap overflow-hidden rounded-card border border-line bg-surface">
-        <TableToolbar aside="종료일 가까운 순">
-          <SegmentedControl ariaLabel="계약 상태" options={filterOptions} value={filterKey} onChange={setFilterKey} />
-        </TableToolbar>
-        <ContractTable key={filterKey} filter={filter} onNavigate={onNavigate} onUnauthorized={onUnauthorized} />
-      </section>
+      <div className="flex justify-end">
+        <Button size="h44" onClick={() => onNavigate('contractRegister')}>
+          <Plus size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+          계약 등록
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="계약 상태">
+        {CONTRACT_FILTERS.map((item, index) => (
+          <FilterChip key={item.key} selected={item.key === filterKey} onClick={() => setFilterKey(item.key)}>
+            {item.label}
+            {counts[index] != null && <b className="ml-1 font-num font-bold tabular-nums">{counts[index]}</b>}
+          </FilterChip>
+        ))}
+        <span className="ml-auto text-label text-ink-3">종료일 가까운 순</span>
+      </div>
+      <div className="grid grid-cols-home items-start gap-7">
+        <section aria-label="계약 목록">
+          <ContractRows key={filterKey} filter={filter} onNavigate={onNavigate} onUnauthorized={onUnauthorized} />
+          <p className="mt-4 text-label text-ink-3">{CONTRACT_LEGAL_NOTICE}. 줄을 누르면 호실 상세의 계약으로 가요.</p>
+        </section>
+        <aside>
+          <ContractSummaryCard hookOptions={hookOptions} upcomingCount={counts[1]} />
+        </aside>
+      </div>
     </div>
   );
 };

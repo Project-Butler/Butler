@@ -227,12 +227,25 @@ const TicketListRoute = ({ isRegisterOpen = false, ...pageProps }) => {
   );
 };
 
+// 계약 등록(/contracts/new)은 계약 목록 위 폼 팝업이다(docs/25 D-03). 닫으면 연 화면으로 돌아가고(뒤로가기와 같다),
+// 주소로 바로 들어왔으면(이전 기록 없음) 계약 목록으로 바꾼다.
 const ContractRegisterRoute = (pageProps) => {
   const [searchParams] = useSearchParams();
+  const { key: locationKey } = useLocation();
+  const { onNavigate } = pageProps;
   const propertyId = searchParams.get('propertyId') ?? undefined;
   const renewFrom = searchParams.get('renewFrom') ?? undefined;
-  // 미리 채울 값(호실·이전 계약)이 바뀌면 화면 상태를 새로 시작한다(key).
-  return <ContractRegisterPage key={`${propertyId}-${renewFrom}`} params={{ propertyId, renewFrom }} {...pageProps} />;
+  const close = useCallback(() => {
+    if (locationKey !== 'default') window.history.back();
+    else onNavigate('contracts', {}, { replace: true });
+  }, [locationKey, onNavigate]);
+  // 미리 채울 값(호실·이전 계약)이 바뀌면 팝업 상태를 새로 시작한다(key).
+  return (
+    <>
+      <ContractListPage {...pageProps} />
+      <ContractRegisterPage key={`${propertyId}-${renewFrom}`} params={{ propertyId, renewFrom }} onClose={close} {...pageProps} />
+    </>
+  );
 };
 
 // 계약 상세 페이지는 호실 상세의 계약 영역으로 합쳤다. 예전 주소(/contracts/:id, 알림·북마크)는 그 계약의 호실 상세로 보낸다.
@@ -265,9 +278,24 @@ const DocumentBoxRoute = ({ userId, ...pageProps }) => {
   return <DocumentBoxPage propertyId={searchParams.get('propertyId') ?? undefined} userId={userId} {...pageProps} />;
 };
 
+// 계약 수정(/contracts/:id/edit)은 그 계약 호실 상세 위 폼 팝업이다(docs/25 D-03). 닫거나 저장하면 연 화면으로 돌아가고,
+// 주소로 바로 들어왔으면 그 호실 상세로 바꾼다.
 const ContractEditRoute = (pageProps) => {
   const { contractId } = useParams();
-  return <ContractEditPage key={contractId} contractId={contractId} {...pageProps} />;
+  const { key: locationKey } = useLocation();
+  const { onNavigate, onUnauthorized } = pageProps;
+  const propertyId = useGetContract(contractId, { onUnauthorized }).data?.property.id;
+  const close = useCallback(() => {
+    if (locationKey !== 'default') window.history.back();
+    else if (propertyId) onNavigate('propertyDetail', { propertyId }, { replace: true });
+    else onNavigate('contracts', {}, { replace: true });
+  }, [locationKey, onNavigate, propertyId]);
+  return (
+    <>
+      {propertyId ? <PropertyDetailPage key={propertyId} propertyId={propertyId} {...pageProps} /> : <PageSkeleton variant="detail" />}
+      <ContractEditPage key={contractId} contractId={contractId} onClose={close} {...pageProps} />
+    </>
+  );
 };
 
 // AI 상담: 사례 상세·상황 안내에서 넘긴 질문(history state draft)을 입력창에 미리 채운다.
