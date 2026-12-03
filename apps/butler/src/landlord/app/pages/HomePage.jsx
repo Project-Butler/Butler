@@ -33,8 +33,7 @@ const CardHead = ({ title, aside, onClick }) => (
   </div>
 );
 
-// 초록 카드: 날짜 → 오늘 확인할 일 N건 → 단지 4칸(건물 그림 위 · 단지 이름 · 할 일 수).
-// 한 칸이 좁아 이름은 그림 아래 두 줄까지 보여 준다(띄어쓰기에서 먼저 줄바꿈, 두 줄을 넘는 이름만 끝을 줄임). 이름이 한 줄이어도 두 줄 높이를 잡아 건수 줄을 맞춘다.
+// 초록 카드: 날짜 → 오늘 확인할 일 N건 → 단지 4칸(건물 그림 · 단지 이름 · 할 일 수) → 진행 중 계약 줄.
 const HeroCard = ({ today, board, contractCount, onOpenContracts }) => (
   <section aria-label="오늘 확인할 일" className="rounded-panel bg-hero px-5 pb-3 pt-4 text-white">
     <p className="text-m-label text-hero-sub">{formatHomeDate(today)}</p>
@@ -44,10 +43,10 @@ const HeroCard = ({ today, board, contractCount, onOpenContracts }) => (
     {board.complexes.length > 0 && (
       <ul className="mt-3 grid grid-cols-4 gap-1 border-t border-white/20 pt-3">
         {board.complexes.map((complex) => (
-          <li key={complex.id} className="flex min-w-0 flex-col items-start gap-1.5">
+          <li key={complex.id} className="flex min-w-0 items-center gap-1.5">
             <BuildingArt index={complex.index} size={28} />
-            <p className="flex w-full min-w-0 flex-col gap-0.5 leading-tight">
-              <small className="line-clamp-2 min-h-[2.5em] break-keep text-m-chip text-hero-sub [overflow-wrap:anywhere]">{complex.name}</small>
+            <p className="flex min-w-0 flex-col leading-tight">
+              <small className="truncate text-m-chip text-hero-sub">{complex.name}</small>
               <b className={`font-num text-section font-extrabold tabular-nums ${complex.count === 0 ? 'text-white/45' : 'text-white'}`}>
                 {complex.count}건
               </b>
