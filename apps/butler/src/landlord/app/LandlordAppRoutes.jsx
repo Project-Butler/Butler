@@ -14,6 +14,7 @@ import { CommunityAppLayout } from './components/CommunityAppLayout/CommunityApp
 import { BuildingListPage } from './pages/BuildingListPage';
 import { ContractDetailPage } from './pages/ContractDetailPage';
 import { ContractEditPage } from './pages/ContractEditPage';
+import { ContractListPage } from './pages/ContractListPage';
 import { ContractRegisterPage } from './pages/ContractRegisterPage';
 import { DocumentBoxPage } from './pages/DocumentBoxPage';
 import { HomePage } from './pages/HomePage';
@@ -265,6 +266,7 @@ export const LandlordAppRoutes = ({ user, verifiedLegalDongCodes, onLogout, onUn
     />
     <Route path="/properties/:propertyId/verify" element={<VerifyRoute onRefreshMe={onRefreshMe} onUnauthorized={onUnauthorized} />} />
     {/* /contracts/:contractId 가 'new'를 계약 id 로 읽지 않게 앞에 둔다. */}
+    <Route path="/contracts" element={<ContractListPage onUnauthorized={onUnauthorized} />} />
     <Route path="/contracts/new" element={<ContractRegisterRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/contracts/:contractId" element={<ContractDetailRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/contracts/:contractId/edit" element={<ContractEditRoute onUnauthorized={onUnauthorized} />} />
