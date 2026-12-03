@@ -3,11 +3,11 @@ import { CheckChips } from '../CheckChips/CheckChips';
 
 export const MAX_QUERY_LENGTH = 50;
 
-// 하우스 로그 거르기(docs/24 시안 W-목록, U-05). 테두리 카드 대신 줄 두 개. [초기화] 버튼은 두지 않는다.
-// 1줄: 호실 선택(전체 호실 = 모든 집 기록) · 검색 · 유형 칩(여러 개) / 2줄: 방 칩(여러 개, 넘치면 가로로 민다).
+// 하우스 로그 거르기(docs/30 #388). 테두리 카드 대신 줄 두 개. [초기화] 버튼은 두지 않는다. 방 거르기는 두지 않는다(방은 입력할 때만).
+// 1줄: 호실 선택(전체 호실 = 모든 집 기록) · 검색 · 오른쪽 끝 주요 버튼(action) / 2줄: 유형 칩(여러 개).
 // - query: 검색창 글자(그대로). 보낼 값(앞뒤 공백 빼기·늦춰 보내기)은 쓰는 쪽이 정한다.
-// - propertyField: 호실 고르기 칸. types·rooms: 고른 값 배열. 빈 배열 = 전체.
-export const LogFilterCard = ({ query, onQueryChange, propertyField, typeOptions, types, onTypesChange, roomOptions, rooms, onRoomsChange }) => (
+// - propertyField: 호실 고르기 칸. types: 고른 값 배열. 빈 배열 = 전체. action: 첫 줄 오른쪽 끝 버튼([기록 추가]).
+export const LogFilterCard = ({ query, onQueryChange, propertyField, typeOptions, types, onTypesChange, action }) => (
   <section aria-label="기록 찾기" className="space-y-2.5">
     <div className="flex items-center gap-2.5">
       {propertyField}
@@ -33,11 +33,8 @@ export const LogFilterCard = ({ query, onQueryChange, propertyField, typeOptions
           </button>
         )}
       </label>
-      <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />
-      <CheckChips label="유형" options={typeOptions} values={types} onChange={onTypesChange} />
+      {action && <div className="ml-auto shrink-0">{action}</div>}
     </div>
-    <div className="overflow-x-auto">
-      <CheckChips label="방" options={roomOptions} values={rooms} onChange={onRoomsChange} showLabel />
-    </div>
+    <CheckChips label="유형" options={typeOptions} values={types} onChange={onTypesChange} />
   </section>
 );

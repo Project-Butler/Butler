@@ -513,21 +513,14 @@ describe('M08 하우스 로그', () => {
     await waitFor(() => expect(api.getManagementLogList).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'INSPECTION' })));
   });
 
-  it('방 칩(거르기 시트 안)은 전체 + 9가지 + 방 없음, 여러 개 고르면 쉼표로, 전체를 누르면 풀린다', async () => {
+  it('거르기 시트에는 호실만 있고 방 칩은 없다(#388), 목록도 방으로 거르지 않는다', async () => {
     renderAt('/landlord/logs');
-    // 방 칩 줄은 시안대로 상단 바 거르기 아이콘의 시트로 옮겼다(docs/24 Q5).
-    await userEvent.click(await within(banner()).findByRole('button', { name: '호실·방 거르기' }));
-    const chips = within(screen.getByRole('dialog', { name: '호실·방 거르기' })).getByRole('group', { name: '방' });
-    expect(within(chips).getAllByRole('button').map((chip) => chip.textContent)).toEqual([
-      '전체', '현관', '거실', '주방', '욕실·화장실', '침실', '다용도실', '베란다', '보일러실', '기타', '방 없음',
-    ]);
-    expect(within(chips).getByRole('button', { name: '전체' })).toHaveAttribute('aria-pressed', 'true');
-    await userEvent.click(within(chips).getByRole('button', { name: '방 없음' }));
-    await userEvent.click(within(chips).getByRole('button', { name: '주방' }));
-    expect(within(chips).getByRole('button', { name: '전체' })).toHaveAttribute('aria-pressed', 'false');
-    await waitFor(() => expect(api.getManagementLogList).toHaveBeenLastCalledWith(expect.objectContaining({ room: 'KITCHEN,NONE' })));
-    await userEvent.click(within(chips).getByRole('button', { name: '전체' }));
-    await waitFor(() => expect(api.getManagementLogList).toHaveBeenLastCalledWith(expect.objectContaining({ room: undefined })));
+    await userEvent.click(await within(banner()).findByRole('button', { name: '호실 거르기' }));
+    const dialog = screen.getByRole('dialog', { name: '호실 거르기' });
+    expect(within(dialog).queryByRole('group', { name: '방' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: '방 없음' })).toBeNull();
+    await waitFor(() => expect(api.getManagementLogList).toHaveBeenCalled());
+    expect(api.getManagementLogList.mock.calls.every(([params]) => params.room === undefined)).toBe(true);
   });
 
   it('기록 줄에 방을 보여 준다', async () => {
@@ -539,8 +532,8 @@ describe('M08 하우스 로그', () => {
 
   it('필터 아이콘으로 호실을 고르면 주소에 남긴다', async () => {
     renderAt('/landlord/logs');
-    await userEvent.click(await within(banner()).findByRole('button', { name: '호실·방 거르기' }));
-    const dialog = screen.getByRole('dialog', { name: '호실·방 거르기' });
+    await userEvent.click(await within(banner()).findByRole('button', { name: '호실 거르기' }));
+    const dialog = screen.getByRole('dialog', { name: '호실 거르기' });
     await userEvent.click(await within(dialog).findByRole('button', { name: '래미안 101동 102호' }));
     expect(where()).toBe('/landlord/logs?propertyId=p2');
     await waitFor(() => expect(api.getManagementLogList).toHaveBeenLastCalledWith(expect.objectContaining({ propertyId: 'p2' })));
