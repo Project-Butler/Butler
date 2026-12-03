@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatHomeDate, getElapsedPercent, getHeroHeadline, isEndedContract } from '../../src/tenant/utils/home';
+import { formatHomeDate, getElapsedPercent, getEndedOn, getHeroHeadline, isEndedContract } from '../../src/tenant/utils/home';
 
 const ACTIVE = { status: 'ACTIVE', startDate: '2026-01-01', endDate: '2026-12-31' };
 
@@ -26,5 +26,12 @@ describe('임차인 홈 도우미', () => {
     expect(isEndedContract({ ...ACTIVE, status: 'EXPIRED' })).toBe(true);
     expect(isEndedContract({ ...ACTIVE, endReason: 'SOLD' })).toBe(true);
     expect(isEndedContract(ACTIVE)).toBe(false);
+  });
+
+  it('getEndedOn: 해지는 해지일, 만료는 종료일, 소유 관계 끝남·진행 중은 null', () => {
+    expect(getEndedOn({ ...ACTIVE, status: 'TERMINATED', terminatedOn: '2026-06-30' })).toBe('2026-06-30');
+    expect(getEndedOn({ ...ACTIVE, status: 'EXPIRED' })).toBe('2026-12-31');
+    expect(getEndedOn({ ...ACTIVE, endReason: 'SOLD' })).toBeNull();
+    expect(getEndedOn(ACTIVE)).toBeNull();
   });
 });
