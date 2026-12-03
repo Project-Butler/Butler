@@ -7,9 +7,9 @@ import { formatNumber } from '../../utils/format';
 import { getLogTypeLabel, WRITABLE_TYPE_OPTIONS } from '../../utils/managementLog';
 import { ROOM_OPTIONS } from '../../../../shared/room';
 
-// 서버 검증(apps/api managementLogs controller)과 같은 범위
-const MAX_TITLE_LENGTH = 100;
-const MAX_CONTENT_LENGTH = 5000;
+// 서버 검증(apps/api managementLogs controller)과 같은 범위. 앱 기록 폼도 같이 쓴다.
+export const MAX_TITLE_LENGTH = 100;
+export const MAX_CONTENT_LENGTH = 5000;
 
 export const toLogForm = (log) => ({
   type: log.type,
