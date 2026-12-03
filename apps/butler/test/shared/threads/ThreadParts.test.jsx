@@ -56,6 +56,15 @@ describe('MessageList · MessageBubble', () => {
     expect(screen.getByTitle('견적서.pdf')).toBeInTheDocument();
   });
 
+  it('첨부가 1장이면 한 칸, 2장 이상이면 2칸 격자(1장에 빈 칸이 남아 말풍선이 넓어지지 않게)', () => {
+    const file = (id) => ({ id, fileName: `${id}.pdf`, mimeType: 'application/pdf', sizeBytes: 10 });
+    render(<MessageList myUserId={ME} messages={[msg('m1', { attachments: [file('a')] }), msg('m2', { attachments: [file('b'), file('c')] })]} />);
+    const [one, two] = screen.getAllByRole('list', { name: '첨부' });
+    expect(one.className).toMatch(/\bgrid-cols-1\b/);
+    expect(one.className).not.toMatch(/\bgrid-cols-2\b/);
+    expect(two.className).toMatch(/\bgrid-cols-2\b/);
+  });
+
   it('메시지가 없으면 빈 대화 안내', () => {
     render(<MessageList myUserId={ME} messages={[]} />);
     expect(screen.getByText('아직 메시지가 없어요. 먼저 인사를 건네 보세요.')).toBeInTheDocument();
