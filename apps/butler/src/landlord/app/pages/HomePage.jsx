@@ -17,13 +17,13 @@ const LIST_SIZE = 100;
 // 수리·점검 카드에 보여 줄 줄 수(나머지는 [확인 필요 N >] → 수리·점검 목록)
 const TICKET_ROWS = 4;
 
-// 카드 머리: 제목 왼쪽, 보조 글·꺾쇠 오른쪽(onClick 을 주면 오른쪽이 버튼).
-const CardHead = ({ title, aside, onClick }) => (
+// 카드 머리: 제목 왼쪽, 보조 글·꺾쇠 오른쪽(onClick 을 주면 오른쪽이 버튼, actionLabel 은 그 버튼의 스크린리더 이름).
+const CardHead = ({ title, aside, onClick, actionLabel }) => (
   <div className="flex items-center justify-between gap-2 pb-1">
     <h2 className="text-section font-bold text-ink">{title}</h2>
     {aside &&
       (onClick ? (
-        <button type="button" onClick={onClick} className="flex min-h-11 items-center font-num text-body tabular-nums text-ink-3">
+        <button type="button" onClick={onClick} aria-label={actionLabel} className="flex min-h-11 items-center font-num text-body tabular-nums text-ink-3">
           {aside}
           <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
         </button>
@@ -111,9 +111,15 @@ const NoticeCard = ({ notice, isLoading, error, goTo }) => (
   </Card>
 );
 
-const RentCard = ({ rent, today, error }) => (
+// 머리 오른쪽(건수·합계 ›)을 누르면 계약 목록으로 간다. 웹 홈 월세 카드 [모두 보기] → 계약 목록과 같은 흐름.
+const RentCard = ({ rent, today, error, onOpenContracts }) => (
   <Card tone="app">
-    <CardHead title={`${Number(today.slice(5, 7))}월 월세 입금 예정`} aside={rent && rent.count > 0 ? `${rent.count}건 · ${formatManwon(rent.total)}` : null} />
+    <CardHead
+      title={`${Number(today.slice(5, 7))}월 월세 입금 예정`}
+      aside={rent ? (rent.count > 0 ? `${rent.count}건 · ${formatManwon(rent.total)}` : '0건') : null}
+      onClick={onOpenContracts}
+      actionLabel="계약 목록 보기"
+    />
     {!rent && (error ? <p className="py-2 text-body text-crit-ink">{error.message}</p> : <PageSkeleton variant="text" rows={3} className="py-2" />)}
     {rent && rent.count === 0 && <p className="py-2 text-body text-ink-3">이번 달 월세 입금이 없어요</p>}
     {rent && rent.count > 0 && (
@@ -165,7 +171,7 @@ export const HomePage = ({ onUnauthorized }) => {
       <HeroCard today={today} board={board} />
       <TicketCard board={board} ticketList={ticketList} goTo={goTo} />
       <NoticeCard notice={board.notice} isLoading={contracts.isLoading} error={contracts.error} goTo={goTo} />
-      <RentCard rent={board.rent} today={today} error={contracts.error} />
+      <RentCard rent={board.rent} today={today} error={contracts.error} onOpenContracts={() => goTo('contracts')} />
     </div>
   );
 };
