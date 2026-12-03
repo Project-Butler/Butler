@@ -18,7 +18,8 @@ export const MessageBubble = ({ message, mine, onUnauthorized, tone = 'app' }) =
           <>
             {message.body && <p className="whitespace-pre-wrap break-words text-body">{message.body}</p>}
             {message.attachments.length > 0 && (
-              <ul className="grid grid-cols-2 gap-1.5">
+              // 사진 칸: 1장이면 한 칸, 2장 이상이면 2칸 격자. 1장에 2칸을 잡으면 빈 칸이 말풍선을 넓혀 "2장 중 1장"처럼 보인다.
+              <ul aria-label="첨부" className={`grid gap-1.5 ${message.attachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                 {message.attachments.map((document) => (
                   <li key={document.id} className="w-24">
                     <DocumentThumbnail document={document} onUnauthorized={onUnauthorized} />
