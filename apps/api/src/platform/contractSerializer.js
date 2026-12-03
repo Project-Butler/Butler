@@ -1,7 +1,7 @@
 // 계약 응답 직렬화(DB 의존 없음). 목록·상세·대시보드가 모두 이 함수를 쓴다(api-contract.md 4장).
 import { isContractReadOnly } from './contractRules.js';
 import { computeContractStatus, computeDaysUntilEnd } from './contractStatus.js';
-import { toDateOnlyString } from './dateUtils.js';
+import { formatDateKST, toDateOnlyString } from './dateUtils.js';
 import { toMoney } from './money.js';
 import { computeOwnershipVerificationStatus } from './ownershipStatus.js';
 import { toPropertySummary } from './propertySerializer.js';
@@ -70,6 +70,8 @@ export const toContractResponse = (contract, { viewer, todayKST, now = new Date(
     // 끝난 소유 관계는 인증이 남아 있어도 false다.
     landlordVerified: !ownership.endedAt && computeOwnershipVerificationStatus(ownership, now) === 'VERIFIED',
     endReason: ownership.endReason ?? null,
+    // 소유 관계가 끝난 날(KST 날짜). 매도·집주인 변경 등으로 끝난 계약에 끝난 날짜를 보여 주는 데 쓴다. 끝나지 않았으면 null.
+    ownershipEndedOn: ownership.endedAt ? formatDateKST(ownership.endedAt) : null,
     tenant: {
       name: contract.tenantName,
       phone: contract.tenantPhone,

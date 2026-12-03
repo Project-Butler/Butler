@@ -36,10 +36,10 @@ export const getElapsedPercent = (contract, today = getTodayKST()) => {
 // 끝난 계약: 소유 관계가 끝났거나 날짜가 지난 계약(만료·해지).
 export const isEndedContract = (contract) => orderOf(contract) === ENDED_ORDER;
 
-// 끝난 계약 한 줄에 붙이는 끝난 날. 해지는 해지일, 만료는 종료일.
-// 소유 관계가 끝나 끝난 계약은 날짜 대신 끝난 사유 문구가 붙으므로 null.
+// 끝난 계약 한 줄에 붙이는 끝난 날. 해지는 해지일, 만료는 종료일,
+// 매도·집주인 변경 등으로 소유 관계가 끝난 계약은 소유 관계가 끝난 날(서버 ownershipEndedOn).
 export const getEndedOn = (contract) => {
-  if (isEndedByOwnership(contract)) return null;
+  if (isEndedByOwnership(contract)) return contract.ownershipEndedOn ?? null;
   if (contract.status === 'TERMINATED') return contract.terminatedOn ?? null;
   if (contract.status === 'EXPIRED') return contract.endDate ?? null;
   return null;

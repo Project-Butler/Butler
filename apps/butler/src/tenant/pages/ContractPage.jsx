@@ -38,13 +38,15 @@ const ContractHead = ({ contract }) => (
   </Card>
 );
 
-// 계약 조건 카드: 보증금 · 월세(입금일) · 기간 · 남은 기간 · 해지일 · 해지 사유 · 임대인.
-// 전세는 월세 줄이 없고, 끝난 계약은 남은 기간 줄이 없다. 기간은 계약서대로 두고, 해지된 계약만 해지일(·사유) 줄을 더한다.
+// 계약 조건 카드: 보증금 · 월세(입금일) · 기간 · 남은 기간 · 해지일 · 해지 사유 · 끝난 날 · 임대인.
+// 전세는 월세 줄이 없고, 끝난 계약은 남은 기간 줄이 없다. 기간은 계약서대로 두고,
+// 해지된 계약은 해지일(·사유) 줄을, 매도·집주인 변경 등으로 소유 관계가 끝난 계약은 끝난 날 줄을 더한다.
 const ContractConditions = ({ contract }) => {
   const terms = toContractTerms(contract);
   const rentDay = formatRentDay(terms.rentPaymentDay);
   const daysLeft = isEndedContract(contract) ? null : daysBetween(getTodayKST(), terms.endDate);
   const isTerminated = contract.status === 'TERMINATED' && Boolean(contract.terminatedOn);
+  const ownershipEndedOn = isEndedByOwnership(contract) ? contract.ownershipEndedOn : null;
   return (
     <section aria-label="계약 조건" className="rounded-panel bg-surface px-4 py-3">
       <h2 className="pb-1 pt-1 text-section font-bold text-ink">계약 조건</h2>
@@ -66,6 +68,7 @@ const ContractConditions = ({ contract }) => {
             {contract.terminationReason}
           </Row>
         )}
+        {ownershipEndedOn && <Row label="끝난 날">{formatDotDate(ownershipEndedOn)}</Row>}
         {terms.landlordName && (
           <Row label="임대인" numeric={false}>
             {terms.landlordName}
