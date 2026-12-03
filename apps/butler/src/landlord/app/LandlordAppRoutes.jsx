@@ -17,6 +17,7 @@ import { ContractEditPage } from './pages/ContractEditPage';
 import { ContractListPage } from './pages/ContractListPage';
 import { ContractRegisterPage } from './pages/ContractRegisterPage';
 import { DocumentBoxPage } from './pages/DocumentBoxPage';
+import { FormerPropertyListPage } from './pages/FormerPropertyListPage';
 import { HomePage } from './pages/HomePage';
 import { ManagementLogDetailPage } from './pages/ManagementLogDetailPage';
 import { ManagementLogFormPage } from './pages/ManagementLogFormPage';
@@ -150,6 +151,13 @@ const ManagementLogFormRoute = ({ onUnauthorized }) => {
   );
 };
 
+// 호실 목록(/properties). 앱은 예전 소유(?relation=FORMER_OWNER)만 화면이 있고, 그 밖은 내 자산으로 보낸다(#378).
+const PropertyListRoute = ({ onUnauthorized }) => {
+  const [searchParams] = useSearchParams();
+  if (searchParams.get('relation') !== 'FORMER_OWNER') return <Navigate to={buildLocation('buildingList')} replace />;
+  return <FormerPropertyListPage onUnauthorized={onUnauthorized} />;
+};
+
 const ManagementLogListRoute = ({ onUnauthorized }) => {
   const [searchParams] = useSearchParams();
   return <ManagementLogListPage propertyId={searchParams.get('propertyId') ?? undefined} onUnauthorized={onUnauthorized} />;
@@ -258,6 +266,7 @@ const ThreadRoute = ({ user, onUnauthorized }) => {
 export const LandlordAppRoutes = ({ user, verifiedLegalDongCodes, onLogout, onUnauthorized, onRefreshMe }) => (
   <Routes>
     <Route path="/properties/new" element={<PropertyRegisterPage onUnauthorized={onUnauthorized} />} />
+    <Route path="/properties" element={<PropertyListRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/properties/:propertyId/logs/new" element={<ManagementLogFormRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/buildings" element={<BuildingListRoute user={user} onUnauthorized={onUnauthorized} />} />
     <Route
