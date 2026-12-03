@@ -140,12 +140,14 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
     expect(lastListParams().room).toBeUndefined();
   });
 
-  it('[기록 추가]는 거르기 첫 줄(호실·검색과 같은 줄) 오른쪽에 있다(#388)', async () => {
+  it('[기록 추가]는 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽, 검색은 기록 목록 머리에 있다(#388)', async () => {
     renderPage({ propertyId: 'p1' });
     await screen.findByText('주방 수전 교체');
     const filters = screen.getByRole('region', { name: '기록 찾기' });
     const button = within(filters).getByRole('button', { name: '기록 추가' });
-    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('searchbox', { name: '검색' }));
+    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('combobox', { name: '호실' }));
+    expect(within(filters).queryByRole('searchbox')).toBeNull();
+    expect(within(screen.getByRole('region', { name: '기록' })).getByRole('searchbox', { name: '검색' })).toBeInTheDocument();
   });
 
   it('검색어는 앞뒤 공백을 빼고 잠시 뒤에 보내고, ×로 지운다', async () => {

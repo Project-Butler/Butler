@@ -5,7 +5,8 @@ import { AllHomesTimeline } from '../components/AllHomesTimeline/AllHomesTimelin
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { HouseLogTimeline } from '../components/HouseLogTimeline/HouseLogTimeline';
 import { HouseLogTodo } from '../components/HouseLogTodo/HouseLogTodo';
-import { LogFilterCard, MAX_QUERY_LENGTH } from '../components/LogFilterCard/LogFilterCard';
+import { LogFilterCard } from '../components/LogFilterCard/LogFilterCard';
+import { LogSearchField, MAX_QUERY_LENGTH } from '../components/LogSearchField/LogSearchField';
 import { LogFormModal } from '../components/LogFormModal/LogFormModal';
 import { LogInspector } from '../components/LogInspector/LogInspector';
 import { LogPictogram } from '../components/LogPictogram/LogPictogram';
@@ -367,10 +368,11 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
   // 기록 목록(왼쪽 아래)과 기록 상세(오른쪽 아래)는 한 집·모든 집 화면이 같이 쓴다.
   const recordList = (
     <section aria-label="기록" className="logs-page__table-wrap min-w-0">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <h2 className="text-section font-bold text-ink">기록</h2>
         {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
-        <span className="ml-auto text-body text-ink-3">최근 날짜 순</span>
+        <LogSearchField query={query} onQueryChange={setQuery} />
+        <span className="ml-4 shrink-0 text-body text-ink-3">최근 날짜 순</span>
       </div>
       <ManagementLogTable
         key={`${propertyId}-${type}-${q}-${reloadKey}`}
@@ -417,8 +419,6 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
     body = (
       <>
         <LogFilterCard
-          query={query}
-          onQueryChange={setQuery}
           propertyField={propertyField}
           typeOptions={TYPE_FILTER_OPTIONS}
           types={types}
