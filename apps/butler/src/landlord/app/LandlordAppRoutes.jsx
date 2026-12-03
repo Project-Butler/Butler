@@ -19,6 +19,7 @@ import { DocumentBoxPage } from './pages/DocumentBoxPage';
 import { FormerPropertyListPage } from './pages/FormerPropertyListPage';
 import { HomePage } from './pages/HomePage';
 import { ManagementLogDetailPage } from './pages/ManagementLogDetailPage';
+import { ManagementLogFormPage } from './pages/ManagementLogFormPage';
 import { ManagementLogListPage } from './pages/ManagementLogListPage';
 import { MyInfoPage } from './pages/MyInfoPage';
 import { PropertyDetailPage } from './pages/PropertyDetailPage';
@@ -130,6 +131,23 @@ const TenantInviteRoute = ({ onUnauthorized }) => {
 const ManagementLogDetailRoute = ({ onUnauthorized }) => {
   const { logId } = useParams();
   return <ManagementLogDetailPage key={logId} logId={logId} onUnauthorized={onUnauthorized} />;
+};
+
+// 하우스 로그 기록 추가·수정(#378, 하단 탭 없는 전체 화면). 추가는 /logs/new(?propertyId= 미리 고름),
+// 호실 상세에서 열면 /properties/:propertyId/logs/new(호실 잠금), 수정은 /logs/:logId/edit.
+const ManagementLogFormRoute = ({ onUnauthorized }) => {
+  const { logId, propertyId: lockedPropertyId } = useParams();
+  const [searchParams] = useSearchParams();
+  const propertyId = lockedPropertyId ?? searchParams.get('propertyId') ?? undefined;
+  return (
+    <ManagementLogFormPage
+      key={logId ?? `new-${propertyId}`}
+      logId={logId}
+      propertyId={propertyId}
+      isPropertyLocked={Boolean(lockedPropertyId)}
+      onUnauthorized={onUnauthorized}
+    />
+  );
 };
 
 // 호실 목록(/properties). 앱은 예전 소유(?relation=FORMER_OWNER)만 화면이 있고, 그 밖은 내 자산으로 보낸다(#378).
@@ -248,6 +266,7 @@ export const LandlordAppRoutes = ({ user, verifiedLegalDongCodes, onLogout, onUn
   <Routes>
     <Route path="/properties/new" element={<PropertyRegisterPage onUnauthorized={onUnauthorized} />} />
     <Route path="/properties" element={<PropertyListRoute onUnauthorized={onUnauthorized} />} />
+    <Route path="/properties/:propertyId/logs/new" element={<ManagementLogFormRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/buildings" element={<BuildingListRoute user={user} onUnauthorized={onUnauthorized} />} />
     <Route
       path="/properties/:propertyId"
@@ -260,7 +279,10 @@ export const LandlordAppRoutes = ({ user, verifiedLegalDongCodes, onLogout, onUn
     <Route path="/contracts/:contractId/edit" element={<ContractEditRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/contracts/:contractId/invite" element={<TenantInviteRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/logs" element={<ManagementLogListRoute onUnauthorized={onUnauthorized} />} />
+    {/* /logs/:logId 가 'new'를 기록 id 로 읽지 않게 앞에 둔다. */}
+    <Route path="/logs/new" element={<ManagementLogFormRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/logs/:logId" element={<ManagementLogDetailRoute onUnauthorized={onUnauthorized} />} />
+    <Route path="/logs/:logId/edit" element={<ManagementLogFormRoute onUnauthorized={onUnauthorized} />} />
     <Route path="/tickets" element={<TicketListRoute onUnauthorized={onUnauthorized} />} />
     {/* /tickets/:ticketId 가 'new'를 요청 id 로 읽지 않게 앞에 둔다. */}
     <Route path="/tickets/new" element={<TicketRegisterRoute onUnauthorized={onUnauthorized} />} />

@@ -23,6 +23,10 @@ const api = vi.hoisted(() => ({
   getPropertyDocumentBox: vi.fn(),
   postDocumentDownloadUrl: vi.fn(),
   getDocumentList: vi.fn(),
+  // 하우스 로그 기록 추가 화면(#378)으로 이동하면 그려진다
+  postManagementLog: vi.fn(),
+  patchManagementLog: vi.fn(),
+  getManagementLog: vi.fn(),
 }));
 vi.mock('@butler/api-client', () => api);
 
