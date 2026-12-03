@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingArt, Button, Card, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { getDocumentList, postDocumentDownloadUrl } from '@butler/api-client';
 import { ContractStatusText } from '../../shared/ContractStatusText';
-import { daysBetween, formatManwon, formatPeriod, formatRentDay, getLeaseTypeLabel, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
+import { daysBetween, formatDotDate, formatManwon, formatPeriod, formatRentDay, getLeaseTypeLabel, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
 import { NoticeBox } from '../../shared/NoticeBox';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
 import { useGetContract } from '../../shared/useGetContract';
@@ -38,11 +38,13 @@ const ContractHead = ({ contract }) => (
   </Card>
 );
 
-// 계약 조건 카드: 보증금 · 월세(입금일) · 기간 · 남은 기간 · 임대인. 전세는 월세 줄이 없고, 끝난 계약은 남은 기간 줄이 없다.
+// 계약 조건 카드: 보증금 · 월세(입금일) · 기간 · 남은 기간 · 해지일 · 해지 사유 · 임대인.
+// 전세는 월세 줄이 없고, 끝난 계약은 남은 기간 줄이 없다. 기간은 계약서대로 두고, 해지된 계약만 해지일(·사유) 줄을 더한다.
 const ContractConditions = ({ contract }) => {
   const terms = toContractTerms(contract);
   const rentDay = formatRentDay(terms.rentPaymentDay);
   const daysLeft = isEndedContract(contract) ? null : daysBetween(getTodayKST(), terms.endDate);
+  const isTerminated = contract.status === 'TERMINATED' && Boolean(contract.terminatedOn);
   return (
     <section aria-label="계약 조건" className="rounded-panel bg-surface px-4 py-3">
       <h2 className="pb-1 pt-1 text-section font-bold text-ink">계약 조건</h2>
@@ -58,6 +60,12 @@ const ContractConditions = ({ contract }) => {
         )}
         <Row label="기간">{formatPeriod(terms.startDate, terms.endDate)}</Row>
         {daysLeft != null && daysLeft >= 0 && <Row label="남은 기간">{daysLeft.toLocaleString('ko-KR')}일</Row>}
+        {isTerminated && <Row label="해지일">{formatDotDate(contract.terminatedOn)}</Row>}
+        {isTerminated && contract.terminationReason && (
+          <Row label="해지 사유" numeric={false}>
+            {contract.terminationReason}
+          </Row>
+        )}
         {terms.landlordName && (
           <Row label="임대인" numeric={false}>
             {terms.landlordName}

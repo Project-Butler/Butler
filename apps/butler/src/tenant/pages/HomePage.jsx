@@ -3,11 +3,11 @@ import { BuildingArt, Button, Card, PageSkeleton } from '@butler/ui';
 import { getContractList, getTicketList } from '@butler/api-client';
 import { ChevronRight, FileText, Plus } from 'lucide-react';
 import { ContractStatusText } from '../../shared/ContractStatusText';
-import { formatDday, formatMonthDay, formatPeriod, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
+import { formatDday, formatDotDate, formatMonthDay, formatPeriod, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
 import { TicketRow } from '../components/TicketRow/TicketRow';
 import { useLoad } from '../hooks/useLoad';
 import { contractPath, TICKET_NEW_PATH, ticketPath } from '../routes';
-import { formatHomeDate, getElapsedPercent, getHeroHeadline, getNextRentDays, isEndedContract, sortTenantContracts } from '../utils/home';
+import { formatHomeDate, getElapsedPercent, getEndedOn, getHeroHeadline, getNextRentDays, isEndedContract, sortTenantContracts } from '../utils/home';
 import { toRequestableHomes } from '../utils/tickets';
 
 // 임차인에게 보이는 계약은 서버가 정한다(연결된 계약만). 한 사람이 가진 계약은 몇 건뿐이라 한 번에 받는다.
@@ -44,8 +44,10 @@ const BuildingTile = ({ index }) => (
 );
 
 // 끝난 계약은 흐린 한 줄 카드로 맨 아래. 누르면 계약서 화면.
+// 해지·만료는 끝난 날(해지일·종료일)을, 소유 관계가 끝난 계약은 끝난 사유를 상태 옆에 붙인다.
 const EndedContractCard = ({ contract, index, onOpen }) => {
   const endedNotice = isEndedByOwnership(contract) ? getTenantEndedNotice(contract.endReason) : null;
+  const endedOn = getEndedOn(contract);
   return (
     <section aria-label={contract.property?.displayName} className="rounded-panel bg-surface px-4 py-3 opacity-75">
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 text-left">
@@ -54,6 +56,12 @@ const EndedContractCard = ({ contract, index, onOpen }) => {
           <span className="block truncate text-m-card font-bold text-ink">{contract.property?.displayName}</span>
           <span className="block text-m-label text-ink-3">
             <ContractStatusText contract={contract} className="text-m-label" />
+            {endedOn && (
+              <>
+                {' · '}
+                <span className="font-num tabular-nums">{formatDotDate(endedOn)}</span>
+              </>
+            )}
             {endedNotice && (
               <>
                 {' · '}

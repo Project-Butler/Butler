@@ -48,6 +48,7 @@ export const ContractTermination = ({ contract, onTerminated, onCancel, onUnauth
         <TextField
           label="사유 (선택)"
           placeholder="예: 임차인 요청으로 조기 해지"
+          hint="임차인에게도 보여요."
           maxLength={MAX_REASON_LENGTH}
           value={reason}
           onChange={(event) => setReason(event.target.value)}
