@@ -212,7 +212,7 @@ const ContractSummaryCard = ({ hookOptions, upcomingCount }) => {
   );
 };
 
-// 계약 목록(S-01, docs/25 시안 W-목록): 위 줄 오른쪽 [계약 등록](D-01) → 상태 칩(개수) · 정렬 안내 →
+// 계약 목록(S-01, docs/25 시안 W-목록): 상태 칩(개수) 줄 오른쪽 끝 [계약 등록](docs/30 윗줄 규칙) →
 // 왼쪽 계약 줄 1.95 : 오른쪽 요약 회색 카드 1.
 export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
   const hookOptions = { onUnauthorized };
@@ -227,20 +227,19 @@ export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
 
   return (
     <div className="contracts-page w-full space-y-5 pb-10">
-      <div className="flex justify-end">
-        <Button size="h44" onClick={() => onNavigate('contractRegister')}>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="계약 상태">
+          {CONTRACT_FILTERS.map((item, index) => (
+            <FilterChip key={item.key} selected={item.key === filterKey} onClick={() => setFilterKey(item.key)}>
+              {item.label}
+              {counts[index] != null && <b className="ml-1 font-num font-bold tabular-nums">{counts[index]}</b>}
+            </FilterChip>
+          ))}
+        </div>
+        <Button size="h44" className="shrink-0" onClick={() => onNavigate('contractRegister')}>
           <Plus size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
           계약 등록
         </Button>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="계약 상태">
-        {CONTRACT_FILTERS.map((item, index) => (
-          <FilterChip key={item.key} selected={item.key === filterKey} onClick={() => setFilterKey(item.key)}>
-            {item.label}
-            {counts[index] != null && <b className="ml-1 font-num font-bold tabular-nums">{counts[index]}</b>}
-          </FilterChip>
-        ))}
-        <span className="ml-auto text-label text-ink-3">종료일 가까운 순</span>
       </div>
       <div className="grid grid-cols-home items-start gap-7">
         <section aria-label="계약 목록">
