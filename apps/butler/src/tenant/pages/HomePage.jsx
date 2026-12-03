@@ -44,7 +44,7 @@ const BuildingTile = ({ index }) => (
 );
 
 // 끝난 계약은 흐린 한 줄 카드로 맨 아래. 누르면 계약서 화면.
-// 해지·만료는 끝난 날(해지일·종료일)을, 소유 관계가 끝난 계약은 끝난 사유를 상태 옆에 붙인다.
+// 상태 옆에 끝난 날(해지일·종료일·소유 관계가 끝난 날)을 붙이고, 소유 관계가 끝난 계약은 끝난 사유를 다음 줄에 둔다.
 const EndedContractCard = ({ contract, index, onOpen }) => {
   const endedNotice = isEndedByOwnership(contract) ? getTenantEndedNotice(contract.endReason) : null;
   const endedOn = getEndedOn(contract);
@@ -62,13 +62,8 @@ const EndedContractCard = ({ contract, index, onOpen }) => {
                 <span className="font-num tabular-nums">{formatDotDate(endedOn)}</span>
               </>
             )}
-            {endedNotice && (
-              <>
-                {' · '}
-                <span>{endedNotice}</span>
-              </>
-            )}
           </span>
+          {endedNotice && <span className="mt-0.5 block text-m-label text-ink-3">{endedNotice}</span>}
         </span>
         <ChevronRight size={16} strokeWidth={1.8} className="shrink-0 text-slot" aria-hidden="true" />
       </button>

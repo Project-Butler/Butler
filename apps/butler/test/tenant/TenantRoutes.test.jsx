@@ -181,13 +181,14 @@ describe('임차인 홈(E1)', () => {
   });
 
   it('매도로 끝난 계약(#295): 칩 만료 · 사유 한 줄, 끝난 계약 쪽으로 정렬, 바로가기 없음', async () => {
-    const sold = { ...CONTRACT, id: 'c-sold', property: { id: 'p-1', displayName: '잠실엘스 101동 1203호' }, endReason: 'SOLD', nextRentPaymentDate: null };
+    const sold = { ...CONTRACT, id: 'c-sold', property: { id: 'p-1', displayName: '잠실엘스 101동 1203호' }, endReason: 'SOLD', ownershipEndedOn: '2026-11-30', nextRentPaymentDate: null };
     const next = { ...CONTRACT, id: 'c-new', property: { id: 'p-1', displayName: '잠실엘스 101동 1203호 (새 임대인)' }, endDate: '2029-11-30', landlord: { name: '박새주' } };
     api.getContractList.mockResolvedValue({ data: [sold], meta: {} });
     const { unmount } = renderAt('/tenant/home');
     const card = await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
     expect(within(card).getByText('만료')).toBeInTheDocument();
     expect(within(card).queryByText('계약 중')).not.toBeInTheDocument();
+    expect(within(card).getByText('2026.11.30')).toBeInTheDocument();
     expect(within(card).getByText('임대인이 매도 처리했어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /요청하기/ })).not.toBeInTheDocument();
     unmount();
@@ -215,11 +216,14 @@ describe('임차인 홈(E1)', () => {
 });
 
 describe('임차인 계약서(E2)', () => {
-  it('매도로 끝난 계약은 위쪽에 사유 안내(#295)', async () => {
-    api.getContract.mockResolvedValue({ ...CONTRACT, endReason: 'SUPERSEDED' });
+  it('매도로 끝난 계약은 위쪽에 사유 안내(#295)와 계약 조건에 끝난 날', async () => {
+    api.getContract.mockResolvedValue({ ...CONTRACT, endReason: 'SUPERSEDED', ownershipEndedOn: '2026-11-30' });
     api.getDocumentList.mockResolvedValue({ data: [], meta: {} });
     renderAt('/tenant/contracts/c-1');
     expect(await screen.findByText('집주인이 바뀌었어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
+    const terms = screen.getByRole('region', { name: '계약 조건' });
+    expect(within(terms).getByText('끝난 날')).toBeInTheDocument();
+    expect(within(terms).getByText('2026.11.30')).toBeInTheDocument();
   });
 
   it('소유 관계가 살아 있는 계약은 안내가 없다', async () => {
@@ -227,6 +231,7 @@ describe('임차인 계약서(E2)', () => {
     renderAt('/tenant/contracts/c-1');
     expect(await screen.findByText('5,000만 원')).toBeInTheDocument();
     expect(screen.queryByText(/기록으로만 남아요/)).not.toBeInTheDocument();
+    expect(screen.queryByText('끝난 날')).not.toBeInTheDocument();
   });
 
   it('금액 · 기간 · 임대인과 공유받은 계약서(PDF 줄 · 사진 격자). 올리기 버튼·하단 탭은 없다', async () => {

@@ -28,9 +28,10 @@ describe('임차인 홈 도우미', () => {
     expect(isEndedContract(ACTIVE)).toBe(false);
   });
 
-  it('getEndedOn: 해지는 해지일, 만료는 종료일, 소유 관계 끝남·진행 중은 null', () => {
+  it('getEndedOn: 해지는 해지일, 만료는 종료일, 소유 관계 끝남은 끝난 날, 진행 중은 null', () => {
     expect(getEndedOn({ ...ACTIVE, status: 'TERMINATED', terminatedOn: '2026-06-30' })).toBe('2026-06-30');
     expect(getEndedOn({ ...ACTIVE, status: 'EXPIRED' })).toBe('2026-12-31');
+    expect(getEndedOn({ ...ACTIVE, endReason: 'SOLD', ownershipEndedOn: '2026-11-30' })).toBe('2026-11-30');
     expect(getEndedOn({ ...ACTIVE, endReason: 'SOLD' })).toBeNull();
     expect(getEndedOn(ACTIVE)).toBeNull();
   });

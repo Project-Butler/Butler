@@ -223,6 +223,7 @@ describe('계약 서비스', { skip: dbTestSkip }, () => {
     const user = await fixture.createUser();
     const { ownership } = await createOwnedUnit(user);
     const contract = await createContract(user, contractInput(ownership.id));
+    assert.equal(contract.ownershipEndedOn, null);
     await prisma.ownership.update({ where: { id: ownership.id }, data: { endedAt: new Date(), endReason: 'SOLD' } });
     const ended = { ...LIST_DEFAULTS, statuses: ['EXPIRED', 'TERMINATED'] };
 
@@ -230,6 +231,7 @@ describe('계약 서비스', { skip: dbTestSkip }, () => {
     const { items } = await findContracts(user, { ...ended, includeEndedOwnership: true });
     assert.deepEqual(items.map(({ id }) => id), [contract.id]);
     assert.equal(items[0].endReason, 'SOLD');
+    assert.equal(items[0].ownershipEndedOn, getTodayKST());
     const current = await findContracts(user, { ...LIST_DEFAULTS, statuses: [items[0].status], activeOwnership: true });
     assert.equal(current.items.length, 0);
   });
