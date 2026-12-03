@@ -122,26 +122,32 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
     vi.mocked(getManagementLogList).mockResolvedValue(page([log(), log({ id: 'log-2', room: null, title: '관리비 확인', type: 'NOTE', cost: null })]));
   });
 
-  it('유형·방은 여러 개, 아무것도 안 고르면 전체에 체크, 전체를 누르면 그 줄이 풀린다', async () => {
+  it('유형은 여러 개, 아무것도 안 고르면 전체에 체크, 전체를 누르면 풀린다. 방 거르기는 없다(#388)', async () => {
     renderPage({ propertyId: 'p1' });
     await screen.findByText('주방 수전 교체');
     const typeRow = screen.getByRole('group', { name: '유형' });
-    const roomRow = screen.getByRole('group', { name: '방' });
+    expect(screen.queryByRole('group', { name: '방' })).toBeNull();
     expect(within(typeRow).getByRole('checkbox', { name: '전체' })).toHaveAttribute('aria-checked', 'true');
-    expect(within(roomRow).getAllByRole('checkbox')).toHaveLength(11);
 
     await userEvent.click(within(typeRow).getByRole('checkbox', { name: '메모' }));
     await userEvent.click(within(typeRow).getByRole('checkbox', { name: '수리' }));
     expect(within(typeRow).getByRole('checkbox', { name: '전체' })).toHaveAttribute('aria-checked', 'false');
     await waitFor(() => expect(lastListParams()).toMatchObject({ propertyId: 'p1', type: 'REPAIR,NOTE' }));
 
-    await userEvent.click(within(roomRow).getByRole('checkbox', { name: '방 없음' }));
-    await userEvent.click(within(roomRow).getByRole('checkbox', { name: '주방' }));
-    await waitFor(() => expect(lastListParams()).toMatchObject({ type: 'REPAIR,NOTE', room: 'KITCHEN,NONE' }));
-
     await userEvent.click(within(typeRow).getByRole('checkbox', { name: '전체' }));
     expect(within(typeRow).getByRole('checkbox', { name: '전체' })).toHaveAttribute('aria-checked', 'true');
-    await waitFor(() => expect(lastListParams()).toMatchObject({ type: undefined, room: 'KITCHEN,NONE' }));
+    await waitFor(() => expect(lastListParams()).toMatchObject({ type: undefined }));
+    expect(lastListParams().room).toBeUndefined();
+  });
+
+  it('[기록 추가]는 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽, 검색은 기록 목록 머리에 있다(#388)', async () => {
+    renderPage({ propertyId: 'p1' });
+    await screen.findByText('주방 수전 교체');
+    const filters = screen.getByRole('region', { name: '기록 찾기' });
+    const button = within(filters).getByRole('button', { name: '기록 추가' });
+    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('combobox', { name: '호실' }));
+    expect(within(filters).queryByRole('searchbox')).toBeNull();
+    expect(within(screen.getByRole('region', { name: '기록' })).getByRole('searchbox', { name: '검색' })).toBeInTheDocument();
   });
 
   it('검색어는 앞뒤 공백을 빼고 잠시 뒤에 보내고, ×로 지운다', async () => {
@@ -180,9 +186,9 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
     renderPage({ propertyId: 'p1' });
     await screen.findByText('주방 수전 교체');
     vi.mocked(getManagementLogList).mockResolvedValue(page([]));
-    await userEvent.click(within(screen.getByRole('group', { name: '방' })).getByRole('checkbox', { name: '보일러실' }));
+    await userEvent.click(within(screen.getByRole('group', { name: '유형' })).getByRole('checkbox', { name: '점검' }));
     expect(await screen.findByText('조건에 맞는 기록이 없어요')).toBeInTheDocument();
-    expect(screen.getByText('검색어나 방·유형을 바꿔 보세요.')).toBeInTheDocument();
+    expect(screen.getByText('검색어나 유형을 바꿔 보세요.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /초기화/ })).not.toBeInTheDocument();
   });
 });

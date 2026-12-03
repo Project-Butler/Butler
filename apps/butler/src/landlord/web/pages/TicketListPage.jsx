@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Building2, ChevronDown, ChevronRight, Paperclip, Plus, SearchX, Wrench } from 'lucide-react';
 import { Button, PageSkeleton, TicketPictogram } from '@butler/ui';
-import { getRoomLabel, ROOM_FILTER_OPTIONS } from '../../../shared/room';
+import { getRoomLabel } from '../../../shared/room';
 import { getTicketCategoryLabel, TICKET_CATEGORY_OPTIONS } from '../../../shared/ticketLabels';
 import { TicketStatusText } from '../../../shared/TicketStatusText';
 import { EmptyState } from '../components/EmptyState/EmptyState';
@@ -26,9 +26,9 @@ const EMPTY_TEXT = {
 };
 
 // 상태별 개수(GET /tickets?status=…&size=1 의 meta.total). 호실·분류·방 거르기는 같이 건다.
-const useGetTicketCounts = ({ propertyId, category, room, reloadKey }, { onUnauthorized }) => {
+const useGetTicketCounts = ({ propertyId, category, reloadKey }, { onUnauthorized }) => {
   const options = { onUnauthorized };
-  const base = { propertyId, category, room, size: 1 };
+  const base = { propertyId, category, size: 1 };
   const lists = {
     todo: useGetTicketList({ ...base, status: TICKET_STATUS_SEGMENTS[0].status }, options),
     all: useGetTicketList({ ...base, status: undefined }, options),
@@ -88,9 +88,9 @@ const TicketRow = ({ ticket, isSelected, onSelect }) => {
   );
 };
 
-const TicketList = ({ propertyId, status, category, room, selectedId, onSelect, emptyText, hasFilter, onUnauthorized }) => {
+const TicketList = ({ propertyId, status, category, selectedId, onSelect, emptyText, hasFilter, onUnauthorized }) => {
   const [page, setPage] = useState(1);
-  const { data, error, isLoading, refetch } = useGetTicketList({ propertyId, status, category, room, page, size: PAGE_SIZE }, { onUnauthorized });
+  const { data, error, isLoading, refetch } = useGetTicketList({ propertyId, status, category, page, size: PAGE_SIZE }, { onUnauthorized });
   const items = data?.items ?? [];
 
   if (error && !data) return <NoticeBox className="mt-2">{error.message}</NoticeBox>;
@@ -123,7 +123,7 @@ const TicketList = ({ propertyId, status, category, room, selectedId, onSelect, 
 };
 
 // PC 유지보수 요청(docs/24 시안 W-목록, 기능은 docs/10 D4·D17·HL U-10 그대로). 칩 거르기 줄 아래 왼쪽 목록(카드 없음) 1.95 : 오른쪽 회색 상세 카드 1.
-// - propertyId: 주소의 ?propertyId=(호실 거르기). 상태·분류·방은 화면 안에서만.
+// - propertyId: 주소의 ?propertyId=(호실 거르기). 상태·분류는 화면 안에서만(방 거르기는 두지 않는다, #388).
 // - selectedTicketId: /tickets/:ticketId 로 들어온 요청(오른쪽 패널). navKey: 주소 이동마다 바뀌는 값(같은 주소 재진입 감지). completeOnOpen: 앱 목록처럼 완료 팝업을 바로 연다.
 // - isRegisterOpen: /tickets/new(요청 등록 팝업). onOpenRegister·onCloseRegister 로 주소를 바꾼다.
 export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeOnOpen = false, isRegisterOpen = false, onOpenRegister, onCloseRegister, onNavigate, onUnauthorized }) => {
@@ -132,7 +132,6 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
   const activePropertyIds = toActivePropertyIds(owned.data?.items);
   const [segmentKey, setSegmentKey] = useState('todo');
   const [categories, setCategories] = useState([]);
-  const [rooms, setRooms] = useState([]);
   const [selectedId, setSelectedId] = useState(selectedTicketId ?? null);
   const [completing, setCompleting] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -145,8 +144,7 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
 
   const segment = findTicketSegment(segmentKey);
   const category = toFilterParam(TICKET_CATEGORY_OPTIONS, categories);
-  const room = toFilterParam(ROOM_FILTER_OPTIONS, rooms);
-  const counts = useGetTicketCounts({ propertyId, category, room, reloadKey }, { onUnauthorized });
+  const counts = useGetTicketCounts({ propertyId, category, reloadKey }, { onUnauthorized });
   // 표·개수를 다시 받고, 사이드바 숫자·종도 다시 세게 한다(주소가 그대로라 레이아웃이 모른다).
   const refreshBadges = useBadgeRefresh();
   const reload = useCallback(() => {
@@ -200,13 +198,7 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
 
   return (
     <div className="tickets-page w-full space-y-6 pb-10">
-      {/* 화면 이름은 상단 바에 있다(§6-2). 주요 버튼은 거르기 줄 위 오른쪽 끝(셸 상단 바에는 화면별 버튼 자리가 아직 없다). */}
-      <div className="flex justify-end">
-        <Button size="h44" onClick={onOpenRegister}>
-          <Plus size={16} strokeWidth={2.2} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
-          요청 등록
-        </Button>
-      </div>
+      {/* 화면 이름은 상단 바에 있다(§6-2). 주요 버튼은 거르기 첫 줄 오른쪽 끝(docs/30 #388). */}
       {owned.error && <NoticeBox>{owned.error.message}</NoticeBox>}
       <TicketFilterCard
         propertyField={propertyField}
@@ -216,9 +208,12 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
         categoryOptions={TICKET_CATEGORY_OPTIONS}
         categories={categories}
         onCategoriesChange={setCategories}
-        roomOptions={ROOM_FILTER_OPTIONS}
-        rooms={rooms}
-        onRoomsChange={setRooms}
+        action={
+          <Button size="h44" onClick={onOpenRegister}>
+            <Plus size={16} strokeWidth={2.2} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
+            요청 등록
+          </Button>
+        }
       />
       <div className="grid grid-cols-home items-start gap-7">
         <section aria-label="요청 목록" className="tickets-page__table-wrap min-w-0">
@@ -228,15 +223,14 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
             <span className="ml-auto text-body text-ink-3">최근 요청 순</span>
           </div>
           <TicketList
-            key={`${propertyId}-${segment.key}-${category}-${room}-${reloadKey}`}
+            key={`${propertyId}-${segment.key}-${category}-${reloadKey}`}
             propertyId={propertyId}
             status={segment.status}
             category={category}
-            room={room}
             selectedId={selectedId}
             onSelect={setSelectedId}
             emptyText={EMPTY_TEXT[segment.key]}
-            hasFilter={Boolean(category || room)}
+            hasFilter={Boolean(category)}
             onUnauthorized={onUnauthorized}
           />
         </section>

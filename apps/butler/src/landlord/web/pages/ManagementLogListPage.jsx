@@ -5,7 +5,8 @@ import { AllHomesTimeline } from '../components/AllHomesTimeline/AllHomesTimelin
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { HouseLogTimeline } from '../components/HouseLogTimeline/HouseLogTimeline';
 import { HouseLogTodo } from '../components/HouseLogTodo/HouseLogTodo';
-import { LogFilterCard, MAX_QUERY_LENGTH } from '../components/LogFilterCard/LogFilterCard';
+import { LogFilterCard } from '../components/LogFilterCard/LogFilterCard';
+import { LogSearchField, MAX_QUERY_LENGTH } from '../components/LogSearchField/LogSearchField';
 import { LogFormModal } from '../components/LogFormModal/LogFormModal';
 import { LogInspector } from '../components/LogInspector/LogInspector';
 import { LogPictogram } from '../components/LogPictogram/LogPictogram';
@@ -19,7 +20,7 @@ import { useHouseLogTimeline } from '../hooks/useHouseLogTimeline';
 import { formatWon, getTodayKST } from '../utils/contract';
 import { buildTodoItems, getHomeRowSummary, groupDotsByDate, isOwnershipVerified, isVerificationLost, toContractDots, toRecordDots } from '../utils/houseLogTimeline';
 import { getLogTypeLabel, isFutureLog, TYPE_FILTER_OPTIONS } from '../utils/managementLog';
-import { getRoomLabel, ROOM_FILTER_OPTIONS } from '../../../shared/room';
+import { getRoomLabel } from '../../../shared/room';
 
 const PAGE_SIZE = 20;
 // 호실 필터는 지금 소유한 호실과 소유가 끝난 호실 전부(목록 API 최대 크기)
@@ -108,9 +109,9 @@ const LogRow = ({ log, showProperty, isSelected, onSelect }) => {
 
 // 한 필터 조합의 기록 목록(월별 묶음). 필터가 바뀌면 key로 새로 시작해 page가 1로 돌아간다. 건수는 머리로 올린다(onTotal).
 // showProperty: '전체 호실'일 때만 호실 칸.
-const ManagementLogTable = ({ propertyId, type, room, q, showProperty, selectedId, onSelect, onTotal, onUnauthorized }) => {
+const ManagementLogTable = ({ propertyId, type, q, showProperty, selectedId, onSelect, onTotal, onUnauthorized }) => {
   const [page, setPage] = useState(1);
-  const { data, error, isLoading, refetch } = useGetManagementLogList({ propertyId, type, room, q, page, size: PAGE_SIZE }, { onUnauthorized });
+  const { data, error, isLoading, refetch } = useGetManagementLogList({ propertyId, type, q, page, size: PAGE_SIZE }, { onUnauthorized });
   const items = data?.items ?? [];
   const total = data?.meta.total;
 
@@ -122,9 +123,9 @@ const ManagementLogTable = ({ propertyId, type, room, q, showProperty, selectedI
   if (isLoading && !data) return <PageSkeleton variant="list" />;
   if (items.length === 0) {
     // 호실만 고른 것은 조건이 아니다(그 집에 기록이 아직 없는 것). 초기화 버튼은 두지 않는다(U-05).
-    const hasFilter = Boolean(type || room || q);
+    const hasFilter = Boolean(type || q);
     return hasFilter ? (
-      <EmptyState icon={SearchX} title="조건에 맞는 기록이 없어요" description="검색어나 방·유형을 바꿔 보세요." />
+      <EmptyState icon={SearchX} title="조건에 맞는 기록이 없어요" description="검색어나 유형을 바꿔 보세요." />
     ) : (
       <EmptyState icon={History} title="아직 하우스 로그가 없어요" description="수리·점검·메모를 남기면 날짜 순서로 여기에 모여요." />
     );
@@ -170,16 +171,16 @@ const TimelinePlaceholder = ({ error }) => (
 // 축 위에서 이만큼(%) 안에 있는 점은 한 묶음으로(점 16px이 겹치지 않게, B1).
 const DOT_GROUP_GAP_PERCENT = 3;
 
-const SingleHomeOverview = ({ propertyId, propertyName, types, rooms, reloadKey, today, onShowLog, onNavigate, onRemoved, onUnauthorized, renderColumns }) => {
+const SingleHomeOverview = ({ propertyId, propertyName, types, reloadKey, today, onShowLog, onNavigate, onRemoved, onUnauthorized, renderColumns }) => {
   const timeline = useHouseLogTimeline({ propertyId, today, reloadKey }, { onUnauthorized });
   const { logs, axis, current, next, nextKind, past, notices, lapsed, lapsedNotices } = timeline;
   const groups = useMemo(
     () =>
-      groupDotsByDate([...toRecordDots(logs, axis, { types, rooms }), ...toContractDots({ current, next, nextKind, past, notices }, axis)], {
+      groupDotsByDate([...toRecordDots(logs, axis, { types }), ...toContractDots({ current, next, nextKind, past, notices }, axis)], {
         axis,
         minGapPercent: DOT_GROUP_GAP_PERCENT,
       }),
-    [logs, axis, types, rooms, current, next, nextKind, past, notices],
+    [logs, axis, types, current, next, nextKind, past, notices],
   );
   // 진행 중 수리 요청은 앞으로 할 일 맨 위에(한 호실 화면만, 전체 호실 화면에서는 보이지 않는다).
   const openTickets = useGetTicketList({ propertyId, status: 'OPEN,IN_PROGRESS', size: 5 }, { onUnauthorized });
@@ -246,8 +247,8 @@ const SingleHomeOverview = ({ propertyId, propertyName, types, rooms, reloadKey,
 };
 
 // 전체 호실: 같은 달력 위 호실별 줄(H-28). 지금 소유 + 예전 소유(매도) 호실.
-const AllHomesOverview = ({ homes, isHomesLoading, types, rooms, reloadKey, today, onNavigate, onUnauthorized }) => {
-  const filter = useMemo(() => ({ types, rooms }), [types, rooms]);
+const AllHomesOverview = ({ homes, isHomesLoading, types, reloadKey, today, onNavigate, onUnauthorized }) => {
+  const filter = useMemo(() => ({ types }), [types]);
   const { isLoading, error, axis, rows } = useAllHomesTimeline({ homes, filter, today, reloadKey }, { onUnauthorized });
   if (error) return <TimelinePlaceholder error={error} />;
   // 호실 목록을 받기 전에는 "호실이 없어요" 대신 불러오는 중(C8).
@@ -282,7 +283,6 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
   const [query, setQuery] = useState('');
   const [q, setQ] = useState();
   const [types, setTypes] = useState([]);
-  const [rooms, setRooms] = useState([]);
   const [selectedId, setSelectedId] = useState(selectedLogId ?? null);
   const [reloadKey, setReloadKey] = useState(0);
   const [total, setTotal] = useState();
@@ -318,7 +318,6 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
   const isDecidingView = (isEntry && !owned.data && !owned.error) || Boolean(entryTarget);
 
   const type = toCommaParam(TYPE_FILTER_OPTIONS, types);
-  const room = toCommaParam(ROOM_FILTER_OPTIONS, rooms);
   const showProperty = !propertyId;
 
   const handleSaved = (log) => {
@@ -369,16 +368,16 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
   // 기록 목록(왼쪽 아래)과 기록 상세(오른쪽 아래)는 한 집·모든 집 화면이 같이 쓴다.
   const recordList = (
     <section aria-label="기록" className="logs-page__table-wrap min-w-0">
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center gap-2">
         <h2 className="text-section font-bold text-ink">기록</h2>
         {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
-        <span className="ml-auto text-body text-ink-3">최근 날짜 순</span>
+        <LogSearchField query={query} onQueryChange={setQuery} />
+        <span className="ml-4 shrink-0 text-body text-ink-3">최근 날짜 순</span>
       </div>
       <ManagementLogTable
-        key={`${propertyId}-${type}-${room}-${q}-${reloadKey}`}
+        key={`${propertyId}-${type}-${q}-${reloadKey}`}
         propertyId={propertyId}
         type={type}
-        room={room}
         q={q}
         showProperty={showProperty}
         selectedId={selectedId}
@@ -420,15 +419,11 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
     body = (
       <>
         <LogFilterCard
-          query={query}
-          onQueryChange={setQuery}
           propertyField={propertyField}
           typeOptions={TYPE_FILTER_OPTIONS}
           types={types}
           onTypesChange={setTypes}
-          roomOptions={ROOM_FILTER_OPTIONS}
-          rooms={rooms}
-          onRoomsChange={setRooms}
+          action={addButton}
         />
         {propertyId ? (
           <SingleHomeOverview
@@ -436,7 +431,6 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
             propertyId={propertyId}
             propertyName={properties.find((property) => property.id === propertyId)?.displayName}
             types={types}
-            rooms={rooms}
             reloadKey={reloadKey}
             today={today}
             onShowLog={setSelectedId}
@@ -452,7 +446,6 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
                 homes={properties}
                 isHomesLoading={(!owned.data && !owned.error) || (!formerlyOwned.data && !formerlyOwned.error)}
                 types={types}
-                rooms={rooms}
                 reloadKey={reloadKey}
                 today={today}
                 onNavigate={onNavigate}
@@ -467,8 +460,8 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
 
   return (
     <div className="logs-page w-full space-y-6 pb-10">
-      {/* 화면 이름은 상단 바에 있다(§6-2). 주요 버튼은 거르기 줄 위 오른쪽 끝(셸 상단 바에는 화면별 버튼 자리가 아직 없다). */}
-      <div className="flex justify-end">{addButton}</div>
+      {/* 화면 이름은 상단 바에 있다(§6-2). 주요 버튼은 거르기 첫 줄 오른쪽 끝(docs/30 #388). 집을 정하는 동안은 버튼만 보인다. */}
+      {isDecidingView && <div className="flex justify-end">{addButton}</div>}
 
       {body}
 

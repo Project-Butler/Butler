@@ -90,16 +90,25 @@ describe('거르기 칩과 목록', () => {
     expect(listCalls().at(-1)).toMatchObject({ status: 'OPEN,IN_PROGRESS', page: 1, size: 20 });
   });
 
-  it('상태·분류·방을 고르면 그 조건으로 다시 부른다(개수도 분류·방을 따른다)', async () => {
+  it('상태·분류를 고르면 그 조건으로 다시 부른다(개수도 분류를 따른다), 방 거르기는 없다(#388)', async () => {
     renderPage();
     await screen.findByText('싱크대 아래 물이 새요');
     await userEvent.click(screen.getByRole('radio', { name: /완료/ }));
     expect(await screen.findByText('보일러 점검')).toBeInTheDocument();
     expect(listCalls().at(-1)).toMatchObject({ status: 'DONE' });
     await userEvent.click(within(screen.getByRole('group', { name: '분류' })).getByRole('checkbox', { name: '점검' }));
-    await userEvent.click(within(screen.getByRole('group', { name: '방' })).getByRole('checkbox', { name: '방 없음' }));
-    await waitFor(() => expect(listCalls().at(-1)).toMatchObject({ status: 'DONE', category: 'INSPECTION', room: 'NONE' }));
-    expect(vi.mocked(getTicketList)).toHaveBeenCalledWith(expect.objectContaining({ size: 1, category: 'INSPECTION', room: 'NONE' }));
+    expect(screen.queryByRole('group', { name: '방' })).toBeNull();
+    await waitFor(() => expect(listCalls().at(-1)).toMatchObject({ status: 'DONE', category: 'INSPECTION' }));
+    expect(listCalls().at(-1).room).toBeUndefined();
+    expect(vi.mocked(getTicketList)).toHaveBeenCalledWith(expect.objectContaining({ size: 1, category: 'INSPECTION' }));
+  });
+
+  it('[요청 등록]은 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽에 있다(#388)', async () => {
+    renderPage();
+    await screen.findByText('싱크대 아래 물이 새요');
+    const filters = screen.getByRole('region', { name: '요청 거르기' });
+    const button = within(filters).getByRole('button', { name: '요청 등록' });
+    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('combobox', { name: '호실' }));
   });
 
   it('키보드: 상태는 화살표로 옮겨 고르고, 목록 줄은 Space 로 연다', async () => {

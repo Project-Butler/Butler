@@ -35,7 +35,7 @@ const toComplexIndex = (properties) => {
 };
 
 // 내 부동산(현재 소유, docs/25 시안 W-목록): 호실 한 줄씩(#41 — 단지 아래 묶지 않음, D-02). 줄을 누르면 호실 상세.
-// 위 줄 오른쪽 [부동산 등록](상단 바에 자리가 없어 #322 화면들과 같은 자리, D-01) → 소유 칩 → 왼쪽 호실 줄 1.95 : 오른쪽 요약 회색 카드 1.
+// 소유 칩 줄 오른쪽 끝 [부동산 등록](docs/30 #388) → 왼쪽 호실 줄 1.95 : 오른쪽 요약 회색 카드 1.
 // params.notice: 등록 직후 안내. isRegisterOpen: /properties/new(부동산 등록 팝업, D-03).
 export const BuildingListPage = ({ params = {}, isRegisterOpen = false, onOpenRegister, onCloseRegister, onRegistered, onNavigate, onUnauthorized }) => {
   const hookOptions = { onUnauthorized };
@@ -75,10 +75,10 @@ export const BuildingListPage = ({ params = {}, isRegisterOpen = false, onOpenRe
 
   return (
     <div className="buildings-page w-full space-y-5 pb-10">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <OwnershipTabs active="OWNER" counts={counts} onNavigate={onNavigate} />
         <RegisterButton onClick={goRegister} />
       </div>
-      <OwnershipTabs active="OWNER" counts={counts} onNavigate={onNavigate} />
 
       {params.notice && <NoticeBox tone="info">{params.notice}</NoticeBox>}
       {units.error && !isReady && <NoticeBox>{units.error.message}</NoticeBox>}

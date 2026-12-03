@@ -7,7 +7,7 @@ import { useGetManagementLogList } from '../../web/hooks/useGetManagementLogList
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
 import { formatWon, getTodayKST } from '../../web/utils/contract';
 import { getLogTypeLabel, TYPE_FILTER_OPTIONS } from '../../web/utils/managementLog';
-import { getRoomLabel, ROOM_FILTER_OPTIONS } from '../../../shared/room';
+import { getRoomLabel } from '../../../shared/room';
 import { formatUnitLabel } from '../../web/utils/unitAddress';
 import { AppTabShell } from '../components/AppTabShell/AppTabShell';
 import { HouseLogMiniTimeline } from '../components/HouseLogMiniTimeline/HouseLogMiniTimeline';
@@ -48,15 +48,15 @@ const LogRow = ({ log, showProperty, onOpen }) => {
 };
 
 // 한 필터 조합의 목록: 흰 카드 하나에 달마다 묶음(A-목록). 필터가 바뀌면 key 로 새로 시작해 page 가 1로 돌아간다.
-const LogListSection = ({ propertyId, type, room, onOpen, onUnauthorized }) => {
+const LogListSection = ({ propertyId, type, onOpen, onUnauthorized }) => {
   const [page, setPage] = useState(1);
-  const { data, error, isLoading, refetch } = useGetManagementLogList({ propertyId, type, room, page, size: PAGE_SIZE }, { onUnauthorized });
+  const { data, error, isLoading, refetch } = useGetManagementLogList({ propertyId, type, page, size: PAGE_SIZE }, { onUnauthorized });
 
   if (error && !data) return <NoticeBox>{error.message}</NoticeBox>;
   if (!data) return <PageSkeleton variant="list" rows={4} className="rounded-panel bg-surface px-4 py-3" />;
   if (data.items.length === 0) {
     return (
-      <p className="rounded-panel bg-surface py-10 text-center text-body text-ink-3">{propertyId || type || room ? '조건에 맞는 기록이 없어요' : '아직 하우스 로그가 없어요'}</p>
+      <p className="rounded-panel bg-surface py-10 text-center text-body text-ink-3">{propertyId || type ? '조건에 맞는 기록이 없어요' : '아직 하우스 로그가 없어요'}</p>
     );
   }
 
@@ -85,9 +85,9 @@ const LogListSection = ({ propertyId, type, room, onOpen, onUnauthorized }) => {
   );
 };
 
-// 거르기 시트(상단 바 거르기 아이콘 · 타임라인 [바꾸기]): 호실(하나) + 방(여러 개). 호실을 고르면 주소(?propertyId=)를 바꾼다.
-const FilterSheet = ({ properties, propertyId, rooms, onSelectProperty, onToggleRoom, onClearRooms, onClose }) => (
-  <div role="dialog" aria-modal="true" aria-label="호실·방 거르기" className="fixed inset-0 z-30 flex items-end justify-center bg-ink/45" onClick={onClose}>
+// 거르기 시트(상단 바 거르기 아이콘 · 타임라인 [바꾸기]): 호실(하나). 호실을 고르면 주소(?propertyId=)를 바꾼다. 방 거르기는 두지 않는다(#388).
+const FilterSheet = ({ properties, propertyId, onSelectProperty, onClose }) => (
+  <div role="dialog" aria-modal="true" aria-label="호실 거르기" className="fixed inset-0 z-30 flex items-end justify-center bg-ink/45" onClick={onClose}>
     <div className="max-h-[80vh] w-full max-w-[430px] overflow-y-auto rounded-t-panel bg-surface px-5 pb-7 pt-3" onClick={(event) => event.stopPropagation()}>
       <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-dash" />
       <h2 className="pb-1 text-section font-bold text-ink">호실</h2>
@@ -109,17 +109,6 @@ const FilterSheet = ({ properties, propertyId, rooms, onSelectProperty, onToggle
           );
         })}
       </ul>
-      <h2 className="pb-2 pt-4 text-section font-bold text-ink">방</h2>
-      <div role="group" aria-label="방" className="flex flex-wrap gap-1.5">
-        <FilterChip selected={rooms.length === 0} onClick={onClearRooms}>
-          전체
-        </FilterChip>
-        {ROOM_FILTER_OPTIONS.map((option) => (
-          <FilterChip key={option.value} selected={rooms.includes(option.value)} onClick={() => onToggleRoom(option.value)}>
-            {option.label}
-          </FilterChip>
-        ))}
-      </div>
       <Button size="h52" className="mt-5 w-full" onClick={onClose}>
         보기
       </Button>
@@ -127,21 +116,14 @@ const FilterSheet = ({ properties, propertyId, rooms, onSelectProperty, onToggle
   </div>
 );
 
-// 임대인 앱 하우스 로그(docs/24 시안 A-목록 + 타임라인). 웹과 같은 API·같은 유형·방 거르기.
+// 임대인 앱 하우스 로그(docs/24 시안 A-목록 + 타임라인). 웹과 같은 API·같은 유형 거르기(방 거르기는 두지 않는다, #388).
 // 위: 유형 칩 → 타임라인 카드(한 집이면 그 집 막대 + 다음 할 일, 전체면 호실별 작은 막대) → 흰 카드 하나에 월별 기록.
-// 호실·방은 상단 바 거르기 아이콘(또는 타임라인 [바꾸기])의 시트에서 고른다. 목록에는 수정·삭제 동작이 없다(기록 상세의 [⋯]에서 한다).
+// 호실은 상단 바 거르기 아이콘(또는 타임라인 [바꾸기])의 시트에서 고른다. 목록에는 수정·삭제 동작이 없다(기록 상세의 [⋯]에서 한다).
 // 상단 바 오른쪽 [+]는 기록 추가(#378, 고른 호실이 있으면 미리 골라 둔다).
 export const ManagementLogListPage = ({ propertyId, onUnauthorized }) => {
   const goTo = useGoTo();
   const goBack = useGoBack('buildingList');
   const [type, setType] = useState(null);
-  // 방은 여러 개 함께 고른다(빈 배열 = 전체). 보낼 때는 보기 순서대로 쉼표로.
-  const [rooms, setRooms] = useState([]);
-  const room =
-    ROOM_FILTER_OPTIONS.filter((option) => rooms.includes(option.value))
-      .map((option) => option.value)
-      .join(',') || undefined;
-  const toggleRoom = (value) => setRooms((prev) => (prev.includes(value) ? prev.filter((item) => item !== value) : [...prev, value]));
   const [isSheetOpen, setIsSheetOpen] = useState(false);
   // 오늘(KST)은 화면을 여는 동안 한 번만 정한다.
   const [today] = useState(getTodayKST);
@@ -154,14 +136,14 @@ export const ManagementLogListPage = ({ propertyId, onUnauthorized }) => {
     ...new Map([...(owned.data?.items ?? []), ...(formerlyOwned.data?.items ?? [])].map((item) => [item.id, item])).values(),
   ];
   const isHomesReady = Boolean(owned.data || owned.error) && Boolean(formerlyOwned.data || formerlyOwned.error);
-  const timelineFilter = { types: type ? [type] : [], rooms };
+  const timelineFilter = { types: type ? [type] : [] };
 
   const filterButton = (
     <button
       type="button"
-      aria-label="호실·방 거르기"
+      aria-label="호실 거르기"
       onClick={() => setIsSheetOpen(true)}
-      className={`flex h-11 w-11 items-center justify-center ${propertyId || rooms.length > 0 ? 'text-accent' : 'text-ink-2'}`}
+      className={`flex h-11 w-11 items-center justify-center ${propertyId ? 'text-accent' : 'text-ink-2'}`}
     >
       <SlidersHorizontal size={20} aria-hidden="true" />
     </button>
@@ -209,10 +191,9 @@ export const ManagementLogListPage = ({ propertyId, onUnauthorized }) => {
         )}
 
         <LogListSection
-          key={`${propertyId}-${type}-${room}`}
+          key={`${propertyId}-${type}`}
           propertyId={propertyId}
           type={type ?? undefined}
-          room={room}
           onOpen={(logId) => goTo('logDetail', { logId })}
           onUnauthorized={onUnauthorized}
         />
@@ -222,9 +203,6 @@ export const ManagementLogListPage = ({ propertyId, onUnauthorized }) => {
         <FilterSheet
           properties={properties}
           propertyId={propertyId}
-          rooms={rooms}
-          onToggleRoom={toggleRoom}
-          onClearRooms={() => setRooms([])}
           onClose={() => setIsSheetOpen(false)}
           onSelectProperty={(id) => goTo('logs', { propertyId: id }, { replace: true })}
         />
