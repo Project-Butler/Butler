@@ -141,8 +141,24 @@ describe('앱 홈: 데이터', () => {
     expect(hero.getByText('11월 7일 토요일')).toBeInTheDocument();
     expect(await hero.findByRole('heading', { level: 1, name: '오늘 확인할 일 2건' })).toBeInTheDocument();
     await waitFor(() => expect(hero.getAllByRole('listitem').map((cell) => cell.textContent)).toEqual(['래미안1건', '빌라1건']));
-    // 진행 중 계약 줄은 두지 않는다(담당자 의도 디자인). 계약 목록은 내 자산 탭에서.
-    expect(hero.queryByRole('button', { name: /진행 중 계약/ })).not.toBeInTheDocument();
+  });
+
+  it('초록 카드 맨 아래: 진행 중 계약 n건 줄, 누르면 계약 목록으로 간다(불러오는 동안은 —)', async () => {
+    withData();
+    renderAt('/landlord/home');
+    await userEvent.click(await screen.findByRole('button', { name: '진행 중 계약 3건 보기' }));
+
+    expect(api.getContractList).toHaveBeenCalledWith(
+      expect.objectContaining({ status: 'ACTIVE,EXPIRING_SOON', activeOwnership: 'true', size: 1 }),
+    );
+    expect(where()).toBe('/landlord/contracts');
+  });
+
+  it('진행 중 계약 줄은 불러오는 동안 건수 대신 —', () => {
+    api.getContractList.mockReturnValue(new Promise(() => {}));
+    api.getPropertyList.mockReturnValue(new Promise(() => {}));
+    renderAt('/landlord/home');
+    expect(screen.getByRole('button', { name: '진행 중 계약 —건 보기' })).toHaveTextContent('진행 중 계약 —');
   });
 
   it('월세 카드 머리(건수·합계)를 누르면 계약 목록으로 간다', async () => {

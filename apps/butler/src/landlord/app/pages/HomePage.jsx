@@ -8,7 +8,7 @@ import { useGetContractList } from '../../web/hooks/useGetContractList';
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
 import { useGetTicketList } from '../../web/hooks/useGetTicketList';
 import { buildLocation } from '../../web/routes';
-import { formatManwon, getTodayKST } from '../../web/utils/contract';
+import { CONTRACT_FILTERS, formatManwon, getTodayKST } from '../../web/utils/contract';
 import { formatDateKST } from '../../web/utils/format';
 import { toHomeBoard } from '../../web/utils/homeBoard';
 
@@ -33,8 +33,8 @@ const CardHead = ({ title, aside, onClick, actionLabel }) => (
   </div>
 );
 
-// 초록 카드: 날짜 → 오늘 확인할 일 N건 → 단지 4칸(건물 그림 · 단지 이름 · 할 일 수).
-const HeroCard = ({ today, board }) => (
+// 초록 카드: 날짜 → 오늘 확인할 일 N건 → 단지 4칸(건물 그림 · 단지 이름 · 할 일 수) → 진행 중 계약 줄.
+const HeroCard = ({ today, board, contractCount, onOpenContracts }) => (
   <section aria-label="오늘 확인할 일" className="rounded-panel bg-hero px-5 pb-3 pt-4 text-white">
     <p className="text-m-label text-hero-sub">{formatHomeDate(today)}</p>
     <h1 className="mt-1 text-page-sm font-extrabold tracking-hero">
@@ -55,6 +55,17 @@ const HeroCard = ({ today, board }) => (
         ))}
       </ul>
     )}
+    <button
+      type="button"
+      aria-label={`진행 중 계약 ${contractCount ?? '—'}건 보기`}
+      onClick={onOpenContracts}
+      className="mt-3 flex min-h-11 w-full items-center justify-between border-t border-white/20 pt-1 text-left text-body text-hero-sub"
+    >
+      <span>
+        진행 중 계약 <b className="font-num font-extrabold tabular-nums text-white">{contractCount == null ? '—' : `${contractCount}건`}</b>
+      </span>
+      <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
+    </button>
   </section>
 );
 
@@ -155,6 +166,8 @@ export const HomePage = ({ onUnauthorized }) => {
     { status: 'UPCOMING,ACTIVE,EXPIRING_SOON', sort: 'endDate:asc', size: LIST_SIZE, activeOwnership: 'true' },
     { onUnauthorized },
   );
+  // 초록 카드 맨 아래 줄: 진행 중 계약 수(계약 목록 칩과 같은 조건, 1건만 받아 meta.total)
+  const activeCount = useGetContractList({ ...CONTRACT_FILTERS[0].query, size: 1 }, { onUnauthorized }).data?.meta.total;
   const properties = useGetPropertyList({ relation: 'OWNER', size: LIST_SIZE }, { onUnauthorized });
   const ticketList = useGetTicketList({ status: 'OPEN', size: LIST_SIZE }, { onUnauthorized });
   const board = toHomeBoard({ contracts: contracts.data, properties: properties.data, openTickets: ticketList.data?.items ?? [], today });
@@ -168,7 +181,7 @@ export const HomePage = ({ onUnauthorized }) => {
           {notice}
         </p>
       )}
-      <HeroCard today={today} board={board} />
+      <HeroCard today={today} board={board} contractCount={activeCount} onOpenContracts={() => goTo('contracts')} />
       <TicketCard board={board} ticketList={ticketList} goTo={goTo} />
       <NoticeCard notice={board.notice} isLoading={contracts.isLoading} error={contracts.error} goTo={goTo} />
       <RentCard rent={board.rent} today={today} error={contracts.error} onOpenContracts={() => goTo('contracts')} />
