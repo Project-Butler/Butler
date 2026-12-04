@@ -258,7 +258,7 @@ describe('앱 커뮤니티: PC 와 같은 상태 · 규칙', () => {
   it('마감 전 · 참여 전 투표: 선택지와 [투표하기]만 — 득표(표 · %)는 없다', async () => {
     renderAt('/landlord/community/polls/poll-1');
     expect(await screen.findByRole('button', { name: '투표하기' }, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.getByText(/인증한 호실/)).toHaveTextContent('인증한 호실 3개 — 3표로 반영됩니다.');
+    expect(screen.getByText(/인증한 호실/)).toHaveTextContent('인증한 호실 3개이므로 3표로 반영됩니다.');
     expect(screen.queryByRole('list', { name: '투표 결과' })).not.toBeInTheDocument();
     expect(screen.queryByText(/%/)).not.toBeInTheDocument();
   });
@@ -605,7 +605,7 @@ describe('앱 커뮤니티: 신고 · 닉네임은 아래 시트(문구는 PC �
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 · 석촌호수뷰' }, FIRST_RENDER));
     const sheet = screen.getByRole('dialog', { name: '커뮤니티 닉네임' });
     expect(sheet).toHaveClass('rounded-t-card');
-    expect(sheet).toHaveTextContent("글과 댓글에 '닉네임 (단지명 동 임대인)' 으로 보입니다");
+    expect(sheet).toHaveTextContent('글과 댓글에 닉네임 (단지명 동 임대인) 으로 보입니다');
     expect(sheet).toHaveTextContent('2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요');
     expect(within(sheet).getByRole('button', { name: '저장' })).toBeInTheDocument();
   });
@@ -810,7 +810,7 @@ describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데�
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(8)));
     renderAt('/landlord/community/market');
     const card = await screen.findByRole('region', { name: '매매 시세' }, FIRST_RENDER);
-    expect(within(card).getByText('최근 3개월 평균은 모으는 중 · 60–85㎡')).toBeInTheDocument();
+    expect(within(card).getByText('최근 3개월 평균은 모으는 중 · 60~85㎡')).toBeInTheDocument();
     expect(card.querySelector('.text-num-kpi')).toBeNull();
     expect(within(card).queryByText(/직전 3개월/)).not.toBeInTheDocument();
     const items = within(screen.getByRole('list', { name: '최근 거래' })).getAllByRole('listitem');
@@ -830,20 +830,20 @@ describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데�
     expect(basisIn(deals)).toBeInTheDocument();
   });
 
-  it('브리핑 · 모은 달에 거래 없음: 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60–85㎡ 매매 거래가 없습니다"', async () => {
+  it('브리핑 · 모은 달에 거래 없음: 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없습니다"', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5), {}));
     renderAt('/landlord/community/briefing');
     const deals = await screen.findByRole('region', { name: '최근 거래' }, FIRST_RENDER);
     expect(await within(deals).findByText('모은 8개월 동안 거래가 없습니다')).toHaveAttribute('role', 'status');
     expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: '시세' })).getByText('모은 8개월 동안 60–85㎡ 매매 거래가 없습니다')).toBeInTheDocument();
+    expect(within(screen.getByRole('region', { name: '시세' })).getByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다')).toBeInTheDocument();
   });
 });
 
 // #274 — 앱도 PC 와 같은 규칙(같은 훅 useMarketBodyState · 같은 함수 pickAreaBands): 칩 = 그 단지 실거래 구간 + 내 호실 구간,
 // 정보 없으면 4개, 하나면 글자, 브리핑은 기본 선택 구간으로. 면적은 로컬 실제 단지의 전용면적
 describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 — PC 와 같은 규칙 (#274)', () => {
-  const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85–105 거래 없음
+  const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const open = (overrides, path = '/landlord/community/market') => {
     api.getMyBuildings.mockResolvedValue([building(overrides)]);
@@ -854,11 +854,11 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
   const checkedText = (group) => within(group).getByRole('radio', { checked: true }).textContent;
   const saleCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params).filter((params) => params.dealType === 'SALE');
 
-  it('칩 3개(파크리오 모양) — 거래가 없는 85–105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
+  it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
     open({ unitAreas: [84.79], dealAreas: PARKRIO });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('60–85㎡');
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('60~85㎡');
     expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
@@ -877,25 +877,25 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
 
-  it('거래 정보 없음(빈 목록) — 지금처럼 4개, 60–85 로 시작', async () => {
+  it('거래 정보 없음(빈 목록) — 지금처럼 4개, 60~85 로 시작', async () => {
     open({ unitAreas: [], dealAreas: [] });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '85–105㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('60–85㎡');
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('60~85㎡');
   });
 
   it('내 호실 구간에 거래가 없어도 그 칩은 보이고(점) 기본으로 고른다', async () => {
     open({ unitAreas: [101.2], dealAreas: PARKRIO });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '85–105㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('85–105㎡');
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('85~105㎡');
     expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
   });
 
   it.each([
     ['① 내 호실 구간', { unitAreas: [144.77], dealAreas: PARKRIO }, '105㎡ 초과', { areaMin: 105, areaMax: undefined }],
-    ['② 내 호실이 없으면 60–85 가 보일 때 60–85', { unitAreas: [], dealAreas: PARKRIO }, '60–85㎡', { areaMin: 60, areaMax: 85 }],
-    ['③ 60–85 도 없으면 보이는 칩 중 첫째', { unitAreas: [], dealAreas: [59.9, 120.36] }, '60㎡ 이하', { areaMin: undefined, areaMax: 60 }],
+    ['② 내 호실이 없으면 60~85 가 보일 때 60~85', { unitAreas: [], dealAreas: PARKRIO }, '60~85㎡', { areaMin: 60, areaMax: 85 }],
+    ['③ 60~85 도 없으면 보이는 칩 중 첫째', { unitAreas: [], dealAreas: [59.9, 120.36] }, '60㎡ 이하', { areaMin: undefined, areaMax: 60 }],
   ])('기본 선택 %s', async (_name, overrides, checked, area) => {
     open(overrides);
     expect(checkedText(await areaGroup())).toBe(checked);
@@ -921,8 +921,8 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     act(() => {
       client.setQueryData(['COMMUNITY_MY_BUILDINGS'], [building({ unitAreas: [], dealAreas: [59.98, 84.79] })]);
     });
-    await waitFor(() => expect(chipTexts(screen.getByRole('radiogroup', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡']));
-    expect(checkedText(screen.getByRole('radiogroup', { name: '면적대' }))).toBe('60–85㎡');
+    await waitFor(() => expect(chipTexts(screen.getByRole('radiogroup', { name: '면적대' }))).toEqual(['60㎡ 이하', '60~85㎡']));
+    expect(checkedText(screen.getByRole('radiogroup', { name: '면적대' }))).toBe('60~85㎡');
     await waitFor(() => expect(saleCalls().at(-1)).toEqual({ complexId: 'complex-1', dealType: 'SALE', areaMin: 60, areaMax: 85 }));
   });
 
@@ -953,7 +953,7 @@ describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 
   });
   afterEach(() => vi.useRealTimers());
 
-  it('시세 카드: 60㎡ 이하(35 · 59)면 설명 줄 아래 한 줄 — 60–85 로 바꾸면 사라진다', async () => {
+  it('시세 카드: 60㎡ 이하(35 · 59)면 설명 줄 아래 한 줄 — 60~85 로 바꾸면 사라진다', async () => {
     api.getMyBuildings.mockResolvedValue([building({ unitAreas: [35.24], dealAreas: PARKRIO })]);
     renderAt('/landlord/community/market');
     const card = await screen.findByRole('region', { name: '매매 시세' }, FIRST_RENDER);
@@ -962,11 +962,11 @@ describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 
     expect(note).toHaveClass('text-m-label', 'text-ink-3');
     expect(note.querySelector('[data-area-mix-tail]')).toHaveClass('whitespace-nowrap');
     expect(within(note).getByText('59')).toHaveClass('font-num', 'tabular-nums');
-    await userEvent.click(within(screen.getByRole('radiogroup', { name: '면적대' })).getByRole('radio', { name: /60–85㎡/ }));
+    await userEvent.click(within(screen.getByRole('radiogroup', { name: '면적대' })).getByRole('radio', { name: /60~85㎡/ }));
     await waitFor(() => expect(document.querySelector('[data-area-mix]')).toBeNull());
   });
 
-  it('브리핑 시세 카드도 같은 문구, 평형 하나(60–85)면 없음', async () => {
+  it('브리핑 시세 카드도 같은 문구, 평형 하나(60~85)면 없음', async () => {
     api.getMyBuildings.mockResolvedValue([building({ unitAreas: [35.24], dealAreas: PARKRIO })]);
     const first = renderAt('/landlord/community/briefing');
     const market = await screen.findByRole('region', { name: '시세' }, FIRST_RENDER);

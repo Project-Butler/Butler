@@ -67,7 +67,7 @@ export const SetupPage = ({ onNavigate, onUnauthorized }) => {
         <div className="flex items-end justify-between">
           <p className="text-body font-semibold text-ink">진행률</p>
           <p className="font-num text-kpi font-bold tabular-nums text-ink">
-            {data ? data.progress : '—'}
+            {data ? data.progress : '-'}
             <span className="ml-0.5 text-body font-medium text-ink-2">%</span>
           </p>
         </div>

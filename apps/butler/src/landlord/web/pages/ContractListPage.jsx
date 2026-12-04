@@ -136,11 +136,11 @@ const ContractRows = ({ filter, onNavigate, onUnauthorized }) => {
                 </span>
                 <span className="text-right font-num text-label font-semibold tabular-nums text-ink">{formatManwon(contract.deposit)}</span>
                 <span className="text-right font-num text-label font-semibold tabular-nums text-ink">
-                  {isMonthly ? formatManwon(contract.monthlyRent) : '—'}
+                  {isMonthly ? formatManwon(contract.monthlyRent) : '-'}
                 </span>
                 <span className="text-label">
                   {!isMonthly ? (
-                    <span className="text-ink-3">—</span>
+                    <span className="text-ink-3">-</span>
                   ) : contract.rentPaymentDay != null ? (
                     <span className="font-num tabular-nums text-ink-2">{formatRentPaymentDay(contract.rentPaymentDay)}</span>
                   ) : (
@@ -205,7 +205,7 @@ const ContractSummaryCard = ({ hookOptions, upcomingCount }) => {
         </div>
         <div className="flex justify-between">
           <dt className="text-ink-2">시작 전 계약</dt>
-          <dd className="font-num font-bold tabular-nums text-ink">{upcomingCount ?? '—'}</dd>
+          <dd className="font-num font-bold tabular-nums text-ink">{upcomingCount ?? '-'}</dd>
         </div>
       </dl>
     </section>

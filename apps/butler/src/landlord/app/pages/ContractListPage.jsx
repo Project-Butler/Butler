@@ -80,9 +80,9 @@ const ContractCard = ({ contract, complexIndex, today, onOpen }) => {
           <span className="text-m-label text-ink-3">월세</span>
           <span className="text-m-label text-ink-3">입금일</span>
           <b className="text-card-sm font-bold text-ink">{formatManwon(contract.deposit)}</b>
-          <b className="text-card-sm font-bold text-ink">{isMonthly ? formatManwon(contract.monthlyRent) : '—'}</b>
+          <b className="text-card-sm font-bold text-ink">{isMonthly ? formatManwon(contract.monthlyRent) : '-'}</b>
           {!isMonthly ? (
-            <b className="text-card-sm font-bold text-ink-3">—</b>
+            <b className="text-card-sm font-bold text-ink-3">-</b>
           ) : contract.rentPaymentDay != null ? (
             <b className="text-card-sm font-bold text-ink">{formatRentPaymentDay(contract.rentPaymentDay)}</b>
           ) : (
@@ -218,7 +218,7 @@ const ContractSummaryCard = ({ hookOptions, upcomingCount }) => {
         </div>
         <div className="grid gap-0.5 border-l border-line pl-2.5">
           <dt className="text-m-label text-ink-3">시작 전</dt>
-          <dd className="font-num text-card font-extrabold tabular-nums text-ink">{upcomingCount ?? '—'}</dd>
+          <dd className="font-num text-card font-extrabold tabular-nums text-ink">{upcomingCount ?? '-'}</dd>
         </div>
       </dl>
     </section>

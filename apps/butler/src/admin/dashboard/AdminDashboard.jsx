@@ -60,7 +60,7 @@ const buildPendingItems = (counts) =>
       tag: '작업 실패',
       tone: 'danger',
       count: counts.jobs.byStatus.FAILED,
-      title: '실패한 작업 — 원인 확인 후 재시도 필요',
+      title: '실패한 작업, 원인 확인 후 재시도 필요',
       target: { key: 'jobs', search: '?status=FAILED' },
     },
     {

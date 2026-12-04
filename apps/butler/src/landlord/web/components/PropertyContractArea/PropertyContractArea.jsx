@@ -199,13 +199,13 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
               <>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 px-4 py-3 text-sub">
                   <dt className="text-ink-3">연락처</dt>
-                  <dd className="font-num tabular-nums text-ink">{full.tenant?.phone ? formatPhone(full.tenant.phone) : '—'}</dd>
+                  <dd className="font-num tabular-nums text-ink">{full.tenant?.phone ? formatPhone(full.tenant.phone) : '-'}</dd>
                   <dt className="text-ink-3">보증금 · 월세</dt>
                   <dd className="font-num tabular-nums text-ink">{formatContractAmount(full)}</dd>
                   <dt className="text-ink-3">월세 입금일</dt>
-                  <dd className="text-ink">{full.rentPaymentDay != null ? formatRentPaymentDay(full.rentPaymentDay) : '—'}</dd>
+                  <dd className="text-ink">{full.rentPaymentDay != null ? formatRentPaymentDay(full.rentPaymentDay) : '-'}</dd>
                   <dt className="text-ink-3">메모</dt>
-                  <dd className="whitespace-pre-wrap text-ink-2">{full.memo || '—'}</dd>
+                  <dd className="whitespace-pre-wrap text-ink-2">{full.memo || '-'}</dd>
                 </dl>
                 <div className="border-t border-line">
                   <TenantInviteStatus contract={full} invitationsReloadKey={invitationsReloadKey} onInvite={() => onInvite(full)} onUnauthorized={onUnauthorized} />
@@ -269,19 +269,19 @@ const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
           {full && (
             <>
               <dt className="text-ink-3">연락처</dt>
-              <dd className="font-num tabular-nums text-ink">{full.tenant?.phone ? formatPhone(full.tenant.phone) : '—'}</dd>
+              <dd className="font-num tabular-nums text-ink">{full.tenant?.phone ? formatPhone(full.tenant.phone) : '-'}</dd>
               <dt className="text-ink-3">월세 입금일</dt>
-              <dd className="text-ink">{full.rentPaymentDay != null ? formatRentPaymentDay(full.rentPaymentDay) : '—'}</dd>
+              <dd className="text-ink">{full.rentPaymentDay != null ? formatRentPaymentDay(full.rentPaymentDay) : '-'}</dd>
               {full.terminatedOn && (
                 <>
                   <dt className="text-ink-3">해지일 · 사유</dt>
                   <dd className="text-ink">
-                    <span className="font-num tabular-nums">{full.terminatedOn}</span> · {full.terminationReason || '—'}
+                    <span className="font-num tabular-nums">{full.terminatedOn}</span> · {full.terminationReason || '-'}
                   </dd>
                 </>
               )}
               <dt className="text-ink-3">메모</dt>
-              <dd className="whitespace-pre-wrap text-ink-2">{full.memo || '—'}</dd>
+              <dd className="whitespace-pre-wrap text-ink-2">{full.memo || '-'}</dd>
             </>
           )}
         </dl>
@@ -304,7 +304,7 @@ const CoOwnerContract = ({ contract }) => {
         <p className="font-num text-sub tabular-nums text-ink-2">
           {formatContractAmount(contract)} · {formatPeriod(contract)}
         </p>
-        <p className="mt-1 text-sub text-ink-3">다른 소유자({contract.landlord?.name ?? '—'})가 등록한 계약이에요. 보기만 할 수 있어요.</p>
+        <p className="mt-1 text-sub text-ink-3">다른 소유자({contract.landlord?.name ?? '-'})가 등록한 계약이에요. 보기만 할 수 있어요.</p>
       </div>
     </div>
   );
@@ -412,7 +412,7 @@ export const PropertyContractArea = ({
       </div>
       {contract ? (
         <p className="mt-1.5 font-num text-kpi font-bold tabular-nums text-accent">
-          {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '—'}
+          {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '-'}
           <span className="ml-1.5 text-body font-medium text-ink-3">{contract.endDate.replaceAll('-', '.')} 종료</span>
         </p>
       ) : (
@@ -512,10 +512,10 @@ export const PropertyContractArea = ({
           />
           <div className="mt-2 grid grid-cols-3 gap-x-6 gap-y-4">
             <Cell icon={Coins} label="보증금">{formatWon(contract.deposit)}</Cell>
-            <Cell icon={Wallet} label="월세">{isMonthly ? formatWon(contract.monthlyRent) : '—'}</Cell>
+            <Cell icon={Wallet} label="월세">{isMonthly ? formatWon(contract.monthlyRent) : '-'}</Cell>
             <Cell icon={CalendarDays} label="월세 입금일">
               {!isMonthly ? (
-                '—'
+                '-'
               ) : contract.rentPaymentDay != null ? (
                 formatRentPaymentDay(contract.rentPaymentDay)
               ) : (
@@ -530,7 +530,7 @@ export const PropertyContractArea = ({
             <Cell icon={CalendarDays} label="시작일">{contract.startDate}</Cell>
             <Cell icon={CalendarClock} label="종료일">{contract.endDate}</Cell>
             <Cell icon={Clock} label={dday?.isMoveIn ? '입주까지' : '남은 기간'}>
-              {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '—'}
+              {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '-'}
             </Cell>
           </div>
           {contract.startDate && contract.endDate && contract.status !== 'UPCOMING' && <PeriodBar contract={contract} />}

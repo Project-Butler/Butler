@@ -217,7 +217,7 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                 </FilterChip>
               ))}
             </div>
-            <p className="text-label text-ink-3">‘내 소유 문서’는 등기부·매매계약서·보험·기타, ‘계약 문서’는 계약서·신고필증·영수증·입주 사진·기타가 나와요.</p>
+            <p className="text-label text-ink-3">내 소유 문서는 등기부·매매계약서·보험·기타, 계약 문서는 계약서·신고필증·영수증·입주 사진·기타가 나와요.</p>
           </div>
 
           <div className="space-y-2">

@@ -85,12 +85,12 @@ describe('투표 표 수', () => {
     api.getMyBuildings.mockResolvedValue([BUILDING]);
   });
 
-  it('참여 전: "인증한 호실 3개 — 3표로 반영됩니다" 와 "가진 표 3표를 한 선택지에 모두 반영합니다"', async () => {
+  it('참여 전: "인증한 호실 3개이므로 3표로 반영됩니다" 와 "가진 표 3표를 한 선택지에 모두 반영합니다"', async () => {
     api.getCommunityPoll.mockResolvedValue(poll());
     renderAt('/community/polls/poll-1');
 
     expect(await screen.findByRole('heading', { name: '분리수거장 위치 변경 의견' }, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '인증한 호실 3개 — 3표로 반영됩니다.')).toBeInTheDocument();
+    expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '인증한 호실 3개이므로 3표로 반영됩니다.')).toBeInTheDocument();
     expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '가진 표 3표를 한 선택지에 모두 반영합니다')).toBeInTheDocument();
     expect(screen.queryByText(/1표만 반영/)).not.toBeInTheDocument();
   });

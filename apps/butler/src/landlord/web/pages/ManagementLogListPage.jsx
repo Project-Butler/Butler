@@ -98,7 +98,7 @@ const LogRow = ({ log, showProperty, isSelected, onSelect }) => {
             <span className="block truncate text-label text-ink-3">{roomLabel ?? '방 없음'}</span>
           </span>
         ) : (
-          <span className="truncate text-label text-ink-3">{roomLabel ?? '—'}</span>
+          <span className="truncate text-label text-ink-3">{roomLabel ?? '-'}</span>
         )}
         <span className="text-right font-num text-label tabular-nums text-ink-3">{toMonthDay(log.occurredOn).day}</span>
         <span className="text-right font-num text-body font-semibold tabular-nums text-ink">{formatWon(log.cost) ?? ''}</span>

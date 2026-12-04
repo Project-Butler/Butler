@@ -92,7 +92,7 @@ const SummaryCard = ({ property, spec, contract, error, today }) => {
       {spec && <p className="text-m-label text-ink-3">{spec}</p>}
       {error && <NoticeBox>{error.message}</NoticeBox>}
       <div className="mt-1 flex gap-3 border-t border-line pt-3">
-        <Stat label="임차인" value={contract?.tenantName ?? '—'} />
+        <Stat label="임차인" value={contract?.tenantName ?? '-'} />
         <Stat label="보증금" value={stats.deposit} />
         <Stat label="월세" value={stats.rent} />
       </div>
@@ -123,7 +123,7 @@ const ContractRows = ({ contracts, onOpen, withLandlord = false }) => (
               <span className="truncate font-num text-m-label tabular-nums text-ink-3">
                 {formatPeriod(contract)} · {formatContractAmount(contract)}
               </span>
-              {withLandlord && <span className="text-m-sub text-ink-3">등록한 소유자 · {contract.landlord?.name ?? '—'}</span>}
+              {withLandlord && <span className="text-m-sub text-ink-3">등록한 소유자 · {contract.landlord?.name ?? '-'}</span>}
             </span>
             {dday && (
               <Badge tone={dday.tone} className="shrink-0 rounded-chip font-num tabular-nums">

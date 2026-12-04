@@ -158,7 +158,7 @@ export const TicketCompleteModal = ({ ticket, isVerified = false, extraFields = 
             수리 요청 완료{roomLabel ? ` · ${roomLabel}` : ''}
             {form.completedOn ? ` · ${form.completedOn.slice(5).replace('-', '.')}` : ''}
             {mediaCount > 0 ? ` · 사진·영상 ${mediaCount}` : ''}
-            {receiptCount > 0 ? ` · 영수증 ${receiptCount}` : ''} —{' '}
+            {receiptCount > 0 ? ` · 영수증 ${receiptCount}` : ''}:{' '}
             {isVerified ? (
               <>
                 인증된 호실이라 <b className="text-ink">호실 이력</b>으로 남고 다음 소유자도 봐요.

@@ -96,7 +96,7 @@ describe('일부 모음 데이터 보이기(partialCoverage · 문구) — #267 
 
   it('모은 달에 거래가 0건이면 본 범위를 밝힌다(최근 거래 · 시세 칸)', () => {
     expect(partialDealsEmptyText({ collectedMonths: 8 })).toBe('모은 8개월 동안 거래가 없습니다');
-    expect(partialMarketEmptyText({ collectedMonths: 8 }, '60–85㎡', '매매')).toBe('모은 8개월 동안 60–85㎡ 매매 거래가 없습니다');
+    expect(partialMarketEmptyText({ collectedMonths: 8 }, '60~85㎡', '매매')).toBe('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다');
     expect(hasNoPartialDeals(partialPrices())).toBe(false);
     expect(hasNoPartialDeals(partialPrices({ recentDeals: [], monthly: [month('2026-09', null, false), month('2026-10', 0, true)] }))).toBe(true);
   });

@@ -66,11 +66,11 @@ const VerifiedDates = ({ ownership }) => (
   <dl className="rounded-card border border-seal bg-seal-box px-4 text-seal-ink">
     <div className="flex items-center justify-between gap-4 border-b border-seal-soft py-3">
       <dt className="text-m-label">인증일</dt>
-      <dd className="font-num text-body font-semibold tabular-nums">{formatDateKST(ownership.verifiedAt) ?? '—'}</dd>
+      <dd className="font-num text-body font-semibold tabular-nums">{formatDateKST(ownership.verifiedAt) ?? '-'}</dd>
     </div>
     <div className="flex items-center justify-between gap-4 py-3">
       <dt className="text-m-label">인증 만료일</dt>
-      <dd className="font-num text-body font-semibold tabular-nums">{formatDateKST(ownership.verificationExpiresAt) ?? '—'}</dd>
+      <dd className="font-num text-body font-semibold tabular-nums">{formatDateKST(ownership.verificationExpiresAt) ?? '-'}</dd>
     </div>
   </dl>
 );

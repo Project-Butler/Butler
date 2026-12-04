@@ -3,7 +3,7 @@ import { formatDday, formatManwon, getContractDdayBadge } from '../../web/utils/
 import { getVerificationAction } from '../../web/utils/ownershipVerification';
 import { formatAssetSpec } from './assets';
 
-const EMPTY = '—';
+const EMPTY = '-';
 
 // 준공연도: 단지 buildingInfo.approvalDate(사용승인일 'YYYY-MM-DD')의 연도. 없으면 null.
 export const getBuiltYear = (complex) => complex?.buildingInfo?.approvalDate?.slice(0, 4) ?? null;
@@ -14,7 +14,7 @@ export const formatPropertySpec = (property, complex) => {
   return [formatAssetSpec(property), year ? `${year}년 준공` : null].filter(Boolean).join(' · ');
 };
 
-// 요약 3칸(보증금·월세·계약 만기). 지금 계약이 없으면 '—'. 전세면 월세 칸은 '전세'.
+// 요약 3칸(보증금·월세·계약 만기). 지금 계약이 없으면 '-'. 전세면 월세 칸은 '전세'.
 export const toSummaryStats = (contract) => {
   if (!contract) {
     return { deposit: EMPTY, rent: EMPTY, dday: { label: EMPTY, tone: 'default' } };

@@ -24,9 +24,9 @@ const HeroCard = ({ today, user, headline, homeCount, ticketCount, nextRent }) =
     <h1 className="mt-1 text-page-sm font-extrabold tracking-hero">{headline ?? `${user.name} 님, 안녕하세요`}</h1>
     <dl className="mt-3 grid grid-cols-3 border-t border-white/20 pt-3">
       {[
-        ['내 집', homeCount == null ? '—' : `${homeCount}곳`],
-        ['진행 중 수리', ticketCount == null ? '—' : `${ticketCount}건`],
-        ['다음 월세', nextRent ?? '—'],
+        ['내 집', homeCount == null ? '-' : `${homeCount}곳`],
+        ['진행 중 수리', ticketCount == null ? '-' : `${ticketCount}건`],
+        ['다음 월세', nextRent ?? '-'],
       ].map(([label, value], index) => (
         <div key={label} className={`grid gap-0.5 ${index > 0 ? 'border-l border-white/20 pl-3' : ''}`}>
           <dt className="text-m-chip text-hero-sub">{label}</dt>
@@ -100,10 +100,10 @@ const ContractCard = ({ contract, index, onOpen }) => {
               {formatMonthDay(contract.nextRentPaymentDate)} <span className="text-m-label font-semibold text-ink-3">{formatDday(rentDays)}</span>
             </>
           ) : (
-            '—'
+            '-'
           )}
         </dd>
-        <dd className="text-card-sm font-bold text-ink">{contract.landlord?.name ?? '—'}</dd>
+        <dd className="text-card-sm font-bold text-ink">{contract.landlord?.name ?? '-'}</dd>
       </dl>
       <button type="button" onClick={onOpen} className="mt-2 flex w-full items-center gap-2.5 border-t border-line pb-1 pt-3 text-left text-card-sm font-semibold text-ink">
         <FileText size={18} strokeWidth={1.8} aria-hidden="true" />

@@ -5,7 +5,7 @@
 // │ 규칙은 pickAreaBands 하나 — 웹 시세 · 웹 브리핑 · 앱 시세 · 앱 브리핑이 같이 쓴다(areaBandsOf(building))                  │
 // │ 보이는 칩   그 단지 실거래에 나온 구간(my-buildings dealAreas — 보관 13개월, 매매 · 전세 · 월세 합침) + 내 호실 구간(unitAreas) │
 // │ 정보 없음   dealAreas 가 비면(수집 전 · 연결 전 · 0건) 4개 모두 — 예전 그대로                                             │
-// │ 기본 선택   내 호실 구간(호실이 많은 쪽, 같으면 큰 쪽) → 없으면 60–85 가 보일 때 60–85 → 아니면 보이는 칩 중 첫째              │
+// │ 기본 선택   내 호실 구간(호실이 많은 쪽, 같으면 큰 쪽) → 없으면 60~85 가 보일 때 60–85 → 아니면 보이는 칩 중 첫째              │
 // │ 사라지면    고른 칩이 보이는 칩에서 빠지면(건물 목록을 다시 받아서) 기본 선택으로(resolveAreaBand)                           │
 // │ 하나만     칩 대신 글자 "전용 60㎡ 이하"(singleAreaBandText) — 고를 것이 없는 칩 묶음은 누를 수 있는 조작처럼 보인다           │
 // │ 왜: 그 단지에 없는 크기의 칩을 누르면 "… 거래가 없습니다" 가 나와 거래가 뜸한 것처럼 읽혔다(11/28 중계그린 — 60㎡ 이하만).  │
@@ -40,8 +40,8 @@ export const getDealTypeLabel = (dealType) => DEAL_TYPES.find((type) => type.val
 // 서버도 같은 경계로 거른다(areaMin < 전용면적 ≤ areaMax, 시세 규칙 파일 areaRange) — 한 거래는 한 칸에만 나온다.
 export const AREA_BANDS = [
   { key: 'le60', label: '60㎡ 이하', areaMax: 60, contains: (area) => area <= 60 },
-  { key: '60to85', label: '60–85㎡', areaMin: 60, areaMax: 85, contains: (area) => area > 60 && area <= 85 },
-  { key: '85to105', label: '85–105㎡', areaMin: 85, areaMax: 105, contains: (area) => area > 85 && area <= 105 },
+  { key: '60to85', label: '60~85㎡', areaMin: 60, areaMax: 85, contains: (area) => area > 60 && area <= 85 },
+  { key: '85to105', label: '85~105㎡', areaMin: 85, areaMax: 105, contains: (area) => area > 85 && area <= 105 },
   { key: 'gt105', label: '105㎡ 초과', areaMin: 105, contains: (area) => area > 105 },
 ];
 
@@ -169,9 +169,9 @@ export const formatChange = (rate) => {
 };
 
 // 대표 숫자 · 설명 한 줄 · 증감(시세 탭 · 브리핑이 같이 쓴다). 모두 지난달까지, 평균은 반올림(roundAverage).
-// headline: 매매 · 전세는 최근 3개월 평균 금액, 월세는 "보증금 X / 월 Y". caption: "최근 3개월 평균 · 60–85㎡ · 전세 4억 6,000만"
+// headline: 매매 · 전세는 최근 3개월 평균 금액, 월세는 "보증금 X / 월 Y". caption: "최근 3개월 평균 · 60~85㎡ · 전세 4억 6,000만"
 // — 큰 숫자에 나온 금액은 되풀이하지 않고, 매매 화면에서만 전세 평균을 덧붙인다(jeonse 가 있을 때)
-// 일부만 모았으면(맨 위 상자): 최근 3개월이 다 모이지 않았으면 headline 없이 caption "최근 3개월 평균은 모으는 중 · 60–85㎡" · 증감 없음,
+// 일부만 모았으면(맨 위 상자): 최근 3개월이 다 모이지 않았으면 headline 없이 caption "최근 3개월 평균은 모으는 중 · 60~85㎡" · 증감 없음,
 // 6개월이 다 모이지 않았으면 증감만 없음. 전세 덧붙임도 전세 응답의 최근 3개월이 다 모였을 때만
 export const recentSummary = ({ prices, jeonse = null, dealType, band, now = new Date() }) => {
   const endMonth = lastCompleteMonth(now);

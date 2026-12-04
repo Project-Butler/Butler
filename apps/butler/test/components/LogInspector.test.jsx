@@ -66,7 +66,7 @@ describe('LogInspector (하우스 로그 오른쪽 기록 상세)', () => {
     vi.mocked(getManagementLog).mockResolvedValue({ ...log, room: null });
     renderInspector('log-1');
     await screen.findByRole('heading', { name: '욕실 배수구 교체' });
-    expect(screen.getByText('방').nextElementSibling).toHaveTextContent('—');
+    expect(screen.getByText('방').nextElementSibling).toHaveTextContent('-');
   });
 
   it('읽기 전용 기록은 [수정]이 없다', async () => {

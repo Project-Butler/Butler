@@ -400,10 +400,10 @@ export const HouseLogTimeline = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-3 text-sub text-ink-2">
-        {band && <LegendBar style={BAND_STYLE}>이전 소유 기간 — 넘겨받은 집 이력만(계약·임차인 정보 없음)</LegendBar>}
+        {band && <LegendBar style={BAND_STYLE}>이전 소유 기간: 넘겨받은 집 이력만(계약·임차인 정보 없음)</LegendBar>}
         {(axis.vacancy || pastLayout.vacancies.length > 0) && (
           <LegendBar className="bg-surface-2" style={VACANCY_STYLE}>
-            공실 기간 — 계약이 없던 때
+            공실 기간: 계약이 없던 때
           </LegendBar>
         )}
         <LegendDot className="bg-accent">수리</LegendDot>

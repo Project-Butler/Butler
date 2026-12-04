@@ -201,15 +201,15 @@ describe('하우스 로그 표 (U-06)', () => {
     vi.mocked(getManagementLogList).mockResolvedValue(page([log(), log({ id: 'log-2', room: null, title: '관리비 확인', type: 'NOTE', cost: null })]));
   });
 
-  // 기록 줄(docs/24 시안): 표 대신 월별 목록 줄. 한 집이면 방 칸(없으면 —), 전체 호실이면 호실·방 칸.
+  // 기록 줄(docs/24 시안): 표 대신 월별 목록 줄. 한 집이면 방 칸(없으면 -), 전체 호실이면 호실·방 칸.
   const rowOf = async (title) => (await screen.findByText(title)).closest('li');
 
-  it('집을 하나 고르면 호실 칸이 없고, 방(없으면 —)을 보여 준다', async () => {
+  it('집을 하나 고르면 호실 칸이 없고, 방(없으면 -)을 보여 준다', async () => {
     renderPage({ propertyId: 'p1' });
     const first = await rowOf('주방 수전 교체');
     expect(within(first).getByText('주방')).toBeInTheDocument();
     expect(within(first).queryByText('하늘숲아파트 101동 1203호')).not.toBeInTheDocument();
-    expect(within(await rowOf('관리비 확인')).getByText('—')).toBeInTheDocument();
+    expect(within(await rowOf('관리비 확인')).getByText('-')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: /년 \d+월/ })).toBeInTheDocument();
   });
 

@@ -162,7 +162,7 @@ describe('앱 계약 목록: 카드', () => {
 
     const jeonse = within(screen.getByRole('button', { name: '래미안 101동 1002호 계약' }));
     expect(jeonse.getByText('2억')).toBeInTheDocument();
-    expect(jeonse.getAllByText('—')).toHaveLength(2);
+    expect(jeonse.getAllByText('-')).toHaveLength(2);
     expect(jeonse.queryByText('입력 필요')).toBeNull();
   });
 

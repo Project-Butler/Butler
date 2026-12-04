@@ -301,7 +301,7 @@ describe('브리핑 시세 — 시세 탭과 같은 규칙(지난달까지 최�
     renderAt('/community/briefing');
     const market = await section('시세');
     expect(await within(market).findByText('23억 3,300만')).toBeInTheDocument();
-    expect(within(market).getByText('최근 3개월 평균 · 60–85㎡')).toBeInTheDocument();
+    expect(within(market).getByText('최근 3개월 평균 · 60~85㎡')).toBeInTheDocument();
     expect(within(market).getByText('직전 3개월보다 ▲14.8%')).toHaveClass('text-ink-2');
     const chart = within(market).getByRole('img');
     expect(chart).toHaveAttribute('aria-label', '최근 12개월 매매 추이');
@@ -356,7 +356,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(8)));
     renderAt('/community/briefing');
     const market = await section('시세');
-    expect(await within(market).findByText('최근 3개월 평균은 모으는 중 · 60–85㎡')).toBeInTheDocument();
+    expect(await within(market).findByText('최근 3개월 평균은 모으는 중 · 60~85㎡')).toBeInTheDocument();
     expect(market.querySelector('.text-kpi')).toBeNull();
     expect(within(market).queryByText(/직전 3개월/)).not.toBeInTheDocument();
     expect(within(market).getByRole('img').querySelector('[data-missing-band]')).toHaveAttribute('data-missing-band', '2026-07~2026-10');
@@ -366,13 +366,13 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     expect(items[0]).toHaveTextContent('05-20');
   });
 
-  it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60–85㎡ 매매 거래가 없습니다"', async () => {
+  it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없습니다"', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5), {}));
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
     expect(await within(deals).findByText('모은 8개월 동안 거래가 없습니다')).toHaveAttribute('role', 'status');
     expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
-    expect(await within(await section('시세')).findByText('모은 8개월 동안 60–85㎡ 매매 거래가 없습니다')).toBeInTheDocument();
+    expect(await within(await section('시세')).findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다')).toBeInTheDocument();
   });
 });
 
@@ -382,7 +382,7 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const marketCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params);
 
-  it('하나만 남은 단지(중계그린 모양, 내 호실 면적 없음)는 그 구간(60㎡ 이하)으로 연다 — 60–85 로 열려 비어 보이지 않는다', async () => {
+  it('하나만 남은 단지(중계그린 모양, 내 호실 면적 없음)는 그 구간(60㎡ 이하)으로 연다 — 60~85 로 열려 비어 보이지 않는다', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, name: '중계그린아파트', unitAreas: [], dealAreas: JUNGGYE }]);
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -393,13 +393,13 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
     for (const params of marketCalls()) expect(params).toEqual({ complexId: BUILDING.complexId, dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
 
-  it('내 호실 구간이 있으면 그 구간, 없으면 60–85 가 보일 때 60–85(파크리오 모양) — 시세 탭 기본 선택과 같다', async () => {
+  it('내 호실 구간이 있으면 그 구간, 없으면 60~85 가 보일 때 60~85(파크리오 모양) — 시세 탭 기본 선택과 같다', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [144.77], dealAreas: [35.24, 59.98, 84.79, 144.77] }]);
     renderAt('/community/briefing');
     expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 105㎡ 초과')).toBeInTheDocument();
   });
 
-  it('내 호실 면적이 없고 60–85 도 없으면 보이는 구간 중 첫째', async () => {
+  it('내 호실 면적이 없고 60~85 도 없으면 보이는 구간 중 첫째', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [], dealAreas: [59.9, 120.36] }]);
     renderAt('/community/briefing');
     expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
@@ -424,7 +424,7 @@ describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#3
     expect(await note()).toHaveClass('text-label', 'text-ink-3');
   });
 
-  it('기본 면적대가 60–85(평형 하나)면 없음', async () => {
+  it('기본 면적대가 60~85(평형 하나)면 없음', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [84.97], dealAreas: PARKRIO }]);
     renderAt('/community/briefing');
     await within(await section('시세')).findByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));

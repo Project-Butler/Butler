@@ -46,13 +46,13 @@ import {
 } from '../utils/unitListing';
 import { getVerificationBadge } from '../utils/verificationBadge';
 
-// 값이 없으면 '—'(optional이면 줄을 숨김). numeric이면 숫자 글꼴, seal이면 검증된 값을 뜻하는 남색 글자.
+// 값이 없으면 '-'(optional이면 줄을 숨김). numeric이면 숫자 글꼴, seal이면 검증된 값을 뜻하는 남색 글자.
 const InfoRow = ({ label, value, numeric = false, seal = false, optional = false }) =>
   optional && (value == null || value === '') ? null : (
   <div className="flex gap-4 py-2.5">
     <dt className="w-24 shrink-0 text-body text-ink-3">{label}</dt>
     <dd className={`min-w-0 flex-1 text-body ${seal ? 'text-seal-ink' : 'text-ink'} ${numeric ? 'font-num tabular-nums' : ''}`}>
-      {value ?? '—'}
+      {value ?? '-'}
     </dd>
   </div>
 );
@@ -316,10 +316,10 @@ const OwnershipSection = ({ propertyId, ownership, onSaved, onEnded, onUnauthori
           <div>
             <p className="text-body font-semibold text-ink">이 호실을 삭제할까요?</p>
             <p className="mt-0.5 text-sub text-ink-2">
-              내 소유 관계를 종료합니다. 되돌릴 수 없고 &apos;예전 소유 호실&apos;로 옮겨지며, 건물의 등록 호실 수에서 빠집니다.{' '}
+              내 소유 관계를 종료합니다. 되돌릴 수 없고 예전 소유 호실로 옮겨지며, 건물의 등록 호실 수에서 빠집니다.{' '}
               {isSoldReason(endReason)
                 ? '매도는 진행 중인 계약이 있어도 종료돼요. 계약은 수정·해지할 수 없고 보기만 할 수 있어요.'
-                : "진행 중인 계약이 있으면 삭제할 수 없어요. 호실을 팔았다면 '매도'를 골라 주세요."}
+                : '진행 중인 계약이 있으면 삭제할 수 없어요. 호실을 팔았다면 매도를 골라 주세요.'}
             </p>
           </div>
           <div>

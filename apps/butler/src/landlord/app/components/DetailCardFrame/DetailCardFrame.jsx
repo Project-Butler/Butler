@@ -16,12 +16,12 @@ export const DetailCardFrame = ({ title, onEdit, children }) => (
   </section>
 );
 
-// 카드 안 한 줄(왼쪽 이름, 오른쪽 값). 값이 없으면 '—'. numeric 이면 숫자 글꼴, seal 이면 인증된 값을 뜻하는 남색 글자.
+// 카드 안 한 줄(왼쪽 이름, 오른쪽 값). 값이 없으면 '-'. numeric 이면 숫자 글꼴, seal 이면 인증된 값을 뜻하는 남색 글자.
 export const CardRow = ({ label, value, numeric = false, seal = false }) => (
   <div className="flex items-start justify-between gap-4 border-t border-line py-3">
     <dt className="shrink-0 text-m-label text-ink-3">{label}</dt>
     <dd className={`min-w-0 text-right text-body ${seal ? 'text-seal-ink' : 'text-ink'} ${numeric ? 'font-num tabular-nums' : ''}`}>
-      {value ?? '—'}
+      {value ?? '-'}
     </dd>
   </div>
 );

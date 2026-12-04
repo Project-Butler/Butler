@@ -158,7 +158,7 @@ describe('앱 홈: 데이터', () => {
     api.getContractList.mockReturnValue(new Promise(() => {}));
     api.getPropertyList.mockReturnValue(new Promise(() => {}));
     renderAt('/landlord/home');
-    expect(screen.getByRole('button', { name: '진행 중 계약 —건 보기' })).toHaveTextContent('진행 중 계약 —');
+    expect(screen.getByRole('button', { name: '진행 중 계약 -건 보기' })).toHaveTextContent('진행 중 계약 -');
   });
 
   it('월세 카드 머리(건수·합계)를 누르면 계약 목록으로 간다', async () => {
@@ -231,7 +231,7 @@ describe('앱 홈: 데이터', () => {
     api.getPropertyList.mockReturnValue(new Promise(() => {}));
     renderAt('/landlord/home');
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('오늘 확인할 일 —');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('오늘 확인할 일 -');
     expect(screen.queryByText('이번 달 월세 입금이 없어요')).toBeNull();
   });
 

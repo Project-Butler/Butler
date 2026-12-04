@@ -28,7 +28,7 @@ const STATUS_OPTIONS = [
 const ACTION_COPY = {
   revoke: {
     title: '권리자 인증 취소',
-    description: '이 소유 관계의 인증 상태를 "인증 취소"로 바꿉니다. 소유 관계는 그대로 유지됩니다.',
+    description: '이 소유 관계의 인증 상태를 인증 취소로 바꿉니다. 소유 관계는 그대로 유지됩니다.',
     confirmLabel: '인증 취소하기',
     done: '인증을 취소했습니다.',
   },
@@ -78,7 +78,7 @@ export const OwnershipListPage = ({ onNavigate, onUnauthorized }) => {
   const handleSubmit = async (reason) => {
     const { data: updated } = await ownershipAction.mutate(pending.action, pending.ownership.id, { reason });
     if (!updated) return;
-    setNotice(`${updated.property.displayName} — ${ACTION_COPY[pending.action].done}`);
+    setNotice(`${updated.property.displayName}: ${ACTION_COPY[pending.action].done}`);
     closeAction();
     refetch();
   };
@@ -190,7 +190,7 @@ export const OwnershipListPage = ({ onNavigate, onUnauthorized }) => {
 
       {pending && (
         <ReasonDialog
-          title={`${ACTION_COPY[pending.action].title} — ${pending.ownership.property.displayName}`}
+          title={`${ACTION_COPY[pending.action].title}: ${pending.ownership.property.displayName}`}
           description={ACTION_COPY[pending.action].description}
           confirmLabel={ACTION_COPY[pending.action].confirmLabel}
           error={ownershipAction.error}

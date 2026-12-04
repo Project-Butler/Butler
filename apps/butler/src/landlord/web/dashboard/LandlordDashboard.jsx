@@ -51,7 +51,7 @@ const HeroBanner = ({ today, board, ticketsReady }) => {
         {stats.map(([label, value]) => (
           <div key={label} className="flex items-baseline gap-2 border-l border-white/25 px-4 first:border-l-0 first:pl-0">
             <dt className="text-body text-hero-sub">{label}</dt>
-            <dd className="font-num text-section font-bold tabular-nums">{value ?? '—'}</dd>
+            <dd className="font-num text-section font-bold tabular-nums">{value ?? '-'}</dd>
           </div>
         ))}
       </dl>

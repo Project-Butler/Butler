@@ -38,7 +38,7 @@ const HeroCard = ({ today, board, contractCount, onOpenContracts }) => (
   <section aria-label="오늘 확인할 일" className="rounded-panel bg-hero px-5 pb-3 pt-4 text-white">
     <p className="text-m-label text-hero-sub">{formatHomeDate(today)}</p>
     <h1 className="mt-1 text-page-sm font-extrabold tracking-hero">
-      오늘 확인할 일 {board.taskCount == null ? '—' : `${board.taskCount}건`}
+      오늘 확인할 일 {board.taskCount == null ? '-' : `${board.taskCount}건`}
     </h1>
     {board.complexes.length > 0 && (
       <ul className="mt-3 grid grid-cols-4 gap-1 border-t border-white/20 pt-3">
@@ -57,12 +57,12 @@ const HeroCard = ({ today, board, contractCount, onOpenContracts }) => (
     )}
     <button
       type="button"
-      aria-label={`진행 중 계약 ${contractCount ?? '—'}건 보기`}
+      aria-label={`진행 중 계약 ${contractCount ?? '-'}건 보기`}
       onClick={onOpenContracts}
       className="mt-3 flex min-h-11 w-full items-center justify-between border-t border-white/20 pt-1 text-left text-body text-hero-sub"
     >
       <span>
-        진행 중 계약 <b className="font-num font-extrabold tabular-nums text-white">{contractCount == null ? '—' : `${contractCount}건`}</b>
+        진행 중 계약 <b className="font-num font-extrabold tabular-nums text-white">{contractCount == null ? '-' : `${contractCount}건`}</b>
       </span>
       <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" />
     </button>

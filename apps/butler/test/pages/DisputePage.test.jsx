@@ -388,14 +388,14 @@ describe('분쟁 해결사', () => {
     expect(await screen.findByText('원상복구 질문 3')).toBeInTheDocument();
     expect(screen.queryByText('원상복구 질문 4')).not.toBeInTheDocument();
     expect(lastListParams()).toMatchObject({ page: 1, size: 5 });
-    expect(screen.getByText('총 25건 중 1–5')).toBeInTheDocument();
+    expect(screen.getByText('총 25건 중 1~5')).toBeInTheDocument();
 
     const pages = screen.getByRole('navigation', { name: '자료 쪽 이동' });
     expect(within(pages).getByRole('button', { name: '1쪽' })).toHaveAttribute('aria-current', 'page');
     expect(within(pages).getByRole('button', { name: '5쪽' })).toBeInTheDocument();
     await user.click(within(pages).getByRole('button', { name: '다음 쪽' }));
     await waitFor(() => expect(lastListParams()).toMatchObject({ page: 2 }));
-    expect(screen.getByText('총 25건 중 6–10')).toBeInTheDocument();
+    expect(screen.getByText('총 25건 중 6~10')).toBeInTheDocument();
     // 2쪽부터는 질문 미리보기를 다시 보여 주지 않는다.
     expect(screen.queryByText('원상복구 질문 1')).not.toBeInTheDocument();
 

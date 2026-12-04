@@ -88,7 +88,7 @@ describe('LogFormModal 방 고르기', () => {
 });
 
 const VERIFIED_PROPERTY = { ...PROPERTY, myRelation: { verificationStatus: 'VERIFIED' } };
-const HISTORY_NOTICE = '집 이력으로 남아요 — 이 집을 넘기면 다음 임대인도 봐요';
+const HISTORY_NOTICE = '집 이력으로 남아요. 이 집을 넘기면 다음 임대인도 봐요';
 const UNVERIFIED_WARNING = '권리자 인증 전에 남긴 기록은 호실이 목록에서 빠지면(삭제·자동 종료) 모두 사라져요';
 
 describe('LogFormModal 공개 범위(H-29)', () => {

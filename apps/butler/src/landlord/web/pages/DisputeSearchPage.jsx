@@ -332,7 +332,7 @@ export const DisputeSearchPage = () => {
           {totalPages > 1 && (
             <div className="mt-1 flex flex-col items-center gap-1">
               <p className="font-num text-sub tabular-nums text-ink-3">
-                총 {meta.total}건 중 {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, meta.total)}
+                총 {meta.total}건 중 {(page - 1) * PAGE_SIZE + 1}~{Math.min(page * PAGE_SIZE, meta.total)}
               </p>
               <Pagination page={page} totalPages={totalPages} onChange={changePage} ariaLabel="자료 쪽 이동" />
             </div>
@@ -364,7 +364,7 @@ export const DisputeSearchPage = () => {
           {totalPages > 1 && (
             <div className="mt-1 flex flex-col items-center gap-1">
               <p className="font-num text-sub tabular-nums text-ink-3">
-                총 {meta.total}건 중 {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, meta.total)}
+                총 {meta.total}건 중 {(page - 1) * PAGE_SIZE + 1}~{Math.min(page * PAGE_SIZE, meta.total)}
               </p>
               <Pagination page={page} totalPages={totalPages} onChange={changePage} ariaLabel="자료 쪽 이동" />
             </div>

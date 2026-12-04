@@ -68,7 +68,7 @@ describe('대표 숫자 · 설명 한 줄', () => {
     // (22억 × 1 + 24억 × 2) ÷ 3 = 23억 3,333만 → 23억 3,300만 · 전세 (11억 × 2 + 12억 × 2) ÷ 4 = 11억 5,000만
     expect(summary.endMonth).toBe('2026-10');
     expect(summary.headline).toBe('23억 3,300만');
-    expect(summary.caption).toBe('최근 3개월 평균 · 60–85㎡ · 전세 11억 5,000만');
+    expect(summary.caption).toBe('최근 3개월 평균 · 60~85㎡ · 전세 11억 5,000만');
     // 증감: 최근 3개월(8~10월) 평균 ÷ 직전 3개월(5~7월 — 7월 20억 4건) 평균 − 1. 이번 달 30억은 넣지 않는다
     expect(summary.rate).toBeCloseTo((7000000000 / 3 / 2000000000 - 1) * 100, 5);
     expect(summary.changeText).toBe('직전 3개월보다 ▲16.7%');
@@ -78,14 +78,14 @@ describe('대표 숫자 · 설명 한 줄', () => {
     const monthly = { monthly: [row('2026-10', 2, { avgDeposit: 100000000, avgMonthlyRent: 2500000 })] };
     const summary = recentSummary({ prices: monthly, dealType: 'MONTHLY', band: BAND, now: NOW });
     expect(summary.headline).toBe('보증금 1억 / 월 250만');
-    expect(summary.caption).toBe('최근 3개월 평균 · 60–85㎡');
+    expect(summary.caption).toBe('최근 3개월 평균 · 60~85㎡');
     expect(summary.changeText).toBeNull(); // 직전 3개월에 거래 없음
   });
 
   it('최근 3개월에 거래가 없으면(이번 달만 있어도) 숫자 없이 "거래 없음"', () => {
     const summary = recentSummary({ prices: { monthly: [row('2026-06', 1, { avgPrice: 1 }), row('2026-11', 1, { avgPrice: 2 })] }, dealType: 'SALE', band: BAND, now: NOW });
     expect(summary.headline).toBeNull();
-    expect(summary.caption).toBe('최근 3개월 매매 거래 없음 · 60–85㎡');
+    expect(summary.caption).toBe('최근 3개월 매매 거래 없음 · 60~85㎡');
   });
 });
 
@@ -105,7 +105,7 @@ describe('일부만 모았을 때 — 빠진 달 때문에 틀릴 수 있는 숫
   it('오래된 달만 빠짐(최근 6개월 모두 모음): 평균 · 증감 그대로 — 다 모았을 때와 같은 숫자', () => {
     const summary = recentSummary({ prices: partial(DEALS, MONTHS.slice(0, 5)), dealType: 'SALE', band: BAND, now: NOW });
     expect(summary.headline).toBe('23억 3,300만');
-    expect(summary.caption).toBe('최근 3개월 평균 · 60–85㎡');
+    expect(summary.caption).toBe('최근 3개월 평균 · 60~85㎡');
     // 직전 3개월(5~7월) = (20억 + 20억) ÷ 2
     expect(summary.changeText).toBe('직전 3개월보다 ▲16.7%');
     expect(summary.averagePending).toBe(false);
@@ -115,7 +115,7 @@ describe('일부만 모았을 때 — 빠진 달 때문에 틀릴 수 있는 숫
     for (const missingMonth of ['2026-08', '2026-09', '2026-10']) {
       const summary = recentSummary({ prices: partial(DEALS, [missingMonth]), dealType: 'SALE', band: BAND, now: NOW });
       expect(summary.headline).toBeNull();
-      expect(summary.caption).toBe('최근 3개월 평균은 모으는 중 · 60–85㎡');
+      expect(summary.caption).toBe('최근 3개월 평균은 모으는 중 · 60~85㎡');
       expect([summary.rate, summary.changeText]).toEqual([null, null]);
       expect(summary.averagePending).toBe(true);
       expect(summary.endMonth).toBe('2026-10'); // 기간은 그대로(지난달까지)
@@ -137,9 +137,9 @@ describe('일부만 모았을 때 — 빠진 달 때문에 틀릴 수 있는 숫
   it('매매 화면의 전세 평균 덧붙임도 전세 응답의 최근 3개월이 다 모였을 때만', () => {
     const jeonseDeals = { '2026-09': [2, 1100000000], '2026-10': [2, 1200000000] };
     const full = recentSummary({ prices: partial(DEALS, []), jeonse: partial(jeonseDeals, [], 'avgDeposit'), dealType: 'SALE', band: BAND, now: NOW });
-    expect(full.caption).toBe('최근 3개월 평균 · 60–85㎡ · 전세 11억 5,000만');
+    expect(full.caption).toBe('최근 3개월 평균 · 60~85㎡ · 전세 11억 5,000만');
     const jeonseMissing = recentSummary({ prices: partial(DEALS, []), jeonse: partial(jeonseDeals, ['2026-08'], 'avgDeposit'), dealType: 'SALE', band: BAND, now: NOW });
-    expect(jeonseMissing.caption).toBe('최근 3개월 평균 · 60–85㎡');
+    expect(jeonseMissing.caption).toBe('최근 3개월 평균 · 60~85㎡');
   });
 
   it('모은 달인지: collected false 인 달만 못 모은 달(READY 는 칸이 없고, 줄이 없는 달 = 거래 없음 = 모은 달)', () => {
@@ -167,10 +167,10 @@ describe('일부만 모았을 때 — 빠진 달 때문에 틀릴 수 있는 숫
 // #274 — 칩 = 그 단지 실거래 구간(dealAreas) + 내 호실 구간(unitAreas), 정보 없으면 4개. 면적은 로컬 실제 단지의 전용면적
 describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   const keys = ({ bands }) => bands.map((band) => band.key);
-  const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 파크리오: 85–105 거래 없음
+  const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 파크리오: 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 중계그린: 60㎡ 이하만
 
-  it('칩 3개(파크리오 모양) — 거래가 없는 85–105 는 빠지고 순서는 그대로', () => {
+  it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고 순서는 그대로', () => {
     expect(keys(pickAreaBands([84.79], PARKRIO))).toEqual(['le60', '60to85', 'gt105']);
   });
 
@@ -181,7 +181,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(singleAreaBandText(result.bands[0])).toBe('전용 60㎡ 이하');
   });
 
-  it('거래 정보 없음(빈 목록 · 칸 없음) — 지금처럼 4개, 기본은 내 호실 구간 또는 60–85', () => {
+  it('거래 정보 없음(빈 목록 · 칸 없음) — 지금처럼 4개, 기본은 내 호실 구간 또는 60~85', () => {
     expect(keys(pickAreaBands([], []))).toEqual(['le60', '60to85', '85to105', 'gt105']);
     expect(pickAreaBands([], []).defaultKey).toBe('60to85');
     expect(pickAreaBands([101.2], []).defaultKey).toBe('85to105');
@@ -194,15 +194,15 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(keys(result)).toEqual(['le60', '60to85', '85to105', 'gt105']);
     expect([...result.owned]).toEqual(['85to105']);
     expect(result.defaultKey).toBe('85to105');
-    // 중계그린인데 내 호실이 84㎡ → 60 이하(거래) + 60–85(내 호실) 둘
+    // 중계그린인데 내 호실이 84㎡ → 60 이하(거래) + 60~85(내 호실) 둘
     expect(keys(pickAreaBands([84.0], JUNGGYE))).toEqual(['le60', '60to85']);
   });
 
-  it('기본 선택 세 단계 — ① 내 호실 구간(호실이 많은 쪽, 같으면 큰 쪽) ② 없으면 60–85 가 보일 때 60–85 ③ 아니면 보이는 칩 중 첫째', () => {
+  it('기본 선택 세 단계 — ① 내 호실 구간(호실이 많은 쪽, 같으면 큰 쪽) ② 없으면 60~85 가 보일 때 60~85 ③ 아니면 보이는 칩 중 첫째', () => {
     expect(pickAreaBands([59.9, 84.79, 84.5], PARKRIO).defaultKey).toBe('60to85'); // ① 호실 많은 쪽
     expect(pickAreaBands([59.9, 144.77], PARKRIO).defaultKey).toBe('gt105'); // ① 같으면 큰 쪽
     expect(pickAreaBands([], PARKRIO).defaultKey).toBe('60to85'); // ②
-    expect(pickAreaBands([], [59.9, 120.36]).defaultKey).toBe('le60'); // ③ 60–85 없음 → 첫째
+    expect(pickAreaBands([], [59.9, 120.36]).defaultKey).toBe('le60'); // ③ 60~85 없음 → 첫째
     expect(pickAreaBands([], [64.26, 158.61]).defaultKey).toBe('60to85'); // ② (송파한양1차 — 60 이하 없음)
     expect(pickAreaBands([], [95.0, 158.61]).defaultKey).toBe('85to105'); // ③
   });
@@ -215,7 +215,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(resolveAreaBand(pickAreaBands([], JUNGGYE), '60to85').key).toBe('le60');
   });
 
-  it('경계값은 아래 구간(60㎡ 는 60 이하, 85㎡ 는 60–85) — 서버 areaRange 와 같다', () => {
+  it('경계값은 아래 구간(60㎡ 는 60 이하, 85㎡ 는 60~85) — 서버 areaRange 와 같다', () => {
     expect(keys(pickAreaBands([], [60]))).toEqual(['le60']);
     expect(keys(pickAreaBands([], [85, 105]))).toEqual(['60to85', '85to105']);
   });
@@ -233,7 +233,7 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
     expect(bandUnitTypes(PARKRIO, band('gt105'))).toEqual([121, 144]);
   });
 
-  it('경계는 칩과 같다 — 60.00 은 60 이하, 105.00 은 85–105, 105.52 는 105 초과(같은 정수 평형이라도 구간을 따른다)', () => {
+  it('경계는 칩과 같다 — 60.00 은 60 이하, 105.00 은 85~105, 105.52 는 105 초과(같은 정수 평형이라도 구간을 따른다)', () => {
     expect(bandUnitTypes([60, 60.4], band('le60'))).toEqual([60]);
     expect(bandUnitTypes([60, 60.4], band('60to85'))).toEqual([60]);
     expect(bandUnitTypes(HANYANG, band('85to105'))).toEqual([105]);

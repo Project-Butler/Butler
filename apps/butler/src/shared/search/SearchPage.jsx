@@ -331,7 +331,7 @@ export const SearchPage = ({ userId, shell, onBack, onOpen, onUnauthorized }) =>
         {!searchable && <Message>{query.length === 1 ? '두 글자 이상 입력해 주세요.' : '호실·하우스 로그·문서·일정을 한 번에 찾아요.'}</Message>}
         {searchable && error && <Message>{error.message ?? '검색하지 못했어요. 잠시 후 다시 시도해 주세요.'}</Message>}
         {searchable && !error && !showResults && isLoading && <Message>검색하고 있어요…</Message>}
-        {showResults && !error && total === 0 && <Message>‘{searchedQuery}’ 검색 결과가 없어요.</Message>}
+        {showResults && !error && total === 0 && <Message>{searchedQuery} 검색 결과가 없어요.</Message>}
 
         {showResults && !error && total > 0 && (
           <div className={`mt-4 flex flex-col gap-6 transition-opacity ${isLoading ? 'opacity-60' : ''}`}>

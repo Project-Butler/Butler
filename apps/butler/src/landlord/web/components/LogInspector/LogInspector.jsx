@@ -109,7 +109,7 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
       </div>
       <dl className="mt-4">
         <InfoRow label="날짜">{log.occurredOn}</InfoRow>
-        <InfoRow label="방">{getRoomLabel(log.room) ?? '—'}</InfoRow>
+        <InfoRow label="방">{getRoomLabel(log.room) ?? '-'}</InfoRow>
         {log.cost != null && (
           <InfoRow label="비용">
             <span className="font-bold">{formatWon(log.cost)}</span>

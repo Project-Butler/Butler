@@ -102,7 +102,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows).toHaveLength(3); // 머리 + 거래 2
     expect(rows[1]).toHaveTextContent('24억 7,000만');
-    // 내 호실 면적대(84.79㎡ → 60–85㎡)로, 매매 화면은 전세 선도 함께
+    // 내 호실 면적대(84.79㎡ → 60~85㎡)로, 매매 화면은 전세 선도 함께
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'SALE', areaMin: 60, areaMax: 85 });
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'JEONSE', areaMin: 60, areaMax: 85 });
   });
@@ -184,7 +184,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
   it('모은 단지인데 그 면적대에 거래가 없으면 빈 상태(모으는 중과 다른 문구) + 출처 줄', async () => {
     api.getComplexMarketPrices.mockResolvedValue(empty);
     renderMarket();
-    expect(await screen.findByText('60–85㎡에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('60~85㎡에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByText('이 단지의 실거래를 모으는 중이에요')).not.toBeInTheDocument();
     expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17')).toBeInTheDocument();
   });
@@ -222,7 +222,7 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
     expect([...saleLine.querySelectorAll('circle[data-month]')].map((dot) => dot.getAttribute('data-month'))).toEqual(['2026-05', '2026-07', '2026-08', '2026-10']);
     expect(saleLine.querySelectorAll('[data-segment="gap"]')).toHaveLength(2); // 5→7월, 8→10월
     expect(saleLine.querySelectorAll('[data-segment="gap"]')[0]).toHaveAttribute('stroke-dasharray', '4 4');
-    expect(saleLine.querySelectorAll('[data-segment="solid"]')).toHaveLength(1); // 7–8월
+    expect(saleLine.querySelectorAll('[data-segment="solid"]')).toHaveLength(1); // 7~8월
     // 차트 달은 모은 첫 달(2025-12)부터 지난달(2026-10)까지
     expect(chart).toHaveAttribute('aria-label', '최근 12개월 매매·전세 추이');
     // 가로축: 마지막 달에서 거꾸로 3개월마다 · 세로축: 눈금 2~3개(억)
@@ -240,7 +240,7 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
     expect(screen.getByText('매매 시세')).toBeInTheDocument();
     expect(screen.getByText('2026-10')).toBeInTheDocument();
     expect(screen.getByText('23억 3,300만')).toBeInTheDocument(); // (22억 + 24억 × 2) ÷ 3 = 23억 3,333만 → 백만 원 반올림 — 이번 달 30억은 넣지 않음
-    expect(screen.getByText('최근 3개월 평균 · 60–85㎡ · 전세 11억 5,000만')).toBeInTheDocument();
+    expect(screen.getByText('최근 3개월 평균 · 60~85㎡ · 전세 11억 5,000만')).toBeInTheDocument();
     // 증감: 최근 3개월 평균 23억 3,333만 ÷ 직전 3개월(5~7월) 평균 (20억 × 2 + 21억) ÷ 3 = 20억 3,333만
     const change = screen.getByText('직전 3개월보다 ▲14.8%');
     expect(change).toHaveClass('text-ink-2');
@@ -294,7 +294,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
     expect(screen.queryByText(/시세를 모으는 중이에요|불러오지 못했어요|하루 안에/)).not.toBeInTheDocument();
     expect(screen.getByText('23억 3,300만')).toBeInTheDocument();
-    expect(screen.getByText('최근 3개월 평균 · 60–85㎡ · 전세 11억 5,000만')).toBeInTheDocument();
+    expect(screen.getByText('최근 3개월 평균 · 60~85㎡ · 전세 11억 5,000만')).toBeInTheDocument();
     expect(screen.getByText('직전 3개월보다 ▲14.8%')).toBeInTheDocument();
     const chart = screen.getByRole('img', { name: /추이/ });
     expect(chart).toHaveAttribute('aria-label', '최근 12개월 매매·전세 추이 · 매매 수집 중 5개월');
@@ -312,7 +312,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     answer(partialSale(MONTHS.slice(8)));
     renderMarket();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
-    expect(screen.getByText('최근 3개월 평균은 모으는 중 · 60–85㎡')).toBeInTheDocument();
+    expect(screen.getByText('최근 3개월 평균은 모으는 중 · 60~85㎡')).toBeInTheDocument();
     // 큰 숫자 자리가 없다(5월 20억 같은 다른 달로 대신 채우지 않는다) · 증감 없음
     expect(document.querySelector('.text-kpi')).toBeNull();
     expect(screen.queryByText(/직전 3개월/)).not.toBeInTheDocument();
@@ -329,7 +329,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
   it('③ 모은 달에 그 면적대 거래가 없으면 "최근 … 거래가 없습니다" 가 아니라 본 범위를 밝힌 빈 상태 + "N개월 기준"', async () => {
     answer(partialSale(MONTHS.slice(0, 5), {}));
     renderMarket();
-    expect(await screen.findByText('모은 8개월 동안 60–85㎡ 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByText(/최근 매매 거래가 없습니다/)).not.toBeInTheDocument();
     expect(basisLine()).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
@@ -384,7 +384,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     expect([...jeonseLine.querySelectorAll('circle[data-month]')].map((dot) => dot.getAttribute('data-month'))).toEqual(['2026-08', '2026-10']);
     expect(jeonseLine.querySelectorAll('[data-segment="gap"]')).toHaveLength(0); // 08 → 10 을 점선으로 잇지 않는다
     // 매매는 다 모아 큰 숫자 그대로, 전세 평균 덧붙임은 전세 최근 3개월이 다 모이지 않아 빠진다
-    expect(screen.getByText('최근 3개월 평균 · 60–85㎡')).toBeInTheDocument();
+    expect(screen.getByText('최근 3개월 평균 · 60~85㎡')).toBeInTheDocument();
   });
 
   it('다 모았으면(READY) "N개월 기준" · "수집 중" 없음 — 지금 화면 그대로', async () => {
@@ -398,7 +398,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
 
 // #274 — 칩 = 그 단지 실거래 구간(my-buildings dealAreas) + 내 호실 구간, 정보 없으면 4개, 하나면 글자. 면적은 로컬 실제 단지의 전용면적
 describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
-  const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85–105 거래 없음
+  const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const openWith = (building) => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, ...building }]);
@@ -410,11 +410,11 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   const checkedText = (group) => within(group).getByRole('button', { pressed: true }).textContent;
   const lastSaleCall = () => api.getComplexMarketPrices.mock.calls.filter(([params]) => params.dealType === 'SALE').at(-1)[0];
 
-  it('칩 3개(파크리오 모양) — 거래가 없는 85–105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
+  it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
     openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('60–85㎡');
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('60~85㎡');
     expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
@@ -434,18 +434,18 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
 
-  it('거래 정보 없음(수집 전 · 연결 전 · 0건 — 빈 목록) — 지금처럼 4개, 60–85 로 시작', async () => {
+  it('거래 정보 없음(수집 전 · 연결 전 · 0건 — 빈 목록) — 지금처럼 4개, 60~85 로 시작', async () => {
     openWith({ unitAreas: [], dealAreas: [] });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '85–105㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('60–85㎡');
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('60~85㎡');
   });
 
   it('내 호실 구간에 거래가 없어도 그 칩은 보이고(점) 기본으로 고른다', async () => {
     openWith({ unitAreas: [101.2], dealAreas: PARKRIO });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60–85㎡', '85–105㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('85–105㎡');
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('85~105㎡');
     expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 85, areaMax: 105 });
@@ -453,8 +453,8 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
 
   it.each([
     ['① 내 호실 구간', { unitAreas: [144.77], dealAreas: PARKRIO }, '105㎡ 초과', { areaMin: 105, areaMax: undefined }],
-    ['② 내 호실이 없으면 60–85 가 보일 때 60–85', { unitAreas: [], dealAreas: PARKRIO }, '60–85㎡', { areaMin: 60, areaMax: 85 }],
-    ['③ 60–85 도 없으면 보이는 칩 중 첫째', { unitAreas: [], dealAreas: [59.9, 120.36] }, '60㎡ 이하', { areaMin: undefined, areaMax: 60 }],
+    ['② 내 호실이 없으면 60~85 가 보일 때 60~85', { unitAreas: [], dealAreas: PARKRIO }, '60~85㎡', { areaMin: 60, areaMax: 85 }],
+    ['③ 60~85 도 없으면 보이는 칩 중 첫째', { unitAreas: [], dealAreas: [59.9, 120.36] }, '60㎡ 이하', { areaMin: undefined, areaMax: 60 }],
   ])('기본 선택 %s', async (_name, building, checked, area) => {
     openWith(building);
     expect(checkedText(await areaGroup())).toBe(checked);
@@ -467,7 +467,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
     await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '월세' }));
     expect(await screen.findByText('보증금 / 월세')).toBeInTheDocument();
-    expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡', '105㎡ 초과']);
+    expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
   });
 
   it('고른 칩이 사라지면(건물 목록을 다시 받아 그 구간 거래가 빠짐) 기본 선택으로', async () => {
@@ -479,8 +479,8 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
       client.setQueryData(['community_my_buildings'], [{ ...BUILDING, unitAreas: [], dealAreas: [59.98, 84.79] }]);
     });
     // react-query 는 알림을 다음 차례(setTimeout 0)에 보낸다 — 다시 그려질 때까지 기다린다
-    await waitFor(() => expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60–85㎡']));
-    expect(checkedText(screen.getByRole('group', { name: '면적대' }))).toBe('60–85㎡');
+    await waitFor(() => expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60~85㎡']));
+    expect(checkedText(screen.getByRole('group', { name: '면적대' }))).toBe('60~85㎡');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 60, areaMax: 85 });
   });
 });
@@ -516,13 +516,13 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
     expect(note().previousElementSibling).toHaveTextContent('최근 3개월 평균 · 60㎡ 이하');
   });
 
-  it('60–85(평형 하나) — 안 보이고, 60㎡ 이하로 바꾸면 보이고, 다시 60–85 로 오면 사라진다', async () => {
+  it('60~85(평형 하나) — 안 보이고, 60㎡ 이하로 바꾸면 보이고, 다시 60~85 로 오면 사라진다', async () => {
     openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
     expect(note()).toBeNull();
     await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: '60㎡ 이하' }));
     await waitFor(() => expect(note()).toHaveTextContent(NOTE));
-    await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: /60–85㎡/ }));
+    await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: /60~85㎡/ }));
     await waitFor(() => expect(note()).toBeNull());
   });
 

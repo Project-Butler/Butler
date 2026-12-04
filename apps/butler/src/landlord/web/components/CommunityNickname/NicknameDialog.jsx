@@ -100,7 +100,7 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
       </div>
 
       <p id="community-nickname-description" className="-mt-2 text-body text-ink-2">
-        {"글과 댓글에 '닉네임 (단지명 동 임대인)' 으로 보입니다"}
+        {'글과 댓글에 닉네임 (단지명 동 임대인) 으로 보입니다'}
       </p>
 
       <div className="flex flex-col gap-2">

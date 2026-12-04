@@ -253,13 +253,13 @@ describe('지난 계약 칸(G1)', () => {
     expect(screen.getAllByTestId('past-segment')).toHaveLength(3);
     expect(screen.queryByTestId('past-vacancy')).not.toBeInTheDocument();
     expect(screen.getByText('이첫째')).toBeInTheDocument();
-    expect(screen.queryByText('공실 기간 — 계약이 없던 때')).not.toBeInTheDocument();
+    expect(screen.queryByText('공실 기간: 계약이 없던 때')).not.toBeInTheDocument();
   });
 
   it('앞 계약 끝 다음 날보다 뒤 계약 시작이 늦으면 공실', () => {
     renderTimeline({ today, logs: [], contracts: [past({ id: 'p1', startDate: '2023-01-01', endDate: '2024-06-30', tenantName: '이전집' }), now] });
     expect(screen.getByTestId('past-vacancy')).toBeInTheDocument();
-    expect(screen.getByText('공실 기간 — 계약이 없던 때')).toBeInTheDocument();
+    expect(screen.getByText('공실 기간: 계약이 없던 때')).toBeInTheDocument();
   });
 
   it('중도 해지: 끝에 빨간 선 + "YY.MM.DD 해지", 범례 "중도 해지한 날"', () => {

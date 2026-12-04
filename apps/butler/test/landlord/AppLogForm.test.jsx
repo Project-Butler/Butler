@@ -61,7 +61,7 @@ const LOG = {
   isReadOnly: false,
   isDeletable: true,
 };
-const HISTORY_NOTICE = '집 이력으로 남아요 — 이 집을 넘기면 다음 임대인도 봐요';
+const HISTORY_NOTICE = '집 이력으로 남아요. 이 집을 넘기면 다음 임대인도 봐요';
 
 const Where = () => {
   const location = useLocation();

@@ -109,7 +109,7 @@ describe('웹 홈: 데이터를 받는 동안', () => {
     const visible = [...container.querySelectorAll('*')].filter((el) => !el.closest('.sr-only') && el.children.length === 0).map((el) => el.textContent);
     expect(visible.join(' ')).not.toMatch(/불러오/);
     const banner = screen.getByRole('region', { name: '오늘 확인할 일' });
-    expect(within(banner).getByText('수리·점검').nextElementSibling).toHaveTextContent('—');
+    expect(within(banner).getByText('수리·점검').nextElementSibling).toHaveTextContent('-');
     expect(banner).not.toHaveTextContent('오늘 확인할 일이 없어요'); // 받기 전에 "없어요"가 먼저 보이지 않는다
     expect(container.querySelectorAll('[aria-busy="true"]').length).toBeGreaterThanOrEqual(3); // 수리·점검 · 통지 · 계약 중 · 월세
   });

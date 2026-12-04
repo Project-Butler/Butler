@@ -94,7 +94,7 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
             <p className="break-keep text-body text-ink">{eligibilityTarget} 임대인만 참여할 수 있는 투표입니다.</p>
             {!data.isClosed && !data.locked && !data.hasVoted && data.myUnitCount > 0 && (
               <p className="break-keep text-m-sub text-ink-2">
-                인증한 호실 {num(data.myUnitCount)}개 — {num(data.myUnitCount)}표로 반영됩니다.
+                인증한 호실 {num(data.myUnitCount)}개이므로 {num(data.myUnitCount)}표로 반영됩니다.
               </p>
             )}
             <p className="text-m-sub text-ink-2">

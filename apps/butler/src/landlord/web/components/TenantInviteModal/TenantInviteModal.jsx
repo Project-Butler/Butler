@@ -99,7 +99,7 @@ const IntroStep = ({ contract }) => (
     <dl className="divide-y divide-line rounded-input bg-surface-2 px-4">
       <div className="flex gap-4 py-2.5">
         <dt className="w-16 shrink-0 text-body text-ink-3">호실</dt>
-        <dd className="min-w-0 flex-1 text-body text-ink">{contract.property?.displayName ?? '—'}</dd>
+        <dd className="min-w-0 flex-1 text-body text-ink">{contract.property?.displayName ?? '-'}</dd>
       </div>
       <div className="flex gap-4 py-2.5">
         <dt className="w-16 shrink-0 text-body text-ink-3">기간</dt>

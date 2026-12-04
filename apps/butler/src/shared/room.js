@@ -21,5 +21,5 @@ export const ROOM_OPTIONS = Object.entries(ROOM_LABEL).map(([value, label]) => (
 // 목록 거르기의 방(9가지 + 방 없음).
 export const ROOM_FILTER_OPTIONS = [...ROOM_OPTIONS, { value: ROOM_FILTER_NONE, label: ROOM_NONE_LABEL }];
 
-// 모르는 값은 그대로, 없으면 null(화면이 '—'로 보여 준다).
+// 모르는 값은 그대로, 없으면 null(화면이 '-'로 보여 준다).
 export const getRoomLabel = (room) => (room ? (ROOM_LABEL[room] ?? room) : null);

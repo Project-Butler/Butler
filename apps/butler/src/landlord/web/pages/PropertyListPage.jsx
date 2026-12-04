@@ -60,7 +60,7 @@ const FormerOwnerList = ({ onNavigate, onUnauthorized, onTotal }) => {
                   <span className="block truncate text-card-sm font-semibold text-ink">{property.displayName}</span>
                   {property.complex.roadAddress && <span className="block truncate text-label text-ink-3">{property.complex.roadAddress}</span>}
                 </span>
-                <span className="truncate font-num text-label tabular-nums text-ink-2">{spec || '—'}</span>
+                <span className="truncate font-num text-label tabular-nums text-ink-2">{spec || '-'}</span>
                 <span className="inline-flex items-center gap-1.5 text-label font-semibold text-ink-3">
                   <i aria-hidden="true" className="h-2 w-2 rounded-full bg-slot" />
                   소유 종료

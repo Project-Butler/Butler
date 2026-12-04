@@ -46,7 +46,7 @@ export const buildTicketNotification = (event, ticket, propertyName) => {
   return {
     type: created ? NOTIFICATION_TYPES.TICKET_CREATED : NOTIFICATION_TYPES.TICKET_STATUS_CHANGED,
     title: created ? '새 수리 요청이 들어왔어요' : (STATUS_CHANGED_TITLES[ticket.status] ?? '수리 요청 상태가 바뀌었어요'),
-    body: `${place} — ${ticket.title}`,
+    body: `${place}: ${ticket.title}`,
     link: `/tickets/${ticket.id}`,
     related: { resourceType: 'TICKET', resourceId: ticket.id },
   };

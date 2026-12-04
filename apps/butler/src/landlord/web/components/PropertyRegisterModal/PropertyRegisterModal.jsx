@@ -129,7 +129,7 @@ export const PropertyRegisterModal = ({ onClose, onRegistered, onUnauthorized })
         <>
           <span className="mr-auto flex items-center gap-1.5 text-label text-ink-3">
             <ShieldCheck size={15} className="text-seal" aria-hidden="true" />
-            등록하면 &apos;미인증&apos;으로 저장돼요
+            등록하면 미인증으로 저장돼요
           </span>
           <Button variant="secondary" size="h48" onClick={onClose} disabled={isSubmitting}>
             취소

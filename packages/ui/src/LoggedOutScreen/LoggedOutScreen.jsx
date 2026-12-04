@@ -12,7 +12,7 @@ export const LoggedOutScreen = ({ brand = 'Butler', onReturn }) => {
       </div>
       {onReturn && (
         <Button variant="secondary" size="sm" onClick={onReturn} className="mt-2">
-          데모용 — 다시 들어가기
+          데모용, 다시 들어가기
         </Button>
       )}
     </div>

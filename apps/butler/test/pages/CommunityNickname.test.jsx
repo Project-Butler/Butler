@@ -108,7 +108,7 @@ describe('닉네임', () => {
     renderAt('/community/board');
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 정하기' }, FIRST_RENDER));
 
-    expect(within(dialog()).getByText("글과 댓글에 '닉네임 (단지명 동 임대인)' 으로 보입니다")).toBeInTheDocument();
+    expect(within(dialog()).getByText('글과 댓글에 닉네임 (단지명 동 임대인) 으로 보입니다')).toBeInTheDocument();
     expect(within(dialog()).getByText('2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요')).toBeInTheDocument();
     // 미리보기 줄: 입력 전에는 "닉네임 (…)", 입력하면 그 값
     expect(within(dialog()).getByText(`(${LABEL})`)).toBeInTheDocument();

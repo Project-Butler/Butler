@@ -30,7 +30,7 @@ export const UnitSummaryCard = ({ total, leased, depositSum, verified }) => {
       <dl className="mt-4 grid gap-2.5 text-body">
         <div className="flex justify-between">
           <dt className="text-ink-2">총 보증금</dt>
-          <dd className="font-num font-semibold tabular-nums text-ink">{depositSum > 0 ? formatManwon(depositSum) : '—'}</dd>
+          <dd className="font-num font-semibold tabular-nums text-ink">{depositSum > 0 ? formatManwon(depositSum) : '-'}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-ink-2">권리자 인증</dt>
