@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Bot, ChevronRight, ExternalLink } from 'lucide-react';
-import { Badge, Button, Card, PageSkeleton } from '@butler/ui';
+import { Badge, Button, Card, PageSkeleton, Skeleton, SkeletonStatus } from '@butler/ui';
 import { AppCard, AppRow } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
@@ -37,6 +37,9 @@ const ContentCard = ({ reference }) => {
     </AppCard>
   );
 };
+
+// 관련 자료 자리 잡기 행 수. 서버가 보통 3건을 준다(API RELATED_LIMIT).
+const RELATED_PLACEHOLDER_ROWS = 3;
 
 // 웹: 카드 없이 섹션 제목(18/700) + 본문, 구간 사이는 위쪽 1px line(design.md §6-2 W-상세)
 const WebSection = ({ title, children }) => (
@@ -222,6 +225,25 @@ export const DisputeReferenceDetailPage = () => {
                 <SourceFacts reference={reference} className="mt-3" />
                 <ApplyButton onClick={applyToMe} className="mt-5 min-h-11 w-full" />
               </Card>
+
+              {/* 관련 자료는 본문보다 늦게 온다(배포 약 1초). 기다리는 동안 같은 카드 · 제목 · 행 높이로 자리를 잡아 두어,
+                  도착할 때 카드가 갑자기 붙지 않고 회색 줄이 글로 바뀌기만 하게 한다. */}
+              {related.isLoading && (
+                <Card tone="panel">
+                  <h2 className="text-section font-bold text-ink">관련 자료</h2>
+                  <SkeletonStatus label="관련 자료를 불러오는 중…" className="mt-2">
+                    <ul aria-hidden="true">
+                      {Array.from({ length: RELATED_PLACEHOLDER_ROWS }, (_, i) => (
+                        // 실제 행(제목 14/1.5 한 줄 + 0.5 + 분류 13/1.4 = 약 41px, 위아래 py-3)과 높이를 맞춘다.
+                        <li key={i} className="flex min-h-11 flex-col justify-center gap-3.5 border-t border-dash py-3 first:border-t-0">
+                          <Skeleton className="h-4 w-4/5" />
+                          <Skeleton className="h-3 w-2/5" />
+                        </li>
+                      ))}
+                    </ul>
+                  </SkeletonStatus>
+                </Card>
+              )}
 
               {relatedItems.length > 0 && (
                 <Card tone="panel">
