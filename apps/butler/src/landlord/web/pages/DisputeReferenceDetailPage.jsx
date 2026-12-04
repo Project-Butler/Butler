@@ -234,9 +234,13 @@ export const DisputeReferenceDetailPage = () => {
                   <SkeletonStatus label="관련 자료를 불러오는 중…" className="mt-2">
                     <ul aria-hidden="true">
                       {Array.from({ length: RELATED_PLACEHOLDER_ROWS }, (_, i) => (
-                        // 실제 행(제목 14/1.5 한 줄 + 0.5 + 분류 13/1.4 = 약 41px, 위아래 py-3)과 높이를 맞춘다.
-                        <li key={i} className="flex min-h-11 flex-col justify-center gap-3.5 border-t border-dash py-3 first:border-t-0">
-                          <Skeleton className="h-4 w-4/5" />
+                        // 오른쪽 열이 좁아 관련 자료 제목은 대개 두 줄로 넘어간다(배포 4건 중 3건). 그래서 제목 두 줄 행
+                        // (제목 14/1.5 두 줄 42 + 0.5 + 분류 13/1.4 = 약 62px, 위아래 py-3)에 높이를 맞춘다: 16+6+16 + 12 + 12.
+                        <li key={i} className="flex min-h-11 flex-col justify-center gap-3 border-t border-dash py-3 first:border-t-0">
+                          <div className="flex flex-col gap-1.5">
+                            <Skeleton className="h-4 w-full" />
+                            <Skeleton className="h-4 w-3/5" />
+                          </div>
                           <Skeleton className="h-3 w-2/5" />
                         </li>
                       ))}
