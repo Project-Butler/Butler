@@ -161,6 +161,21 @@ describe('앱 홈: 데이터', () => {
     expect(screen.getByRole('button', { name: '진행 중 계약 —건 보기' })).toHaveTextContent('진행 중 계약 —');
   });
 
+  it('월세 카드 머리(건수·합계)를 누르면 계약 목록으로 간다', async () => {
+    withData();
+    renderAt('/landlord/home');
+    const head = await screen.findByRole('button', { name: '계약 목록 보기' });
+    expect(head).toHaveTextContent('2건 · 170만');
+    await userEvent.click(head);
+    expect(where()).toBe('/landlord/contracts');
+  });
+
+  it('이번 달 월세가 없어도 월세 카드 머리 "0건"으로 계약 목록에 들어갈 수 있다', async () => {
+    withEmptyAccount();
+    renderAt('/landlord/home');
+    expect(await screen.findByRole('button', { name: '계약 목록 보기' })).toHaveTextContent('0건');
+  });
+
   it('수리·점검: 처리할 수 있는 요청만, 분류·호실·접수일. 누르면 상세로', async () => {
     withData();
     renderAt('/landlord/home');
