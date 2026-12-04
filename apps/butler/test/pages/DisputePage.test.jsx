@@ -482,6 +482,29 @@ describe('분쟁 해결사', () => {
     expect(screen.getByText('챗봇 화면 · 반려견')).toBeInTheDocument();
   });
 
+  it('웹 사례 상세: 관련 자료가 본문보다 늦게 오면 그동안 같은 자리에 관련 자료 카드 뼈대를 두고, 오면 목록으로 바꾼다', async () => {
+    let resolveRelated;
+    api.getDisputeRelatedReferences.mockReturnValue(new Promise((resolve) => { resolveRelated = resolve; }));
+    renderAt('/disputes/references/ref-case');
+
+    expect(await screen.findByRole('heading', { name: CASE_ITEM.title })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '관련 자료' })).toBeInTheDocument();
+    expect(screen.getByText('관련 자료를 불러오는 중…').closest('[role="status"]')).toHaveAttribute('aria-busy', 'true');
+
+    resolveRelated(RELATED);
+    expect(await screen.findByRole('button', { name: /통상 손모의 원상회복 범위/ })).toBeInTheDocument();
+    expect(screen.queryByText('관련 자료를 불러오는 중…')).not.toBeInTheDocument();
+  });
+
+  it('웹 사례 상세: 관련 자료가 없으면 뼈대도 카드도 남기지 않는다', async () => {
+    api.getDisputeRelatedReferences.mockResolvedValue([]);
+    renderAt('/disputes/references/ref-case');
+
+    expect(await screen.findByRole('heading', { name: CASE_ITEM.title })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('관련 자료를 불러오는 중…')).not.toBeInTheDocument());
+    expect(screen.queryByRole('heading', { name: /관련 자료/ })).not.toBeInTheDocument();
+  });
+
   it('사례 상세 하단 [AI로 내 상황에 적용해 보기]는 사례 제목을 넣은 질문을 들고 챗봇 화면으로 간다', async () => {
     const user = userEvent.setup();
     renderAt('/disputes/references/ref-case');
