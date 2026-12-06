@@ -8,8 +8,6 @@
 | `apps/butler` | 프론트 하나 (관리자·임대인·임차인). 로그인한 역할과 화면 형태(웹·앱)에 따라 보여 주는 화면만 달라진다 | http://localhost:5173 |
 | `packages/ui` · `config` · `api-client` | 공유 컴포넌트 · 설정 · API 호출 | |
 
-팀 작업 규칙은 `CLAUDE.md`에 있다.
-
 ## 준비물
 - Node.js 20 이상 (CI가 20을 쓴다), npm (pnpm·yarn 쓰지 않음)
 - Docker Desktop (로컬 PostgreSQL용)
@@ -49,23 +47,14 @@ npm run seed:disputes -w apps/api                      # 분쟁 참고자료 1,7
 npm run dev -w apps/api          # API
 npm run dev -w apps/butler       # 프론트 (http://localhost:5173)
 ```
-로그인 화면은 하나(`/login`)이고, 로그인하면 역할에 따라 `/admin/*`(관리자), `/landlord/*`(임대인), `/tenant/*`(임차인) 화면으로 간다. 다른 역할 주소로 들어가면 내 역할 홈으로 돌아온다.
 
 화면 형태는 페이지를 열 때 한 번 정한다. 휴대폰이거나, 터치 기기이면서 폭이 768px 미만이면 앱 화면(상단 바 + 하단 탭), 아니면 웹 화면(사이드바)이다. 관리자는 항상 웹, 임차인은 항상 앱 화면이다. 개발 서버에서는 주소 뒤에 `?surface=app` 또는 `?surface=web`을 붙여 덮어쓸 수 있다(배포 빌드에서는 무시된다).
 
 `packages/config`(디자인 토큰·Tailwind 설정)를 바꾸면 개발 서버를 다시 시작해야 반영된다.
 
 ### 5. 확인
-로컬 확인용 계정으로 로그인한다(`prisma db seed`가 만든다). 비밀번호는 모두 `password123`이다.
 
-| 역할 | 이메일 |
-|---|---|
-| LANDLORD | `landlord@butler.test` |
-| LANDLORD (앱 화면 확인용, 부동산 없음) | `landapp@butler.test` |
-| TENANT | `tenant@butler.test` |
-| ADMIN | `admin@butler.test` |
-
-이 계정들은 `prisma db seed`가 로컬 DB `users`에 넣는다(비밀번호는 bcrypt 해시로 저장). `DATABASE_URL`이 localhost가 아니면 넣지 않는다. 로그인은 `users` 테이블을 조회하므로 이 계정으로 만든 데이터도 저장된다.
+테스트 계정들은 `prisma db seed`가 로컬 DB `users`에 넣는다(비밀번호는 bcrypt 해시로 저장). `DATABASE_URL`이 localhost가 아니면 넣지 않는다. 로그인은 `users` 테이블을 조회하므로 이 계정으로 만든 데이터도 저장된다.
 
 ```bash
 curl -c cookie.txt -H "Content-Type: application/json" -H "X-Requested-With: butler-web" \
