@@ -35,5 +35,14 @@ export const useTopicGuideData = (topicKey, { onUnauthorized } = {}) => {
     }
   }
 
-  return { topic, briefing, cases: cases.data?.data ?? [], basisRefs, precedents };
+  // 앱 단계 안 사례·판례 칸은 기다리는 동안 뼈대를 둔다(목록이 비면 칸을 안 그려서, 늦게 오면 칸이 툭 생긴다).
+  return {
+    topic,
+    briefing,
+    cases: cases.data?.data ?? [],
+    basisRefs,
+    precedents,
+    isCasesLoading: cases.isLoading,
+    isPrecedentsLoading: faqs.isLoading,
+  };
 };

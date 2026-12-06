@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, ChevronUp, ExternalLink, FileCheck2, Scale } from 'lucide-react';
-import { AppCard, AppRow } from './AppCard';
+import { AppCard, AppRow, AppRowsSkeleton } from './AppCard';
 import { DOCUMENT_GUIDE, FIRST_STEP } from '../../utils/disputePortal';
 import { CATEGORY_LABELS, TYPE_LABELS } from '../../utils/disputeReference';
 import { StepNumber } from './StepNumber';
@@ -303,7 +303,7 @@ const StepSection = ({ title, children }) => (
   </section>
 );
 
-export const TopicGuideApp = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference }) => {
+export const TopicGuideApp = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, isCasesLoading = false, isPrecedentsLoading = false }) => {
   const steps = [FIRST_STEP, ...guide.procedure];
   const [openSteps, setOpenSteps] = useState(() => new Set());
   const isAllOpen = openSteps.size === steps.length;
@@ -393,6 +393,13 @@ export const TopicGuideApp = ({ guide, helpRoutes, cases, precedents, basisRefs,
           </StepSection>
         );
       case 'caseRefs':
+        if (isCasesLoading) {
+          return (
+            <StepSection key={part} title="비슷한 조정 사례">
+              <AppRowsSkeleton rows={3} label="조정 사례를 불러오는 중…" />
+            </StepSection>
+          );
+        }
         return cases.length > 0 ? (
           <StepSection key={part} title="비슷한 조정 사례">
             <ul>
@@ -410,6 +417,13 @@ export const TopicGuideApp = ({ guide, helpRoutes, cases, precedents, basisRefs,
           </StepSection>
         ) : null;
       case 'precedents':
+        if (isPrecedentsLoading) {
+          return (
+            <StepSection key={part} title="관련 판례">
+              <AppRowsSkeleton rows={2} label="관련 판례를 불러오는 중…" />
+            </StepSection>
+          );
+        }
         return precedents.length > 0 ? (
           <StepSection key={part} title="관련 판례">
             <ul>

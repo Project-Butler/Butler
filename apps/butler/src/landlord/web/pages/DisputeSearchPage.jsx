@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { Button, Pagination, SegmentedControl } from '@butler/ui';
-import { AppCard, AppRow, CardAside } from '../components/DisputeReference/AppCard';
+import { AppCard, AppRow, AppRowsSkeleton, CardAside } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { FaqList } from '../components/DisputeReference/FaqList';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
@@ -233,9 +233,14 @@ export const DisputeSearchPage = () => {
         </p>
       )}
 
-      {isCounting && !list.error && !faqs.error && (
+      {/* 처음 결과가 오기 전. 앱은 결과 카드 자리에 줄 뼈대를 깔아 둔다(글자 대기 문구 없이, 도착하면 줄이 글로 바뀜). 웹은 그대로. */}
+      {isCounting && !list.error && !faqs.error && (isApp ? (
+        <AppCard ariaLabel="검색 결과">
+          <AppRowsSkeleton rows={4} label="자료를 찾는 중…" />
+        </AppCard>
+      ) : (
         <p className="py-6 text-center text-body text-ink-3">찾는 중…</p>
-      )}
+      ))}
 
       {hasNoResult && (
         <div className={`flex flex-col items-center px-5 py-8 text-center ${isApp ? EMPTY_BOX_CLASS.app : EMPTY_BOX_CLASS.web}`}>

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Bot, ChevronRight, ExternalLink } from 'lucide-react';
 import { Badge, Button, Card, PageSkeleton, Skeleton, SkeletonStatus } from '@butler/ui';
-import { AppCard, AppRow } from '../components/DisputeReference/AppCard';
+import { AppCard, AppRow, AppRowsSkeleton } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
@@ -161,6 +161,12 @@ export const DisputeReferenceDetailPage = () => {
           <AppCard title="출처">
             <SourceFacts reference={reference} className="pb-1" />
           </AppCard>
+
+          {related.isLoading && (
+            <AppCard title="관련 자료">
+              <AppRowsSkeleton rows={RELATED_PLACEHOLDER_ROWS} label="관련 자료를 불러오는 중…" />
+            </AppCard>
+          )}
 
           {relatedItems.length > 0 && (
             <AppCard
