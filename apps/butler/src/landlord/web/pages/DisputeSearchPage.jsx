@@ -49,10 +49,52 @@ const sum = (values) => values.reduce((total, value) => total + value, 0);
 // 웹: 다른 화면에서 검색어를 들고 들어오면 질문(약 0.3초)과 자료 목록(배포 1~3초)이 따로 온다. 기다리는 동안 각자 올 자리에
 // 같은 모양의 뼈대를 두어, 도착할 때 묶음이 통째로 붙거나 아래 내용이 밀리지 않고 회색 줄이 글로 바뀌기만 하게 한다.
 // 첫 질문은 펼쳐져 오므로(FaqList) 뼈대도 첫 줄은 답 · 근거 자료 두 칸 · 출처 한 줄까지 둔다(배포 첫 질문 약 230px).
-// 앱은 결과 카드 자리의 줄 뼈대(AppRowsSkeleton)를 쓴다.
+// 앱도 질문 카드·사례·판례 카드 자리에 각각 둔다(한 덩어리 뼈대로 두면 질문이 뼈대 아래 붙었다가 목록이 올 때 위로 올라간다).
+// 앱은 폭이 좁아 첫 질문이 두 줄, 답이 대개 예닐곱 줄로 넘어간다(배포 첫 질문 약 330px).
 const FAQ_PLACEHOLDER_ROWS = 3;
 const FAQ_ANSWER_LINES = 2;
+const APP_FAQ_ANSWER_LINES = 6;
+const APP_LINE_WIDTHS = ['w-full', 'w-11/12', 'w-full', 'w-4/5', 'w-11/12', 'w-3/5'];
 const range = (length) => Array.from({ length }, (_, index) => index);
+
+// 앱 질문 카드 뼈대: 카드 머리 '자주 묻는 질문' + 첫 질문은 펼친 모양(질문 두 줄 · 답 · 근거 자료 두 칸 · 출처).
+const AppFaqPlaceholder = () => (
+  <AppCard ariaLabel="자주 묻는 질문" title="자주 묻는 질문">
+    <SkeletonStatus label="질문을 찾는 중…">
+      <ul aria-hidden="true">
+        {range(FAQ_PLACEHOLDER_ROWS).map((index) => (
+          <li key={index}>
+            <div className="flex min-h-11 flex-col justify-center gap-1.5 py-2">
+              <Skeleton className={`h-5 ${index === 0 ? 'w-3/4' : 'w-2/3'}`} />
+              {index === 0 && <Skeleton className="h-5 w-1/3" />}
+            </div>
+            {index === 0 && (
+              <div className="pb-3 pl-7">
+                <div className="flex flex-col gap-1.5">
+                  {range(APP_FAQ_ANSWER_LINES).map((line) => (
+                    <Skeleton key={line} className={`h-4 ${APP_LINE_WIDTHS[line]}`} />
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-col gap-1.5">
+                  <Skeleton className="h-9 w-full" />
+                  <Skeleton className="h-9 w-full" />
+                </div>
+                <Skeleton className="mt-2 h-4 w-2/5" />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </SkeletonStatus>
+  </AppCard>
+);
+
+// 앱 사례·판례 카드 뼈대: 카드 머리 + 한 쪽(PAGE_SIZE)만큼 줄(AppRow 높이에 맞춘 AppRowsSkeleton).
+const AppReferencePlaceholder = () => (
+  <AppCard ariaLabel="사례·판례·가이드라인" title="사례·판례">
+    <AppRowsSkeleton rows={PAGE_SIZE} label="사례·판례를 찾는 중…" />
+  </AppCard>
+);
 
 const FaqPlaceholder = ({ showTitle }) => (
   <section className="flex flex-col gap-2">
@@ -198,8 +240,8 @@ export const DisputeSearchPage = () => {
   const shownFaqs = tab === FAQ_TAB ? faqItems : tab === ALL_TAB && page === 1 ? faqItems.slice(0, FAQ_PREVIEW_COUNT) : [];
   const showReferences = tab !== FAQ_TAB;
   // 처음 받는 중일 때만 뼈대를 둔다. 같은 화면에서 조건을 바꿀 때는 이전 결과를 흐리게 둔다(isRefreshing).
-  const isFaqLoading = !isApp && faqs.isLoading && !faqs.error && (tab === FAQ_TAB || (tab === ALL_TAB && page === 1));
-  const isListLoading = !isApp && list.isLoading && !list.error && showReferences;
+  const isFaqLoading = faqs.isLoading && !faqs.error && (tab === FAQ_TAB || (tab === ALL_TAB && page === 1));
+  const isListLoading = list.isLoading && !list.error && showReferences;
   const totalPages = meta ? Math.ceil(meta.total / PAGE_SIZE) : 0;
   const hasNoResult = !isCounting && faqItems.length + referenceTotal === 0;
   // 띄어 쓴 단어가 모두 들어간 자료가 없으면 서버가 일부 단어만 든 자료를 단어 많은 순으로 보내고 partialMatch로 알린다.
@@ -301,14 +343,8 @@ export const DisputeSearchPage = () => {
         </p>
       )}
 
-      {/* 처음 결과가 오기 전. 앱은 결과 카드 자리에 줄 뼈대를 깔아 둔다(글자 대기 문구 없이, 도착하면 줄이 글로 바뀜). */}
-      {isApp && isCounting && !list.error && !faqs.error && (
-        <AppCard ariaLabel="검색 결과">
-          <AppRowsSkeleton rows={4} label="자료를 찾는 중…" />
-        </AppCard>
-      )}
-      {/* 웹은 질문·자료 목록이 따로 오므로 각자 올 자리에 같은 모양의 뼈대를 둔다. */}
-      {isFaqLoading && <FaqPlaceholder showTitle={tab === ALL_TAB} />}
+      {/* 처음 결과가 오기 전. 질문·자료 목록이 따로 오므로 각자 올 자리에 같은 모양의 뼈대를 둔다(도착하면 줄이 글로 바뀜). */}
+      {isFaqLoading && (isApp ? <AppFaqPlaceholder /> : <FaqPlaceholder showTitle={tab === ALL_TAB} />)}
 
       {hasNoResult && (
         <div className={`flex flex-col items-center px-5 py-8 text-center ${isApp ? EMPTY_BOX_CLASS.app : EMPTY_BOX_CLASS.web}`}>
@@ -373,7 +409,7 @@ export const DisputeSearchPage = () => {
         </p>
       )}
 
-      {isListLoading && <ReferencePlaceholder showTitle={tab === ALL_TAB} />}
+      {isListLoading && (isApp ? <AppReferencePlaceholder /> : <ReferencePlaceholder showTitle={tab === ALL_TAB} />)}
 
       {/* 앱(C안): 자료 묶음도 흰 카드 한 장 안의 줄(제목 / 유형 · 분류). 원문 링크는 사례 상세에 있다. */}
       {isApp && showReferences && references.length > 0 && (

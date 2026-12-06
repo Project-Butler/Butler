@@ -154,6 +154,33 @@ describe('앱 입구·이동(#215)', () => {
     expect(screen.getByRole('group', { name: '결과 종류' }).closest('.scroll-mt-16')).not.toBeNull();
   });
 
+  it('자료 찾기: 질문이 먼저 오면 질문 카드는 그대로 두고, 그 아래 사례·판례 카드 자리에만 뼈대를 남긴다', async () => {
+    const FAQ = {
+      key: 'restore-normal-wear',
+      category: 'DAMAGES',
+      question: '세입자가 나가면서 벽에 못 자국이 많아요. 도배비를 보증금에서 빼도 되나요?',
+      answer: '통상의 손모는 특약이 없으면 임차인이 원상회복할 의무가 없어요.',
+      references: [],
+    };
+    api.getDisputeFaqList.mockResolvedValue([FAQ]);
+    let resolveList;
+    api.getDisputeReferenceList.mockReturnValue(new Promise((resolve) => { resolveList = resolve; }));
+    renderAt('/landlord/disputes/search?q=%EB%8F%84%EB%B0%B0%EB%B9%84');
+
+    // 질문 카드가 오면 질문 뼈대는 사라지고, 사례·판례 뼈대는 질문 카드 아래에 있다(위에 있으면 목록이 올 때 질문이 위로 올라간다)
+    const question = await screen.findByText(FAQ.question);
+    expect(screen.queryByText('질문을 찾는 중…')).not.toBeInTheDocument();
+    const placeholder = screen.getByText('사례·판례를 찾는 중…');
+    expect(question.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    resolveList({
+      data: [{ ...CASE_DETAIL }],
+      meta: { page: 1, size: 5, total: 1, hasNext: false, countsByType: { CASE: 1, PRECEDENT: 0, GUIDELINE: 0 }, countsByCategory: {} },
+    });
+    expect(await screen.findByRole('button', { name: new RegExp(CASE_DETAIL.title.slice(0, 10)) })).toBeInTheDocument();
+    expect(screen.queryByText('사례·판례를 찾는 중…')).not.toBeInTheDocument();
+  });
+
   it('사례 상세의 [AI로 내 상황에 적용해 보기]는 AI 상담 입력창에 질문을 채우고, 기록 state 는 비운다', async () => {
     renderAt('/landlord/disputes/references/ref-case');
     await userEvent.click(await screen.findByRole('button', { name: /AI로 내 상황에 적용해 보기/ }));
