@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useOutletContext, useParams } from 'react-router-dom';
 import { Bot, ChevronRight, ExternalLink } from 'lucide-react';
-import { Badge, Button, Card, PageSkeleton, Skeleton, SkeletonStatus } from '@butler/ui';
-import { AppCard, AppRow } from '../components/DisputeReference/AppCard';
+import { Badge, Button, Card, PageSkeleton, Skeleton, SkeletonLines, SkeletonStatus } from '@butler/ui';
+import { AppCard, AppRow, AppRowsSkeleton } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
@@ -128,7 +128,28 @@ export const DisputeReferenceDetailPage = () => {
     <div className="flex flex-col gap-4">
       <DisputeHeader title="사례 상세" onBack={goBack} />
 
-      {detail.isLoading && <PageSkeleton variant="detail" label="자료를 불러오는 중…" />}
+      {/* 앱은 실제 모양(요약 카드 → 사례 내용 카드)대로 뼈대를 둔다. 공용 detail 뼈대는 테두리 카드 + 2열 칸이라 앱 C안 카드와 달라 보인다. */}
+      {detail.isLoading &&
+        (isApp ? (
+          <SkeletonStatus label="자료를 불러오는 중…" className="flex flex-col gap-4">
+            <AppCard>
+              <div aria-hidden="true" className="flex flex-col gap-2 py-1">
+                <Skeleton className="h-3.5 w-1/3" />
+                <Skeleton className="h-5 w-4/5" />
+                <Skeleton className="h-5 w-1/2" />
+                <SkeletonLines lines={3} className="pt-2" />
+              </div>
+            </AppCard>
+            <AppCard>
+              <div aria-hidden="true" className="flex flex-col gap-3 py-1">
+                <Skeleton className="h-5 w-1/4" />
+                <SkeletonLines lines={6} />
+              </div>
+            </AppCard>
+          </SkeletonStatus>
+        ) : (
+          <PageSkeleton variant="detail" label="자료를 불러오는 중…" />
+        ))}
 
       {detail.error && !isUnauthorizedError(detail.error) && (
         <p role="alert" className="rounded-card border border-crit bg-crit-soft px-4 py-3 text-body text-crit-ink">
@@ -161,6 +182,12 @@ export const DisputeReferenceDetailPage = () => {
           <AppCard title="출처">
             <SourceFacts reference={reference} className="pb-1" />
           </AppCard>
+
+          {related.isLoading && (
+            <AppCard title="관련 자료">
+              <AppRowsSkeleton rows={RELATED_PLACEHOLDER_ROWS} label="관련 자료를 불러오는 중…" />
+            </AppCard>
+          )}
 
           {relatedItems.length > 0 && (
             <AppCard

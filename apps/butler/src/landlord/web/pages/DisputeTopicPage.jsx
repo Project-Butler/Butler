@@ -22,7 +22,7 @@ const SectionTitle = ({ isApp, children }) => (
 export const DisputeTopicPage = () => {
   const { topicKey } = useParams();
   const { askAi, openReference, goBack, onNavigate, onUnauthorized, isApp } = useOutletContext();
-  const { topic, briefing, cases: caseItems, basisRefs, precedents } = useTopicGuideData(topicKey, { onUnauthorized });
+  const { topic, briefing, cases: caseItems, basisRefs, precedents, isCasesLoading, isPrecedentsLoading } = useTopicGuideData(topicKey, { onUnauthorized });
   // 맨 위 질문 칩에서 고른 질문(?faq=key). 다른 상황 분류의 질문일 수도 있어서 전체 질문에서 찾는다.
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedFaqKey = searchParams.get('faq');
@@ -115,6 +115,8 @@ export const DisputeTopicPage = () => {
           precedents={precedents}
           basisRefs={basisRefs}
           onOpenReference={openReference}
+          isCasesLoading={isCasesLoading}
+          isPrecedentsLoading={isPrecedentsLoading}
         />
         <LegalNotice />
         {/* 안내를 다 보고도 답이 없을 때의 AI 입구(사례 상세와 같이 맨 끝) */}
