@@ -4,7 +4,6 @@ import { useLoginForm } from '../LoginScreen/useLoginForm';
 import { SocialLoginButtons } from '../SocialLoginButtons/SocialLoginButtons';
 import { TextField } from '../TextField/TextField';
 import eyeIcon from './assets/icon-eye.svg';
-import lockIcon from './assets/icon-lock.svg';
 import logoMark from '../MobileShell/assets/logo-mark.svg';
 
 // 앱 로그인 화면 (Figma M01 / 로그인, 3:11). 입력·제출은 웹 LoginScreen 과 같은 useLoginForm 이고 모양만 다르다.
@@ -77,11 +76,6 @@ export const MobileLoginScreen = ({ brand = 'Butler', devHint, footer, onSubmit,
 
         {socialLoginHref && <SocialLoginButtons hrefFor={socialLoginHref} label="간편 로그인" />}
       </div>
-
-      <p className="flex items-center justify-center gap-1.5 text-m-sub text-ink-3">
-        <img src={lockIcon} alt="" width={14} height={14} />
-        주민등록번호는 받지 않습니다
-      </p>
 
       {devHint && <p className="break-all text-center text-chip text-ink-3">{devHint}</p>}
     </div>
