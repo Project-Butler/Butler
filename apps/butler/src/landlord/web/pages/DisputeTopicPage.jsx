@@ -77,7 +77,7 @@ export const DisputeTopicPage = () => {
     appHeader
   ) : (
     <div className="flex flex-col gap-3">
-      <DisputeHeader title={topic.label} onBack={goBack} />
+      <DisputeHeader title={topic.label} onBack={goBack} showTitle />
       <div className="rounded-card bg-accent-soft p-4 lg:p-5">
         <p className="break-keep text-card font-semibold text-accent-strong">{briefing.headline}</p>
         <p className="mt-2 text-sub text-ink-2">근거 · {briefing.laws.join(', ')}</p>

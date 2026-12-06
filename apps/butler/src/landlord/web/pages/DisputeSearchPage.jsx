@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
-import { Button, Pagination, SegmentedControl } from '@butler/ui';
+import { Button, Pagination, SegmentedControl, Skeleton, SkeletonStatus } from '@butler/ui';
 import { AppCard, AppRow, AppRowsSkeleton, CardAside } from '../components/DisputeReference/AppCard';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { FaqList } from '../components/DisputeReference/FaqList';
@@ -45,6 +45,71 @@ const REFERENCE_TYPE_VALUES =REFERENCE_TYPES.map(({ value }) => value);
 const EMPTY_BOX_CLASS = { app: 'rounded-panel bg-surface', web: 'rounded-card bg-surface-2' };
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
+
+// 웹: 다른 화면에서 검색어를 들고 들어오면 질문(약 0.3초)과 자료 목록(배포 1~3초)이 따로 온다. 기다리는 동안 각자 올 자리에
+// 같은 모양의 뼈대를 두어, 도착할 때 묶음이 통째로 붙거나 아래 내용이 밀리지 않고 회색 줄이 글로 바뀌기만 하게 한다.
+// 첫 질문은 펼쳐져 오므로(FaqList) 뼈대도 첫 줄은 답 · 근거 자료 두 칸 · 출처 한 줄까지 둔다(배포 첫 질문 약 230px).
+// 앱은 결과 카드 자리의 줄 뼈대(AppRowsSkeleton)를 쓴다.
+const FAQ_PLACEHOLDER_ROWS = 3;
+const FAQ_ANSWER_LINES = 2;
+const range = (length) => Array.from({ length }, (_, index) => index);
+
+const FaqPlaceholder = ({ showTitle }) => (
+  <section className="flex flex-col gap-2">
+    {showTitle && (
+      <div className="flex min-h-11 items-center">
+        <h3 className="text-section font-bold text-ink">자주 묻는 질문</h3>
+      </div>
+    )}
+    <SkeletonStatus label="질문을 찾는 중…">
+      <ul aria-hidden="true" className="divide-y divide-line border-y border-line">
+        {range(FAQ_PLACEHOLDER_ROWS).map((index) => (
+          <li key={index}>
+            <div className="flex min-h-11 items-center px-2 py-4">
+              <Skeleton className={`h-5 ${index === 0 ? 'w-3/4' : 'w-2/3'}`} />
+            </div>
+            {index === 0 && (
+              <div className="pb-5 pl-9 pr-2">
+                <div className="flex flex-col gap-1.5">
+                  {range(FAQ_ANSWER_LINES).map((line) => (
+                    <Skeleton key={line} className={`h-4 ${line === FAQ_ANSWER_LINES - 1 ? 'w-3/5' : 'w-full'}`} />
+                  ))}
+                </div>
+                <div className="mt-3 flex flex-col gap-1.5">
+                  <Skeleton className="h-9 w-full" />
+                  <Skeleton className="h-9 w-full" />
+                </div>
+                <Skeleton className="mt-2 h-4 w-2/5" />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </SkeletonStatus>
+  </section>
+);
+
+// 웹 자료 목록 뼈대. 한 쪽(PAGE_SIZE)만큼 줄을 둔다. 줄(ReferenceCard)은 유형·분류 / 제목 / 요약 두 줄 / 원문 보기(배포 145~163px)에 맞춘다.
+const ReferencePlaceholder = ({ showTitle }) => (
+  <section className="flex flex-col gap-2">
+    {showTitle && <h3 className="pt-4 text-section font-bold text-ink">사례·판례·가이드라인</h3>}
+    <SkeletonStatus label="사례·판례를 찾는 중…">
+      <ul aria-hidden="true" className={REFERENCE_LIST_CLASS}>
+        {range(PAGE_SIZE).map((index) => (
+          <li key={index} className="border-t border-line px-2 pb-3 pt-4">
+            <Skeleton className="h-5 w-28" />
+            <Skeleton className={`mt-2 h-5 ${index % 2 === 0 ? 'w-1/2' : 'w-2/5'}`} />
+            <div className="mt-2 flex flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-full" />
+              <Skeleton className="h-3.5 w-3/4" />
+            </div>
+            <Skeleton className="mt-4 h-4 w-20" />
+          </li>
+        ))}
+      </ul>
+    </SkeletonStatus>
+  </section>
+);
 
 // 자료 찾기: 검색창 하나와 상황 칩으로 자주 묻는 질문과 사례·판례·가이드라인을 함께 찾는다.
 // 조건이 없으면 전체 자료를 보여 준다(상황 고르기는 첫 화면 몫이라 여기에는 타일을 두지 않는다).
@@ -132,6 +197,9 @@ export const DisputeSearchPage = () => {
   // 질문은 전체 탭 1쪽에서만 몇 개 미리 보여 주고, 질문 탭에서 전부 보여 준다.
   const shownFaqs = tab === FAQ_TAB ? faqItems : tab === ALL_TAB && page === 1 ? faqItems.slice(0, FAQ_PREVIEW_COUNT) : [];
   const showReferences = tab !== FAQ_TAB;
+  // 처음 받는 중일 때만 뼈대를 둔다. 같은 화면에서 조건을 바꿀 때는 이전 결과를 흐리게 둔다(isRefreshing).
+  const isFaqLoading = !isApp && faqs.isLoading && !faqs.error && (tab === FAQ_TAB || (tab === ALL_TAB && page === 1));
+  const isListLoading = !isApp && list.isLoading && !list.error && showReferences;
   const totalPages = meta ? Math.ceil(meta.total / PAGE_SIZE) : 0;
   const hasNoResult = !isCounting && faqItems.length + referenceTotal === 0;
   // 띄어 쓴 단어가 모두 들어간 자료가 없으면 서버가 일부 단어만 든 자료를 단어 많은 순으로 보내고 partialMatch로 알린다.
@@ -233,14 +301,14 @@ export const DisputeSearchPage = () => {
         </p>
       )}
 
-      {/* 처음 결과가 오기 전. 앱은 결과 카드 자리에 줄 뼈대를 깔아 둔다(글자 대기 문구 없이, 도착하면 줄이 글로 바뀜). 웹은 그대로. */}
-      {isCounting && !list.error && !faqs.error && (isApp ? (
+      {/* 처음 결과가 오기 전. 앱은 결과 카드 자리에 줄 뼈대를 깔아 둔다(글자 대기 문구 없이, 도착하면 줄이 글로 바뀜). */}
+      {isApp && isCounting && !list.error && !faqs.error && (
         <AppCard ariaLabel="검색 결과">
           <AppRowsSkeleton rows={4} label="자료를 찾는 중…" />
         </AppCard>
-      ) : (
-        <p className="py-6 text-center text-body text-ink-3">찾는 중…</p>
-      ))}
+      )}
+      {/* 웹은 질문·자료 목록이 따로 오므로 각자 올 자리에 같은 모양의 뼈대를 둔다. */}
+      {isFaqLoading && <FaqPlaceholder showTitle={tab === ALL_TAB} />}
 
       {hasNoResult && (
         <div className={`flex flex-col items-center px-5 py-8 text-center ${isApp ? EMPTY_BOX_CLASS.app : EMPTY_BOX_CLASS.web}`}>
@@ -304,6 +372,8 @@ export const DisputeSearchPage = () => {
           맞는 질문이 없어요. 사례·판례 탭을 확인해 보세요.
         </p>
       )}
+
+      {isListLoading && <ReferencePlaceholder showTitle={tab === ALL_TAB} />}
 
       {/* 앱(C안): 자료 묶음도 흰 카드 한 장 안의 줄(제목 / 유형 · 분류). 원문 링크는 사례 상세에 있다. */}
       {isApp && showReferences && references.length > 0 && (
