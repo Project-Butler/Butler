@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { ChevronRight, ExternalLink } from 'lucide-react';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
@@ -24,6 +24,10 @@ const SectionTitle = ({ children }) => <h3 className="text-section font-bold tex
 export const DisputeHomePage = () => {
   const { onNavigate, askAi, isApp } = useOutletContext();
   const [keyword, setKeyword] = useState('');
+  // 다른 화면에서 내려 둔 스크롤 위치가 남지 않게 들어올 때 맨 위로(상황 안내·사례 상세와 같음).
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, []);
 
   const search = (q) => onNavigate('disputeSearch', { q });
   const openTopic = (topicKey) => onNavigate('disputeTopic', { topicKey });

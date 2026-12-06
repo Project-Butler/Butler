@@ -163,6 +163,11 @@ export const DisputeSearchPage = () => {
   const [keyword, setKeyword] = useState(q);
   const resultsRef = useRef(null);
 
+  // 들어올 때 맨 위로(사례 상세에서 돌아와도 조건은 주소에 남고 위치는 처음부터). 쪽을 넘길 때는 아래 changePage가 결과 머리로 올린다.
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, []);
+
   // 칩·탭·검색어·쪽은 같은 화면 안의 필터라 기록을 쌓지 않고 주소만 바꾼다(replace).
   // 그래서 [뒤로]는 칩을 몇 번 눌렀든 이 화면에 오기 전으로 가고, 사례 상세에서 돌아오면 마지막 조건이 그대로 남는다.
   // 쪽(page)을 직접 바꾸지 않는 변경은 조건이 바뀐 것이라 1쪽으로 돌아간다.
