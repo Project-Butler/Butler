@@ -139,7 +139,7 @@ export const DisputeChatPage = ({ isApp = false, initialDraft = '', listToggle =
                   <ChatMessage message={{ id: 'pending', role: 'USER', content: pendingQuestion }} isApp={isApp} />
                 </div>
                 <div className={`max-w-2xl px-4 py-3 ${isApp ? 'rounded-panel bg-surface' : 'rounded-card bg-surface-2'}`}>
-                  <p className="text-body text-ink-2">비슷한 사례를 찾고 답변을 쓰고 있어요. 보통 10초 안팎 걸려요.</p>
+                  <p className="text-body text-ink-2">비슷한 사례를 찾고 답변을 쓰고 있어요.</p>
                 </div>
               </>
             )}

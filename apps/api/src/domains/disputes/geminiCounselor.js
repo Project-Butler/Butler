@@ -7,8 +7,20 @@ import { BASE_SYSTEM_PROMPT, toReferenceBody, toReferenceContext } from './couns
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 // 무료 티어는 MODEL이 붐비면 503(high demand)을 자주 준다. 그때 한 번 더 시도할 가벼운 모델.
 const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
-// 첫 시도가 SDK 재시도로 오래 붙잡히지 않게 한 번만 보내고, 답변이 늦으면 끊고 대체 모델로 넘어간다.
-const PRIMARY_HTTP_OPTIONS = { timeout: 30_000, retryOptions: { attempts: 1 } };
+// 답변은 어떤 경우든 약 15초 안에 끝낸다(#411). 예전에는 1차 모델을 30초까지 기다린 뒤에야 대체 모델로
+// 넘어가서, 1차 모델이 혼잡으로 응답 없이 붙잡히면 프로덕션 답변이 매번 약 35초였다(30초 + 대체 약 5초).
+// - 1차 모델은 생각(thinking) 수준을 LOW로 둔다. 기본값은 답하기 전에 900~1400토큰을 생각해서 9~11초 걸렸고,
+//   LOW는 생각 없이 4~5초에 답했다. 답변 내용(근거 번호·안내 문구 포함)은 거의 같았다(질문 3개 측정).
+// - 1차 모델을 먼저 보내고, FALLBACK_HEAD_START_MS 안에 답이 없거나 실패하면 대체 모델도 같이 보낸다.
+//   먼저 성공한 답을 쓰고 나머지 요청은 끊는다. 1차(LOW)가 보통 4~6초라 그보다 길게 기다려 준다.
+//   혼잡 503은 2~3초에 오므로 그때는 기다리지 않고 바로 대체 모델로 넘어간다(대체는 1~5초에 답했다).
+// - ANSWER_DEADLINE_MS가 지나면 둘 다 끊고 "잠시 후 다시 시도" 안내를 돌려준다. 임베딩·검색(1초 안팎)을
+//   더해 최대 약 15초다.
+// - SDK 재시도는 끈다. 시간은 위 두 값으로만 정한다.
+export const FALLBACK_HEAD_START_MS = 7_000;
+export const ANSWER_DEADLINE_MS = 14_000;
+export const PRIMARY_THINKING_CONFIG = { thinkingLevel: 'LOW' };
+const NO_RETRY_HTTP_OPTIONS = { retryOptions: { attempts: 1 } };
 // Gemini는 생각(thinking) 토큰도 이 한도에 포함된다.
 const MAX_OUTPUT_TOKENS = 8192;
 
@@ -62,26 +74,69 @@ const toAnswer = (text, references) => {
   return { content: content.trim(), referenceIds };
 };
 
-const generate = (model, contents, httpOptions) =>
+const generate = async (model, contents, abortSignal) =>
   getClient().models.generateContent({
     model,
     contents,
-    config: { systemInstruction: SYSTEM_PROMPT, maxOutputTokens: MAX_OUTPUT_TOKENS, httpOptions },
+    config: {
+      systemInstruction: SYSTEM_PROMPT,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      httpOptions: NO_RETRY_HTTP_OPTIONS,
+      abortSignal,
+      // 대체 모델은 측정하지 않아서 기본값 그대로 둔다.
+      ...(model === MODEL ? { thinkingConfig: PRIMARY_THINKING_CONFIG } : {}),
+    },
   });
 
 const logFailure = (model, error) =>
   console.error(`[disputes/gemini] ${model} 호출 실패:`, error.status ?? error.name ?? '', error.message);
 
-// MODEL이 실패하면(혼잡 503, 한도 429, 시간 초과 등) FALLBACK_MODEL로 한 번 더 시도한다.
-const generateWithFallback = async (contents) => {
-  try {
-    return await generate(MODEL, contents, PRIMARY_HTTP_OPTIONS);
-  } catch (error) {
-    if (error instanceof AppError || FALLBACK_MODEL === MODEL) throw error;
-    logFailure(MODEL, error);
-    return generate(FALLBACK_MODEL, contents);
-  }
-};
+const deadlineError = () =>
+  Object.assign(new Error(`${ANSWER_DEADLINE_MS}ms 안에 답변을 받지 못했습니다.`), { name: 'TimeoutError' });
+
+// MODEL을 먼저 보내고, 늦거나(FALLBACK_HEAD_START_MS) 실패하면(혼잡 503, 한도 429 등) FALLBACK_MODEL도 보낸다.
+// 먼저 성공한 응답을 돌려준다. 둘 다 실패하면 마지막 오류, ANSWER_DEADLINE_MS가 지나면 시간 초과 오류로 끝난다.
+const generateWithFallback = (contents) =>
+  new Promise((resolve, reject) => {
+    const controller = new AbortController();
+    let settled = false;
+    let inFlight = 0;
+    let fallbackStarted = FALLBACK_MODEL === MODEL;
+
+    const finish = (settle, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(headStartTimer);
+      clearTimeout(deadlineTimer);
+      controller.abort(); // 남은 요청을 끊는다
+      settle(value);
+    };
+
+    const send = (model) => {
+      inFlight += 1;
+      generate(model, contents, controller.signal).then(
+        (response) => finish(resolve, response),
+        (error) => {
+          inFlight -= 1;
+          if (settled) return;
+          if (error instanceof AppError) return finish(reject, error);
+          logFailure(model, error);
+          startFallback();
+          if (inFlight === 0) finish(reject, error);
+        },
+      );
+    };
+
+    const startFallback = () => {
+      if (fallbackStarted) return;
+      fallbackStarted = true;
+      send(FALLBACK_MODEL);
+    };
+
+    const headStartTimer = setTimeout(startFallback, FALLBACK_HEAD_START_MS);
+    const deadlineTimer = setTimeout(() => finish(reject, deadlineError()), ANSWER_DEADLINE_MS);
+    send(MODEL);
+  });
 
 export const askGemini = async ({ references, history, question }) => {
   let response;
@@ -89,7 +144,7 @@ export const askGemini = async ({ references, history, question }) => {
     response = await generateWithFallback(buildContents(references, history, question));
   } catch (error) {
     if (error instanceof AppError) throw error;
-    logFailure(FALLBACK_MODEL, error);
+    console.error('[disputes/gemini] 답변 실패:', error.status ?? error.name ?? '', error.message);
     if (error instanceof ApiError && error.status === 429) {
       throw new AppError('EXTERNAL_SERVICE_UNAVAILABLE', 503, '상담 챗봇 사용량이 많습니다. 잠시 후 다시 시도해주세요.');
     }
