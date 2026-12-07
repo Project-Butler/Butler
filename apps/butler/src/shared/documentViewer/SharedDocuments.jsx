@@ -3,7 +3,7 @@ import { DocumentViewer } from './DocumentViewer';
 import { formatBytes, getFileBadge, isVideoDocument, splitDocuments } from './documentFiles';
 import { useDocumentUrls } from './useDocumentUrls';
 
-const PhotoTile = ({ document, number, entry, onOpen, onError, height }) => (
+const PhotoTile = ({ document, number, entry, onOpen, onError, height, fit = 'object-cover' }) => (
   <button
     type="button"
     aria-label={`사진 ${number} 크게 보기`}
@@ -11,7 +11,7 @@ const PhotoTile = ({ document, number, entry, onOpen, onError, height }) => (
     className={`relative overflow-hidden rounded-input border border-dash bg-surface-2 ${height}`}
   >
     {entry?.url && entry.status !== 'error' && (
-      <img src={entry.url} alt="" draggable={false} onError={onError} className="h-full w-full object-cover" loading="lazy" />
+      <img src={entry.url} alt="" draggable={false} onError={onError} className={`h-full w-full ${fit}`} loading="lazy" />
     )}
     <span className="absolute bottom-1 right-1 rounded bg-ink/70 px-1 font-num text-[10px] tabular-nums text-white">{number}</span>
     <span className="sr-only">{document.fileName}</span>
@@ -22,7 +22,15 @@ const PhotoTile = ({ document, number, entry, onOpen, onError, height }) => (
 // 보기만 한다(올리기 없음, 결정 4). fetchUrl(documentId) 는 화면마다 다르다(초대 확인 세션 주소 · 로그인 문서 주소).
 // variant: 'inline'(B3, 카드 하나 안에) | 'cards'(E2, 파일·사진 칸을 각각 카드로)
 // inlineClassName: inline 카드 모양을 바꿀 때(앱 C안 흰 카드 등). 주지 않으면 지금 모양.
-export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title, inlineClassName = 'rounded-card border border-line bg-surface p-3' }) => {
+// photoLayout: 'grid'(앱, 3칸 격자 · 칸을 채움) | 'whole'(넓은 화면, 128 정사각 칸을 줄 바꿈하며 놓고 사진 전체를 보임 · #414)
+export const SharedDocuments = ({
+  documents,
+  fetchUrl,
+  variant = 'inline',
+  title,
+  inlineClassName = 'rounded-card border border-line bg-surface p-3',
+  photoLayout = 'grid',
+}) => {
   const urls = useDocumentUrls(fetchUrl);
   const { files, photos, ordered } = useMemo(() => splitDocuments(documents), [documents]);
   const [viewerIndex, setViewerIndex] = useState(null);
@@ -41,6 +49,7 @@ export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title
   };
 
   const isCards = variant === 'cards';
+  const isWhole = photoLayout === 'whole';
   const fileRows = files.map((document, position) => {
     const isVideo = isVideoDocument(document);
     return (
@@ -71,14 +80,15 @@ export const SharedDocuments = ({ documents, fetchUrl, variant = 'inline', title
       <p className="mb-2 text-m-sub text-ink-3">
         사진 <span className="font-num tabular-nums">{photos.length}</span>장 · 누르면 크게 봐요
       </p>
-      <div className="grid grid-cols-3 gap-2">
+      <div className={isWhole ? 'flex flex-wrap gap-2' : 'grid grid-cols-3 gap-2'}>
         {photos.map((photo, position) => (
           <PhotoTile
             key={photo.id}
             document={photo}
             number={position + 1}
             entry={urls.entries[photo.id]}
-            height={isCards ? 'h-16' : 'h-[72px]'}
+            height={isWhole ? 'h-32 w-32' : isCards ? 'h-16' : 'h-[72px]'}
+            fit={isWhole ? 'object-contain' : 'object-cover'}
             onOpen={() => setViewerIndex(files.length + position)}
             onError={() => urls.reportError(photo.id)}
           />
