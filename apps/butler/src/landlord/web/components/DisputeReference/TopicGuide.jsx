@@ -27,21 +27,32 @@ const refTypeLabel = (reference) => (reference.sourceKey.startsWith('law-') ? '�
 // 문장 아래 [근거 보기]: 근거 조문·판례와 적용 조건을 펼치고, 그 문장의 근거 자료(refs)로 바로 간다.
 // 화면 문장이 짧게 일반화되어 있어서, 왜 그렇게 썼는지와 언제 달라지는지를 바로 확인할 수 있게 한다.
 // basisRefs: sourceKey → 자료(목록 항목). 아직 못 받았거나 없는 자료는 링크를 그리지 않는다.
-const BasisToggle = ({ item, basisRefs, onOpenReference }) => {
+// action: [근거 보기] 옆에 나란히 둘 버튼(웹 '내 경우에는'의 [비슷한 사례 보기]). 펼친 근거는 두 버튼 아래에 나온다.
+const BasisToggle = ({ item, basisRefs, onOpenReference, action }) => {
   const isApp = useIsDisputeApp();
   const references = (item.refs ?? []).map((key) => basisRefs.get(key)).filter(Boolean);
   const [isOpen, setIsOpen] = useState(false);
+  const toggle = (
+    <button
+      type="button"
+      aria-expanded={isOpen}
+      onClick={() => setIsOpen((open) => !open)}
+      className="flex min-h-9 items-center gap-0.5 text-sub font-semibold text-ink-3 hover:text-ink"
+    >
+      근거 보기
+      <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+    </button>
+  );
   return (
     <div className="mt-2">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
-        className="flex min-h-9 items-center gap-0.5 text-sub font-semibold text-ink-3 hover:text-ink"
-      >
-        근거 보기
-        <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
-      </button>
+      {action ? (
+        <div className="flex flex-wrap items-center gap-x-4">
+          {toggle}
+          {action}
+        </div>
+      ) : (
+        toggle
+      )}
       {isOpen && (
         <dl className={`mt-1 flex flex-col gap-1.5 rounded-input px-3 py-2.5 text-sub ${isApp ? 'bg-surface-2' : 'bg-surface'}`}>
           <div>
@@ -91,6 +102,9 @@ const useOpenSteps = (count) => {
   return { openSteps, isAllOpen, toggleStep, toggleAll };
 };
 
+// 웹 1단계 카드 두 칸. 같은 줄 카드는 높이를 맞추고, 근거를 하나라도 펼치면 그 카드만 늘어나게 맞추지 않는다(items-start).
+const CARD_GRID_CLASS = 'grid gap-3 sm:grid-cols-2 [&:has([aria-expanded=true])]:items-start';
+
 // 웹 상황 안내: 모든 단계를 한 화면에 번호·세로선으로 펼친다(앱은 단계 목차 + 단계 화면, TopicStepParts).
 // precedents: [{ reference, question }] — 자주 묻는 질문의 근거 판례와 그 질문(왜 관련 있는지)
 export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, onAsk }) => {
@@ -104,12 +118,11 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
   const renderPart = (part) => {
     switch (part) {
       case 'checks':
-        // 근거를 펼친 카드만 늘어나도록 옆 카드와 높이를 맞추지 않는다(items-start).
         return (
           <Part key={part} title="먼저 확인하세요">
-            <ul className="grid items-start gap-3 sm:grid-cols-2">
+            <ul className={CARD_GRID_CLASS}>
               {guide.checks.map((check) => (
-                <li key={check.label} className="flex items-start gap-3 rounded-card bg-surface-2 p-5">
+                <li key={check.label} className="flex items-start gap-3 rounded-card bg-surface-2 px-5 pb-3 pt-5">
                   <CheckCircle2 size={20} className="shrink-0 text-accent" />
                   <div className="min-w-0">
                     <p className="text-body font-semibold text-ink">{check.label}</p>
@@ -124,22 +137,28 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
       case 'cases':
         return (
           <Part key={part} title="내 경우에는">
-            <ul className="grid items-start gap-3 sm:grid-cols-2">
+            <ul className={CARD_GRID_CLASS}>
               {guide.cases.map((item) => (
-                <li key={item.key} className="flex flex-col rounded-card bg-surface-2 p-5">
+                <li key={item.key} className="flex flex-col rounded-card bg-surface-2 px-5 pb-3 pt-5">
                   <p className="text-card font-semibold text-ink">{item.title}</p>
                   <p className="mt-2 break-keep text-body text-ink-2">{item.action}</p>
-                  <BasisToggle item={item} basisRefs={basisRefs} onOpenReference={onOpenReference} />
-                  {similarCaseOf(item) && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenReference(similarCaseOf(item).id)}
-                      className="mt-3 flex min-h-11 items-center gap-0.5 self-start text-label font-semibold text-accent hover:text-accent-strong"
-                    >
-                      비슷한 사례 보기
-                      <ChevronRight size={16} />
-                    </button>
-                  )}
+                  <BasisToggle
+                    item={item}
+                    basisRefs={basisRefs}
+                    onOpenReference={onOpenReference}
+                    action={
+                      similarCaseOf(item) && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenReference(similarCaseOf(item).id)}
+                          className="flex min-h-9 items-center gap-0.5 text-sub font-semibold text-accent hover:text-accent-strong"
+                        >
+                          비슷한 사례 보기
+                          <ChevronRight size={14} />
+                        </button>
+                      )
+                    }
+                  />
                 </li>
               ))}
             </ul>
@@ -270,7 +289,8 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
                       )}
                       {stepRoutes.length > 0 && (
                         <Part title="도움받을 곳">
-                          <ul className="grid gap-3">
+                          {/* 기관 카드는 나란히(글이 짧아 폭 전체면 오른쪽이 빈다). 세 곳이면 넓은 화면에서 세 칸. */}
+                          <ul className={`grid gap-3 lg:grid-cols-2 ${stepRoutes.length === 3 ? 'xl:grid-cols-3' : ''}`}>
                             {stepRoutes.map((route) => (
                               <li key={route.key}>
                                 <HelpRouteCard route={route} />

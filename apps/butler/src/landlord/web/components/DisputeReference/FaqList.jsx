@@ -19,6 +19,8 @@ const STYLE = {
     q: 'w-4 shrink-0 font-num text-card font-bold text-accent',
     question: 'min-w-0 flex-1 break-keep text-card-sm font-semibold text-ink',
     panel: 'pb-5 pl-9 pr-2',
+    // 넓은 화면에서 한 줄이 너무 길어 읽기 힘들지 않게 글 폭만 줄인다(근거 자료 줄은 목록 폭 그대로).
+    answer: 'max-w-3xl text-body text-ink-2',
     // 목록 끝 꺾쇠는 slot(design.md §7-3)
     chevron: 'shrink-0 text-slot',
   },
@@ -28,6 +30,7 @@ const STYLE = {
     q: 'font-num text-card font-semibold text-accent',
     question: 'min-w-0 flex-1 break-keep text-body font-semibold text-ink',
     panel: 'pb-3 pl-7',
+    answer: 'text-body text-ink-2',
     chevron: 'shrink-0 text-ink-3',
   },
 };
@@ -59,7 +62,7 @@ export const FaqList = ({ faqs, onOpenReference, bare = false }) => {
             </button>
             {isOpen && (
               <div id={panelId} className={box.panel}>
-                <p className="text-body text-ink-2">{faq.answer}</p>
+                <p className={box.answer}>{faq.answer}</p>
                 {faq.references.length > 0 && (
                   <ul className="mt-3 space-y-1.5">
                     {faq.references.map((reference) => (

@@ -131,21 +131,17 @@ const FaqPlaceholder = ({ showTitle }) => (
   </section>
 );
 
-// 웹 자료 목록 뼈대. 한 쪽(PAGE_SIZE)만큼 줄을 둔다. 줄(ReferenceCard)은 유형·분류 / 제목 / 요약 두 줄 / 원문 보기(배포 145~163px)에 맞춘다.
+// 웹 자료 목록 뼈대. 한 쪽(PAGE_SIZE)만큼 줄을 둔다. 줄(ReferenceCard)은 유형·분류(오른쪽 끝 원문 보기) / 제목 / 요약에 맞춘다.
 const ReferencePlaceholder = ({ showTitle }) => (
   <section className="flex flex-col gap-2">
     {showTitle && <h3 className="pt-4 text-section font-bold text-ink">사례·판례·가이드라인</h3>}
     <SkeletonStatus label="사례·판례를 찾는 중…">
       <ul aria-hidden="true" className={REFERENCE_LIST_CLASS}>
         {range(PAGE_SIZE).map((index) => (
-          <li key={index} className="border-t border-line px-2 pb-3 pt-4">
-            <Skeleton className="h-5 w-28" />
+          <li key={index} className="border-t border-line px-2 py-4">
+            <Skeleton className="h-6 w-28" />
             <Skeleton className={`mt-2 h-5 ${index % 2 === 0 ? 'w-1/2' : 'w-2/5'}`} />
-            <div className="mt-2 flex flex-col gap-1.5">
-              <Skeleton className="h-3.5 w-full" />
-              <Skeleton className="h-3.5 w-3/4" />
-            </div>
-            <Skeleton className="mt-4 h-4 w-20" />
+            <Skeleton className="mt-2 h-3.5 w-3/4" />
           </li>
         ))}
       </ul>

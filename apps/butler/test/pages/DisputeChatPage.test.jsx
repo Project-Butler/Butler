@@ -60,7 +60,7 @@ describe('DisputeChatPage', () => {
   it('처음 들어오면 법률 자문이 아니라는 안내와 예시 질문을 보여준다', async () => {
     renderPage();
 
-    expect(screen.getByText('AI 도움 · 법률 자문 아님')).toBeInTheDocument();
+    expect(screen.getAllByText(/법률 자문/)).toHaveLength(1); // 안내는 소개 줄 하나만
     expect(screen.getByRole('button', { name: '계약이 끝났는데 세입자가 이사를 안 나가요.' })).toBeInTheDocument();
     expect(await screen.findByText('아직 상담 기록이 없어요.')).toBeInTheDocument();
   });
