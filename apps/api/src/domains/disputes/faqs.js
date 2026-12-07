@@ -3,7 +3,7 @@
 // 읽기 부분만 Prisma 조회로 바꾸면 된다 — 응답 모양(GET /disputes/faqs)은 그대로 둔다.
 // 근거는 DB마다 달라지는 id 대신 시드 upsert 키(sourceKey)로 가리킨다.
 import faqData from '../../../prisma/seed-data/dispute-faqs.json' with { type: 'json' };
-import { containsSearchText, findReferenceSummariesBySourceKeys, toSearchTerms, toTermVariants } from './service.js';
+import { containsSearchText, findReferenceSummariesBySourceKeys, hasSearchableText, toSearchTerms, toTermVariants } from './service.js';
 
 export const DISPUTE_FAQS = faqData;
 
@@ -74,6 +74,8 @@ export const searchFaqs = ({ categories, keyword }) => {
 
 // 질문마다 partialMatch를 붙인다(응답은 배열 그대로 — 필드 추가라 기존 화면과 호환).
 export const listFaqs = async ({ categories, keyword }) => {
+  // 부호만 있는 검색어("???", ".")는 찾지 않는다(service.js hasSearchableText)
+  if (keyword && !hasSearchableText(keyword)) return [];
   const { faqs, partialMatch } = searchFaqs({ categories, keyword });
   const referencesByKey = await findReferenceSummariesBySourceKeys([...new Set(faqs.flatMap((faq) => faq.referenceKeys))]);
 
