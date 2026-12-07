@@ -104,7 +104,7 @@ export const TicketDetailPage = ({ onNavigate, onUnauthorized }) => {
 
               {ticket.attachments?.length > 0 && (
                 <div className="border-t border-line pt-6">
-                  <SharedDocuments documents={ticket.attachments} fetchUrl={postDocumentDownloadUrl} title="첨부" inlineClassName="" />
+                  <SharedDocuments documents={ticket.attachments} fetchUrl={postDocumentDownloadUrl} title="첨부" inlineClassName="" photoLayout="whole" />
                 </div>
               )}
 
