@@ -17,6 +17,13 @@ export const USER_STATUS_TONE = {
   WITHDRAWN: 'default',
 };
 
+// 흰 표 안 점 색(StatusText). 정지는 확인이 필요해 주황, 탈퇴는 끝난 상태라 회색.
+export const USER_STATUS_DOT = {
+  ACTIVE: 'ok',
+  SUSPENDED: 'warn',
+  WITHDRAWN: 'slot',
+};
+
 export const VERIFICATION_STATUS_LABEL = {
   UNVERIFIED: '미인증',
   VERIFIED: '인증 완료',
@@ -29,6 +36,14 @@ export const VERIFICATION_STATUS_TONE = {
   VERIFIED: 'verified',
   EXPIRED: 'warning',
   REVOKED: 'rejected',
+};
+
+// 흰 표 안 점 색(StatusText). 미인증은 확인이 필요해 주황, 만료는 회색, 인증 취소는 빨강.
+export const VERIFICATION_STATUS_DOT = {
+  UNVERIFIED: 'warn',
+  VERIFIED: 'ok',
+  EXPIRED: 'slot',
+  REVOKED: 'crit',
 };
 
 export const END_REASON_LABEL = {
@@ -104,6 +119,14 @@ export const JOB_STATUS_TONE = {
   PROCESSING: 'warning',
   SUCCEEDED: 'success',
   FAILED: 'danger',
+};
+
+// 흰 표 안 점 색(StatusText). 대기 회색 · 실행 중 초록 · 성공 ok · 실패 빨강.
+export const JOB_STATUS_DOT = {
+  PENDING: 'slot',
+  PROCESSING: 'accent',
+  SUCCEEDED: 'ok',
+  FAILED: 'crit',
 };
 
 // 작업 type. 피처 팀이 접두어를 붙여 늘리는 값이라 모르는 값은 원래 값을 그대로 보여 준다.

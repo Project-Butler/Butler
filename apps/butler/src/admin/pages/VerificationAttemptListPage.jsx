@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, X } from 'lucide-react';
 import { Button, FilterChip } from '@butler/ui';
+import { FIELD_CLASS, SearchField } from '../components/SearchField/SearchField';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { LEDGER_KIND_LABEL, VERIFICATION_ATTEMPT_STATUS_LABEL, VERIFICATION_REASON_LABEL } from '../constants/labels';
@@ -39,8 +39,6 @@ const AttemptStatusText = ({ status }) => (
     {VERIFICATION_ATTEMPT_STATUS_LABEL[status] ?? status}
   </span>
 );
-
-const fieldClass = 'flex h-10 items-center rounded-input border border-dash bg-surface text-body text-ink focus-within:border-accent';
 
 // 권리자 인증 시도와 실패 사유. 최근 순 커서 방식이다(docs/33 #409).
 // 거르기는 URL 쿼리에 둔다. 상태 칩·실패 사유는 고르면 바로, 소유 관계 ID는 [찾기]·Enter로 건다.
@@ -92,7 +90,7 @@ export const VerificationAttemptListPage = ({ onNavigate, onUnauthorized }) => {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className={`${fieldClass} w-60 px-3`}>
+        <label className={`${FIELD_CLASS} w-60 px-3`}>
           <span className="sr-only">실패 사유</span>
           <select
             value={applied.reasonCode}
@@ -108,26 +106,14 @@ export const VerificationAttemptListPage = ({ onNavigate, onUnauthorized }) => {
           </select>
         </label>
         <form onSubmit={handleOwnershipSubmit} role="search" className="flex items-center gap-2">
-          <label className={`${fieldClass} w-80 gap-2 pl-3 pr-1`}>
-            <Search size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
-            <span className="sr-only">소유 관계 ID</span>
-            <input
-              value={ownershipInput}
-              onChange={(event) => setOwnershipInput(event.target.value)}
-              placeholder="소유 관계 ID (UUID)"
-              className="h-full min-w-0 flex-1 bg-transparent font-num outline-none placeholder:font-sans placeholder:text-ink-3"
-            />
-            {ownershipInput && (
-              <button
-                type="button"
-                aria-label="소유 관계 ID 지우기"
-                onClick={clearOwnership}
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-ink-3 hover:bg-surface-2 hover:text-ink"
-              >
-                <X size={14} aria-hidden="true" />
-              </button>
-            )}
-          </label>
+          <SearchField
+            label="소유 관계 ID"
+            placeholder="소유 관계 ID (UUID)"
+            value={ownershipInput}
+            onChange={setOwnershipInput}
+            onClear={clearOwnership}
+            mono
+          />
           <Button type="submit" variant="secondary">
             찾기
           </Button>
