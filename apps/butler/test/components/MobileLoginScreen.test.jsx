@@ -7,13 +7,13 @@ import { MobileLoginScreen } from '@butler/ui';
 const apiError = (message) => Object.assign(new Error(message), { response: { status: 401, data: { error: { code: 'INVALID_CREDENTIALS', message } } } });
 
 describe('MobileLoginScreen (M01)', () => {
-  it('Figma 문구(브랜드·제목·설명·주민등록번호 안내)를 보여 주고, API 가 없는 "비밀번호 찾기"는 없다', () => {
+  it('Figma 문구(브랜드·제목·설명)를 보여 주고, 주민등록번호 안내(회원가입에만 둔다)와 API 가 없는 "비밀번호 찾기"는 없다', () => {
     render(<MobileLoginScreen onSubmit={vi.fn()} />);
 
     expect(screen.getByText('Butler')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('집의 기록을한곳에서 관리하세요');
     expect(screen.getByText('임대인을 위한 내 부동산 관리 공간')).toBeInTheDocument();
-    expect(screen.getByText('주민등록번호는 받지 않습니다')).toBeInTheDocument();
+    expect(screen.queryByText(/주민등록번호/)).toBeNull();
     expect(screen.queryByText('비밀번호 찾기')).toBeNull();
   });
 

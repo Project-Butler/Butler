@@ -54,15 +54,21 @@ const toListItem = ({ caseNumber, ...item }) => ({
   sourceUrl: toSourceUrl({ sourceKey: item.sourceKey, title: item.title, caseNumber }),
 });
 
-// 검색어의 문장부호를 공백으로 바꾼다. "보증금?", "(보증금)", "\"보증금\"", "보증금."처럼 부호를 붙여 치면
-// 부호까지 글자로 찾아 0건이 되었다. 자료에서 뜻을 가지는 부호는 남긴다: %(5%), _·\(그대로 찾음, escapeLike),
+// 검색어의 문장부호를 공백으로 바꾼다. "보증금?", "(보증금)", "\"보증금\"", "보증금.", "보증금😀"처럼 부호를 붙여 치면
+// 부호까지 글자로 찾아 0건이 되었다. 자료에서 뜻을 가지는 부호는 남긴다: %(5%),
 // -·/··(날짜·법 이름·"도배·장판"), 숫자 사이의 .과 ,("2.5%", "1,000만 원").
-// 부호를 빼서 아무것도 남지 않으면("???") 원래 검색어 그대로 찾는다(전체 목록이 나오지 않게).
-const PUNCTUATION = /[?!？！()[\]{}<>（）［］「」『』【】〈〉《》"'`“”‘’*~;:；：…。、#@^=+|$&]|(?<![0-9])[.,]|[.,](?![0-9])/g;
+// _·\는 판례 원문의 파일 이름("0876_서울행정법원_…")·금액("\400,000,000")에만 있어서 뺀다. 그림 문자(😀·♥·피부색·국기)와 ★·☆·※도 뺀다.
+// 부호를 빼서 아무것도 남지 않으면("???") 원래 검색어 그대로 둔다 — 검색어가 없는 것으로 보고 전체 목록을 주면 안 되므로.
+// 그런 검색어는 찾지 않고 0건으로 답한다(hasSearchableText).
+const PUNCTUATION = /[?!？！()[\]{}<>（）［］「」『』【】〈〉《》"'`“”‘’*~;:；：…。、#@^=+|$&_\\★☆※\u{FE0F}\u{200D}]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|(?<![0-9])[.,]|[.,](?![0-9])/gu;
 export const cleanSearchKeyword = (keyword) => {
   const cleaned = keyword.replace(PUNCTUATION, ' ').replace(/\s+/g, ' ').trim();
   return cleaned.length > 0 ? cleaned : keyword;
 };
+
+// 글자(한글·자모·영문 등)나 숫자가 하나라도 있는지. 없으면("???", ".", "%", "😀") 찾지 않고 0건이다 —
+// 부호를 글자 그대로 찾으면 "."은 모든 자료(7,941건), "?"는 "증인 ???의 증언", "*"는 가린 이름("**정밀 @@@")이 걸렸다.
+export const hasSearchableText = (keyword) => /[\p{L}\p{N}]/u.test(keyword);
 
 // 검색어를 공백으로 나눈 단어 목록(중복 제거). "보증금 반환"은 ['보증금', '반환'].
 // 불용어("싶어요"·"방법"·"어떻게", searchSynonyms.js)는 뺀다. 다 빠지면("방법") 그대로 찾는다.
@@ -275,7 +281,9 @@ const TF_SATURATION_COUNT = 5;
 
 const contentScore = (text, weight) => {
   if (!isPlainText(text)) return ilikeScore('content', text, weight);
-  const count = Prisma.sql`(char_length(content) - char_length(replace(content, ${text}, ''))) / ${[...text].length}`;
+  // 붙여 쓴 말은 찾을 때처럼 공백을 지운 본문에서 센다 — "보증금반환"이면 "보증금 반환"으로 쓴 자료도 같은 횟수로 센다.
+  const target = isSpacelessText(text) ? Prisma.sql`translate(content, ${WHITESPACE_CHARS}, '')` : Prisma.raw('content');
+  const count = Prisma.sql`(char_length(${target}) - char_length(replace(${target}, ${text}, ''))) / ${[...text].length}`;
   return Prisma.sql`(CASE WHEN ${toColumnMatchSql('content', text)} THEN ${weight} * (1 + LEAST(ln(GREATEST(1, ${count})) / ln(${TF_SATURATION_COUNT}), 1)) ELSE 0 END)`;
 };
 
@@ -291,7 +299,10 @@ const TITLE_WITHOUT_ISSUE_NUMBER = Prisma.sql`regexp_replace(title, '^\\[([0-9]+
 
 const titlePositionScore = (text, weight) => {
   if (!isPlainText(text)) return Prisma.sql`0`;
-  const position = Prisma.sql`strpos(${TITLE_WITHOUT_ISSUE_NUMBER}, ${text})`;
+  // 붙여 쓴 말은 공백을 지운 제목에서 위치를 본다 — 아니면 "보증금반환"이 글자 그대로 붙은 판례 제목("임대차보증금반환채권이…")만
+  // 가산을 받고, "보증금 반환일을…"처럼 띄어 쓴 사례 제목은 못 받아 붙여 쓴 검색에서 판례가 위로 몰린다.
+  const title = isSpacelessText(text) ? Prisma.sql`translate(${TITLE_WITHOUT_ISSUE_NUMBER}, ${WHITESPACE_CHARS}, '')` : TITLE_WITHOUT_ISSUE_NUMBER;
+  const position = Prisma.sql`strpos(${title}, ${text})`;
   return Prisma.sql`(CASE WHEN ${position} > 0 AND title ~ '\\s' THEN ${weight} * GREATEST(0, 1 - (${position} - 1)::float / ${TITLE_POSITION_WINDOW}) ELSE 0 END)`;
 };
 
@@ -654,7 +665,7 @@ const RARE_TERM_RATIO = 20;
 // ── 붙여 쓴 말 띄어 쓰기 제안 ──
 // 붙여 쓴 말은 붙어 있는 자료만 찾는다(띄어쓰기 흡수). 띄어 쓰면 두 낱말이 떨어져 있어도 찾아서 훨씬 많이 나오는 경우가 있다 —
 // "전세사기" 0건 / "전세 사기" 22건, "월세연체" 3건 / "월세 연체" 222건. 자동으로 쪼개면 결과가 엉뚱하게 넓어질 수 있어 제안만 한다.
-// 두 조각이 모두 낱말 사전에 있는 말(두 글자 이상)이고, 띄어 쓴 쪽이 RARE_TERM_DOCS건 이상이면서 붙여 쓴 쪽의 SPLIT_RATIO배 이상일 때.
+// 조각이 모두 낱말 사전에 있는 말(두 글자 이상, 조각 하나는 오타를 고쳐도 됨)이고, 띄어 쓴 쪽이 RARE_TERM_DOCS건 이상이면서 붙여 쓴 쪽의 SPLIT_RATIO배 이상일 때.
 const SPLIT_RATIO = 5;
 
 // 모든 단어가 들어 있는 자료 수(검색 조건과 같은 기준)
@@ -664,23 +675,62 @@ const countAllTermsDocs = async (terms) => {
   return row.count;
 };
 
-// "전세사기" → "전세 사기"(조사는 뒤 조각에 그대로: "전세사기를" → "전세 사기를"). 나눌 데가 없거나 많아지지 않으면 null.
-const findSpacedSplit = async (term, docCount, vocabulary) => {
+// 붙여 쓴 말을 사전 낱말 조각으로 나눈 후보. 조각은 두 글자 이상이고 조사를 뗀 말이 사전에 있어야 한다("올려도" = "올려" + 도).
+// 세 조각 이상도 나눈다("월세올려도되나요" → 월세 / 올려도 / 되나요). 그대로는 못 나누면 사전에 없는 조각 하나를 가까운 말로
+// 고쳐 나눈다("묵시적갱싱" → 묵시적 / 갱신) — 붙여 쓴 말 통째로는 사전에 없어서("묵시적갱신") 오타 고치기로 못 잡는다.
+// 고치는 조각은 SPLIT_FIX_MAX_LENGTH글자까지(긴 문장에서 모든 토막을 사전과 견주지 않게).
+const SPLIT_MAX_CANDIDATES = 50;
+const SPLIT_COUNTED_CANDIDATES = 6;
+const SPLIT_FIX_MAX_LENGTH = 4;
+// 조각이 사전 낱말인지. 조사 떼기 규칙은 동사 꼴("올려도")에서 조사를 떼지 않지만, 나눌 때는 끝 조사를 뗀 말도 본다("올려도" → "올려").
+const isVocabularyPiece = (piece, words) =>
+  words.has(toVocabularyWord(piece)) ||
+  PARTICLES.some((particle) => piece.endsWith(particle) && piece.length - particle.length >= MIN_STEM_LENGTH && words.has(piece.slice(0, -particle.length)));
+const toSplitCandidates = (chars, words, fixPiece) => {
+  const found = [];
+  const walk = (start, pieces, fixed) => {
+    if (found.length >= SPLIT_MAX_CANDIDATES) return;
+    if (start === chars.length) {
+      if (pieces.length >= 2) found.push(pieces);
+      return;
+    }
+    for (let end = start + MIN_STEM_LENGTH; end <= chars.length; end += 1) {
+      if (chars.length - end === 1) continue; // 한 글자만 남기지 않는다
+      const piece = chars.slice(start, end).join('');
+      if (isVocabularyPiece(piece, words)) walk(end, [...pieces, piece], fixed);
+      else if (fixPiece && !fixed && end - start <= SPLIT_FIX_MAX_LENGTH) {
+        const fixedPiece = fixPiece(piece);
+        if (fixedPiece) walk(end, [...pieces, fixedPiece], true);
+      }
+    }
+  };
+  walk(0, [], false);
+  // 조각이 적은 것부터 센다(같은 말을 잘게 쪼갠 후보보다 앞)
+  return found.sort((a, b) => a.length - b.length).slice(0, SPLIT_COUNTED_CANDIDATES);
+};
+
+// "전세사기" → "전세 사기", "월세올려도되나요" → "월세 올려도 되나요"(조사는 끝 조각에 그대로: "전세사기를" → "전세 사기를").
+// 나눌 데가 없거나 많아지지 않으면 null. 나눈 말의 자료 수는 검색과 같은 기준(불용어 빼고 모든 단어 AND)으로 센다.
+// withFix: 그대로 못 나누면 조각 하나를 고쳐 본다. 단어 통째 오타 고치기("원상보구" → "원상복구")보다 뒤에 쓴다 —
+// 먼저 쓰면 "원상 / 보기"처럼 엉뚱하게 나눈다.
+const findSpacedSplit = async (term, docCount, vocabulary, { withFix = false } = {}) => {
   const stem = toVocabularyWord(term);
   if (!isSpacelessText(stem) || !/^[가-힣]+$/.test(stem)) return null;
   const words = new Set(vocabulary.map((entry) => entry.word));
   const chars = [...stem];
+  const fixCache = new Map();
+  const fixPiece = (piece) => {
+    if (!fixCache.has(piece)) fixCache.set(piece, findClosestWord(piece, vocabulary)?.word ?? null);
+    return fixCache.get(piece);
+  };
+  const minCount = Math.max(RARE_TERM_DOCS, docCount * SPLIT_RATIO);
   let best = null;
-  for (let index = MIN_STEM_LENGTH; index <= chars.length - MIN_STEM_LENGTH; index += 1) {
-    const left = chars.slice(0, index).join('');
-    const right = chars.slice(index).join('');
-    if (!words.has(left) || !words.has(right)) continue;
-    const parts = [left, right + term.slice(stem.length)];
-    const count = await countAllTermsDocs(parts);
+  for (const pieces of toSplitCandidates(chars, words, withFix ? fixPiece : null)) {
+    const parts = [...pieces.slice(0, -1), pieces.at(-1) + term.slice(stem.length)];
+    const count = await countAllTermsDocs(toSearchTerms(parts.join(' ')));
     if (!best || count > best.count) best = { parts, count };
   }
-  if (!best || best.count < Math.max(RARE_TERM_DOCS, docCount * SPLIT_RATIO)) return null;
-  return best.parts.join(' ');
+  return best && best.count >= minCount ? best.parts.join(' ') : null;
 };
 
 // 한/영 전환으로 바꾼 말("qhwmdrma"→"보증금")을 고쳐 줄 말. 한글로 친 오타와 같은 규칙을 쓴다 —
@@ -709,6 +759,29 @@ const toSuggestedWord = (word, corrections) => {
 const SENTENCE_ENDINGS = ['요', '죠', '까'];
 const isSentenceEnding = (term) => SENTENCE_ENDINGS.some((ending) => term.endsWith(ending));
 
+// 고친 검색어가 결과를 낫게 하는지. 고친 말 하나만 보면 자료에 많아도 다른 단어와는 안 맞는 경우가 있다 —
+// "오늘 날씨" → "오늘 날이"(조사가 붙은 "날이"가 사전에 있음)는 두 단어가 다 든 자료가 0건 그대로라 엉뚱한 제안이었다.
+// 1) 모든 단어가 든 자료가 늘면 낫다. 2) 긴 문장은 고치든 안 고치든 모든 단어가 든 자료가 없기 쉬워서,
+// 그럴 때는 고친 말이 검색어의 다른 주요 단어(자료가 많은 순 IMPROVE_CHECK_TERMS개) 중 하나와 함께 든 자료가 늘면 낫다고 본다.
+// 다른 단어가 없으면(한 단어 검색) 1)만 본다.
+const IMPROVE_CHECK_TERMS = 2;
+const improvesResults = async (keyword, query, corrections) => {
+  const [before, after] = await Promise.all([countAllTermsDocs(toSearchTerms(keyword)), countAllTermsDocs(toSearchTerms(query))]);
+  if (after > before) return true;
+  if (before > 0) return false;
+  const fromTerms = toSearchTerms([...corrections.keys()].join(' '));
+  const toTerms = toSearchTerms([...corrections.values()].join(' '));
+  const others = toSearchTerms(keyword)
+    .filter((term) => !fromTerms.includes(term) && [...term].length >= MIN_STEM_LENGTH)
+    .sort((a, b) => (termDocCounts.get(b)?.docCount ?? 0) - (termDocCounts.get(a)?.docCount ?? 0))
+    .slice(0, IMPROVE_CHECK_TERMS);
+  for (const other of others) {
+    const [withFrom, withTo] = await Promise.all([countAllTermsDocs([...fromTerms, other]), countAllTermsDocs([...toTerms, other])]);
+    if (withTo > withFrom) return true;
+  }
+  return false;
+};
+
 // { query: 고친 검색어 전체, corrections: [{ from, to }] } 또는 null. 조사는 고친 말 뒤에 그대로 붙인다("보증굼을" → "보증금을").
 // 불용어("싶어요")와 문장 끝말("받아요")은 고치지 않고 검색어에 그대로 둔다.
 const buildSuggestion = async (keyword) => {
@@ -728,34 +801,57 @@ const buildSuggestion = async (keyword) => {
       if (fixed) corrections.set(term, fixed);
       continue;
     }
-    if (isSentenceEnding(term)) continue;
-    // 붙여 쓴 말을 먼저 본다 — "전세사기"가 거리 2인 다른 낱말로 고쳐지지 않게
+    // 붙여 쓴 말을 먼저 본다 — "전세사기"가 거리 2인 다른 낱말로 고쳐지지 않게.
+    // 문장 끝말로 끝나도 나눠 쓰기는 본다("월세올려도되나요" → "월세 올려도 되나요"). 오타 고치기만 하지 않는다.
     const spaced = await findSpacedSplit(term, docCount, vocabulary);
     if (spaced) {
       corrections.set(term, spaced);
       continue;
     }
+    if (isSentenceEnding(term)) continue;
     const stem = toVocabularyWord(term);
     const closest = findClosestWord(stem, vocabulary);
     if (closest && (docCount === 0 || closest.docCount >= docCount * RARE_TERM_RATIO)) {
       corrections.set(term, closest.word + term.slice(stem.length));
+      continue;
     }
+    // 붙여 쓴 데다 오타가 있는 말("묵시적갱싱")은 조각 하나를 고쳐 나눈다
+    const fixedSplit = await findSpacedSplit(term, docCount, vocabulary, { withFix: true });
+    if (fixedSplit) corrections.set(term, fixedSplit);
   }
   if (corrections.size === 0) return null;
 
+  const query = keyword
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => toSuggestedWord(word, corrections))
+    .join(' ');
+  if (!(await improvesResults(keyword, query, corrections))) return null;
+
   return {
-    query: keyword
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => toSuggestedWord(word, corrections))
-      .join(' '),
+    query,
     // word: 조사를 뗀 고친 말("보증금을"→"보증금"). 화면이 긴 검색어 대신 고친 말만 보일 때 쓴다.
     corrections: [...corrections].map(([from, to]) => ({ from, to, word: toVocabularyWord(to) })),
   };
 };
 
 // meta.suggestion: 오타로 보이는 단어가 있으면 { query, corrections }, 아니면 null. 결과는 고치지 않은 검색어 그대로다(제안만).
+const toZeroCounts = (values) => Object.fromEntries(values.map((value) => [value, 0]));
+
 export const findReferences = async ({ filters, keyword, page, size, orderBy }) => {
+  if (keyword && !hasSearchableText(keyword)) {
+    const meta = {
+      page,
+      size,
+      total: 0,
+      hasNext: false,
+      countsByType: toZeroCounts(Object.values(DisputeReferenceType)),
+      countsByCategory: toZeroCounts(Object.values(DisputeCategory)),
+      partialMatch: null,
+      suggestion: null,
+    };
+    return { items: [], meta };
+  }
   const result = await findReferencesByKeyword({ filters, keyword, page, size, orderBy });
   const suggestion = keyword ? await buildSuggestion(keyword) : null;
   return { items: result.items, meta: { ...result.meta, suggestion } };

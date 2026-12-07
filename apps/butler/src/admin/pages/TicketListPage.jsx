@@ -51,15 +51,20 @@ export const TicketListPage = ({ onNavigate, onUnauthorized }) => {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="처리 상태" className="flex flex-wrap items-center gap-2">
-          {STATUS_OPTIONS.map((option) => (
-            <FilterChip key={option.value} selected={status === option.value} onClick={() => updateParams({ status: option.value })}>
-              {option.label}
-            </FilterChip>
-          ))}
+      {/* 거르기는 종류마다 한 줄(docs/33 #409 B안, 임대인 유지보수 요청 #388과 같은 모양). 총 건수는 첫 줄 오른쪽. */}
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div role="group" aria-label="처리 상태" className="flex flex-wrap items-center gap-2">
+            {STATUS_OPTIONS.map((option) => (
+              <FilterChip key={option.value} selected={status === option.value} onClick={() => updateParams({ status: option.value })}>
+                {option.label}
+              </FilterChip>
+            ))}
+          </div>
+          <span className="ml-auto font-num text-body text-ink-3">
+            {data ? `총 ${data.meta.total.toLocaleString('ko-KR')}건` : isLoading && <Skeleton className="h-4 w-16" />}
+          </span>
         </div>
-        <span aria-hidden="true" className="mx-2 h-5 w-px bg-line" />
         <div role="group" aria-label="분류" className="flex flex-wrap items-center gap-2">
           {CATEGORY_OPTIONS.map((option) => (
             <FilterChip key={option.value} selected={category === option.value} onClick={() => updateParams({ category: option.value })}>
@@ -67,9 +72,6 @@ export const TicketListPage = ({ onNavigate, onUnauthorized }) => {
             </FilterChip>
           ))}
         </div>
-        <span className="ml-auto font-num text-body text-ink-3">
-          {data ? `총 ${data.meta.total.toLocaleString('ko-KR')}건` : isLoading && <Skeleton className="h-4 w-16" />}
-        </span>
       </div>
 
       <div>

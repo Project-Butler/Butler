@@ -95,19 +95,7 @@ export const DisputeHomePage = () => {
           onSubmit={(trimmed) => trimmed && search(trimmed)}
           onClear={() => setKeyword('')}
         />
-        <QuestionChipRow
-          after={
-            // 전체 목록으로 바로 가는 길(칩 줄 오른쪽 끝). 종류별 건수는 쓸모가 적어 보여 주지 않는다.
-            <button
-              type="button"
-              onClick={() => onNavigate('disputeSearch')}
-              className="ml-auto flex min-h-9 items-center gap-0.5 px-1 text-body font-bold text-accent hover:text-accent-strong"
-            >
-              사례·판례 전체 보기
-              <ChevronRight size={16} />
-            </button>
-          }
-        >
+        <QuestionChipRow>
           {POPULAR_QUESTIONS.map((example) => (
             <li key={example.label}>
               <DisputeChip onClick={() => onNavigate('disputeTopic', { topicKey: example.topicKey, faq: example.faq })}>{example.label}</DisputeChip>
@@ -117,7 +105,18 @@ export const DisputeHomePage = () => {
       </header>
 
       <section className="flex flex-col gap-3">
-        <SectionTitle>분쟁 유형</SectionTitle>
+        <div className="flex items-center justify-between gap-3">
+          <SectionTitle>분쟁 유형</SectionTitle>
+          {/* 전체 목록으로 바로 가는 길. 칩 줄 끝에 두면 1440 폭에서 이것만 다음 줄로 밀려 제목 줄에 둔다(-my: 누르는 높이 36이 줄을 키우지 않게). 종류별 건수는 쓸모가 적어 보여 주지 않는다. */}
+          <button
+            type="button"
+            onClick={() => onNavigate('disputeSearch')}
+            className="-my-1.5 flex min-h-9 shrink-0 items-center gap-0.5 px-1 text-body font-bold text-accent hover:text-accent-strong"
+          >
+            사례·판례 전체 보기
+            <ChevronRight size={16} />
+          </button>
+        </div>
         <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DISPUTE_TOPICS.map((topic) => (
             <li key={topic.key}>
@@ -146,12 +145,15 @@ export const DisputeHomePage = () => {
                   <span className="mt-1 flex flex-wrap items-center gap-2 text-sub text-accent-strong">
                     → {route.name}
                     <span className="rounded-full px-2.5 py-0.5 text-chip font-semibold bg-surface text-ink-2">{route.badge}</span>
+                  </span>
+                  {/* 연락처는 따로 모으지 않고 그 기관 카드 안에(Citizens Advice처럼 상황별 안내 아래 그 번호). */}
+                  {/* 지역 칩은 전화 줄에 둔다(기관 이름 줄에 두면 줄이 넘쳐 카드 세 개가 다 길어진다). */}
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2">
+                    <ContactLine routeKey={route.key} />
                     {route.region && (
                       <span className="rounded-full px-2.5 py-0.5 text-chip font-semibold text-ink-2 bg-surface">{route.region}</span>
                     )}
                   </span>
-                  {/* 연락처는 따로 모으지 않고 그 기관 카드 안에(Citizens Advice처럼 상황별 안내 아래 그 번호). */}
-                  <ContactLine routeKey={route.key} className="mt-1" />
                 </span>
                 <a
                   href={action.href}

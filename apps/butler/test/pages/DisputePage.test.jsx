@@ -496,6 +496,57 @@ describe('분쟁 해결사', () => {
     expect(screen.queryByText('관련 자료를 불러오는 중…')).not.toBeInTheDocument();
   });
 
+  it('자료 찾기: 검색어를 들고 들어오면 질문·자료가 올 때까지 각자 자리에 뼈대를 두고, 오면 목록으로 바꾼다', async () => {
+    let resolveList;
+    api.getDisputeReferenceList.mockImplementation((params) =>
+      params?.sourceKeys ? Promise.resolve(basisRefsResponse(params.sourceKeys)) : new Promise((resolve) => { resolveList = resolve; }),
+    );
+    renderAt('/disputes/search?q=%EB%8F%84%EB%B0%B0%EB%B9%84');
+
+    // 질문이 먼저 오면 질문 뼈대는 사라지고, 자료 자리에는 뼈대가 남는다
+    expect(await screen.findByText(FAQS[0].question)).toBeInTheDocument();
+    expect(screen.queryByText('질문을 찾는 중…')).not.toBeInTheDocument();
+    expect(screen.getByText('사례·판례를 찾는 중…').closest('[role="status"]')).toHaveAttribute('aria-busy', 'true');
+    // 질문 아래 자리(뼈대가 질문 위에 있으면 자료가 올 때 질문이 밀린다)
+    const faqQuestion = screen.getByText(FAQS[0].question);
+    const placeholder = screen.getByText('사례·판례를 찾는 중…');
+    expect(faqQuestion.compareDocumentPosition(placeholder) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    resolveList(listResponse([CASE_ITEM]));
+    // 질문의 근거 자료 버튼도 같은 제목이라, 목록 머리(건수)로 목록이 온 것을 본다
+    expect(await screen.findByRole('heading', { name: /사례·판례·가이드라인\s*59/ })).toBeInTheDocument();
+    expect(screen.queryByText('사례·판례를 찾는 중…')).not.toBeInTheDocument();
+  });
+
+  it('웹: 상단 바 이동 경로와 같은 화면 이름은 큰 제목으로 다시 쓰지 않고(화면 읽기용 제목만), 하위 화면엔 작은 [뒤로]를 둔다', async () => {
+    const { unmount } = renderAt('/disputes');
+    // 첫 화면: 설명 한 줄은 보이고, 제목은 화면 읽기용
+    expect(screen.getByRole('heading', { level: 1, name: '임대차 분쟁 센터' })).toHaveClass('sr-only');
+    expect(screen.getByText('분쟁이 생겼을 때 무엇부터 확인하고 어디에 도움을 받을지 안내해요.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '뒤로' })).not.toBeInTheDocument();
+    unmount();
+
+    renderAt('/disputes/search?q=%EB%8F%84%EB%B0%B0%EB%B9%84');
+    expect(screen.getByRole('heading', { level: 1, name: '자료 찾기' })).toHaveClass('sr-only');
+    expect(screen.getByRole('button', { name: '뒤로' })).toBeInTheDocument();
+  });
+
+  it('웹 상황 안내: 이동 경로에 없는 주제 이름은 제목으로 보인다', async () => {
+    renderAt('/disputes/topics/restore');
+    expect(await screen.findByRole('heading', { level: 1, name: '원상복구·손해배상' })).not.toHaveClass('sr-only');
+    expect(screen.getByRole('button', { name: '뒤로' })).toBeInTheDocument();
+  });
+
+  it('자료 찾기: 질문 탭에서는 자료 뼈대를 두지 않는다', async () => {
+    api.getDisputeReferenceList.mockImplementation((params) =>
+      params?.sourceKeys ? Promise.resolve(basisRefsResponse(params.sourceKeys)) : new Promise(() => {}),
+    );
+    renderAt('/disputes/search?q=%EB%8F%84%EB%B0%B0%EB%B9%84&tab=FAQ');
+
+    expect(await screen.findByText(FAQS[0].question)).toBeInTheDocument();
+    expect(screen.queryByText('사례·판례를 찾는 중…')).not.toBeInTheDocument();
+  });
+
   it('웹 사례 상세: 관련 자료가 없으면 뼈대도 카드도 남기지 않는다', async () => {
     api.getDisputeRelatedReferences.mockResolvedValue([]);
     renderAt('/disputes/references/ref-case');

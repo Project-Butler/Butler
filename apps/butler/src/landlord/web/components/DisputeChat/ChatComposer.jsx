@@ -7,7 +7,7 @@ const MAX_QUESTION_LENGTH = 2000;
 const APP_COUNTER_FROM = 1800;
 
 // compact: 앱(휴대폰) 모양 — 다른 앱 카드처럼 테두리 없는 흰 칸(모서리 20) 하나 안에 입력 한 줄 + 둥근 초록 보내기(44)를 같이 둔다.
-// 입력칸에 따로 테두리를 두지 않고, 쓰는 중에는 칸 전체에 초록 테두리(focus-within ring)로 표시한다. 보내기는 여러 줄이어도 칸 세로 가운데.
+// 칸 테두리는 앱 검색 화면 입력칸(SearchPage)과 같은 1.5px 초록을 늘 켜 둔다(누를 때 바뀌지 않음). 보내기는 여러 줄이어도 칸 세로 가운데.
 // 길게 쓰면 칸이 4줄까지 커지고 그 뒤로는 칸 안에서 스크롤된다.
 // 웹은 테두리 없는 회색 면(design.md §6-2) 위에 흰 입력칸(1px dash, 포커스 accent).
 export const ChatComposer = ({ value, onChange, onSubmit, isPending, compact = false }) => {
@@ -28,7 +28,7 @@ export const ChatComposer = ({ value, onChange, onSubmit, isPending, compact = f
   if (compact) {
     return (
       <form onSubmit={submit} className="flex flex-col gap-1">
-        <div className="flex items-center gap-2 rounded-panel bg-surface py-1.5 pl-4 pr-1.5 focus-within:ring-2 focus-within:ring-accent">
+        <div className="flex items-center gap-2 rounded-panel border-[1.5px] border-accent bg-surface py-1.5 pl-4 pr-1.5">
           <label htmlFor="dispute-question" className="sr-only">
             상담 질문
           </label>
@@ -73,7 +73,7 @@ export const ChatComposer = ({ value, onChange, onSubmit, isPending, compact = f
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="겪고 있는 상황을 적어 주세요. 예: 계약이 끝났는데 집주인이 보증금을 안 돌려줘요."
+        placeholder="겪고 있는 상황을 적어 주세요. 예: 세입자가 월세를 두 달째 안 내고 있어요."
         className="w-full resize-none rounded-input border border-dash bg-surface px-3.5 py-3 text-body text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
       />
       <div className="mt-2 flex items-center justify-between gap-3">

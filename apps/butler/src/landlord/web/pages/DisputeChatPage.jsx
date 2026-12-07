@@ -92,8 +92,8 @@ export const DisputeChatPage = ({ isApp = false, initialDraft = '', listToggle =
       {!isApp && (
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-eyebrow font-semibold text-ink-3">AI 도움 · 법률 자문 아님</p>
-            <h2 className="mt-1 text-h1 font-bold text-ink">AI 분쟁 상담</h2>
+            {/* '법률 자문이 아니에요' 안내는 아래 소개 줄(CHAT_INTRO)에만 둔다. */}
+            <h2 className="text-h1 font-bold text-ink">AI 분쟁 상담</h2>
             <p className="mt-1 text-sub text-ink-2">{CHAT_INTRO}</p>
           </div>
           <button

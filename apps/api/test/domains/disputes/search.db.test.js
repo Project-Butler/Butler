@@ -28,6 +28,15 @@ const SPACE_B = '초코토테스트';
 const SPLIT_A = '푸후구테스트';
 const SPLIT_B = '누두루테스트';
 const SPLIT_COUNT = 5;
+// 세 조각 나누기 확인용: 세 낱말이 제목에 떨어져서만 5건(문장 끝말 "되나요"도 같은 제목에 있음)
+const SPLIT_C = '무부수테스트';
+// 조각 하나 오타 확인용: 두 번째 낱말이 짧아서(세 글자) 오타를 고쳐 나눌 수 있다. FIX_B_TYPO는 끝 글자 모음 하나 다름
+const FIX_A = '퓨휴규테스트';
+const FIX_B = '뉴듀류';
+const FIX_B_TYPO = '뉴듀랴';
+// 붙여 쓴 말의 제목 앞부분 확인용: 제목 첫머리에 띄어서 / 제목 뒤쪽에 붙여서
+const TITLE_SPACE_A = '쑤쑈쑥테스트';
+const TITLE_SPACE_B = '쭈쮸쭉테스트';
 // 점수 보정 확인용: 출현 횟수 / 제목 앞부분 / 근접도
 const TF_WORD = '퀘퀴쿼테스트어';
 const POSITION_WORD = '퉤튀퉈테스트어';
@@ -126,6 +135,12 @@ ${SPACE_B} 본문` }),
   reference('space-keyword', { keywords: [`${SPACE_A} ${SPACE_B}`] }),
   reference('space-short', { content: '쿠쿠 쿠쿠 본문' }),
   ...Array.from({ length: SPLIT_COUNT }, (_, index) => reference(`split-${index}`, { title: `${SPLIT_B} 그리고 ${SPLIT_A} ${index}` })),
+  ...Array.from({ length: SPLIT_COUNT }, (_, index) =>
+    reference(`split3-${index}`, { title: `${SPLIT_C} 그리고 ${SPLIT_B} 그리고 ${SPLIT_A} 되나요 ${index}` }),
+  ),
+  ...Array.from({ length: SPLIT_COUNT }, (_, index) => reference(`split-fix-${index}`, { title: `${FIX_B} 그리고 ${FIX_A} ${index}` })),
+  reference('title-space-start', { title: `${TITLE_SPACE_A} ${TITLE_SPACE_B} 관련 사례` }),
+  reference('title-space-late', { title: `앞부분이 아주 길게 이어지는 제목 끝 ${TITLE_SPACE_A}${TITLE_SPACE_B}` }),
   // 사건번호·조문 확인용(시드 자료에 없는 2099년 사건·제9999조): 사건번호가 맞는 판례 / 번호가 더 긴 판례 / 본문에 인용만 한 자료(제목에도 있어 점수는 더 높음)
   reference('case-exact', { type: 'PRECEDENT', title: '판례 제목', caseNumber: '대법원 2099. 1. 1. 선고 2099다123456 판결' }),
   reference('case-longer', { type: 'PRECEDENT', caseNumber: '대법원 2099. 1. 2. 선고 2099다1234567 판결' }),
@@ -424,7 +439,32 @@ describe('분쟁 참고자료 검색', { skip: dbTestSkip }, () => {
       query: `${SPLIT_A} ${SPLIT_B}을`,
       corrections: [{ from: `${SPLIT_A}${SPLIT_B}을`, to: `${SPLIT_A} ${SPLIT_B}을`, word: `${SPLIT_A} ${SPLIT_B}` }],
     });
-    assert.equal((await search(`${SPLIT_A} ${SPLIT_B}`)).meta.total, SPLIT_COUNT);
+    assert.equal((await search(`${SPLIT_A} ${SPLIT_B}`)).meta.total, SPLIT_COUNT * 2);
+  });
+
+  test('띄어 쓰기 제안: 세 낱말 이상도 나누고, 문장 끝말("~요")로 끝나도 나눠 본다', async () => {
+    const three = await search(`${SPLIT_A}${SPLIT_B}${SPLIT_C}`);
+    assert.equal(three.meta.total, 0);
+    assert.equal(three.meta.suggestion?.query, `${SPLIT_A} ${SPLIT_B} ${SPLIT_C}`);
+    const sentence = await search(`${SPLIT_A}${SPLIT_B}되나요`);
+    assert.equal(sentence.meta.suggestion?.query, `${SPLIT_A} ${SPLIT_B} 되나요`);
+  });
+
+  test('띄어 쓰기 제안: 붙여 쓴 데다 한 조각에 오타가 있으면 그 조각을 고쳐 나눈다', async () => {
+    const typo = await search(`${FIX_A}${FIX_B_TYPO}`);
+    assert.equal(typo.meta.total, 0);
+    assert.equal(typo.meta.suggestion?.query, `${FIX_A} ${FIX_B}`);
+  });
+
+  test('오타 제안: 고친 검색어로 찾으면 결과가 나아질 때만 제안한다(고친 말이 다른 단어와 함께 든 자료가 없으면 안 함)', async () => {
+    // FIX_B는 FIX_A와 같은 제목에만 있다 — FIX_A와 함께 찾으면 고쳐서 5건, WORD_A와 함께면 고쳐도 0건
+    assert.equal((await search(`${FIX_A} ${FIX_B_TYPO}`)).meta.suggestion?.query, `${FIX_A} ${FIX_B}`);
+    assert.equal((await search(`${WORD_A} ${FIX_B_TYPO}`)).meta.suggestion, null);
+  });
+
+  test('붙여 쓴 말의 제목 앞부분 점수는 공백을 지운 제목에서 본다(띄어 쓴 제목도 첫머리면 가산)', async () => {
+    const { keys } = await search(`${TITLE_SPACE_A}${TITLE_SPACE_B}`);
+    assert.deepEqual(keys, ['title-space-start', 'title-space-late']);
   });
 
   test('사건번호: 그 판례가 맨 위, 번호가 더 긴 사건은 안 걸리고, 띄어 쓰거나 법원 이름을 붙여도 찾는다', async () => {
@@ -530,6 +570,15 @@ describe('분쟁 참고자료 검색', { skip: dbTestSkip }, () => {
       ]);
     } finally {
       CURATED_PRECEDENT_KEYS.splice(CURATED_PRECEDENT_KEYS.indexOf(curatedKey), 1);
+    }
+  });
+
+  test('부호만 있는 검색어(".", "?", "_")는 찾지 않고 0건 — 맞는 자료가 없을 때와 같은 모양으로 답한다', async () => {
+    const empty = await findReferences({ filters: {}, keyword: MISSING_WORD, page: 1, size: 20, orderBy: { field: 'relevance', direction: 'desc' } });
+    for (const keyword of ['.', '?', '_', '%']) {
+      const { items, meta } = await findReferences({ filters: {}, keyword, page: 1, size: 20, orderBy: { field: 'relevance', direction: 'desc' } });
+      assert.deepEqual(items, [], keyword);
+      assert.deepEqual(meta, { ...empty.meta, suggestion: null }, keyword);
     }
   });
 

@@ -1,8 +1,9 @@
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, Card } from '@butler/ui';
+import { Button, FilterChip } from '@butler/ui';
+import { FIELD_CLASS, SearchField } from '../components/SearchField/SearchField';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
+import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { AUDIT_ACTION_LABEL, AUDIT_RESOURCE_TYPE_LABEL } from '../constants/labels';
 import { useGetAdminAuditLogList } from '../hooks/useGetAdminAuditLogList';
 import { formatDateTime } from '../utils/formatDate';
@@ -28,15 +29,15 @@ const toKstStartIso = (date, addDays = 0) => {
 
 const shortId = (id) => (id ? `${id.slice(0, 8)}…` : '-');
 
-const inputClass =
-  'h-11 rounded-input border border-dash bg-surface px-3 text-body text-ink outline-none placeholder:text-ink-3 focus:border-accent';
-
-const FilterField = ({ label, children }) => (
-  <label className="flex flex-col gap-1">
-    <span className="text-chip font-medium text-ink-3">{label}</span>
-    {children}
-  </label>
-);
+const RESOURCE_TYPE_OPTIONS = [
+  { value: '', label: '전체' },
+  ...Object.entries(AUDIT_RESOURCE_TYPE_LABEL).map(([value, label]) => ({
+    value,
+    label,
+  })),
+];
+// 요약 칸은 길어 줄을 바꿀 수 있다. 낱말 중간에서는 끊지 않는다.
+const WRAP_TD_CLASS = `${FLAT_TD_CLASS.replace('whitespace-nowrap ', '')} break-keep`;
 
 const JsonBlock = ({ label, value }) => (
   <div className="min-w-0 flex-1">
@@ -47,12 +48,17 @@ const JsonBlock = ({ label, value }) => (
   </div>
 );
 
-// 감사 로그. 필터는 URL 쿼리에 두고 [적용]을 눌러야 바뀐다. 최근 순 커서 방식이라 쪽 번호 대신 "더 보기"로 이어 읽는다.
-// 감사 로그는 수정·삭제할 수 없다(api-contract.md 8장).
+// 감사 로그(docs/34 #412, 인증 시도 #409와 같은 거르기). 최근 순 커서 방식이라 쪽 번호 대신 "더 보기"로 이어 읽는다.
+// 거르기는 URL 쿼리에 둔다. 대상 종류 칩·액션·기간은 고르면 바로, 대상 ID·수행자 ID는 [찾기]·Enter로 함께 건다.
+// 따로 된 초기화는 없다 — 칩은 '전체', 액션은 '전체', 기간은 날짜 칸을 비우고, ID는 칸 안 [×]로 각자 푼다.
+// 다른 화면에서 ?resourceType=&resourceId= 로 들어오면 그 값이 칸에 채워진다. 감사 로그는 수정·삭제할 수 없다(api-contract.md 8장).
 export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const applied = Object.fromEntries(FILTER_KEYS.map((key) => [key, searchParams.get(key) ?? '']));
-  const [draft, setDraft] = useState(applied);
+  const [idInput, setIdInput] = useState({
+    resourceId: applied.resourceId,
+    actorId: applied.actorId,
+  });
   const [expandedId, setExpandedId] = useState(null);
 
   const { data, error, isLoading, isLoadingMore, isPlaceholderData, loadMore, refetch } = useGetAdminAuditLogList(
@@ -68,172 +74,206 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
     { onUnauthorized },
   );
 
-  const setDraftValue = (key) => (event) => setDraft((prev) => ({ ...prev, [key]: event.target.value }));
-
-  const applyFilters = (values) => {
-    const next = new URLSearchParams();
-    FILTER_KEYS.forEach((key) => {
-      const value = values[key]?.trim();
-      if (value) next.set(key, value);
+  // 바꾼 값만 URL에 반영하고 나머지 거르기는 둔다. 거르기가 바뀌면 펼친 줄을 접는다.
+  const updateFilters = (changes) => {
+    const next = new URLSearchParams(searchParams);
+    Object.entries(changes).forEach(([key, value]) => {
+      const trimmed = value?.trim();
+      if (trimmed) next.set(key, trimmed);
+      else next.delete(key);
     });
     setExpandedId(null);
     setSearchParams(next);
   };
 
-  const handleSubmit = (event) => {
+  const handleIdSubmit = (event) => {
     event.preventDefault();
-    applyFilters(draft);
+    updateFilters(idInput);
   };
 
-  const handleReset = () => {
-    const empty = Object.fromEntries(FILTER_KEYS.map((key) => [key, '']));
-    setDraft(empty);
-    applyFilters(empty);
+  const clearId = (key) => () => {
+    setIdInput((prev) => ({ ...prev, [key]: '' }));
+    updateFilters({ [key]: '' });
   };
+
+  const lastColumn = COLUMNS.length - 1;
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-h1 font-bold text-ink">감사 로그</h2>
-        <p className="mt-1 text-body text-ink-2">누가 언제 무엇을 바꿨는지의 기록입니다. 수정·삭제할 수 없습니다.</p>
+      <div className="space-y-2.5">
+        <div role="group" aria-label="대상 종류" className="flex flex-wrap gap-2">
+          {RESOURCE_TYPE_OPTIONS.map((option) => (
+            <FilterChip
+              key={option.value}
+              selected={applied.resourceType === option.value}
+              onClick={() => updateFilters({ resourceType: option.value })}
+            >
+              {option.label}
+            </FilterChip>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <label className={`${FIELD_CLASS} w-60 px-3`}>
+            <span className="sr-only">액션</span>
+            <select
+              value={applied.action}
+              onChange={(event) => updateFilters({ action: event.target.value })}
+              className="h-full w-full bg-transparent outline-none"
+            >
+              <option value="">액션 · 전체</option>
+              {Object.entries(AUDIT_ACTION_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={`${FIELD_CLASS} w-44 px-3`}>
+            <span className="sr-only">시작일</span>
+            <input
+              type="date"
+              value={applied.from}
+              max={applied.to || undefined}
+              onChange={(event) => updateFilters({ from: event.target.value })}
+              className="h-full w-full bg-transparent font-num outline-none"
+            />
+          </label>
+          <span aria-hidden="true" className="text-ink-3">
+            ~
+          </span>
+          <label className={`${FIELD_CLASS} w-44 px-3`}>
+            <span className="sr-only">종료일</span>
+            <input
+              type="date"
+              value={applied.to}
+              min={applied.from || undefined}
+              onChange={(event) => updateFilters({ to: event.target.value })}
+              className="h-full w-full bg-transparent font-num outline-none"
+            />
+          </label>
+        </div>
+
+        <form onSubmit={handleIdSubmit} role="search" className="flex flex-wrap items-center gap-2">
+          <SearchField
+            label="대상 ID"
+            placeholder="대상 ID (UUID)"
+            value={idInput.resourceId}
+            onChange={(value) => setIdInput((prev) => ({ ...prev, resourceId: value }))}
+            onClear={clearId('resourceId')}
+            mono
+          />
+          <SearchField
+            label="수행자 ID"
+            placeholder="수행자 ID (UUID)"
+            value={idInput.actorId}
+            onChange={(value) => setIdInput((prev) => ({ ...prev, actorId: value }))}
+            onClear={clearId('actorId')}
+            mono
+          />
+          <Button type="submit" variant="secondary">
+            찾기
+          </Button>
+        </form>
       </div>
 
-      <Card className="p-5">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-3 gap-3">
-            <FilterField label="액션">
-              <select value={draft.action} onChange={setDraftValue('action')} className={inputClass}>
-                <option value="">전체</option>
-                {Object.entries(AUDIT_ACTION_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </FilterField>
-            <FilterField label="대상 종류">
-              <select value={draft.resourceType} onChange={setDraftValue('resourceType')} className={inputClass}>
-                <option value="">전체</option>
-                {Object.entries(AUDIT_RESOURCE_TYPE_LABEL).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </FilterField>
-            <FilterField label="대상 ID">
-              <input value={draft.resourceId} onChange={setDraftValue('resourceId')} placeholder="UUID" className={inputClass} />
-            </FilterField>
-            <FilterField label="수행자 ID">
-              <input value={draft.actorId} onChange={setDraftValue('actorId')} placeholder="UUID" className={inputClass} />
-            </FilterField>
-            <FilterField label="시작일">
-              <input type="date" value={draft.from} onChange={setDraftValue('from')} className={inputClass} />
-            </FilterField>
-            <FilterField label="종료일">
-              <input type="date" value={draft.to} onChange={setDraftValue('to')} className={inputClass} />
-            </FilterField>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="secondary" onClick={handleReset}>
-              초기화
-            </Button>
-            <Button type="submit" variant="primary">
-              적용
-            </Button>
-          </div>
-        </form>
-      </Card>
-
-      <Card className="overflow-hidden p-0">
+      <div>
         {error && (
           <StatusMessage tone="error" onRetry={refetch}>
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
+        {isLoading && !data && <TableSkeleton flat columns={COLUMNS} rows={PAGE_SIZE} rowHeight={31} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 기록이 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className={`w-full text-body ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead>
-              <tr className="border-y border-line text-left text-chip text-ink-3">
-                <th className="px-5 py-2 font-medium">시각</th>
-                <th className="px-3 py-2 font-medium">액션</th>
-                <th className="px-3 py-2 font-medium">대상</th>
-                <th className="px-3 py-2 font-medium">수행자</th>
-                <th className="px-5 py-2 font-medium">요약</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((log) => {
-                const isExpanded = expandedId === log.id;
-                const toggle = () => setExpandedId(isExpanded ? null : log.id);
-                return (
-                  <Fragment key={log.id}>
-                    <tr
-                      tabIndex={0}
-                      aria-expanded={isExpanded}
-                      onClick={toggle}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter') toggle();
-                      }}
-                      className="cursor-pointer border-b border-line hover:bg-surface-2 focus:bg-surface-2 focus:outline-none"
-                    >
-                      <td className="px-5 py-3 font-num text-chip text-ink-2">{formatDateTime(log.createdAt)}</td>
-                      <td className="px-3 py-3 font-medium text-ink">{AUDIT_ACTION_LABEL[log.action] ?? log.action}</td>
-                      <td className="px-3 py-3 text-chip text-ink-2">
-                        {AUDIT_RESOURCE_TYPE_LABEL[log.resourceType] ?? log.resourceType}
-                        <span className="block font-num text-ink-3">{shortId(log.resourceId)}</span>
-                      </td>
-                      <td className="px-3 py-3 font-num text-chip text-ink-2">{log.actorType === 'SYSTEM' ? '시스템' : shortId(log.actorId)}</td>
-                      <td className="px-5 py-3 text-chip text-ink-2">{log.summary ?? '-'}</td>
-                    </tr>
-                    {isExpanded && (
-                      <tr className="border-b border-line bg-surface">
-                        <td colSpan={5} className="space-y-3 px-5 py-4">
-                          <dl className="grid grid-cols-2 gap-x-6 gap-y-1 font-num text-chip text-ink-2">
-                            <div>
-                              <dt className="inline text-ink-3">대상 ID </dt>
-                              <dd className="inline break-all">{log.resourceId ?? '-'}</dd>
-                            </div>
-                            <div>
-                              <dt className="inline text-ink-3">수행자 ID </dt>
-                              <dd className="inline break-all">{log.actorId ?? '-'}</dd>
-                            </div>
-                            <div>
-                              <dt className="inline text-ink-3">요청 ID </dt>
-                              <dd className="inline break-all">{log.requestId ?? '-'}</dd>
-                            </div>
-                            <div>
-                              <dt className="inline text-ink-3">IP </dt>
-                              <dd className="inline">{log.ip ?? '-'}</dd>
-                            </div>
-                          </dl>
-                          <div className="flex gap-4">
-                            <JsonBlock label="변경 전" value={log.before} />
-                            <JsonBlock label="변경 후" value={log.after} />
-                          </div>
-                          {log.resourceType === 'CONTRACT' && log.resourceId && (
-                            <div className="flex justify-end">
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                onClick={() => onNavigate('contractDetail', { contractId: log.resourceId })}
-                              >
-                                계약 상세 보기
-                              </Button>
-                            </div>
-                          )}
+          <div className={`w-full overflow-x-auto [contain:inline-size] ${isPlaceholderData ? 'opacity-60' : ''}`}>
+            <table className="w-full border-separate border-spacing-0 text-body">
+              <thead>
+                <tr className="text-left">
+                  {COLUMNS.map((column, index) => (
+                    <th key={column.label} className={flatThClass(index, lastColumn, column.align)}>
+                      {column.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className={FLAT_TBODY_CLASS}>
+                {data.items.map((log) => {
+                  const isExpanded = expandedId === log.id;
+                  const toggle = () => setExpandedId(isExpanded ? null : log.id);
+                  return (
+                    <Fragment key={log.id}>
+                      <tr
+                        tabIndex={0}
+                        aria-expanded={isExpanded}
+                        onClick={toggle}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') toggle();
+                        }}
+                        className="cursor-pointer hover:bg-surface-2 focus:bg-surface-2 focus:outline-none"
+                      >
+                        <td className={`${FLAT_TD_CLASS} font-num text-ink-3`}>{formatDateTime(log.createdAt)}</td>
+                        <td className={`${FLAT_TD_CLASS} font-semibold text-ink`}>{AUDIT_ACTION_LABEL[log.action] ?? log.action}</td>
+                        <td className={`${FLAT_TD_CLASS} text-ink-2`}>
+                          {AUDIT_RESOURCE_TYPE_LABEL[log.resourceType] ?? log.resourceType}
+                          <span className="block font-num text-chip text-ink-3">{shortId(log.resourceId)}</span>
                         </td>
+                        <td className={`${FLAT_TD_CLASS} font-num text-ink-2`}>{log.actorType === 'SYSTEM' ? '시스템' : shortId(log.actorId)}</td>
+                        <td className={`${WRAP_TD_CLASS} text-ink-2`}>{log.summary ?? '-'}</td>
                       </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+                      {isExpanded && (
+                        <tr className="bg-surface">
+                          <td colSpan={5} className="space-y-3 border-t border-line px-4 py-4">
+                            <dl className="grid grid-cols-2 gap-x-6 gap-y-1 font-num text-chip text-ink-2">
+                              <div>
+                                <dt className="inline text-ink-3">대상 ID </dt>
+                                <dd className="inline break-all">{log.resourceId ?? '-'}</dd>
+                              </div>
+                              <div>
+                                <dt className="inline text-ink-3">수행자 ID </dt>
+                                <dd className="inline break-all">{log.actorId ?? '-'}</dd>
+                              </div>
+                              <div>
+                                <dt className="inline text-ink-3">요청 ID </dt>
+                                <dd className="inline break-all">{log.requestId ?? '-'}</dd>
+                              </div>
+                              <div>
+                                <dt className="inline text-ink-3">IP </dt>
+                                <dd className="inline">{log.ip ?? '-'}</dd>
+                              </div>
+                            </dl>
+                            <div className="flex gap-4">
+                              <JsonBlock label="변경 전" value={log.before} />
+                              <JsonBlock label="변경 후" value={log.after} />
+                            </div>
+                            {log.resourceType === 'CONTRACT' && log.resourceId && (
+                              <div className="flex justify-end">
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  onClick={() =>
+                                    onNavigate('contractDetail', {
+                                      contractId: log.resourceId,
+                                    })
+                                  }
+                                >
+                                  계약 상세 보기
+                                </Button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
+      </div>
+
+      <p className="text-label text-ink-3">누가 언제 무엇을 바꿨는지의 기록입니다. 줄을 누르면 자세한 내용이 열립니다. 수정·삭제할 수 없습니다.</p>
 
       {data?.meta.hasNext && (
         <div className="flex justify-center">

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Badge, Button, Card, SegmentedControl } from '@butler/ui';
+import { Clock } from 'lucide-react';
+import { Button, FilterChip } from '@butler/ui';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
-import { TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
-import { JOB_STATUS_LABEL, JOB_STATUS_TONE, JOB_TYPE_LABEL } from '../constants/labels';
+import { StatusText } from '../components/StatusText/StatusText';
+import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
+import { JOB_STATUS_DOT, JOB_STATUS_LABEL, JOB_TYPE_LABEL } from '../constants/labels';
 import { useGetAdminJobList } from '../hooks/useGetAdminJobList';
 import { usePostAdminJobRetry } from '../hooks/usePostAdminJobRetry';
 import { usePostAdminJusoRefresh, usePostAdminKaptRefresh } from '../hooks/usePostAdminReferenceRefresh';
@@ -14,7 +16,7 @@ const PAGE_SIZE = 30;
 const COLUMNS = [
   { label: '작업', width: 'w-24', lines: 2 },
   { label: '상태', width: 'w-12' },
-  { label: '시도', width: 'w-6' },
+  { label: '시도', width: 'w-6', align: 'right' },
   { label: '실패 사유', width: 'w-40' },
   { label: '만든 시각', width: 'w-28' },
   { label: '관리', width: 'w-16', align: 'right' },
@@ -22,7 +24,10 @@ const COLUMNS = [
 // URL에 status가 없으면 실패 작업부터 보여 준다. 'ALL'이면 전체.
 const DEFAULT_STATUS = 'FAILED';
 const STATUS_OPTIONS = [
-  ...['FAILED', 'PENDING', 'PROCESSING', 'SUCCEEDED'].map((value) => ({ value, label: JOB_STATUS_LABEL[value] })),
+  ...['FAILED', 'PENDING', 'PROCESSING', 'SUCCEEDED'].map((value) => ({
+    value,
+    label: JOB_STATUS_LABEL[value],
+  })),
   { value: 'ALL', label: '전체' },
 ];
 
@@ -41,37 +46,32 @@ const toRefreshSummary = (label, key, data) => {
   return { tone: 'ok', text: `${label} 갱신을 마쳤습니다${seconds}.` };
 };
 
-const RefreshButton = ({ label, resultKey, refresh, onDone }) => {
-  const [summary, setSummary] = useState(null);
-
+// 즉시 갱신 버튼. 결과 한 줄은 화면이 거르기 줄 아래에 보여 준다(onResult).
+const RefreshButton = ({ label, resultKey, refresh, onResult, onDone }) => {
   const handleClick = async () => {
-    setSummary(null);
+    onResult(null);
     const { data, error } = await refresh.mutate();
-    if (data) setSummary(toRefreshSummary(label, resultKey, data));
-    if (error) setSummary({ tone: 'error', text: error.message });
+    if (data) onResult(toRefreshSummary(label, resultKey, data));
+    if (error) onResult({ tone: 'error', text: error.message });
     if (data || error) onDone();
   };
 
   return (
-    <div className="flex items-center gap-3">
-      <Button variant="secondary" onClick={handleClick} disabled={refresh.isLoading}>
-        {refresh.isLoading ? `${label} 갱신 중…` : `${label} 즉시 갱신`}
-      </Button>
-      {summary && (
-        <p role={summary.tone === 'error' ? 'alert' : 'status'} className={`text-chip ${summary.tone === 'error' ? 'text-crit-ink' : 'text-ok-ink'}`}>
-          {summary.text}
-        </p>
-      )}
-    </div>
+    <Button variant="secondary" size="sm" onClick={handleClick} disabled={refresh.isLoading} className="inline-flex items-center gap-1.5">
+      <Clock size={16} aria-hidden="true" />
+      {refresh.isLoading ? `${label} 갱신 중…` : `${label} 즉시 갱신`}
+    </Button>
   );
 };
 
-// 작업 관리. 실패 작업을 대기(PENDING)로 되돌리고, juso·K-apt 참고 데이터를 지금 갱신한다.
+// 작업 관리(docs/34 #412). 실패 작업을 대기(PENDING)로 되돌리고, juso·K-apt 참고 데이터를 지금 갱신한다.
+// 상태 칩은 고르면 바로 건다. 즉시 갱신 버튼 둘은 상태 칩 줄 오른쪽에 둔다(#388 "주요 버튼은 거르기 첫 줄 오른쪽").
 export const JobListPage = ({ onUnauthorized }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const status = searchParams.get('status') ?? DEFAULT_STATUS;
   const [retryingId, setRetryingId] = useState(null);
   const [retryError, setRetryError] = useState(null);
+  const [refreshSummary, setRefreshSummary] = useState(null);
 
   const { data, error, isLoading, isLoadingMore, isPlaceholderData, loadMore, refetch, updateItem } = useGetAdminJobList(
     { status: status === 'ALL' ? undefined : status, size: PAGE_SIZE },
@@ -100,27 +100,28 @@ export const JobListPage = ({ onUnauthorized }) => {
 
   return (
     <div className="space-y-4">
-      <div>
-        <h2 className="text-h1 font-bold text-ink">작업 관리</h2>
-        <p className="mt-1 text-body text-ink-2">오래 걸리는 작업의 실행 기록입니다. 실패한 작업은 다시 대기 상태로 돌릴 수 있습니다.</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label="작업 상태" className="flex flex-wrap gap-2">
+          {STATUS_OPTIONS.map((option) => (
+            <FilterChip key={option.value} selected={status === option.value} onClick={() => handleStatusChange(option.value)}>
+              {option.label}
+            </FilterChip>
+          ))}
+        </div>
+        <div className="ml-auto flex gap-2">
+          <RefreshButton label="juso" resultKey="juso" refresh={jusoRefresh} onResult={setRefreshSummary} onDone={refetch} />
+          <RefreshButton label="K-apt" resultKey="kapt" refresh={kaptRefresh} onResult={setRefreshSummary} onDone={refetch} />
+        </div>
       </div>
 
-      <Card className="space-y-3 p-5">
-        <div>
-          <h3 className="text-body font-semibold text-ink">참고 데이터 즉시 갱신</h3>
-          <p className="mt-1 text-chip text-ink-3">정기 갱신(cron)을 기다리지 않고 지금 실행합니다. 몇 분 걸릴 수 있습니다.</p>
-        </div>
-        <RefreshButton label="juso" resultKey="juso" refresh={jusoRefresh} onDone={refetch} />
-        <RefreshButton label="K-apt" resultKey="kapt" refresh={kaptRefresh} onDone={refetch} />
-      </Card>
-
-      <Card className="space-y-3 p-5">
-        <SegmentedControl ariaLabel="작업 상태" options={STATUS_OPTIONS} value={status} onChange={handleStatusChange} className="w-[28rem]" />
-        <p className="text-chip text-ink-3">
-          재시도하면 작업이 대기 상태로 바뀌고, 실제 실행은 작업 워커가 도입되면 이어집니다. juso·K-apt 갱신은 위 즉시 갱신 버튼으로 다시
-          실행하세요.
+      {refreshSummary && (
+        <p
+          role={refreshSummary.tone === 'error' ? 'alert' : 'status'}
+          className={`rounded-btn px-4 py-3 text-body ${refreshSummary.tone === 'error' ? 'bg-crit-soft text-crit-ink' : 'bg-ok-soft text-ok-ink'}`}
+        >
+          {refreshSummary.text}
         </p>
-      </Card>
+      )}
 
       {retryError && (
         <p role="alert" className="rounded-btn bg-crit-soft px-4 py-3 text-body text-crit-ink">
@@ -128,54 +129,60 @@ export const JobListPage = ({ onUnauthorized }) => {
         </p>
       )}
 
-      <Card className="overflow-hidden p-0">
+      <div>
         {error && (
           <StatusMessage tone="error" onRetry={refetch}>
             {error.message}
           </StatusMessage>
         )}
-        {isLoading && !data && <TableSkeleton columns={COLUMNS} rows={PAGE_SIZE} rowHeight={37} />}
+        {isLoading && !data && <TableSkeleton flat columns={COLUMNS} rows={PAGE_SIZE} rowHeight={37} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 작업이 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <table className={`w-full text-body ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <thead>
-              <tr className="whitespace-nowrap border-y border-line text-left text-chip text-ink-3">
-                <th className="px-5 py-2 font-medium">작업</th>
-                <th className="px-3 py-2 font-medium">상태</th>
-                <th className="px-3 py-2 font-medium">시도</th>
-                <th className="px-3 py-2 font-medium">실패 사유</th>
-                <th className="px-3 py-2 font-medium">만든 시각</th>
-                <th className="px-5 py-2 text-right font-medium">관리</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((job) => (
-                <tr key={job.id} className="border-b border-line last:border-b-0">
-                  <td className="px-5 py-3">
-                    <span className="font-medium text-ink">{JOB_TYPE_LABEL[job.type] ?? job.type}</span>
-                    <span className="block font-num text-chip text-ink-3">{job.id}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3">
-                    <Badge tone={JOB_STATUS_TONE[job.status]}>{JOB_STATUS_LABEL[job.status] ?? job.status}</Badge>
-                  </td>
-                  <td className="px-3 py-3 font-num text-ink-2">{job.attempts}</td>
-                  <td className="max-w-xs px-3 py-3 text-chip text-ink-2">
-                    <span className="line-clamp-2 break-all">{getJobErrorText(job) ?? '-'}</span>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 font-num text-chip text-ink-2">{formatDateTime(job.createdAt)}</td>
-                  <td className="whitespace-nowrap px-5 py-3 text-right">
-                    {job.status === 'FAILED' && (
-                      <Button variant="secondary" size="sm" onClick={() => handleRetry(job)} disabled={retryingId !== null}>
-                        {retryingId === job.id ? '재시도 중…' : '재시도'}
-                      </Button>
-                    )}
-                  </td>
+          <div className={`w-full overflow-x-auto [contain:inline-size] ${isPlaceholderData ? 'opacity-60' : ''}`}>
+            <table className="w-full border-separate border-spacing-0 text-body">
+              <thead>
+                <tr className="text-left">
+                  {COLUMNS.map((column, index) => (
+                    <th key={column.label} className={flatThClass(index, COLUMNS.length - 1, column.align)}>
+                      {column.label}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className={FLAT_TBODY_CLASS}>
+                {data.items.map((job) => (
+                  <tr key={job.id} className="hover:bg-surface-2">
+                    <td className={FLAT_TD_CLASS}>
+                      <span className="font-semibold text-ink">{JOB_TYPE_LABEL[job.type] ?? job.type}</span>
+                      <span className="block font-num text-chip text-ink-3">{job.id}</span>
+                    </td>
+                    <td className={FLAT_TD_CLASS}>
+                      <StatusText dot={JOB_STATUS_DOT[job.status]}>{JOB_STATUS_LABEL[job.status] ?? job.status}</StatusText>
+                    </td>
+                    <td className={`${FLAT_TD_CLASS} text-right font-num text-ink-2`}>{job.attempts}</td>
+                    <td className={`${FLAT_TD_CLASS.replace('whitespace-nowrap ', '')} max-w-xs text-ink-2`}>
+                      <span className="line-clamp-2 break-all">{getJobErrorText(job) ?? '-'}</span>
+                    </td>
+                    <td className={`${FLAT_TD_CLASS} font-num text-ink-3`}>{formatDateTime(job.createdAt)}</td>
+                    <td className={`${FLAT_TD_CLASS} text-right`}>
+                      {job.status === 'FAILED' && (
+                        <Button variant="secondary" size="sm" onClick={() => handleRetry(job)} disabled={retryingId !== null}>
+                          {retryingId === job.id ? '재시도 중…' : '재시도'}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
-      </Card>
+      </div>
+
+      <p className="text-label text-ink-3">
+        즉시 갱신은 정기 갱신(cron)을 기다리지 않고 지금 실행합니다. 몇 분 걸릴 수 있습니다. 재시도하면 작업이 대기 상태로 바뀌고, 실제 실행은 작업
+        워커가 도입되면 이어집니다.
+      </p>
 
       {data?.meta.hasNext && (
         <div className="flex justify-center">

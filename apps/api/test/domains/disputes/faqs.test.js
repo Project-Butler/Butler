@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { DisputeCategory } from '@prisma/client';
 import { SEED_JSON_PATHS } from '../../../prisma/disputeSeedFiles.js';
-import { DISPUTE_FAQS, filterFaqs, searchFaqs } from '../../../src/domains/disputes/faqs.js';
+import { DISPUTE_FAQS, filterFaqs, listFaqs, searchFaqs } from '../../../src/domains/disputes/faqs.js';
 import { containsSearchText, toSearchTerms, toTermVariants } from '../../../src/domains/disputes/service.js';
 
 // 근거 자료는 DB에 시드되는 모든 파일(사례집·법령·판례 등, disputeSeedFiles.js)에서 찾는다.
@@ -43,6 +43,11 @@ test('자주 묻는 질문 거르기: 유형 여러 개와 검색어(질문·답
 
   assert.deepEqual(filterFaqs({ categories: ['REPAIR_DUTY'], keyword: '도배' }), []);
   assert.equal(filterFaqs({ categories: [], keyword: null }).length, DISPUTE_FAQS.length);
+});
+
+test('자주 묻는 질문 거르기: 부호만 있는 검색어(".", "?")는 찾지 않는다 — 부호가 든 질문·답이 모두 걸리지 않게', async () => {
+  assert.ok(filterFaqs({ categories: [], keyword: '.' }).length > 0); // 글자 그대로 찾으면 걸리는 질문이 있다
+  for (const keyword of ['.', '?', '%', '😀']) assert.deepEqual(await listFaqs({ categories: [], keyword }), [], keyword);
 });
 
 test('검색어 나누기: 공백(여러 칸·탭 포함)으로 나누고 같은 단어는 한 번만 쓴다', () => {
