@@ -58,9 +58,10 @@ const toListItem = ({ caseNumber, ...item }) => ({
 // 부호까지 글자로 찾아 0건이 되었다. 자료에서 뜻을 가지는 부호는 남긴다: %(5%),
 // -·/··(날짜·법 이름·"도배·장판"), 숫자 사이의 .과 ,("2.5%", "1,000만 원").
 // _·\는 판례 원문의 파일 이름("0876_서울행정법원_…")·금액("\400,000,000")에만 있어서 뺀다. 그림 문자(😀·♥·피부색·국기)와 ★·☆·※도 뺀다.
+// 웃음·울음 표시(ㅋㅋ·ㅎㅎ·ㅠㅠ·ㅜㅜ)도 뺀다 — "보증금ㅠㅠ"가 0건이었다. 자료에는 이 낱자가 없다(가린 이름 "김ㅁㅁ" 등 다른 낱자는 그대로 둔다).
 // 부호를 빼서 아무것도 남지 않으면("???") 원래 검색어 그대로 둔다 — 검색어가 없는 것으로 보고 전체 목록을 주면 안 되므로.
 // 그런 검색어는 찾지 않고 0건으로 답한다(hasSearchableText).
-const PUNCTUATION = /[?!？！()[\]{}<>（）［］「」『』【】〈〉《》"'`“”‘’*~;:；：…。、#@^=+|$&_\\★☆※\u{FE0F}\u{200D}]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|(?<![0-9])[.,]|[.,](?![0-9])/gu;
+const PUNCTUATION = /[?!？！()[\]{}<>（）［］「」『』【】〈〉《》"'`“”‘’*~;:；：…。、#@^=+|$&_\\★☆※ㅋㅎㅠㅜ\u{FE0F}\u{200D}]|\p{Extended_Pictographic}|\p{Emoji_Modifier}|\p{Regional_Indicator}|(?<![0-9])[.,]|[.,](?![0-9])/gu;
 export const cleanSearchKeyword = (keyword) => {
   const cleaned = keyword.replace(PUNCTUATION, ' ').replace(/\s+/g, ' ').trim();
   return cleaned.length > 0 ? cleaned : keyword;
@@ -675,6 +676,14 @@ const countAllTermsDocs = async (terms) => {
   return row.count;
 };
 
+// 제안할지 판단할 때 셀 단어. "누가"는 빼고 센다 — "곰팡이누가고쳐요"를 나눠도 "누가"까지 든 자료가 없어서 제안이 안 나왔다.
+// 검색에서는 빼지 않는다(불용어 아님): "수리비는 누가 내나요" 같은 안내 제목을 위로 올려 주는 말이라 빼면 순서가 나빠진다.
+const toJudgedTerms = (keyword) => {
+  const terms = toSearchTerms(keyword);
+  const judged = terms.filter((term) => term !== '누가');
+  return judged.length > 0 ? judged : terms;
+};
+
 // 붙여 쓴 말을 사전 낱말 조각으로 나눈 후보. 조각은 두 글자 이상이고 조사를 뗀 말이 사전에 있어야 한다("올려도" = "올려" + 도).
 // 세 조각 이상도 나눈다("월세올려도되나요" → 월세 / 올려도 / 되나요). 그대로는 못 나누면 사전에 없는 조각 하나를 가까운 말로
 // 고쳐 나눈다("묵시적갱싱" → 묵시적 / 갱신) — 붙여 쓴 말 통째로는 사전에 없어서("묵시적갱신") 오타 고치기로 못 잡는다.
@@ -686,6 +695,15 @@ const SPLIT_FIX_MAX_LENGTH = 4;
 const isVocabularyPiece = (piece, words) =>
   words.has(toVocabularyWord(piece)) ||
   PARTICLES.some((particle) => piece.endsWith(particle) && piece.length - particle.length >= MIN_STEM_LENGTH && words.has(piece.slice(0, -particle.length)));
+// 동사 사전(searchSynonyms.js VERB_NOUNS)의 말 + 말끝도 조각으로 본다("돌려줘요"·"나가요"·"고쳐요"). 자료는 말하는 꼴로 쓰지 않아 낱말 사전에 없다.
+// 말끝을 정해 두는 건 "밀린세입자"처럼 뒤 낱말까지 동사 한 조각으로 삼키지 않게 하려는 것.
+const VERB_TAIL_PATTERN = /^(|[어아]?요|[았었]?(어요|는데|습니다)|줘요|나요|네요|래요|대요|까요|고|는|은데|려고|려면|면|서|도|야|지|주세요|달래요|달라고)$/;
+const isVerbPiece = (piece) => {
+  const verb = findVerbNouns(piece);
+  return Boolean(verb) && piece.length >= MIN_STEM_LENGTH && VERB_TAIL_PATTERN.test(piece.slice(verb.form.length));
+};
+// 한 글자 조각은 부정어만, 그것도 바로 뒤가 동사일 때만("안나가요" → 안 / 나가요). "안전"·"안내"의 "안"을 떼지 않게.
+const NEGATIONS = ['안', '못'];
 const toSplitCandidates = (chars, words, fixPiece) => {
   const found = [];
   const walk = (start, pieces, fixed) => {
@@ -694,10 +712,16 @@ const toSplitCandidates = (chars, words, fixPiece) => {
       if (pieces.length >= 2) found.push(pieces);
       return;
     }
+    if (NEGATIONS.includes(chars[start])) {
+      for (let end = start + 1 + MIN_STEM_LENGTH; end <= chars.length; end += 1) {
+        const verb = chars.slice(start + 1, end).join('');
+        if (chars.length - end !== 1 && isVerbPiece(verb)) walk(end, [...pieces, chars[start], verb], fixed);
+      }
+    }
     for (let end = start + MIN_STEM_LENGTH; end <= chars.length; end += 1) {
       if (chars.length - end === 1) continue; // 한 글자만 남기지 않는다
       const piece = chars.slice(start, end).join('');
-      if (isVocabularyPiece(piece, words)) walk(end, [...pieces, piece], fixed);
+      if (isVocabularyPiece(piece, words) || isVerbPiece(piece)) walk(end, [...pieces, piece], fixed);
       else if (fixPiece && !fixed && end - start <= SPLIT_FIX_MAX_LENGTH) {
         const fixedPiece = fixPiece(piece);
         if (fixedPiece) walk(end, [...pieces, fixedPiece], true);
@@ -727,7 +751,7 @@ const findSpacedSplit = async (term, docCount, vocabulary, { withFix = false } =
   let best = null;
   for (const pieces of toSplitCandidates(chars, words, withFix ? fixPiece : null)) {
     const parts = [...pieces.slice(0, -1), pieces.at(-1) + term.slice(stem.length)];
-    const count = await countAllTermsDocs(toSearchTerms(parts.join(' ')));
+    const count = await countAllTermsDocs(toJudgedTerms(parts.join(' ')));
     if (!best || count > best.count) best = { parts, count };
   }
   return best && best.count >= minCount ? best.parts.join(' ') : null;
@@ -759,6 +783,14 @@ const toSuggestedWord = (word, corrections) => {
 const SENTENCE_ENDINGS = ['요', '죠', '까'];
 const isSentenceEnding = (term) => SENTENCE_ENDINGS.some((ending) => term.endsWith(ending));
 
+// "~아도/어도 (되나요)"처럼 허락을 묻는 동사도 고치지 않는다 — "월세 까도 되나요"→"바도", "못 박아도"→"받아도"는 뜻이 다른 말이었다.
+// "도"로 끝나고 바로 뒤가 "되나요·돼요·괜찮나요"이거나, 끝이 동사 활용(아도·어도…)일 때. "보증굼도"처럼 명사 + 도는 그대로 고친다.
+const PERMISSION_ENDING_PATTERN = /(아도|어도|여도|해도|와도|워도)$/;
+const PERMISSION_NEXT_PATTERN = /^(되|돼|될|된|됩|괜찮)/;
+const isPermissionVerb = (term, words) =>
+  PERMISSION_ENDING_PATTERN.test(term) ||
+  (term.endsWith('도') && words.some((word, index) => word === term && PERMISSION_NEXT_PATTERN.test(words[index + 1] ?? '')));
+
 // 고친 검색어가 결과를 낫게 하는지. 고친 말 하나만 보면 자료에 많아도 다른 단어와는 안 맞는 경우가 있다 —
 // "오늘 날씨" → "오늘 날이"(조사가 붙은 "날이"가 사전에 있음)는 두 단어가 다 든 자료가 0건 그대로라 엉뚱한 제안이었다.
 // 1) 모든 단어가 든 자료가 늘면 낫다. 2) 긴 문장은 고치든 안 고치든 모든 단어가 든 자료가 없기 쉬워서,
@@ -766,7 +798,7 @@ const isSentenceEnding = (term) => SENTENCE_ENDINGS.some((ending) => term.endsWi
 // 다른 단어가 없으면(한 단어 검색) 1)만 본다.
 const IMPROVE_CHECK_TERMS = 2;
 const improvesResults = async (keyword, query, corrections) => {
-  const [before, after] = await Promise.all([countAllTermsDocs(toSearchTerms(keyword)), countAllTermsDocs(toSearchTerms(query))]);
+  const [before, after] = await Promise.all([countAllTermsDocs(toJudgedTerms(keyword)), countAllTermsDocs(toJudgedTerms(query))]);
   if (after > before) return true;
   if (before > 0) return false;
   const fromTerms = toSearchTerms([...corrections.keys()].join(' '));
@@ -791,6 +823,7 @@ const buildSuggestion = async (keyword) => {
   if (candidates.length === 0) return null;
 
   const vocabulary = await loadVocabulary();
+  const words = keyword.split(/\s+/).filter(Boolean);
   const corrections = new Map();
   for (const term of candidates) {
     const docCount = termDocCounts.get(term).docCount;
@@ -808,7 +841,7 @@ const buildSuggestion = async (keyword) => {
       corrections.set(term, spaced);
       continue;
     }
-    if (isSentenceEnding(term)) continue;
+    if (isSentenceEnding(term) || isPermissionVerb(term, words)) continue;
     const stem = toVocabularyWord(term);
     const closest = findClosestWord(stem, vocabulary);
     if (closest && (docCount === 0 || closest.docCount >= docCount * RARE_TERM_RATIO)) {
@@ -821,11 +854,7 @@ const buildSuggestion = async (keyword) => {
   }
   if (corrections.size === 0) return null;
 
-  const query = keyword
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => toSuggestedWord(word, corrections))
-    .join(' ');
+  const query = words.map((word) => toSuggestedWord(word, corrections)).join(' ');
   if (!(await improvesResults(keyword, query, corrections))) return null;
 
   return {

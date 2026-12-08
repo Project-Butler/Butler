@@ -98,7 +98,7 @@ test('동의어: 같은 뜻 묶음은 양방향, 일상어는 자료의 말로 �
   assert.deepEqual(toTermVariants('세입자'), ['세입자', '임차인']);
   assert.deepEqual(toTermVariants('임차인'), ['임차인']);
   assert.deepEqual(toTermVariants('수리비'), ['수리비', '수리', '수선']);
-  assert.deepEqual(toTermVariants('원상회복비'), ['원상회복비', '원상회복', '원상복구']);
+  assert.deepEqual(toTermVariants('원상회복비'), ['원상회복비', '원상회복', '원상복구', '원상복귀']);
 });
 
 test('바꿔 찾기: "복비"는 그대로 찾지 않고 중개보수·중개수수료로만 찾는다', () => {
@@ -146,7 +146,7 @@ test('동사: 법률 명사의 동의어도 붙고, 조사는 떼지 않으며(�
   // 퇴거의 동의어(한 방향 퇴거→명도)도 붙는다
   assert.deepEqual(toTermVariants('나가는'), ['나가는', '나가', '퇴거', '명도']);
   assert.deepEqual(toTermVariants('빼고'), ['빼고', '공제', '차감']);
-  assert.deepEqual(toTermVariants('원래대로'), ['원래대로', '원상회복', '원상복구']);
+  assert.deepEqual(toTermVariants('원래대로'), ['원래대로', '원상회복', '원상복구', '원상복귀']);
   // 동사가 아닌 말은 그대로
   assert.deepEqual(toTermVariants('보증금'), ['보증금']);
   assert.deepEqual(toTermVariants('깨끗하게'), ['깨끗하게']);

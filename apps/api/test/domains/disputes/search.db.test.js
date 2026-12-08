@@ -30,6 +30,8 @@ const SPLIT_B = '누두루테스트';
 const SPLIT_COUNT = 5;
 // 세 조각 나누기 확인용: 세 낱말이 제목에 떨어져서만 5건(문장 끝말 "되나요"도 같은 제목에 있음)
 const SPLIT_C = '무부수테스트';
+// 동사 조각 확인용: 제목에는 법률 명사 "반환"만 있고 "돌려줘요"는 없음
+const VERB_SPLIT = '뷰슈쥬테스트';
 // 조각 하나 오타 확인용: 두 번째 낱말이 짧아서(세 글자) 오타를 고쳐 나눌 수 있다. FIX_B_TYPO는 끝 글자 모음 하나 다름
 const FIX_A = '퓨휴규테스트';
 const FIX_B = '뉴듀류';
@@ -138,6 +140,7 @@ ${SPACE_B} 본문` }),
   ...Array.from({ length: SPLIT_COUNT }, (_, index) =>
     reference(`split3-${index}`, { title: `${SPLIT_C} 그리고 ${SPLIT_B} 그리고 ${SPLIT_A} 되나요 ${index}` }),
   ),
+  ...Array.from({ length: SPLIT_COUNT }, (_, index) => reference(`split-verb-${index}`, { title: `${VERB_SPLIT} 그리고 반환 ${index}` })),
   ...Array.from({ length: SPLIT_COUNT }, (_, index) => reference(`split-fix-${index}`, { title: `${FIX_B} 그리고 ${FIX_A} ${index}` })),
   reference('title-space-start', { title: `${TITLE_SPACE_A} ${TITLE_SPACE_B} 관련 사례` }),
   reference('title-space-late', { title: `앞부분이 아주 길게 이어지는 제목 끝 ${TITLE_SPACE_A}${TITLE_SPACE_B}` }),
@@ -448,6 +451,19 @@ describe('분쟁 참고자료 검색', { skip: dbTestSkip }, () => {
     assert.equal(three.meta.suggestion?.query, `${SPLIT_A} ${SPLIT_B} ${SPLIT_C}`);
     const sentence = await search(`${SPLIT_A}${SPLIT_B}되나요`);
     assert.equal(sentence.meta.suggestion?.query, `${SPLIT_A} ${SPLIT_B} 되나요`);
+  });
+
+  test('띄어 쓰기 제안: 말하는 꼴 동사("돌려줘요")와 그 앞의 "안"·"못"도 나누고, "누가"는 판단할 때 세지 않는다', async () => {
+    assert.equal((await search(`${VERB_SPLIT}돌려줘요`)).meta.suggestion?.query, `${VERB_SPLIT} 돌려줘요`);
+    assert.equal((await search(`${VERB_SPLIT}안돌려줘요`)).meta.suggestion?.query, `${VERB_SPLIT} 안 돌려줘요`);
+    assert.equal((await search(`${VERB_SPLIT} 안돌려줘요`)).meta.suggestion?.query, `${VERB_SPLIT} 안 돌려줘요`);
+    assert.equal((await search(`${VERB_SPLIT} 누가돌려줘요`)).meta.suggestion?.query, `${VERB_SPLIT} 누가 돌려줘요`);
+  });
+
+  test('오타 제안: "~아도/어도 되나요"의 동사는 고치지 않고, 명사 + "도"는 고친다', async () => {
+    assert.equal((await search(`${FIX_A} ${FIX_B_TYPO}도`)).meta.suggestion?.query, `${FIX_A} ${FIX_B}도`);
+    assert.equal((await search(`${FIX_A} ${FIX_B_TYPO}도 되나요`)).meta.suggestion, null);
+    assert.equal((await search(`${FIX_A} ${FIX_B_TYPO}어도`)).meta.suggestion, null);
   });
 
   test('띄어 쓰기 제안: 붙여 쓴 데다 한 조각에 오타가 있으면 그 조각을 고쳐 나눈다', async () => {
