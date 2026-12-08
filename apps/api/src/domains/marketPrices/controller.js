@@ -48,7 +48,8 @@ export const postComplexMarketPriceCollection = async (req, res, next) => {
 // 로그를 남기는 순간의 환경 변수로 계산한다. rawKey 는 테스트용
 // relinkFirst = 실행을 시작하자마자 한 다시 잇기 결과 { sigungus(시군구 수), relinked(이어진 거래 수), elapsedMs, capped(8초 상한에 걸렸나) }(#270)
 // deferred = 다음 쪽을 부를 시간이 모자라 아무것도 쓰지 않고 다음 실행으로 미룬 묶음 수(실패 아님 — failures 에 없다, #272)
-const LOGGED_FIELDS = ['targets', 'planned', 'backfill', 'done', 'failed', 'deferred', 'failures', 'calls', 'elapsedMs', 'relinkFirst'];
+// unchanged = 받았지만 저장된 내용과 같아 지우고 넣지 않은 묶음 수(done 에 든다 — 12/8 내용 비교). done - unchanged 가 실제로 다시 쓴 묶음
+const LOGGED_FIELDS = ['targets', 'planned', 'backfill', 'done', 'unchanged', 'failed', 'deferred', 'failures', 'calls', 'elapsedMs', 'relinkFirst'];
 export const formatCollectionLog = (summary, rawKey = process.env.DATA_GO_KR_SERVICE_KEY) => {
   const failures = (summary.failures ?? []).slice(0, 10);
   const logged = Object.fromEntries(LOGGED_FIELDS.map((field) => [field, field === 'failures' ? failures : summary[field]]));

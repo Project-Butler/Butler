@@ -3,6 +3,7 @@
 // ② 이번 달 + 지난달 다시 모으기(12/8 — 전에는 최근 3개월). 대기 작업 구를 앞에 세우는 것은 시간 한도의 절반까지(규칙 파일 "모으는 순서").
 // 묶음 = (시군구, 계약월, 매매/전월세). 묶음마다 그 행을 지우고 새로 넣는다(한 트랜잭션 — 해제된 거래가 빠지게). 트랜잭션 맨 앞에서 그 묶음 잠금을 잡는다
 // (12/8 — 새 지역 바로 모으기(service/collectNow.js)와 같은 묶음을 동시에 저장해도 두 벌이 남지 않게, 규칙 파일 "묶음 잠금").
+// 전에 모은 묶음은 받은 내용이 저장된 내용과 같으면 지우고 넣지 않고 "시도함 · 변경 없음" 만 적는다(12/8 — 규칙 파일 "내용 비교로 다시 쓰기 생략", unchanged).
 // 시간이 모자라면 오래 안 시도한 묶음부터 하고 남은 것은 다음 번.
 // 저장된 거래 다시 잇기(원천을 다시 부르지 않고 나중에 등록된 단지 · 바뀐 규칙으로 잇기)는 실행을 시작하자마자 먼저(8초 상한) —
 // 수집은 시간 한도를 넘길 수 있어 끝에 두면 건너뛰어진다(#270). 끝의 다시 잇기는 시간이 남을 때만 하는 덤.
@@ -12,6 +13,7 @@
 
 import { prisma } from '../../../platform/prismaClient.js';
 import { listAllOwnedLegalDongCodes } from '../../community/platformBridge.js';
+import { FINGERPRINT_SELECT, dealsFingerprint } from '../dealFingerprint.js';
 import { buildLinkIndex, dealLotKey, linkDeals, linkStoredKeys, roadKeyOf, usableKeys } from '../linkComplex.js';
 import {
   BATCH_LOCK_PREFIX,
@@ -21,6 +23,7 @@ import {
   RELINK_FIRST_BUDGET_MS,
   REQUEST_TIMEOUT_MS,
   RUN_BUDGET_MS,
+  SKIP_UNCHANGED_REWRITE,
   TASK_GROUPS,
   WAITING_FIRST_BUDGET_SHARE,
   safeErrorCode,
@@ -128,7 +131,7 @@ export const loadLinkIndex = async (sigunguCode) => {
 const lockBatch = ({ sigunguCode, yearMonth, kind }) =>
   prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${BATCH_LOCK_PREFIX}:${sigunguCode}:${yearMonth}:${kind}`}))`;
 
-// 묶음 하나: 받기 → 해제 빼기 → 잇기 → 지우고 넣기(한 트랜잭션, 맨 앞에 묶음 잠금).
+// 묶음 하나: 받기 → 해제 빼기 → 잇기 → (전에 모은 묶음이면 내용 비교 — 같으면 기록만) → 지우고 넣기(한 트랜잭션, 맨 앞에 묶음 잠금).
 // 받기에 실패하면(다시 시도까지 실패) 묶음은 그대로 두고 실패만 적는다.
 // 다음 쪽을 부를 시간이 모자라 미루면(RtmsDeferred) 아무것도 쓰지 않는다 — 모은 기록 · 시도 시각 · 예전 거래 그대로(규칙 파일 NEXT_PAGE_NEEDS_MS)
 // 정기 실행과 새 지역 바로 모으기(service/collectNow.js)가 같이 쓴다
@@ -165,6 +168,19 @@ export const collectOne = async (task, { fetchImpl, getIndex, nowDate, now, dead
       contractType: clip(deal.contractType, 4),
       collectedAt,
     }));
+    const cancelled = deals.length - kept.length;
+    // 내용 비교(규칙 파일 "내용 비교로 다시 쓰기 생략") — 전에 모은 묶음이면 저장된 행과 지문을 견준다. 같으면 지우고 넣지 않고 기록만(시도함 · 변경 없음).
+    // 저장된 행은 잠금 밖에서 읽는다 — 그사이 다른 쪽이 같은 묶음을 저장했다면 그것도 방금 받은 원천이라, 기록만 고쳐도 두 벌 · 빈 묶음이 생기지 않는다
+    if (SKIP_UNCHANGED_REWRITE && (await prisma.marketCollection.findUnique({ where, select: { collectedAt: true } }))?.collectedAt) {
+      const stored = await prisma.marketDeal.findMany({ where: { sigunguCode, contractYearMonth: yearMonth, dealKind: kind }, select: FINGERPRINT_SELECT });
+      if (dealsFingerprint(stored) === dealsFingerprint(rows)) {
+        await prisma.$transaction([
+          lockBatch(task),
+          prisma.marketCollection.update({ where, data: { status: 'SUCCEEDED', dealCount: rows.length, collectedAt, attemptedAt: collectedAt, lastErrorCode: null } }),
+        ]);
+        return { ok: true, unchanged: true, calls, saved: 0, linked: 0, cancelled };
+      }
+    }
     await prisma.$transaction([
       lockBatch(task),
       prisma.marketDeal.deleteMany({ where: { sigunguCode, contractYearMonth: yearMonth, dealKind: kind } }),
@@ -175,7 +191,7 @@ export const collectOne = async (task, { fetchImpl, getIndex, nowDate, now, dead
         update: { status: 'SUCCEEDED', dealCount: rows.length, collectedAt, attemptedAt: collectedAt, lastErrorCode: null },
       }),
     ]);
-    return { ok: true, calls, saved: rows.length, linked: rows.filter((row) => row.complexId).length, cancelled: deals.length - kept.length };
+    return { ok: true, unchanged: false, calls, saved: rows.length, linked: rows.filter((row) => row.complexId).length, cancelled };
   } catch (error) {
     if (error instanceof RtmsDeferred) return { ok: false, deferred: true, calls: error.calls ?? calls };
     const attemptedAt = nowDate();
@@ -302,7 +318,7 @@ export const collectMarketPrices = async ({ fetchImpl, now = Date.now, budgetMs 
     return indexes.get(sigunguCode);
   };
   const summary = {
-    targets: targets.length, planned: tasks.length, backfill: tasks.filter((t) => t.reason === 'BACKFILL').length, done: 0, failed: 0, deferred: 0, skipped: 0, calls: 0, saved: 0, linked: 0, cancelled: 0, failures: [],
+    targets: targets.length, planned: tasks.length, backfill: tasks.filter((t) => t.reason === 'BACKFILL').length, done: 0, unchanged: 0, failed: 0, deferred: 0, skipped: 0, calls: 0, saved: 0, linked: 0, cancelled: 0, failures: [],
     relinkFirst, jobsCompleted: 0,
   };
 
@@ -324,6 +340,7 @@ export const collectMarketPrices = async ({ fetchImpl, now = Date.now, budgetMs 
       summary.calls += result.calls;
       if (result.ok) {
         summary.done += 1;
+        if (result.unchanged) summary.unchanged += 1; // 받았지만 내용이 같아 다시 쓰지 않음(done 에도 든다)
         summary.saved += result.saved;
         summary.linked += result.linked;
         summary.cancelled += result.cancelled;
