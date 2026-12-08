@@ -8,8 +8,6 @@ export const ticketEditPath = (ticketId) => `${ticketPath(ticketId)}/edit`;
 export const ticketSentPath = (ticketId) => `${ticketPath(ticketId)}/sent`;
 export const SETTINGS_PATH = `${BASE_PATH}/settings`;
 export const NOTIFICATIONS_PATH = `${BASE_PATH}/notifications`;
-// 통합 검색(M13, #172). 검색어는 화면이 ?q= 로 남긴다.
-export const SEARCH_PATH = `${BASE_PATH}/search`;
 export const CONTRACTS_PATH = `${BASE_PATH}/contracts`;
 export const contractPath = (contractId) => `${CONTRACTS_PATH}/${encodeURIComponent(contractId)}`;
 // 임대인과의 대화(#305). 위 막대 말풍선 → 목록 → 대화.

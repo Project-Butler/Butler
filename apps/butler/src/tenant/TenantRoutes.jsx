@@ -1,9 +1,8 @@
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { MobileShell } from '@butler/ui';
 import { AccountCard } from '../shared/AccountCard';
 import { ComingSoon } from '../shared/ComingSoon';
 import { useNotificationUnreadCount } from '../shared/notifications/useNotificationUnreadCount';
-import { SearchPage } from '../shared/search/SearchPage';
 import { useGetThreadUnreadCount } from '../shared/threads/useGetThreadUnreadCount';
 import { useTenantTabs } from './hooks/useTenantTabs';
 import { ContractPage } from './pages/ContractPage';
@@ -15,9 +14,9 @@ import { TicketDetailPage } from './pages/TicketDetailPage';
 import { TicketFormPage } from './pages/TicketFormPage';
 import { TicketListPage } from './pages/TicketListPage';
 import { TicketSentPage } from './pages/TicketSentPage';
-import { contractPath, HOME_PATH, NOTIFICATIONS_PATH, SEARCH_PATH, SETTINGS_PATH, THREADS_PATH, ticketPath, TICKETS_PATH } from './routes';
+import { HOME_PATH, NOTIFICATIONS_PATH, SETTINGS_PATH, THREADS_PATH } from './routes';
 
-// 탭이 있는 화면(홈 · 수리 요청 · 내 정보). 위 막대: 검색 · 알림(안 읽은 수) · 대화(안 읽은 대화 수, #305) · 내 계정.
+// 탭이 있는 화면(홈 · 수리 요청 · 내 정보). 위 막대: 알림(안 읽은 수) · 대화(안 읽은 대화 수, #305) · 내 계정.
 const TabScreens = ({ user, onLogout, onUnauthorized }) => {
   const navigate = useNavigate();
   const tabs = useTenantTabs();
@@ -28,7 +27,6 @@ const TabScreens = ({ user, onLogout, onUnauthorized }) => {
     <MobileShell
       shell="tenant"
       topBar={{
-        search: { onClick: () => navigate(SEARCH_PATH) },
         notification: { count: unreadCount, onClick: () => navigate(NOTIFICATIONS_PATH) },
         message: { count: threadUnreadCount, onClick: () => navigate(THREADS_PATH) },
         avatar: { name: user.name, label: '내 계정', onClick: () => navigate(SETTINGS_PATH) },
@@ -54,39 +52,6 @@ const TabScreens = ({ user, onLogout, onUnauthorized }) => {
   );
 };
 
-// 통합 검색(M13, #172) 결과를 누르면 갈 주소. 수리 요청과 그 첨부 문서는 요청 상세로, 계약 문서는 계약서 화면으로 보낸다.
-const toSearchResultPath = (sectionKey, item) => {
-  switch (sectionKey) {
-    case 'properties':
-      return item.currentContract ? contractPath(item.currentContract.id) : HOME_PATH;
-    case 'documents':
-      if (item.resourceType === 'CONTRACT') return contractPath(item.resourceId);
-      return item.resourceType === 'TICKET' ? ticketPath(item.resourceId) : TICKETS_PATH;
-    case 'schedules':
-      return item.related?.resourceType === 'CONTRACT' ? contractPath(item.related.resourceId) : HOME_PATH;
-    case 'tickets':
-      return item.id ? ticketPath(item.id) : TICKETS_PATH;
-    default:
-      return HOME_PATH;
-  }
-};
-
-const SearchRoute = ({ user, onUnauthorized }) => {
-  const navigate = useNavigate();
-  const location = useLocation();
-  // 주소로 바로 들어와 이전 화면이 없으면 홈으로
-  const goBack = () => (location.key === 'default' ? navigate(HOME_PATH, { replace: true }) : navigate(-1));
-  return (
-    <SearchPage
-      userId={user.id}
-      shell="tenant"
-      onBack={goBack}
-      onOpen={(sectionKey, item) => navigate(toSearchResultPath(sectionKey, item))}
-      onUnauthorized={onUnauthorized}
-    />
-  );
-};
-
 // 대화 화면은 대화마다 새로 그린다(다른 대화로 옮기면 입력·목록 상태를 비운다).
 const ThreadRoute = ({ user, onUnauthorized }) => {
   const { threadId } = useParams();
@@ -99,7 +64,6 @@ const ThreadRoute = ({ user, onUnauthorized }) => {
 export const TenantRoutes = ({ user, onLogout, onUnauthorized }) => (
   <Routes>
     <Route path="/contracts/:contractId" element={<ContractPage onUnauthorized={onUnauthorized} />} />
-    <Route path="/search" element={<SearchRoute user={user} onUnauthorized={onUnauthorized} />} />
     <Route path="/notifications" element={<NotificationsPage onUnauthorized={onUnauthorized} />} />
     <Route path="/threads" element={<ThreadListPage user={user} onUnauthorized={onUnauthorized} />} />
     <Route path="/threads/:threadId" element={<ThreadRoute user={user} onUnauthorized={onUnauthorized} />} />
