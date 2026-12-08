@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -479,5 +479,37 @@ describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)
       expect(note).toHaveTextContent(`${title}${description}`);
       expect(note.textContent).not.toMatch(/하루 안에|매일 새벽|지금 실거래를/);
     }
+  });
+});
+
+// 12/8 2차 — 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받아 섞인 평형 안내(#341)가 새로고침 없이 나온다(시세 탭과 같은 훅)
+describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로 (12/8 2차)', () => {
+  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 12/8 로컬 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('처음 들어온 시군구: 바로 모으기가 끝나면 시세 칸에 "이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요"', async () => {
+    let resolvePost;
+    api.postComplexMarketPriceCollection.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePost = resolve;
+      }),
+    );
+    let done = false;
+    api.getMyBuildings.mockImplementation(async () => [{ ...BUILDING, name: '중계그린아파트', unitAreas: [49.5], dealAreas: done ? JUNGGYE_AREAS : [] }]);
+    api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => (done ? marketReady(dealType) : marketCollectingNotTried));
+    renderAt('/community/briefing');
+    const market = await section('시세');
+    await within(market).findByText('지금 실거래를 모으는 중이에요');
+    expect(document.querySelector('[data-area-mix]')).toBeNull();
+    const buildingCalls = api.getMyBuildings.mock.calls.length;
+
+    done = true;
+    await act(async () => resolvePost({ status: 'COLLECTED', reason: null, nextCollectionAt: '2099-01-01T17:00:00.000Z' }));
+    await waitFor(() => expect(document.querySelector('[data-area-mix]')?.textContent).toBe('이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요'));
+    expect(api.getMyBuildings.mock.calls.length).toBeGreaterThan(buildingCalls);
   });
 });

@@ -638,3 +638,115 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
     expect(api.postComplexMarketPriceCollection).not.toHaveBeenCalled();
   });
 });
+
+// 12/8 2차 — 바로 모으기가 끝나면 시세뿐 아니라 내 건물 목록(my-buildings dealAreas)도 다시 받는다. 면적대 칩(하나면 글자) · 섞인 평형 안내(#341)가
+// dealAreas 로 정해져서, 시세만 다시 받으면 수집 전의 "거래 정보 없음 → 칩 4개 · 안내 없음" 이 새로고침 전까지 남았다(12/8 노원구 중계그린 캡처).
+// 면적은 12/8 로컬 중계그린 거래의 평형(전용 39 · 44 · 49 · 59㎡ — 모두 60㎡ 이하)
+describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (12/8 2차)', () => {
+  const NEXT = '2026-12-08T17:00:00.000Z';
+  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39];
+  const NOTE = '이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요';
+  const JUNGGYE = { ...BUILDING, name: '중계그린아파트', unitAreas: [49.5] };
+  const notTried = { ...collectingNotTried, collectionProgress: { ...collectingNotTried.collectionProgress, nextCollectionAt: NEXT } };
+  const failed = { ...collecting, collectionProgress: progress({ failedMonths: 1, notTriedMonths: 12, lastAttemptedAt: '2026-12-08T02:59:00.000Z', lastErrorCode: 'NO_KEY', nextCollectionAt: NEXT }) };
+  const result = (values) => ({ sigunguCode: '11350', status: 'COLLECTED', reason: null, planned: 26, done: 26, calls: 26, failedCode: null, nextCollectionAt: NEXT, elapsedMs: 9000, ...values });
+  // 일부 모음(13개월 중 10개월 — 오래된 3개월이 빠짐) — 서버의 일부 모음 모양: 요청 기간의 모든 달 + collected
+  const PERIOD = ['2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'];
+  const partial = (params) => {
+    const full = ready(params);
+    return {
+      ...full,
+      coveredFromYearMonth: null,
+      collectionStatus: 'COLLECTING',
+      jobId: 'job-1',
+      collectionProgress: progress({ collectedMonths: 10, notTriedMonths: 3, nextCollectionAt: NEXT }),
+      monthly: PERIOD.map((yearMonth) => {
+        if (PERIOD.indexOf(yearMonth) < 3) return { yearMonth, dealCount: null, avgPrice: null, minPrice: null, maxPrice: null, avgDeposit: null, avgMonthlyRent: null, collected: false };
+        return { ...(full.monthly.find((row) => row.yearMonth === yearMonth) ?? { yearMonth, dealCount: 0, avgPrice: null, minPrice: null, maxPrice: null, avgDeposit: null, avgMonthlyRent: null }), collected: true };
+      }),
+    };
+  };
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  };
+  const note = () => document.querySelector('[data-area-mix]');
+  const descriptionLine = (text) => screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === text, {}, FIRST_RENDER);
+  // 처음 들어온 시군구: 바로 모으기가 끝나기 전에는 시세 "모은 달 0" · 거래 면적 없음, 끝난 뒤에는 after 의 시세 · 거래 면적
+  const firstVisit = ({ after, dealAreasAfter = JUNGGYE_AREAS }) => {
+    const post = deferred();
+    let done = false;
+    api.postComplexMarketPriceCollection.mockReturnValue(post.promise);
+    api.getMyBuildings.mockImplementation(async () => [{ ...JUNGGYE, dealAreas: done ? dealAreasAfter : [] }]);
+    api.getComplexMarketPrices.mockImplementation(async (params) => (done ? after(params) : notTried));
+    renderMarket();
+    return async (answer) => {
+      done = true;
+      await act(async () => post.resolve(answer));
+    };
+  };
+  // 수집 전(대기 화면): 거래 정보가 없어 지금처럼 칩 4개 · 안내 없음
+  const expectFourChips = async () => {
+    const group = await screen.findByRole('group', { name: '면적대' }, FIRST_RENDER);
+    expect(within(group).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T03:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('바로 모으기 성공 뒤 — 거래 면적대가 하나면 칩 대신 글자 "전용 60㎡ 이하"(새로고침 없이), 내 건물 목록을 다시 받는다', async () => {
+    const finish = firstVisit({ after: ready });
+    expect(await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
+    await expectFourChips();
+    expect(note()).toBeNull();
+    const buildingCalls = api.getMyBuildings.mock.calls.length;
+
+    await finish(result());
+    expect(await screen.findByText('전용 60㎡ 이하')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '면적대' })).not.toBeInTheDocument();
+    expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
+    expect(api.getMyBuildings.mock.calls.length).toBeGreaterThan(buildingCalls);
+    expect(screen.queryByText('지금 실거래를 모으는 중이에요')).not.toBeInTheDocument();
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it('바로 모으기 성공 뒤 — 섞인 평형 안내가 시세 탭에 나온다(대표 숫자 설명 줄 바로 아래)', async () => {
+    const finish = firstVisit({ after: ready });
+    await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
+    await finish(result());
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await waitFor(() => expect(note()).not.toBeNull());
+    expect(note().textContent).toBe(NOTE);
+    expect(note().previousElementSibling).toHaveTextContent('최근 3개월 평균 · 60㎡ 이하');
+  });
+
+  it('일부 완료(PARTIAL, 13개월 중 10개월)여도 — 칩 대신 글자 · 섞인 평형 안내 · "나머지는 내일 새벽 2시에 채워요"', async () => {
+    const finish = firstVisit({ after: (params) => (params.dealType === 'JEONSE' ? ready(params) : partial(params)) });
+    await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
+    await expectFourChips();
+    await finish(result({ status: 'PARTIAL', done: 19, calls: 28 }));
+    expect(await descriptionLine('최근 13개월 중 10개월 기준 · 나머지는 내일 새벽 2시에 채워요')).toBeInTheDocument();
+    expect(screen.getByText('전용 60㎡ 이하')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '면적대' })).not.toBeInTheDocument();
+    await waitFor(() => expect(note()).not.toBeNull());
+    expect(note().textContent).toBe(NOTE);
+  });
+
+  it('실패하면 지금처럼 — 다시 받은 내 건물 목록에도 거래 면적이 없어 칩 4개 · 안내 없음 · 실패 문구', async () => {
+    const finish = firstVisit({ after: () => failed, dealAreasAfter: [] });
+    await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
+    const buildingCalls = api.getMyBuildings.mock.calls.length;
+    await finish(result({ status: 'FAILED', done: 0, calls: 0, failedCode: 'NO_KEY' }));
+    expect(await descriptionLine('내일 새벽 2시에 다시 시도해요 · 마지막 시도 2026-12-08')).toBeInTheDocument();
+    expect(screen.getByText('시세를 아직 불러오지 못했어요')).toBeInTheDocument();
+    await expectFourChips();
+    expect(note()).toBeNull();
+    expect(api.getMyBuildings.mock.calls.length).toBeGreaterThan(buildingCalls);
+  });
+});

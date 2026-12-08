@@ -6,7 +6,9 @@ import { needsCollectNow } from '../utils/communityMarketCollecting';
 // 새 지역 바로 모으기(12/8) — 시세 화면(웹 · 앱 시세 탭, 웹 · 앱 브리핑의 시세 · 최근 거래)을 열었는데 그 단지 시세를 하나도 못 모았으면
 // (COLLECTING · 모은 달 0 — utils/communityMarketCollecting needsCollectNow) POST …/complexes/:complexId/collect 를 한 번 부른다.
 // 서버가 그 자리에서 13개월을 받는 동안(최대 25초 남짓) collectingNow 가 true — 화면은 "지금 실거래를 모으는 중이에요" 를 보인다.
-// 끝나면(성공 · 건너뜀 · 실패 모두) 그 단지 시세를 다시 조회한다 — 다 못 채웠으면 응답의 다음 수집 시각 문구로 바뀐다.
+// 끝나면(성공 · 건너뜀 · 실패 모두) 그 단지 시세와 내 건물 목록(my-buildings)을 다시 조회한다 — 다 못 채웠으면 응답의 다음 수집 시각 문구로 바뀐다.
+// 내 건물 목록도 다시 받는 이유: 면적대 칩(하나면 칩 대신 글자) · 섞인 평형 안내(#341)는 my-buildings 의 dealAreas(그 단지 실거래 면적)로 정한다
+// (utils/communityMarketSummary "면적대 칩"). 시세만 다시 받으면 수집 전의 "거래 정보 없음 → 칩 4개 · 안내 없음" 이 새로고침 전까지 남는다(12/8 캡처)
 //
 // 한 번만: 같은 단지는 이 화면 세션에서 한 번만 부른다 — 시세 칸 · 최근 거래 칸처럼 한 화면에 여럿이 이 훅을 써도, 다시 조회한 뒤에도.
 // 판단은 mutation 캐시(같은 키의 기록이 있으면 부르지 않음). 화면을 떠나 기록이 사라진 뒤(gcTime) 다시 열면 또 부를 수 있지만,
@@ -22,8 +24,13 @@ export const usePostMarketPriceCollection = ({ complexId, prices }) => {
   const { mutate } = useMutation({
     mutationKey,
     mutationFn: () => postComplexMarketPriceCollection({ complexId }),
-    // 그 단지의 모든 시세 조회(유형 · 면적대)를 다시 — 기다렸다가 끝나야 "모으는 중" 이 풀린다(안내가 빈 화면 없이 데이터로 바뀌게)
-    onSettled: () => queryClient.invalidateQueries({ queryKey: [queryKey.MARKET_PRICES, complexId] }),
+    // 그 단지의 모든 시세 조회(유형 · 면적대)와 내 건물 목록을 다시 — 둘 다 끝나야 "모으는 중" 이 풀린다
+    // (안내가 빈 화면 없이 데이터로, 칩 4개가 잠깐 보였다가 글자로 바뀌지 않게)
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: [queryKey.MARKET_PRICES, complexId] }),
+        queryClient.invalidateQueries({ queryKey: [queryKey.COMMUNITY_MY_BUILDINGS] }),
+      ]),
   });
   const shouldCollect = Boolean(complexId) && needsCollectNow(prices);
   const isMutating = useIsMutating({ mutationKey, exact: true }) > 0;

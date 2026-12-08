@@ -1037,3 +1037,63 @@ describe('앱 커뮤니티: 새 지역 바로 모으기 · 다음 수집 시각(
     expect(await noteOf('실거래를 모으는 중이에요. 다음 수집은 1월 2일 새벽 2시예요', market)).toHaveAttribute('role', 'status');
   });
 });
+
+// 12/8 2차 — 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받는다(PC 와 같은 훅). 칩 4개 → 글자 "전용 60㎡ 이하", 섞인 평형 안내가 새로고침 없이
+describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안내도 새로 — PC 와 같은 훅 (12/8 2차)', () => {
+  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 12/8 로컬 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
+  const NOTE = '이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요';
+  const row = (yearMonth, dealCount, avgPrice) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
+  const READY = {
+    ...MARKET_COLLECTING,
+    collectionStatus: 'READY', jobId: null, asOf: '2026-11-16', coveredFromYearMonth: '2025-11',
+    monthly: [row('2026-08', 1, 690000000), row('2026-10', 2, 700000000)],
+    recentDeals: [{ contractDate: '2026-10-28', dealType: 'SALE', complexName: '중계그린아파트', exclusiveArea: 49.85, floor: 12, price: 695000000, deposit: null, monthlyRent: null }],
+  };
+  const notTried = {
+    ...MARKET_COLLECTING,
+    collectionProgress: { requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z' },
+  };
+  // 처음 들어온 시군구 — 끝나기 전에는 시세 "모은 달 0" · 거래 면적 없음, 끝난 뒤에는 시세 · 거래 면적
+  const firstVisit = () => {
+    let resolvePost;
+    api.postComplexMarketPriceCollection.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePost = resolve;
+      }),
+    );
+    let done = false;
+    api.getMyBuildings.mockImplementation(async () => [building({ unitAreas: [49.5], dealAreas: done ? JUNGGYE_AREAS : [] })]);
+    api.getComplexMarketPrices.mockImplementation(async () => (done ? READY : notTried));
+    return async () => {
+      done = true;
+      await act(async () => resolvePost({ status: 'COLLECTED', reason: null, nextCollectionAt: '2099-01-01T17:00:00.000Z' }));
+    };
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('시세 탭: 기다리는 동안 칩 4개 → 끝나면 칩 대신 글자 "전용 60㎡ 이하" · 시세 카드에 섞인 평형 안내', async () => {
+    const finish = firstVisit();
+    renderAt('/landlord/community/market');
+    await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
+    expect(within(screen.getByRole('radiogroup', { name: '면적대' })).getAllByRole('radio')).toHaveLength(4);
+    expect(document.querySelector('[data-area-mix]')).toBeNull();
+    await finish();
+    expect(await screen.findByText('전용 60㎡ 이하')).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: '면적대' })).not.toBeInTheDocument();
+    const card = await screen.findByRole('region', { name: '매매 시세' });
+    await waitFor(() => expect(card.querySelector('[data-area-mix]')?.textContent).toBe(NOTE));
+  });
+
+  it('브리핑: 끝나면 시세 카드에 섞인 평형 안내', async () => {
+    const finish = firstVisit();
+    renderAt('/landlord/community/briefing');
+    const market = await screen.findByRole('region', { name: '시세' }, FIRST_RENDER);
+    await within(market).findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
+    await finish();
+    await waitFor(() => expect(market.querySelector('[data-area-mix]')?.textContent).toBe(NOTE));
+  });
+});
