@@ -7,7 +7,7 @@ import { BASE_SYSTEM_PROMPT, toReferenceBody, toReferenceContext } from './couns
 const MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
 // 무료 티어는 MODEL이 붐비면 503(high demand)을 자주 준다. 그때 한 번 더 시도할 가벼운 모델.
 const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite';
-// 답변은 어떤 경우든 약 15초 안에 끝낸다(#411). 예전에는 1차 모델을 30초까지 기다린 뒤에야 대체 모델로
+// 답변은 어떤 경우든 약 25초 안에 끝낸다(#411). 예전에는 1차 모델을 30초까지 기다린 뒤에야 대체 모델로
 // 넘어가서, 1차 모델이 혼잡으로 응답 없이 붙잡히면 프로덕션 답변이 매번 약 35초였다(30초 + 대체 약 5초).
 // - 1차 모델은 생각(thinking) 수준을 LOW로 둔다. 기본값은 답하기 전에 900~1400토큰을 생각해서 9~11초 걸렸고,
 //   LOW는 생각 없이 4~5초에 답했다. 답변 내용(근거 번호·안내 문구 포함)은 거의 같았다(질문 3개 측정).
@@ -15,10 +15,11 @@ const FALLBACK_MODEL = process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-li
 //   먼저 성공한 답을 쓰고 나머지 요청은 끊는다. 1차(LOW)가 보통 4~6초라 그보다 길게 기다려 준다.
 //   혼잡 503은 2~3초에 오므로 그때는 기다리지 않고 바로 대체 모델로 넘어간다(대체는 1~5초에 답했다).
 // - ANSWER_DEADLINE_MS가 지나면 둘 다 끊고 "잠시 후 다시 시도" 안내를 돌려준다. 임베딩·검색(1초 안팎)을
-//   더해 최대 약 15초다.
+//   더해 최대 약 25초다. 처음에는 15초(상한 14초)였는데, 혼잡할 때 14초 안에 답을 못 받는 경우가 많아
+//   (적용 후 6번 중 3번) 실패를 줄이려고 늘렸다. Vercel 함수 제한(60초, vercel.json)보다는 충분히 짧다.
 // - SDK 재시도는 끈다. 시간은 위 두 값으로만 정한다.
 export const FALLBACK_HEAD_START_MS = 7_000;
-export const ANSWER_DEADLINE_MS = 14_000;
+export const ANSWER_DEADLINE_MS = 24_000;
 export const PRIMARY_THINKING_CONFIG = { thinkingLevel: 'LOW' };
 const NO_RETRY_HTTP_OPTIONS = { retryOptions: { attempts: 1 } };
 // Gemini는 생각(thinking) 토큰도 이 한도에 포함된다.

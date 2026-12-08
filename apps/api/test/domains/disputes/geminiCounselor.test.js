@@ -96,9 +96,9 @@ const start = () =>
     (error) => ({ error }),
   );
 
-test('시간 값: 7초 뒤 대체 모델도 보내고, 14초면 끝낸다(검색 포함 최대 약 15초)', () => {
+test('시간 값: 7초 뒤 대체 모델도 보내고, 24초면 끝낸다(검색 포함 최대 약 25초)', () => {
   assert.equal(FALLBACK_HEAD_START_MS, 7_000);
-  assert.equal(ANSWER_DEADLINE_MS, 14_000);
+  assert.equal(ANSWER_DEADLINE_MS, 24_000);
 });
 
 test('1차 모델은 생각 수준 LOW로, 대체 모델은 기본값으로 보낸다', async () => {
@@ -169,7 +169,7 @@ test('대체 모델을 보낸 뒤에도 1차 모델이 먼저 답하면 1차 답
   assert.equal(calls[1].signal.aborted, true, '남은 대체 요청은 끊는다');
 });
 
-test('두 모델 모두 응답이 없어도 14초에 끊고 503 안내로 끝낸다', async () => {
+test('두 모델 모두 응답이 없어도 24초에 끊고 503 안내로 끝낸다', async () => {
   stubFetch({ [PRIMARY]: hanging, [FALLBACK]: hanging });
 
   const pending = start();
@@ -179,7 +179,7 @@ test('두 모델 모두 응답이 없어도 14초에 끊고 503 안내로 끝낸
   let finished = false;
   pending.then(() => (finished = true));
   await settle();
-  assert.equal(finished, false, '14초 전에는 기다린다');
+  assert.equal(finished, false, '24초 전에는 기다린다');
 
   mock.timers.tick(1);
   await settle();
@@ -192,7 +192,7 @@ test('두 모델 모두 응답이 없어도 14초에 끊고 503 안내로 끝낸
   assert.ok(calls.every((call) => call.signal.aborted), '두 요청 모두 끊는다');
 });
 
-test('두 모델 모두 혼잡(503)이면 14초를 기다리지 않고 바로 503 안내로 끝낸다', async () => {
+test('두 모델 모두 혼잡(503)이면 24초를 기다리지 않고 바로 503 안내로 끝낸다', async () => {
   stubFetch({ [PRIMARY]: busy, [FALLBACK]: busy });
 
   const { error } = await start();
