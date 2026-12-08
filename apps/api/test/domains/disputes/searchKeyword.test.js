@@ -34,6 +34,19 @@ test('검색어 부호: _·\\·그림 문자·★도 뺀다(판례 원문의 파
   assert.equal(cleanSearchKeyword('85㎡'), '85㎡'); // 단위 기호는 남긴다
 });
 
+test('검색어 부호: 웃음·울음 표시(ㅋㅋ·ㅎㅎ·ㅠㅠ·ㅜㅜ)는 빼고, 다른 낱자는 남긴다', () => {
+  assert.equal(cleanSearchKeyword('보증금ㅠㅠ'), '보증금');
+  assert.equal(cleanSearchKeyword('월세 ㅋㅋㅋ 연체ㅜㅜ'), '월세 연체');
+  assert.equal(cleanSearchKeyword('김ㅁㅁ'), '김ㅁㅁ');
+  assert.equal(cleanSearchKeyword('ㅠㅠ'), 'ㅠㅠ'); // 다 빠지면 원래 검색어 그대로
+});
+
+test('집을 비우다·원상복귀는 자료에 쓰인 말로도 찾는다', () => {
+  for (const word of ['비워줘요', '비웠어요', '비우고']) assert.ok(toTermVariants(word).includes('명도'), word);
+  assert.ok(toTermVariants('원상복귀').includes('원상회복'));
+  assert.ok(toTermVariants('원상복귀비').includes('원상복구'));
+});
+
 test('검색어 부호: 부호만 있으면 원래 검색어 그대로 두고(전체 목록이 나오지 않게), 찾을 글자가 없다고 본다', () => {
   assert.equal(cleanSearchKeyword('???'), '???');
   assert.equal(cleanSearchKeyword('#$@!'), '#$@!');
