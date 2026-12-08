@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { FilterChip, SegmentedControl } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetMarketPrices } from '../hooks/useGetMarketPrices';
+import { usePostMarketPriceCollection } from '../hooks/usePostMarketPriceCollection';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import { CommunityCard } from '../components/CommunityLayout/CommunityCard';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
@@ -177,17 +178,19 @@ export const useMarketBodyState = ({ building, dealType }) => {
   const jeonse = useGetMarketPrices({ ...query, dealType: 'JEONSE', enabled: dealType === 'SALE' });
 
   const data = prices.data;
+  // 처음 보는 지역(하나도 못 모음)이면 그 자리에서 바로 모은다(12/8) — 모으는 동안 collectingNow, 끝나면 다시 조회
+  const collectingNow = usePostMarketPriceCollection({ complexId: building.complexId, prices: data });
   const isCollecting = data?.collectionStatus === 'COLLECTING';
   // 일부만 모았으면(#267 2차) 안내 대신 모은 달의 데이터를 보인다 — 안내(collecting)는 모은 달 데이터가 없을 때만
   const partial = isCollecting ? partialCoverage(data) : null;
-  const collecting = isCollecting && !partial ? collectingNotice(data) : null;
+  const collecting = isCollecting && !partial ? collectingNotice(data, { collectingNow }) : null;
   // 빈 상태: 다 모았는데 거래 없음 / 일부 모음인데 모은 달에 거래 없음(범위를 밝힌 문구 — emptyTitle)
   const isEmpty = Boolean(data) && (partial ? hasNoPartialDeals(data) : !isCollecting && data.recentDeals.length === 0 && data.monthly.length === 0);
   const emptyTitle = partial
     ? `${partialMarketEmptyText(partial, band.label, getDealTypeLabel(dealType))}.`
     : `${band.label}에는 최근 ${getDealTypeLabel(dealType)} 거래가 없습니다.`;
   const showData = Boolean(data) && (!isCollecting || Boolean(partial)) && !isEmpty;
-  return { bands, owned, bandKey, setBandKey, band, prices, jeonse, data, isCollecting, collecting, partial, isEmpty, emptyTitle, showData };
+  return { bands, owned, bandKey, setBandKey, band, prices, jeonse, data, isCollecting, collectingNow, collecting, partial, isEmpty, emptyTitle, showData };
 };
 
 // 거래 유형(?dealType=JEONSE|MONTHLY, 매매는 안 씀) — 앱 시세도 같은 주소 규칙
@@ -202,7 +205,7 @@ export const useMarketDealType = () => {
 // 건물마다 새로 시작하도록 key={complexId} 로 그린다(면적대 선택이 건물을 따라가지 않게).
 const MarketBody = ({ building, dealType, onDealTypeChange }) => {
   const { bands, owned, bandKey, setBandKey, band, prices, jeonse, data, collecting, isEmpty, emptyTitle, showData } = useMarketBodyState({ building, dealType });
-  // 출처 줄 + (일부만 모았으면) "최근 13개월 중 8개월 기준 · 나머지는 매일 새벽 채워요" — 감싸지 않고 차트 카드의 형제로(출처 줄이 카드 바로 다음)
+  // 출처 줄 + (일부만 모았으면) "최근 13개월 중 8개월 기준 · 나머지는 내일 새벽 2시에 채워요" — 감싸지 않고 차트 카드의 형제로(출처 줄이 카드 바로 다음)
   const source =
     data?.source && data.asOf ? (
       <>
@@ -222,10 +225,15 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
       {prices.isPending && <LoadingStatus />}
       {prices.isError && <NoticeBox>{getErrorMessage(prices.error)}</NoticeBox>}
-      {/* 아직 모으지 못한 시군구(처음 보는 단지). 정기 실행이 하루 한 번 채운다 — 빈 상태(거래 없음)와 다른 문구.
-          일부 모음이면 "모으는 중 · 최근 13개월 중 n개월을 모았어요 · 매일 새벽 이어서", 하나도 못 모았는데 받기가 실패한 달이 있으면
-          "아직 못 불러옴 · 매일 새벽 다시 시도 · 마지막 시도 날짜"(문구 · 이유는 utils/communityMarketCollecting) */}
-      {collecting && <EmptyState title={collecting.title} description={<CollectingDescription notice={collecting} />} />}
+      {/* 아직 모으지 못한 시군구(처음 보는 단지). 처음 열면 그 자리에서 바로 모으고(12/8 — "지금 실거래를 모으는 중이에요", 읽어 주게 status),
+          다 못 채운 달은 정기 실행이 매일 새벽 채운다 — 빈 상태(거래 없음)와 다른 문구.
+          일부 모음이면 "모으는 중 · 최근 13개월 중 n개월을 모았어요 · {다음 수집}에 이어서", 하나도 못 모았는데 받기가 실패한 달이 있으면
+          "아직 못 불러옴 · {다음 수집}에 다시 시도 · 마지막 시도 날짜"(문구 · 이유는 utils/communityMarketCollecting) */}
+      {collecting && (
+        <div role={collecting.kind === 'NOW' ? 'status' : undefined}>
+          <EmptyState title={collecting.title} description={<CollectingDescription notice={collecting} />} />
+        </div>
+      )}
       {/* 다 모았는데 거래 없음 / 일부 모음인데 모은 달에 거래 없음(범위를 밝힌 문구) */}
       {isEmpty && <EmptyState title={emptyTitle} />}
       {/* 출처 줄(활용신청서의 출처 표시). 모은 날(asOf)이 있을 때만 — 하나도 못 모았으면 없다. 차트 카드 바로 아래(스크롤 없이 보이게) */}

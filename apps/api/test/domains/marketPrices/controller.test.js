@@ -45,6 +45,12 @@ describe('정기 실행 결과 로그 한 줄', () => {
     assert.deepEqual(logged.failures, []);
   });
 
+  test('내용이 같아 다시 쓰지 않은 묶음 수(unchanged)도 같은 줄에, done 다음 (12/8 C)', () => {
+    const logged = JSON.parse(formatCollectionLog({ ...summary, unchanged: 15 }).slice('[market-prices] cron '.length));
+    assert.deepEqual(Object.keys(logged), ['targets', 'planned', 'backfill', 'done', 'unchanged', 'failed', 'failures', 'calls', 'elapsedMs']);
+    assert.equal(logged.unchanged, 15);
+  });
+
   test('실패 없음 · failures 가 없어도 한 줄(빈 배열)', () => {
     const logged = JSON.parse(formatCollectionLog({ ...summary, failed: 0, failures: undefined }).slice('[market-prices] cron '.length));
     assert.deepEqual(logged.failures, []);

@@ -68,7 +68,7 @@ const SummaryCard = ({ building, prices, jeonse, dealType, band, footer }) => {
 
 const MarketBody = ({ building, dealType, onDealTypeChange }) => {
   const { bands, owned, bandKey, setBandKey, band, prices, jeonse, data, collecting, isEmpty, emptyTitle, showData } = useMarketBodyState({ building, dealType });
-  // 출처 줄 + (일부만 모았으면) "최근 13개월 중 8개월 기준 · 나머지는 매일 새벽 채워요" — PC 와 같은 부품
+  // 출처 줄 + (일부만 모았으면) "최근 13개월 중 8개월 기준 · 나머지는 내일 새벽 2시에 채워요" — PC 와 같은 부품
   const source =
     data?.source && data.asOf ? (
       <>
@@ -89,7 +89,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
         <div className="overflow-hidden rounded-panel bg-surface">
           {prices.isPending && <BriefingLoading className="px-4 py-3.5" />}
           {prices.isError && <AppNote tone="error">{getErrorMessage(prices.error)}</AppNote>}
-          {/* 하나도 못 모은 시군구(일부 모음이면 아래 데이터) — 받기 실패 · 시도 전 PC 와 같은 문구(utils/communityMarketCollecting) */}
+          {/* 하나도 못 모은 시군구(일부 모음이면 아래 데이터) — 바로 모으는 중(12/8) · 받기 실패 · 시도 전 PC 와 같은 문구(utils/communityMarketCollecting) */}
           {collecting && (
             <AppNote>
               <span className="block font-semibold text-ink-2">{collecting.title}</span>

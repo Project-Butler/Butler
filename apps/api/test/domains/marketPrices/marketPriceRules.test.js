@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import cronRouter from '../../../src/domains/marketPrices/cronRouter.js';
 import {
+  COLLECT_NOW_BUDGET_MS,
+  COLLECT_NOW_RETRY_AFTER_MS,
   CONCURRENCY,
   KEEP_MONTHS,
   NEXT_PAGE_NEEDS_MS,
@@ -23,6 +25,16 @@ describe('시세 규칙 파일', () => {
     assert.deepEqual(paths, ['/api/cron/market-prices']);
     assert.equal(SCHEDULE.path, '/api/cron/market-prices');
     assert.equal(SCHEDULE.cron, '0 17 * * *');
+    // 한국 시각 숫자(다음 수집 시각 계산용, 12/8)는 cron 식(UTC)과 같은 때 — 분 · 시(+9시간)
+    const [minute, hourUtc] = SCHEDULE.cron.split(' ').map(Number);
+    assert.deepEqual(SCHEDULE.kstTime, { hour: (hourUtc + 9) % 24, minute });
+  });
+
+  test('새 지역 바로 모으기: 25초 상한 · 10분 안 재시도 막기 — 함수 한도 60초 안, 다시 시도 한 번(8 + 1.5 + 8초)이 든다 (12/8)', () => {
+    assert.equal(COLLECT_NOW_BUDGET_MS, 25 * 1000);
+    assert.equal(COLLECT_NOW_RETRY_AFTER_MS, 10 * 60 * 1000);
+    assert.ok(COLLECT_NOW_BUDGET_MS + REQUEST_TIMEOUT_MS < 60 * 1000);
+    assert.ok(REQUEST_TIMEOUT_MS + RETRY_DELAY_MS + REQUEST_TIMEOUT_MS < COLLECT_NOW_BUDGET_MS);
   });
 
   test('면적 구간: areaMin < 전용면적 ≤ areaMax, 없는 쪽은 제한 없음', () => {
@@ -38,9 +50,9 @@ describe('시세 규칙 파일', () => {
     }
   });
 
-  test('보관 13개월 · 다시 모으기 3개월 · 월세 0 이면 전세', () => {
+  test('보관 13개월 · 다시 모으기 2개월(이번 달 + 지난달, 12/8) · 월세 0 이면 전세', () => {
     assert.equal(KEEP_MONTHS, 13);
-    assert.equal(REFRESH_MONTHS, 3);
+    assert.equal(REFRESH_MONTHS, 2);
     assert.equal(rentDealType(0), 'JEONSE');
     assert.equal(rentDealType(1), 'MONTHLY');
   });

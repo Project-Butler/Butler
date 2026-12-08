@@ -12,7 +12,7 @@ import { PartialBasis } from '../../web/components/CommunityMarket/PartialBasis'
 import { MissingLegend, PriceChart } from '../../web/components/CommunityMarket/PriceChart';
 import { COMMUNITY_PATH } from '../../web/routes';
 import { splitRegionName } from '../../web/utils/communityFormat';
-import { COLLECTING_BRIEFING_TEXT, collectingNotice } from '../../web/utils/communityMarketCollecting';
+import { collectingBriefingText, collectingNotice } from '../../web/utils/communityMarketCollecting';
 import { AREA_BANDS, areaBandsOf } from '../../web/utils/communityMarketSummary';
 import { AppCard, AppNote } from '../components/CommunityApp/AppCard';
 import { AppDealRow, AppNewsRow, AppPollRow, AppPostRow } from '../components/CommunityApp/AppListRows';
@@ -23,10 +23,10 @@ import { CommunityAppFrame } from '../components/CommunityApp/CommunityAppFrame'
 // (useBriefing* — 같은 요청 · 같은 건수 · 같은 빈 상태 문구). 카드마다 따로 불러오고 따로 비거나 실패한다.
 
 // 시세를 아직 모으는 중(COLLECTING)일 때 시세 카드 · 최근 거래 카드가 같이 쓰는 안내 — PC BriefingCollectingNote 와 같은 판단:
-// 아직 시도 전이면 한 줄, 일부 모음 · 받기 실패면 두 줄(utils/communityMarketCollecting). 서버가 거래를 비워 주는 것이라 "최근 거래가 없습니다" 가 아니다(#267)
-const CollectingNote = ({ prices }) => {
-  const notice = collectingNotice(prices);
-  if (notice.kind === 'FIRST') return <AppNote>{COLLECTING_BRIEFING_TEXT}</AppNote>;
+// 아직 시도 전이면 한 줄, 바로 모으는 중(12/8) · 일부 모음 · 받기 실패면 두 줄(utils/communityMarketCollecting). 서버가 거래를 비워 주는 것이라 "최근 거래가 없습니다" 가 아니다(#267)
+const CollectingNote = ({ prices, collectingNow }) => {
+  const notice = collectingNotice(prices, { collectingNow });
+  if (notice.kind === 'FIRST') return <AppNote>{collectingBriefingText(prices)}</AppNote>;
   return (
     <AppNote>
       <span className="block font-semibold text-ink-2">{notice.title}</span>
@@ -40,12 +40,12 @@ const CollectingNote = ({ prices }) => {
 // 시세 카드(참고 시안 B-1 첫 카드): 큰 숫자(최근 3개월 평균) · "직전 3개월보다 ▲▼" · 무엇의 평균인지 한 줄 · 작은 흐름선 · 출처 줄
 // 일부만 모았을 때(#267 2차)도 PC 와 같은 판단(useBriefingMarket state) — 큰 숫자 · 증감 조건, 못 모은 달 비우기, 맨 아래 "N개월 기준"
 const MarketCard = ({ building, band, onMore }) => {
-  const { prices, data, state, emptyText, summary, months, line } = useBriefingMarket({ building, band });
+  const { prices, data, collectingNow, state, emptyText, summary, months, line } = useBriefingMarket({ building, band });
   const series = [{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', dotClass: 'bg-accent', ...line }];
   let body;
   if (prices.isPending) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (prices.isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
-  else if (state === 'COLLECTING') body = <CollectingNote prices={data} />;
+  else if (state === 'COLLECTING') body = <CollectingNote prices={data} collectingNow={collectingNow} />;
   else if (state === 'EMPTY') body = <AppNote>{emptyText}</AppNote>;
   else {
     body = (
@@ -75,12 +75,12 @@ const MarketCard = ({ building, band, onMore }) => {
 };
 
 const DealsCard = ({ building, band, onMore }) => {
-  const { prices, deals, state, emptyText } = useBriefingDeals({ building, band });
+  const { prices, deals, collectingNow, state, emptyText } = useBriefingDeals({ building, band });
   let body;
   if (prices.isPending) body = <BriefingLoading className="px-4 py-3.5" />;
   else if (prices.isError) body = <AppNote tone="error">{BRIEFING_ERROR_TEXT}</AppNote>;
   // 하나도 못 모았으면 시세 카드와 같은 안내. 거래 0건이면 다 모았을 때만 "최근 거래가 없습니다", 일부 모음이면 "모은 N개월 동안 거래가 없습니다"(PC 와 같다)
-  else if (state === 'COLLECTING') body = <CollectingNote prices={prices.data} />;
+  else if (state === 'COLLECTING') body = <CollectingNote prices={prices.data} collectingNow={collectingNow} />;
   else if (state === 'EMPTY') body = <AppNote>{emptyText}</AppNote>;
   else {
     body = (
