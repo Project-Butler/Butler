@@ -10,10 +10,16 @@ import { prisma } from '../../../src/platform/prismaClient.js';
 import { formatCollectionLog } from '../../../src/domains/marketPrices/controller.js';
 import { roadKeyOf } from '../../../src/domains/marketPrices/linkComplex.js';
 import { retentionMonths } from '../../../src/domains/marketPrices/months.js';
-import { BACKFILL_JOB_TYPE, REFRESH_MIN_AGE_MS, REQUEST_TIMEOUT_MS, RETRY_DELAY_MS } from '../../../src/domains/marketPrices/marketPriceRules.js';
+import {
+  BACKFILL_JOB_TYPE,
+  REFRESH_MIN_AGE_MS,
+  REFRESH_MONTHS,
+  REQUEST_TIMEOUT_MS,
+  RETRY_DELAY_MS,
+} from '../../../src/domains/marketPrices/marketPriceRules.js';
 import { normalizeItem, parseRtmsXml } from '../../../src/domains/marketPrices/rtmsProvider.js';
 import { collectMarketPrices, loadLinkIndex, rebuildSigunguLinks, relinkSigungu } from '../../../src/domains/marketPrices/service/collect.js';
-import { findComplexMarketPrices } from '../../../src/domains/marketPrices/service/prices.js';
+import { findComplexMarketPrices, findRegionMarketPrices } from '../../../src/domains/marketPrices/service/prices.js';
 import { JUNGGYE_GREEN_LINES, JUNGGYE_GREEN_XML } from './fixtures/junggyeGreenTrades.js';
 import { EMPTY_XML, KEY_ERROR_XML, RENT_ITEMS, TRADE_ITEMS, wrapResponse } from './fixtures/rtmsResponses.js';
 
@@ -54,7 +60,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
   let landlord;
   let tenant;
   let complexes;
-  // 수집 기준 시각 — 2026-10 이 최근 3개월 안(다시 모으기 대상)이도록 고정
+  // 수집 기준 시각 — 2026-10 이 이번 달 + 지난달(다시 모으기 대상, 12/8 전에는 최근 3개월) 안이도록 고정
   const NOW = Date.parse('2026-11-17T03:00:00Z');
 
   const api = (user, pathname) =>
@@ -125,12 +131,12 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
     assert.ok(monthly.every((row) => row.monthlyRent > 0n && row.deposit > 0n && row.price === null));
   });
 
-  test('다시 모으기: 최근 3개월만, 묶음을 지우고 새로 넣어 뒤늦게 해제된 거래가 빠진다', async () => {
+  test('다시 모으기: 이번 달 + 지난달만(12/8), 묶음을 지우고 새로 넣어 뒤늦게 해제된 거래가 빠진다', async () => {
     const before = await dealsIn({ dealKind: 'TRADE' });
     const { fetchImpl, calls } = fakeFetch({ trade: wrapResponse([tradeItems[0], tradeItems[2]]) }); // 주공5단지가 나중에 해제됨
     const summary = await collectMarketPrices({ sigunguCodes: [SGG], fetchImpl, now: () => NOW + REFRESH_MIN_AGE_MS });
-    assert.equal(summary.planned, 6);
-    assert.deepEqual([...new Set(calls.map((call) => call.split(' ')[2]))].sort(), ['202609', '202610', '202611']);
+    assert.equal(summary.planned, 4);
+    assert.deepEqual([...new Set(calls.map((call) => call.split(' ')[2]))].sort(), ['202610', '202611']); // 한국 시간 2026-11 기준 이번 달 + 지난달
     const after = await dealsIn({ dealKind: 'TRADE' });
     assert.equal(before.length, 3);
     assert.deepEqual(after.map((row) => row.aptName).sort(), ['트리지움', '헬리오시티']);
@@ -192,7 +198,9 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
     const restore = async () => {
       for (const row of saved) await prisma.marketCollection.update({ where: { id: row.id }, data: { collectedAt: row.collectedAt, status: row.status, attemptedAt: row.attemptedAt, lastErrorCode: row.lastErrorCode } });
     };
-    const regionJeonse = async () => (await (await api(tenant, `/api/v1/market-prices/regions/${DONG}?dealType=JEONSE&fromYearMonth=2025-12&toYearMonth=2026-11`)).json()).data;
+    // 응답은 모은 시계(NOW)와 같은 시계로 — 실제 시계로 부르면 달이 바뀐 뒤(12월부터) 보관 기간이 한 달 밀려 기대가 틀어졌다(12/8 바로잡음)
+    const regionJeonse = () =>
+      findRegionMarketPrices(tenant, DONG, { dealType: 'JEONSE', fromYearMonth: '2025-12', toYearMonth: '2026-11' }, { now: new Date(NOW) });
     const expectedAsOf = (excluded) => {
       const latest = saved.filter((row) => row.yearMonth !== excluded && row.collectedAt).reduce((max, row) => (row.collectedAt > max ? row.collectedAt : max), new Date(0));
       return new Date(latest.getTime() + 9 * HOUR).toISOString().slice(0, 10);
@@ -204,7 +212,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       assert.equal(missingDealMonth.collectionStatus, 'COLLECTING');
       assert.deepEqual(Object.keys(missingDealMonth).sort(), ['areaMax', 'areaMin', 'asOf', 'collectionProgress', 'collectionStatus', 'complexId', 'coveredFromYearMonth', 'dealType', 'jobId', 'legalDongCode', 'monthly', 'recentDeals', 'scope', 'source'].sort());
       assert.equal(missingDealMonth.monthly.length, 12); // 요청 기간 2025-12 ~ 2026-11 의 모든 달
-      assert.deepEqual(missingDealMonth.monthly.map((row) => row.yearMonth), retentionMonths(new Date()).slice(1));
+      assert.deepEqual(missingDealMonth.monthly.map((row) => row.yearMonth), retentionMonths(new Date(NOW)).slice(1));
       const october = missingDealMonth.monthly.find((row) => row.yearMonth === '2026-10');
       assert.deepEqual(october, { yearMonth: '2026-10', dealCount: null, avgPrice: null, minPrice: null, maxPrice: null, avgDeposit: null, avgMonthlyRent: null, collected: false });
       assert.ok(missingDealMonth.monthly.filter((row) => row.yearMonth !== '2026-10').every((row) => row.collected === true && row.dealCount === 0));
@@ -393,11 +401,11 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
     };
     const slept = [];
     const summary = await collectMarketPrices({ sigunguCodes: [SGG], fetchImpl, now: () => NOW + REFRESH_MIN_AGE_MS, sleep: async (ms) => slept.push(ms) });
-    assert.equal(summary.planned, 6); // 최근 3개월 × 2
-    assert.equal(summary.done, 5);
+    assert.equal(summary.planned, 4); // 이번 달 + 지난달 × 2(12/8)
+    assert.equal(summary.done, 3);
     assert.equal(summary.failed, 1);
     assert.match(summary.failures[0], /2026-10 TRADE TIMEOUT$/);
-    assert.equal(summary.calls, 7); // 5 + 실패한 묶음 2번
+    assert.equal(summary.calls, 5); // 3 + 실패한 묶음 2번
     assert.equal(slept.length, 1);
     const row = await prisma.marketCollection.findUnique({ where: { sigunguCode_yearMonth_dealKind: { sigunguCode: SGG, yearMonth: '2026-10', dealKind: 'TRADE' } } });
     assert.equal(row.status, 'FAILED');
@@ -599,8 +607,8 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       process.env.DATA_GO_KR_SERVICE_KEY = 'TEST-ONLY-fake-key'; // 가짜 fetch 만 부른다
       try {
         const months = retentionMonths(new Date(NOW)); // 2025-11 ~ 2026-11
-        const recent = new Set(months.slice(-3));
-        // 최근 3개월은 이틀 전에 모아 다시 모으기 대상(6묶음), 나머지는 한 시간 전에 모음. 2026-10 매매는 사흘 전에 모았고 그 뒤 다시 모으기가 TIMEOUT —
+        const recent = new Set(months.slice(-REFRESH_MONTHS));
+        // 이번 달 + 지난달은 이틀 전에 모아 다시 모으기 대상(4묶음), 나머지는 한 시간 전에 모음. 2026-10 매매는 사흘 전에 모았고 그 뒤 다시 모으기가 TIMEOUT —
         // 가장 오래 안 시도한 묶음이라 맨 앞이다
         const at = (ms) => new Date(NOW - ms);
         await seedCollections(sgg, months, (yearMonth, dealKind) => {
@@ -624,7 +632,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
         assert.deepEqual(twoPages.asked, [`TRADE ${sgg} 202610 p1`]); // 둘째 쪽은 부르지 않았다
         assert.deepEqual(
           [summary.planned, summary.done, summary.failed, summary.deferred, summary.skipped, summary.calls, summary.failures],
-          [6, 0, 0, 1, 5, 1, []],
+          [4, 0, 0, 1, 3, 1, []],
         );
         assert.deepEqual(await rowState(sgg, '2026-10', 'TRADE'), before); // 상태 FAILED · 코드 TIMEOUT · 시도 시각 · 모은 시각 · 건수 그대로
         assert.deepEqual(await prisma.marketDeal.findMany({ where: { sigunguCode: sgg }, select: { id: true } }), oldDeals); // 예전 거래 그대로

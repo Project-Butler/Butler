@@ -38,15 +38,35 @@ describe('수집 할 일 고르기', () => {
     assert.deepEqual(tasks.slice(0, 3).map((t) => `${t.yearMonth} ${t.kind}`), ['2026-11 TRADE', '2026-11 RENT', '2026-10 TRADE']);
   });
 
-  test('다 모은 시군구는 최근 3개월만 다시 — 마지막으로 모은 지 20시간이 지났을 때만', () => {
+  test('다 모은 시군구는 이번 달 + 지난달만 다시(12/8 — 전에는 3개월) — 마지막으로 모은 지 20시간이 지났을 때만', () => {
     const fresh = months.flatMap((month) => ['TRADE', 'RENT'].map((kind) => done('11710', month, kind)));
     assert.equal(planCollectionTasks({ sigunguCodes: ['11710'], months, collections: fresh, now: NOW }).length, 0);
     const stale = months.flatMap((month) => ['TRADE', 'RENT'].map((kind) => done('11710', month, kind, { collectedAgo: REFRESH_MIN_AGE_MS })));
     const tasks = planCollectionTasks({ sigunguCodes: ['11710'], months, collections: stale, now: NOW });
-    assert.equal(tasks.length, 6);
+    assert.equal(tasks.length, 4);
     assert.ok(tasks.every((task) => task.reason === 'REFRESH'));
-    assert.deepEqual([...new Set(tasks.map((t) => t.yearMonth))].sort(), ['2026-09', '2026-10', '2026-11']);
+    assert.deepEqual([...new Set(tasks.map((t) => t.yearMonth))].sort(), ['2026-10', '2026-11']);
   });
+
+  // 다시 모을 달 = 그 시각(한국 시간)의 이번 달 + 지난달 — 달 · 해가 바뀌는 경계까지
+  const refreshMonthsAt = (iso) => {
+    const at = Date.parse(iso);
+    const keep = retentionMonths(new Date(at));
+    const stale = keep.flatMap((month) => ['TRADE', 'RENT'].map((kind) => ({ sigunguCode: '11350', yearMonth: month, dealKind: kind, collectedAt: new Date(at - REFRESH_MIN_AGE_MS), attemptedAt: new Date(at - REFRESH_MIN_AGE_MS) })));
+    const tasks = planCollectionTasks({ sigunguCodes: ['11350'], months: keep, collections: stale, now: at });
+    return [...new Set(tasks.map((t) => t.yearMonth))].sort();
+  };
+  for (const [label, iso, expected] of [
+    ['오늘(2026-12-08)', '2026-12-08T05:00:00Z', ['2026-11', '2026-12']],
+    ['12월 마지막 날 23:59(한국)', '2026-12-31T14:59:00Z', ['2026-11', '2026-12']],
+    ['해가 바뀐 순간 1월 1일 00:00(한국) — UTC 로는 아직 12월', '2026-12-31T15:00:00Z', ['2026-12', '2027-01']],
+    ['2027-01 중간', '2027-01-15T03:00:00Z', ['2026-12', '2027-01']],
+    ['달이 바뀐 순간 3월 1일 00:00(한국)', '2027-02-28T15:00:00Z', ['2027-02', '2027-03']],
+  ]) {
+    test(`다시 모을 달 = 이번 달 + 지난달 — ${label}`, () => {
+      assert.deepEqual(refreshMonthsAt(iso), expected);
+    });
+  }
 
   test('채우기가 다시 모으기보다 먼저, 그 안에서 오래 안 시도한 묶음부터(실패한 묶음은 시도 시각 기준)', () => {
     const collected = months.flatMap((month) => ['TRADE', 'RENT'].map((kind) => done('11710', month, kind, { collectedAgo: 2 * REFRESH_MIN_AGE_MS })));
@@ -92,7 +112,7 @@ describe('수집 순서 — 대기 작업(사용자가 시세 화면을 연 곳)
     assert.deepEqual(tasks.slice(0, 3).map(label), [`11350 ${months[4]} TRADE BACKFILL`, `11350 ${months[4]} RENT BACKFILL`, `11350 ${months[3]} TRADE BACKFILL`]);
     // 나머지 채우기는 시군구 순, 다시 모으기는 맨 뒤(대기 작업 구의 다시 모으기도 뒤 — 앞에 세우는 것은 채우기만)
     assert.deepEqual([...new Set(tasks.filter((t) => t.reason === 'BACKFILL' && !t.waiting).map((t) => t.sigunguCode))], ['11710', '26350']);
-    assert.ok(tasks.slice(-6).every((t) => t.sigunguCode === '11350' && t.reason === 'REFRESH' && !t.waiting));
+    assert.ok(tasks.slice(-4).every((t) => t.sigunguCode === '11350' && t.reason === 'REFRESH' && !t.waiting)); // 이번 달 + 지난달 × 2
   });
 
   test('대기 작업이 없으면(또는 대상 밖 구뿐이면) 지금 순서와 같고, usualRank 가 그 자리', () => {

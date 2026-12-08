@@ -1,6 +1,6 @@
 // 실거래가 수집(정기 실행 GET /api/cron/market-prices) — 시세 계획서 5절. 규칙 값은 marketPriceRules.js.
 // 한 번 실행에서(우선순위 순): ① 처음 보는 묶음(한 번도 못 모은 달)의 13개월 채우기 — 대기 작업(사용자가 시세 화면을 연 곳)이 있는 시군구 먼저
-// ② 최근 3개월 다시 모으기. 대기 작업 구를 앞에 세우는 것은 시간 한도의 절반까지(규칙 파일 "모으는 순서").
+// ② 이번 달 + 지난달 다시 모으기(12/8 — 전에는 최근 3개월). 대기 작업 구를 앞에 세우는 것은 시간 한도의 절반까지(규칙 파일 "모으는 순서").
 // 묶음 = (시군구, 계약월, 매매/전월세). 묶음마다 그 행을 지우고 새로 넣는다(한 트랜잭션 — 해제된 거래가 빠지게).
 // 시간이 모자라면 오래 안 시도한 묶음부터 하고 남은 것은 다음 번.
 // 저장된 거래 다시 잇기(원천을 다시 부르지 않고 나중에 등록된 단지 · 바뀐 규칙으로 잇기)는 실행을 시작하자마자 먼저(8초 상한) —
@@ -45,6 +45,7 @@ export const listTargetSigunguCodes = async (pending) => {
 //   usualRank = 대기 작업을 따지지 않은 순서(채우기 → 다시 모으기)의 자리 — 시간 한도의 절반이 지나면 남은 것을 이 순서로 섞는다(createTaskQueue)
 export const planCollectionTasks = ({ sigunguCodes, months, collections, now, waitingSigunguCodes = [] }) => {
   const byKey = new Map(collections.map((row) => [`${row.sigunguCode}|${row.yearMonth}|${row.dealKind}`, row]));
+  // 다시 모을 달 = 보관 기간(이번 달에서 끝남)의 맨 끝 REFRESH_MONTHS 개 = 이번 달 + 지난달(규칙 파일 REFRESH_MONTHS)
   const recent = new Set(months.slice(-REFRESH_MONTHS));
   const waiting = new Set(waitingSigunguCodes);
   const tasks = [];
