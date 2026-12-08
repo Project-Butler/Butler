@@ -1,4 +1,5 @@
 import { useGetMarketPrices } from '../../hooks/useGetMarketPrices';
+import { usePostMarketPriceCollection } from '../../hooks/usePostMarketPriceCollection';
 import { hasNoPartialDeals, partialCoverage, partialMarketEmptyText } from '../../utils/communityMarketCollecting';
 import { chartMonths, chartSeries, recentSummary } from '../../utils/communityMarketSummary';
 import { AreaMixNote } from '../CommunityMarket/AreaMixNote';
@@ -21,6 +22,8 @@ export const briefingMarketEmptyText = (band) => `${band.label}에는 최근 매
 export const useBriefingMarket = ({ building, band }) => {
   const prices = useGetMarketPrices({ complexId: building.complexId, dealType: 'SALE', areaMin: band.areaMin, areaMax: band.areaMax });
   const data = prices.data;
+  // 처음 보는 지역이면 그 자리에서 바로 모은다(12/8). 최근 거래 칸도 같은 훅 — 한 번만 부르고 둘 다 "지금 모으는 중"
+  const collectingNow = usePostMarketPriceCollection({ complexId: building.complexId, prices: data });
   const partial = data ? partialCoverage(data) : null;
   const summary = data ? recentSummary({ prices: data, dealType: 'SALE', band }) : null;
   // 하나도 못 모은 단지(COLLECTING)는 asOf 가 없다 — 그때는 차트를 그리지 않는다. 일부 모음이면 못 모은 달은 비운다(missing)
@@ -35,18 +38,18 @@ export const useBriefingMarket = ({ building, band }) => {
   }
   // 빈 상태 문구 — 일부 모음이면 본 범위를 밝힌다("모은 8개월 동안 60–85㎡ 매매 거래가 없습니다")
   const emptyText = partial ? partialMarketEmptyText(partial, band.label, '매매') : briefingMarketEmptyText(band);
-  return { prices, data, partial, state, emptyText, summary, months, line };
+  return { prices, data, collectingNow, partial, state, emptyText, summary, months, line };
 };
 
 export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
-  const { prices, data, state, emptyText, summary, months, line } = useBriefingMarket({ building, band });
+  const { prices, data, collectingNow, state, emptyText, summary, months, line } = useBriefingMarket({ building, band });
   const series = [{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', dotClass: 'bg-accent', ...line }];
 
   let body;
   if (prices.isPending) body = <BriefingLoading />;
   else if (prices.isError) body = <BriefingNote tone="error">{BRIEFING_ERROR_TEXT}</BriefingNote>;
-  // 하나도 못 모았으면 안내(시도 전 한 줄 / 받기 실패 두 줄) — 최근 거래 칸도 같은 안내(BriefingCollectingNote)
-  else if (state === 'COLLECTING') body = <BriefingCollectingNote prices={data} />;
+  // 하나도 못 모았으면 안내(바로 모으는 중 · 받기 실패 두 줄 / 시도 전 한 줄) — 최근 거래 칸도 같은 안내(BriefingCollectingNote)
+  else if (state === 'COLLECTING') body = <BriefingCollectingNote prices={data} collectingNow={collectingNow} />;
   else if (state === 'EMPTY') body = <BriefingNote>{emptyText}</BriefingNote>;
   else {
     // 다 모았거나 일부 모음 — 일부 모음이면 큰 숫자 · 증감은 조건이 맞을 때만(recentSummary), 차트는 못 모은 달을 비우고, 맨 아래 "N개월 기준"

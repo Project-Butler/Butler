@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
   postCommunityVote: vi.fn(),
   deleteCommunityPoll: vi.fn(),
   getComplexMarketPrices: vi.fn(),
+  postComplexMarketPriceCollection: vi.fn(),
 }));
 
 vi.mock('@butler/api-client', () => ({
@@ -117,6 +118,8 @@ beforeEach(() => {
   );
   api.getCommunityPollList.mockImplementation(async ({ status }) => (status === 'OPEN' ? page([poll(1, false)]) : page([poll(2, true), poll(3, true)])));
   api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => marketReady(dealType));
+  // 하나도 못 모은 단지를 열면 바로 모으기(12/8)를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
+  api.postComplexMarketPriceCollection.mockResolvedValue({ sigunguCode: '11710', status: 'SKIPPED', reason: 'ALREADY_COLLECTING', planned: 0, done: 0, calls: 0, failedCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z', elapsedMs: 3 });
 });
 
 const section = (name) => screen.findByRole('region', { name });
@@ -198,10 +201,10 @@ describe('브리핑', () => {
     api.getComplexMarketPrices.mockResolvedValue(marketCollecting);
     renderAt('/community/briefing');
     const market = await section('시세');
-    expect(await within(market).findByText('실거래를 모으는 중이에요. 하루 안에 채워집니다')).toBeInTheDocument();
+    expect(await within(market).findByText('실거래를 모으는 중이에요. 매일 새벽에 모아요')).toBeInTheDocument();
     expect(within(market).queryByText(/출처:/)).not.toBeInTheDocument();
     const deals = await section('최근 거래');
-    expect(await within(deals).findByText('실거래를 모으는 중이에요. 하루 안에 채워집니다')).toHaveAttribute('role', 'status');
+    expect(await within(deals).findByText('실거래를 모으는 중이에요. 매일 새벽에 모아요')).toHaveAttribute('role', 'status');
     expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
     expect(await within(await section('최근 게시글')).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
   });
@@ -211,7 +214,7 @@ describe('브리핑', () => {
     ['일부 모음', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 · 매일 새벽 이어서 모아요'],
     ['일부 모음 + 실패', marketCollectingPartialFailed, '시세를 모으는 중이에요', '최근 13개월 중 12개월을 모았어요 · 매일 새벽 이어서 모아요'],
     ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026-11-25'],
-    ['아직 시도 전', marketCollectingNotTried, '실거래를 모으는 중이에요. 하루 안에 채워집니다', ''],
+    ['아직 시도 전', marketCollectingNotTried, '실거래를 모으는 중이에요. 매일 새벽에 모아요', ''],
   ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없습니다" 없음', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(prices);
     renderAt('/community/briefing');
@@ -231,11 +234,11 @@ describe('브리핑', () => {
     expect(within(deals).queryByText(/모으는 중|불러오지 못했어요/)).not.toBeInTheDocument();
   });
 
-  it('모으는 중 · 아직 시도 전(모은 달 · 실패한 달 0)이면 "하루 안에" 한 줄 그대로', async () => {
+  it('모으는 중 · 아직 시도 전(모은 달 · 실패한 달 0) · 다음 수집 시각 없음(이전 서버)이면 "매일 새벽에 모아요" 한 줄', async () => {
     api.getComplexMarketPrices.mockResolvedValue(marketCollectingNotTried);
     renderAt('/community/briefing');
     const market = await section('시세');
-    expect(await within(market).findByText('실거래를 모으는 중이에요. 하루 안에 채워집니다')).toBeInTheDocument();
+    expect(await within(market).findByText('실거래를 모으는 중이에요. 매일 새벽에 모아요')).toBeInTheDocument();
     expect(within(market).queryByText(/불러오지 못했어요|개월을 모았어요/)).not.toBeInTheDocument();
   });
 
@@ -429,5 +432,52 @@ describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#3
     renderAt('/community/briefing');
     await within(await section('시세')).findByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));
     expect(await note()).toBeNull();
+  });
+});
+
+describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
+  // 다음 수집 시각은 먼 미래로 — 시계를 고정하지 않아도 "1월 2일 새벽 2시"(UTC 2099-01-01 17:00 = 한국 1/2 02:00). 오늘 · 내일은 utils 테스트
+  const NEXT = '2099-01-01T17:00:00.000Z';
+  const withNext = (prices) => ({ ...prices, collectionProgress: { ...prices.collectionProgress, nextCollectionAt: NEXT } });
+
+  it('하나도 못 모은 단지: 시세 · 최근 거래 칸 모두 "지금 실거래를 모으는 중이에요"(두 줄) — 바로 모으기는 한 번만, 끝나면 다시 조회해 거래', async () => {
+    let resolvePost;
+    api.postComplexMarketPriceCollection.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePost = resolve;
+      }),
+    );
+    let collected = false;
+    api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => (collected ? marketReady(dealType) : withNext(marketCollectingNotTried)));
+    renderAt('/community/briefing');
+    const market = await section('시세');
+    const note = (await within(market).findByText('지금 실거래를 모으는 중이에요')).closest('p');
+    expect(note).toHaveAttribute('role', 'status');
+    expect(note).toHaveTextContent('지금 실거래를 모으는 중이에요처음 여는 지역이라 바로 모으고 있어요. 30초쯤 걸려요');
+    const deals = await section('최근 거래');
+    expect((await within(deals).findByText('지금 실거래를 모으는 중이에요')).closest('p').textContent).toBe(note.textContent);
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1); // 두 칸이 같은 훅 — 한 번만
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledWith({ complexId: BUILDING.complexId });
+
+    collected = true;
+    await act(async () => resolvePost({ status: 'COLLECTED', reason: null, nextCollectionAt: NEXT }));
+    expect(await within(deals).findByText('10-28 · 84㎡ · 15층')).toBeInTheDocument();
+    expect(within(market).queryByText(/지금 실거래를|모으는 중/)).not.toBeInTheDocument();
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['아직 시도 전(건너뜀)', marketCollectingNotTried, '실거래를 모으는 중이에요. 다음 수집은 1월 2일 새벽 2시예요', ''],
+    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '1월 2일 새벽 2시에 다시 시도해요 · 마지막 시도 2026-11-25'],
+    ['일부 모음(안내만 — 이전 모양)', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 · 1월 2일 새벽 2시에 이어서 모아요'],
+  ])('다 못 채웠으면 "하루 안에" 대신 다음 수집 시각 — %s', async (_, prices, title, description) => {
+    api.getComplexMarketPrices.mockResolvedValue(withNext(prices));
+    renderAt('/community/briefing');
+    for (const name of ['시세', '최근 거래']) {
+      const scope = await section(name);
+      const note = (await within(scope).findByText(title)).closest('p');
+      expect(note).toHaveTextContent(`${title}${description}`);
+      expect(note.textContent).not.toMatch(/하루 안에|매일 새벽|지금 실거래를/);
+    }
   });
 });

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   getCommunityPollList: vi.fn(),
   getCommunityNewsList: vi.fn(),
   getComplexMarketPrices: vi.fn(),
+  postComplexMarketPriceCollection: vi.fn(),
 }));
 
 vi.mock('@butler/api-client', () => ({
@@ -92,6 +93,8 @@ beforeEach(() => {
   api.getMyBuildings.mockResolvedValue([BUILDING]);
   api.getCommunityProfile.mockResolvedValue({ nickname: '석촌호수뷰', nextChangeAt: null, previewLabel: '파크리오 201동 임대인' });
   api.getComplexMarketPrices.mockImplementation(async (params) => ready(params));
+  // 하나도 못 모은 단지를 열면 바로 모으기(12/8)를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
+  api.postComplexMarketPriceCollection.mockResolvedValue({ sigunguCode: '11710', status: 'SKIPPED', reason: 'ALREADY_COLLECTING', planned: 0, done: 0, calls: 0, failedCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z', elapsedMs: 3 });
 });
 
 describe('시세 탭(국토교통부 실거래가)', () => {
@@ -130,17 +133,17 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     api.getComplexMarketPrices.mockResolvedValue(collecting);
     renderMarket();
     expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.getByText('하루 안에 채워집니다. 그때 다시 열어 주세요.')).toBeInTheDocument();
+    expect(screen.getByText('매일 새벽에 모아요. 그때 다시 열어 주세요.')).toBeInTheDocument();
     expect(screen.queryByText(/거래가 없습니다/)).not.toBeInTheDocument();
     expect(screen.queryByText(/출처:/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('모으는 중 · 아직 시도 전(모은 달 · 실패한 달 0)이면 "하루 안에" 문구 그대로 — 마지막 시도 날짜 없음', async () => {
+  it('모으는 중 · 아직 시도 전(모은 달 · 실패한 달 0) · 다음 수집 시각 없음(이전 서버)이면 "매일 새벽에 모아요" — 마지막 시도 날짜 없음', async () => {
     api.getComplexMarketPrices.mockResolvedValue(collectingNotTried);
     renderMarket();
     expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.getByText('하루 안에 채워집니다. 그때 다시 열어 주세요.')).toBeInTheDocument();
+    expect(screen.getByText('매일 새벽에 모아요. 그때 다시 열어 주세요.')).toBeInTheDocument();
     expect(screen.queryByText('시세를 아직 불러오지 못했어요')).not.toBeInTheDocument();
     expect(screen.queryByText(/마지막 시도|개월을 모았어요/)).not.toBeInTheDocument();
   });
@@ -544,5 +547,94 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
     openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
     expect(await screen.findByText('60㎡ 이하에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(note()).toBeNull();
+  });
+});
+
+describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
+  // 한국 시간 2026-12-08 12:00 — 다음 정기 수집은 12/9 02:00(UTC 12/8 17:00) = "내일 새벽 2시"
+  const NEXT = '2026-12-08T17:00:00.000Z';
+  const withNext = (prices) => ({ ...prices, collectionProgress: { ...prices.collectionProgress, nextCollectionAt: NEXT } });
+  const notTried = withNext(collectingNotTried);
+  const failed = withNext({ ...collecting, collectionProgress: progress({ failedMonths: 13, notTriedMonths: 0, lastAttemptedAt: '2026-12-08T02:59:00.000Z', lastErrorCode: '30' }) });
+  const result = (values) => ({ sigunguCode: '11710', status: 'COLLECTED', reason: null, planned: 26, done: 26, calls: 26, failedCode: null, nextCollectionAt: NEXT, elapsedMs: 9000, ...values });
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  };
+  const descriptionLine = (text) => screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === text, {}, FIRST_RENDER);
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-08T03:00:00Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('하나도 못 모은 단지를 열면 바로 모으기를 한 번 부르고, 기다리는 동안 "지금 실거래를 모으는 중이에요"(읽어 주는 status) — 끝나면 다시 조회해 데이터', async () => {
+    const post = deferred();
+    api.postComplexMarketPriceCollection.mockReturnValue(post.promise);
+    let collected = false;
+    api.getComplexMarketPrices.mockImplementation(async (params) => (collected ? ready(params) : notTried));
+    renderMarket();
+    const title = await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
+    expect(title.closest('[role="status"]')).not.toBeNull();
+    expect(screen.getByText('처음 여는 지역이라 바로 모으고 있어요. 30초쯤 걸려요')).toBeInTheDocument();
+    expect(screen.queryByText(/이 단지의 실거래를 모으는 중이에요|하루 안에|다음 수집/)).not.toBeInTheDocument();
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1); // 매매 · 전세 두 조회가 같은 단지 — 한 번만
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledWith({ complexId: 'complex-park' });
+    const before = api.getComplexMarketPrices.mock.calls.length;
+
+    collected = true;
+    await act(async () => post.resolve(result()));
+    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17')).toBeInTheDocument();
+    expect(api.getComplexMarketPrices.mock.calls.length).toBeGreaterThan(before); // 다시 조회
+    expect(screen.queryByText('지금 실거래를 모으는 중이에요')).not.toBeInTheDocument();
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it('바로 모으기가 실패하면(다시 조회해도 하나도 못 모음) "하루 안에" 대신 "내일 새벽 2시에 다시 시도해요" — 다시 부르지 않는다', async () => {
+    api.postComplexMarketPriceCollection.mockResolvedValue(result({ status: 'FAILED', done: 0, calls: 1, failedCode: '30' }));
+    api.getComplexMarketPrices.mockImplementation(async () => (api.postComplexMarketPriceCollection.mock.calls.length > 0 ? failed : notTried));
+    renderMarket();
+    expect(await descriptionLine('내일 새벽 2시에 다시 시도해요 · 마지막 시도 2026-12-08')).toBeInTheDocument();
+    expect(screen.getByText('시세를 아직 불러오지 못했어요')).toBeInTheDocument();
+    expect(screen.queryByText(/하루 안에|매일 새벽|지금 실거래를/)).not.toBeInTheDocument();
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it('부를 수 없으면(그 시군구에 호실 없음 403 · 10분 안에 시도해 건너뜀) 시도 전 안내에 다음 수집 시각 — "다음 수집은 내일 새벽 2시예요"', async () => {
+    for (const answer of [
+      () => api.postComplexMarketPriceCollection.mockRejectedValue(Object.assign(new Error('forbidden'), { response: { status: 403 } })),
+      () => api.postComplexMarketPriceCollection.mockResolvedValue(result({ status: 'SKIPPED', reason: 'RECENTLY_TRIED', planned: 0, done: 0, calls: 0 })),
+    ]) {
+      vi.clearAllMocks();
+      answer();
+      api.getComplexMarketPrices.mockResolvedValue(notTried);
+      renderMarket();
+      expect(await screen.findByText('다음 수집은 내일 새벽 2시예요. 그때 다시 열어 주세요.', {}, FIRST_RENDER)).toBeInTheDocument();
+      expect(screen.getByText('이 단지의 실거래를 모으는 중이에요')).toBeInTheDocument();
+      expect(screen.queryByText(/하루 안에|지금 실거래를/)).not.toBeInTheDocument();
+      expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+      cleanup();
+    }
+  });
+
+  it('다 모았거나(READY) 일부라도 모았으면 부르지 않는다 — 일부 모음의 "N개월 기준" 줄도 "나머지는 내일 새벽 2시에 채워요"', async () => {
+    renderMarket();
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    cleanup();
+    const partial = withNext({
+      ...ready({ dealType: 'SALE' }),
+      collectionStatus: 'COLLECTING',
+      jobId: 'job-1',
+      collectionProgress: progress({ collectedMonths: 8, notTriedMonths: 5 }),
+      monthly: ready({ dealType: 'SALE' }).monthly.map((row) => ({ ...row, collected: true })),
+    });
+    api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => (dealType === 'JEONSE' ? ready({ dealType }) : partial));
+    renderMarket();
+    expect(await descriptionLine('최근 13개월 중 8개월 기준 · 나머지는 내일 새벽 2시에 채워요')).toBeInTheDocument();
+    expect(api.postComplexMarketPriceCollection).not.toHaveBeenCalled();
   });
 });

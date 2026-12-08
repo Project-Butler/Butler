@@ -9,9 +9,11 @@ import { signAccessToken } from '../../../src/domains/auth/service.js';
 import { prisma } from '../../../src/platform/prismaClient.js';
 import { formatCollectionLog } from '../../../src/domains/marketPrices/controller.js';
 import { roadKeyOf } from '../../../src/domains/marketPrices/linkComplex.js';
-import { retentionMonths } from '../../../src/domains/marketPrices/months.js';
+import { nextScheduledRunAt, retentionMonths } from '../../../src/domains/marketPrices/months.js';
 import {
   BACKFILL_JOB_TYPE,
+  COLLECT_NOW_JOB_TYPE,
+  COLLECT_NOW_RETRY_AFTER_MS,
   REFRESH_MIN_AGE_MS,
   REFRESH_MONTHS,
   REQUEST_TIMEOUT_MS,
@@ -19,6 +21,7 @@ import {
 } from '../../../src/domains/marketPrices/marketPriceRules.js';
 import { normalizeItem, parseRtmsXml } from '../../../src/domains/marketPrices/rtmsProvider.js';
 import { collectMarketPrices, loadLinkIndex, rebuildSigunguLinks, relinkSigungu } from '../../../src/domains/marketPrices/service/collect.js';
+import { collectComplexNow } from '../../../src/domains/marketPrices/service/collectNow.js';
 import { findComplexMarketPrices, findRegionMarketPrices } from '../../../src/domains/marketPrices/service/prices.js';
 import { JUNGGYE_GREEN_LINES, JUNGGYE_GREEN_XML } from './fixtures/junggyeGreenTrades.js';
 import { EMPTY_XML, KEY_ERROR_XML, RENT_ITEMS, TRADE_ITEMS, wrapResponse } from './fixtures/rtmsResponses.js';
@@ -34,6 +37,12 @@ const tradeItems = TRADE_ITEMS.map(toNowon);
 const otherBuilding = toNowon(RENT_ITEMS[1]).replace('<roadnmbonbun>00345</roadnmbonbun>', '<roadnmbonbun>00347</roadnmbonbun>');
 const rentItems = [...RENT_ITEMS.map(toNowon), otherBuilding];
 const deal = (kind, xml) => normalizeItem(kind, parseRtmsXml(wrapResponse([xml])).items[0]);
+// COLLECTING 의 collectionProgress 에서 다음 수집 시각(12/8)을 떼어 본다 — 응답하는 순간의 시계로 계산하므로 칸 모양만 확인하고 나머지를 비교한다
+const withoutNext = (progress) => {
+  const { nextCollectionAt, ...rest } = progress;
+  assert.match(nextCollectionAt, /^\d{4}-\d{2}-\d{2}T17:00:00\.000Z$/); // 한국 시간 02:00
+  return rest;
+};
 const [TRIZIUM, JUGONG5, HELIO] = tradeItems.map((xml) => deal('TRADE', xml));
 const HYUNDAI1 = deal('RENT', rentItems[2]); // 지번 "413-1"
 const HANGANG = deal('RENT', rentItems[0]); // 한강극동 — 처음엔 우리 단지 아님
@@ -676,7 +685,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
           assert.equal(res.status, 200);
           const { data } = await res.json();
           assert.equal(data.collectionStatus, 'COLLECTING');
-          return data.collectionProgress;
+          return withoutNext(data.collectionProgress);
         };
         const before = await progressOf();
         assert.deepEqual([before.failedMonths, before.lastErrorCode], [1, '30']);
@@ -789,7 +798,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       // 1) 한 번도 안 시도함
       const untried = await regionPrices(dong, 'SALE');
       assert.equal(untried.data.collectionStatus, 'COLLECTING');
-      assert.deepEqual(untried.data.collectionProgress, { requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null });
+      assert.deepEqual(withoutNext(untried.data.collectionProgress), { requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null });
 
       // 2) 모두 성공 전 — 시간 한도로 최근 몇 묶음만(실패 없음)
       const partial = await collectMarketPrices({ sigunguCodes: [sgg], fetchImpl, now: tick, budgetMs: REQUEST_TIMEOUT_MS + 3000 });
@@ -798,7 +807,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       assert.ok(tradeDone >= 1 && tradeDone < 13, String(tradeDone));
       const inProgress = await regionPrices(dong, 'SALE');
       assert.equal(inProgress.data.collectionStatus, 'COLLECTING');
-      assert.deepEqual(inProgress.data.collectionProgress, {
+      assert.deepEqual(withoutNext(inProgress.data.collectionProgress), {
         requiredMonths: 13, collectedMonths: tradeDone, failedMonths: 0, notTriedMonths: 13 - tradeDone, lastAttemptedAt: await lastAttemptOf(sgg, 'TRADE'), lastFailedAt: null, lastErrorCode: null,
       });
 
@@ -810,7 +819,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       assert.equal(failed.data.collectionStatus, 'COLLECTING');
       // 키 오류(30)라 키 모양이 붙는다(#233) — FAKE_KEY 그대로(20자, 공백 · 따옴표 · % 없음, 16진수 아님)
       const noMark = { hadWhitespace: false, hadQuotes: false, hadPercent: false };
-      assert.deepEqual(failed.data.collectionProgress, {
+      assert.deepEqual(withoutNext(failed.data.collectionProgress), {
         requiredMonths: 13, collectedMonths: 12, failedMonths: 1, notTriedMonths: 0, lastAttemptedAt: await lastAttemptOf(sgg, 'TRADE'), lastFailedAt: await lastFailureOf(sgg, 'TRADE'), lastErrorCode: '30',
         keyShape: { rawLength: FAKE_KEY.length, cleanedLength: FAKE_KEY.length, ...noMark, cleanedIsHex: false },
       });
@@ -857,7 +866,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       for (const dealType of ['SALE', 'JEONSE', 'MONTHLY']) {
         const { data, text } = await regionPrices(dong, dealType);
         assert.equal(data.collectionStatus, 'COLLECTING');
-        const { lastAttemptedAt, lastFailedAt, ...counts } = data.collectionProgress;
+        const { lastAttemptedAt, lastFailedAt, ...counts } = withoutNext(data.collectionProgress);
         // NO_KEY 라 키 모양이 붙는다 — 키가 없으니 길이 0 · 모두 false(#233)
         assert.deepEqual(counts, {
           requiredMonths: 13, collectedMonths: 0, failedMonths: 13, notTriedMonths: 0, lastErrorCode: 'NO_KEY',
@@ -867,6 +876,227 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
         assert.equal(lastFailedAt, lastAttemptedAt); // 모든 달이 실패만 — 마지막 실패 = 마지막 시도
         assertNoLeak(text, dealType);
       }
+    });
+  });
+
+  describe('새 지역 바로 모으기 — POST …/complexes/:complexId/collect (12/8)', () => {
+    // 원천은 모두 가짜(fetchImpl). HTTP 로 부르는 경우(자격 · 건너뜀)는 원천까지 가지 않아야 하므로 키를 비워 둔다 — 잘못 가더라도 NO_KEY 로 부르지 않는다
+    const originalKey = process.env.DATA_GO_KR_SERVICE_KEY;
+    const restoreKey = () => {
+      if (originalKey === undefined) delete process.env.DATA_GO_KR_SERVICE_KEY;
+      else process.env.DATA_GO_KR_SERVICE_KEY = originalKey;
+    };
+    after(restoreKey);
+    const MINUTE = 60 * 1000;
+    const post = (user, complexId) =>
+      fetch(`${origin}/api/v1/market-prices/complexes/${complexId}/collect`, {
+        method: 'POST',
+        headers: { ...(user ? { Cookie: `access_token=${signAccessToken(user)}` } : {}), 'X-Requested-With': 'butler-web' },
+      });
+    // 아직 아무도 모으지 않은 시군구의 법정동(다른 테스트는 1 · 3 · 4 · 5 로 시작하는 곳을 쓴다)
+    const pickFreshDong = async () => {
+      const collected = new Set((await prisma.marketCollection.findMany({ distinct: ['sigunguCode'], select: { sigunguCode: true } })).map((row) => row.sigunguCode));
+      const regions = await prisma.region.findMany({ where: { id: { startsWith: '2' } }, select: { id: true }, orderBy: { id: 'asc' }, take: 2000 });
+      const region = regions.find((row) => !collected.has(row.id.slice(0, 5)) && !sigungus.has(row.id.slice(0, 5)));
+      sigungus.add(region.id.slice(0, 5));
+      return region.id;
+    };
+    // 호실 하나를 가진 임대인(활성 소유 — 인증 전) — ownership 은 fixture.cleanup 이 단지와 함께 지운다
+    const ownerOf = async (complex, { unitNo = '1001', ...ownership } = {}) => {
+      const user = await fixture.createUser('LANDLORD');
+      userIds.push(user.id);
+      const property = await prisma.property.create({ data: { complexId: complex.id, buildingNo: '101', unitNo } });
+      await prisma.ownership.create({ data: { propertyId: property.id, userId: user.id, ...ownership } });
+      return user;
+    };
+    const freshRegion = async () => {
+      const dong = await pickFreshDong();
+      const complex = await fixture.createComplex({ name: '시세 테스트 바로 모으기', regionId: dong });
+      return { dong, sgg: dong.slice(0, 5), complex, owner: await ownerOf(complex) };
+    };
+    // 가짜 원천: 부른 것을 "종류 달(YYYYMM)" 로 센다. 2026-10 에 고정 응답(매매 4건 중 해제 1 · 전월세 8건), 나머지 달은 0건.
+    // fail: 그 "종류 달" 이면 키 오류(30) 또는 시간 초과(TIMEOUT). hold: 그 "종류 달" 은 두 번째 요청이 올 때까지 기다린다(동시 저장 만들기)
+    const sourceFor = (sgg, { fail = {}, hold } = {}) => {
+      const asked = [];
+      const toSgg = (xml) => xml.replaceAll(SGG, sgg);
+      let arrivals = 0;
+      let releaseHold;
+      const held = new Promise((resolve) => {
+        releaseHold = resolve;
+      });
+      let markFirstCall;
+      const firstCall = new Promise((resolve) => {
+        markFirstCall = resolve;
+      });
+      const fetchImpl = async (url) => {
+        const params = new URL(url).searchParams;
+        const kind = url.includes('RTMSDataSvcAptTradeDev') ? 'TRADE' : 'RENT';
+        const key = `${kind} ${params.get('DEAL_YMD')}`;
+        asked.push(key);
+        markFirstCall();
+        if (fail[key] === 'TIMEOUT') throw new DOMException('timeout', 'TimeoutError');
+        if (fail[key] === '30') return { ok: true, status: 200, headers: new Headers(), text: async () => KEY_ERROR_XML };
+        if (key === hold) {
+          arrivals += 1;
+          if (arrivals >= 2) releaseHold();
+          await Promise.race([held, new Promise((resolve) => setTimeout(resolve, 5000))]);
+        }
+        const xml = params.get('DEAL_YMD') === '202610' ? wrapResponse((kind === 'TRADE' ? tradeItems : rentItems).map(toSgg)) : EMPTY_XML;
+        return { ok: true, status: 200, headers: new Headers(), text: async () => xml };
+      };
+      return { fetchImpl, asked, firstCall };
+    };
+    const jobsOf = (sgg) => prisma.job.findMany({ where: { type: COLLECT_NOW_JOB_TYPE, payload: { path: ['sigunguCode'], equals: sgg } }, orderBy: { createdAt: 'asc' } });
+
+    test('처음 보는 시군구: 조회가 COLLECTING(모은 달 0 · 다음 수집 시각) → 그 자리에서 13개월 × 매매 · 전월세(이번 달 · 매매부터) → 대기 작업 끝 · 조회 READY', async () => {
+      const { sgg, complex, owner } = await freshRegion();
+      process.env.DATA_GO_KR_SERVICE_KEY = 'TEST-ONLY-fake-key';
+      const before = await findComplexMarketPrices(owner, complex.id, { dealType: 'SALE' });
+      assert.equal(before.collectionStatus, 'COLLECTING');
+      assert.equal(before.collectionProgress.collectedMonths, 0);
+      const nextAt = Date.parse(before.collectionProgress.nextCollectionAt);
+      assert.ok(nextAt > Date.now() && nextAt - Date.now() <= 24 * HOUR && new Date(nextAt).getUTCHours() === 17); // 다음 한국 시간 02:00
+
+      const { fetchImpl, asked } = sourceFor(sgg);
+      const start = Date.now() + 1000; // 조회가 만든 대기 작업보다 뒤
+      const result = await collectComplexNow(owner, complex.id, { fetchImpl, now: () => start });
+      const months = retentionMonths(new Date(start));
+      assert.deepEqual(
+        [result.sigunguCode, result.status, result.reason, result.planned, result.done, result.calls, result.failedCode],
+        [sgg, 'COLLECTED', null, 26, 26, 26, null],
+      );
+      assert.equal(result.nextCollectionAt, nextScheduledRunAt(new Date(start)).toISOString());
+      const ymd = (month) => month.replace('-', '');
+      assert.deepEqual(asked.slice(0, 3), [`TRADE ${ymd(months[12])}`, `RENT ${ymd(months[12])}`, `TRADE ${ymd(months[11])}`]);
+      assert.equal(await prisma.marketCollection.count({ where: { sigunguCode: sgg, collectedAt: { not: null } } }), 26);
+      assert.equal(await prisma.marketDeal.count({ where: { sigunguCode: sgg } }), 3 + 7); // 매매 4건 중 해제 1건 빼고 + 전월세 7건
+      const [job] = await jobsOf(sgg);
+      assert.deepEqual([job.status, job.requestedById, job.payload, job.lockedAt], ['SUCCEEDED', owner.id, { sigunguCode: sgg, complexId: complex.id }, null]);
+      assert.equal((await prisma.job.findUnique({ where: { id: before.jobId } })).status, 'SUCCEEDED'); // 조회가 만든 대기 작업
+      const after = await findComplexMarketPrices(owner, complex.id, { dealType: 'SALE' });
+      assert.equal(after.collectionStatus, 'READY');
+      restoreKey();
+    });
+
+    test('이미 모으는 중인 시군구(보관 기간에 모은 달이 있다): 받지 않는다 — 200 SKIPPED ALREADY_COLLECTING, 원천 · 기록 그대로', async () => {
+      delete process.env.DATA_GO_KR_SERVICE_KEY;
+      const owner = await ownerOf(complexes.road, { unitNo: '2001' }); // 노원구(앞 테스트들이 모아 둠)
+      const before = await prisma.marketCollection.findMany({ where: { sigunguCode: SGG }, orderBy: { id: 'asc' } });
+      const res = await post(owner, complexes.road.id);
+      assert.equal(res.status, 200);
+      const { data } = await res.json();
+      assert.deepEqual([data.sigunguCode, data.status, data.reason, data.planned, data.done, data.calls], [SGG, 'SKIPPED', 'ALREADY_COLLECTING', 0, 0, 0]);
+      assert.match(data.nextCollectionAt, /T17:00:00\.000Z$/);
+      assert.deepEqual(await prisma.marketCollection.findMany({ where: { sigunguCode: SGG }, orderBy: { id: 'asc' } }), before);
+      assert.equal((await jobsOf(SGG)).length, 0); // 시도 기록도 남기지 않는다
+      restoreKey();
+    });
+
+    test('자격: 로그인 필요(401), 없는 단지 404, 그 시군구에 활성 소유가 없으면 403(임차인 · 다른 구 임대인 · 끝난 소유 · 인증 취소)', async () => {
+      delete process.env.DATA_GO_KR_SERVICE_KEY;
+      const { sgg, complex } = await freshRegion();
+      assert.equal((await post(null, complex.id)).status, 401);
+      const notFound = await post(landlord, '00000000-0000-4000-8000-00000000abcd');
+      assert.deepEqual([notFound.status, (await notFound.json()).error.code], [404, 'COMPLEX_NOT_FOUND']);
+      const otherSigunguOwner = await ownerOf(complexes.road, { unitNo: '2002' }); // 노원구에만 호실
+      const ended = await ownerOf(complex, { unitNo: '1002', endedAt: new Date() });
+      const revoked = await ownerOf(complex, { unitNo: '1003', verificationStatus: 'REVOKED' });
+      for (const [label, user] of [['임차인', tenant], ['호실 없는 임대인', landlord], ['다른 구 임대인', otherSigunguOwner], ['끝난 소유', ended], ['인증 취소', revoked]]) {
+        const res = await post(user, complex.id);
+        assert.equal(res.status, 403, label);
+        assert.equal((await res.json()).error.code, 'MARKET_PRICE_COLLECT_FORBIDDEN', label);
+      }
+      assert.equal(await prisma.marketCollection.count({ where: { sigunguCode: sgg } }), 0);
+      assert.equal((await jobsOf(sgg)).length, 0);
+      restoreKey();
+    });
+
+    test('10분 안 재시도 막기: 첫 실패에서 멈추고(원천 1번), 10분 안에는 누가 불러도 건너뜀(원천 0번) · 정기 실행이 10분 안에 시도했어도 건너뜀 · 10분이 지나면 다시 받는다', async () => {
+      const { sgg, complex, owner } = await freshRegion();
+      const neighbor = await ownerOf(complex, { unitNo: '1004' }); // 같은 단지의 다른 임대인
+      process.env.DATA_GO_KR_SERVICE_KEY = 'TEST-ONLY-fake-key';
+      const start = Date.now();
+      const currentMonth = retentionMonths(new Date(start))[12].replace('-', '');
+      const failing = sourceFor(sgg, { fail: { [`TRADE ${currentMonth}`]: '30' } });
+      const first = await collectComplexNow(owner, complex.id, { fetchImpl: failing.fetchImpl, now: () => start });
+      assert.deepEqual([first.status, first.done, first.calls, first.failedCode], ['FAILED', 0, 1, '30']);
+      assert.deepEqual(failing.asked, [`TRADE ${currentMonth}`]); // 26묶음을 다 두드리지 않는다
+      const [failedJob] = await jobsOf(sgg);
+      assert.deepEqual([failedJob.status, failedJob.error], ['FAILED', { code: '30' }]);
+
+      const healthy = sourceFor(sgg);
+      for (const [user, at] of [[owner, start + MINUTE], [neighbor, start + COLLECT_NOW_RETRY_AFTER_MS - 1000]]) {
+        const skipped = await collectComplexNow(user, complex.id, { fetchImpl: healthy.fetchImpl, now: () => at });
+        assert.deepEqual([skipped.status, skipped.reason, skipped.calls], ['SKIPPED', 'RECENTLY_TRIED', 0]);
+      }
+      assert.equal(healthy.asked.length, 0);
+      assert.equal((await jobsOf(sgg)).length, 1); // 건너뛴 시도는 기록하지 않는다
+
+      // 10분이 지나면 다시 받는다 — 단, 그사이 정기 실행이 그 시군구 묶음을 시도했으면(attemptedAt) 그로부터 10분 안은 건너뜀
+      const retryAt = start + COLLECT_NOW_RETRY_AFTER_MS;
+      await prisma.marketCollection.create({ data: { sigunguCode: sgg, yearMonth: '2026-01', dealKind: 'RENT', status: 'FAILED', lastErrorCode: '04', attemptedAt: new Date(retryAt - 5 * MINUTE) } });
+      const byCron = await collectComplexNow(owner, complex.id, { fetchImpl: healthy.fetchImpl, now: () => retryAt });
+      assert.deepEqual([byCron.status, byCron.reason], ['SKIPPED', 'RECENTLY_TRIED']);
+      const later = await collectComplexNow(owner, complex.id, { fetchImpl: healthy.fetchImpl, now: () => retryAt + 5 * MINUTE });
+      assert.deepEqual([later.status, later.done, later.calls], ['COLLECTED', 26, 26]);
+      restoreKey();
+    });
+
+    test('동시에 두 번 불러도 한 번만 받고(나머지 RECENTLY_TRIED), 정기 실행과 같은 묶음을 동시에 저장해도 두 벌이 남지 않는다(묶음 잠금)', async () => {
+      process.env.DATA_GO_KR_SERVICE_KEY = 'TEST-ONLY-fake-key';
+      // ① 바로 모으기 둘이 동시에 — 시군구 잠금 안의 시도 기록으로 하나만
+      const one = await freshRegion();
+      const neighbor = await ownerOf(one.complex, { unitNo: '1005' });
+      const source = sourceFor(one.sgg);
+      const start = Date.now();
+      const both = await Promise.all([one.owner, neighbor].map((user) => collectComplexNow(user, one.complex.id, { fetchImpl: source.fetchImpl, now: () => start })));
+      assert.deepEqual(both.map((r) => `${r.status} ${r.reason}`).sort(), ['COLLECTED null', 'SKIPPED RECENTLY_TRIED']);
+      assert.equal(source.asked.length, 26);
+      assert.equal(await prisma.marketDeal.count({ where: { sigunguCode: one.sgg } }), 3 + 7);
+      assert.equal((await jobsOf(one.sgg)).length, 1);
+
+      // ② 바로 모으기와 정기 실행이 같은 묶음(2026-10 매매 — 거래 3건)을 받아 둘 다 받은 뒤 동시에 저장 — 뒤에 온 쪽이 앞쪽 커밋을 기다렸다가 지우고 넣는다
+      const two = await freshRegion();
+      const racing = sourceFor(two.sgg, { hold: 'TRADE 202610' });
+      const at = Date.now();
+      // 정기 실행은 바로 모으기가 시도 기록을 쓰고 받기 시작한 뒤에 시작한다 — 정기 실행이 먼저 한 묶음을 시도하면 바로 모으기는 10분 규칙으로 건너뛴다(그것도 맞는 동작)
+      const userRun = collectComplexNow(two.owner, two.complex.id, { fetchImpl: racing.fetchImpl, now: () => at });
+      await racing.firstCall;
+      const [byUser, cron] = await Promise.all([userRun, collectMarketPrices({ sigunguCodes: [two.sgg], fetchImpl: racing.fetchImpl, now: () => at })]);
+      assert.equal(racing.asked.filter((key) => key === 'TRADE 202610').length, 2); // 둘 다 받았다
+      assert.deepEqual([byUser.status, cron.failed], ['COLLECTED', 0]); // 정기 실행은 바로 모으기가 먼저 저장한 달을 건너뛸 수 있다(그 달은 이미 모음)
+      assert.equal(await prisma.marketDeal.count({ where: { sigunguCode: two.sgg, dealKind: 'TRADE', contractYearMonth: '2026-10' } }), 3); // 6 이 아니다
+      assert.equal(await prisma.marketDeal.count({ where: { sigunguCode: two.sgg } }), 3 + 7);
+      assert.equal(await prisma.marketCollection.count({ where: { sigunguCode: two.sgg } }), 26);
+      restoreKey();
+    });
+
+    test('받다가 실패하면 멈추고 이미 받은 달은 남긴다 — 실패한 묶음의 예전 거래는 지우지 않는다, 조회는 모은 달만큼(COLLECTING · 일부)', async () => {
+      const { sgg, complex, owner } = await freshRegion();
+      process.env.DATA_GO_KR_SERVICE_KEY = 'TEST-ONLY-fake-key';
+      const start = Date.now() + 1000;
+      const months = retentionMonths(new Date(start));
+      const failMonth = months[11]; // 지난달 — 이번 달 매매 · 전월세, 지난달 매매까지 받고 지난달 전월세에서 시간 초과
+      // 지난달 전월세에 기록 없이 남은 예전 거래 한 건
+      const old = await prisma.marketDeal.create({
+        data: {
+          dealKind: 'RENT', dealType: 'JEONSE', sigunguCode: sgg, contractYearMonth: failMonth, aptName: '바로 모으기 예전 거래',
+          exclusiveArea: 59.9, contractDate: new Date(`${failMonth}-05T00:00:00Z`), deposit: 300_000_000n, collectedAt: new Date(start - 30 * 24 * HOUR),
+        },
+      });
+      const slept = [];
+      const source = sourceFor(sgg, { fail: { [`RENT ${failMonth.replace('-', '')}`]: 'TIMEOUT' } });
+      const result = await collectComplexNow(owner, complex.id, { fetchImpl: source.fetchImpl, now: () => start, sleep: async (ms) => slept.push(ms) });
+      assert.deepEqual([result.status, result.done, result.calls, result.failedCode], ['FAILED', 3, 5, 'TIMEOUT']); // 3 + 실패 묶음 2번(다시 시도 한 번)
+      assert.equal(slept.length, 1);
+      const failedRow = await prisma.marketCollection.findUnique({ where: { sigunguCode_yearMonth_dealKind: { sigunguCode: sgg, yearMonth: failMonth, dealKind: 'RENT' } } });
+      assert.deepEqual([failedRow.status, failedRow.lastErrorCode, failedRow.collectedAt], ['FAILED', 'TIMEOUT', null]);
+      assert.deepEqual((await prisma.marketDeal.findMany({ where: { sigunguCode: sgg }, select: { id: true } })).map((row) => row.id), [old.id]); // 예전 거래 그대로
+      assert.equal(await prisma.marketCollection.count({ where: { sigunguCode: sgg, collectedAt: { not: null } } }), 3);
+      const prices = await findComplexMarketPrices(owner, complex.id, { dealType: 'SALE' }, { now: new Date(start) });
+      assert.equal(prices.collectionStatus, 'COLLECTING');
+      assert.deepEqual([prices.collectionProgress.collectedMonths, prices.collectionProgress.failedMonths], [2, 0]); // 매매: 이번 달 · 지난달 받음
+      restoreKey();
     });
   });
 

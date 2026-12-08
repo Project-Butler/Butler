@@ -8,7 +8,7 @@ import {
   RUN_BUDGET_MS,
   WAITING_FIRST_BUDGET_SHARE,
 } from '../../../../src/domains/marketPrices/marketPriceRules.js';
-import { retentionMonths } from '../../../../src/domains/marketPrices/months.js';
+import { nextScheduledRunAt, retentionMonths } from '../../../../src/domains/marketPrices/months.js';
 import { createTaskQueue, planCollectionTasks, planRelink, runRelink } from '../../../../src/domains/marketPrices/service/collect.js';
 
 const NOW = Date.parse('2026-11-17T03:00:00Z'); // 한국 시간 11/17 12:00
@@ -67,6 +67,15 @@ describe('수집 할 일 고르기', () => {
       assert.deepEqual(refreshMonthsAt(iso), expected);
     });
   }
+
+  test('다음 정기 실행 시각 = 다음 한국 시간 02:00 — 02:00 앞이면 그날, 지났거나 정확히 그때면 다음 날(달 · 해 경계 포함)', () => {
+    const next = (iso) => nextScheduledRunAt(new Date(iso)).toISOString();
+    assert.equal(next('2026-12-08T05:00:00Z'), '2026-12-08T17:00:00.000Z'); // 한국 12/8 14:00 → 12/9 02:00
+    assert.equal(next('2026-12-08T16:30:00Z'), '2026-12-08T17:00:00.000Z'); // 한국 12/9 01:30 → 그날 02:00
+    assert.equal(next('2026-12-08T17:00:00Z'), '2026-12-09T17:00:00.000Z'); // 정확히 02:00 → 다음 날
+    assert.equal(next('2026-12-31T15:30:00Z'), '2026-12-31T17:00:00.000Z'); // 한국 1/1 00:30 → 1/1 02:00
+    assert.equal(next('2026-12-31T10:00:00Z'), '2026-12-31T17:00:00.000Z'); // 한국 12/31 19:00 → 1/1 02:00
+  });
 
   test('채우기가 다시 모으기보다 먼저, 그 안에서 오래 안 시도한 묶음부터(실패한 묶음은 시도 시각 기준)', () => {
     const collected = months.flatMap((month) => ['TRADE', 'RENT'].map((kind) => done('11710', month, kind, { collectedAgo: 2 * REFRESH_MIN_AGE_MS })));

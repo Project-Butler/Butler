@@ -1,5 +1,6 @@
 // 국토교통부 실거래가 API 받기 · 읽기. **외부 호출은 이 파일에서만**(CLAUDE.md 3절 5번, 시세 계획서 1절).
 // 요청 경로(사용자가 시세를 볼 때)에서는 부르지 않는다 — 정기 실행(cron)과 로컬 확인 도구만 부른다.
+// 예외 하나(12/8): 새 지역 바로 모으기(service/collectNow.js — 보관 기간에 모은 달이 없는 시군구, 시군구마다 10분에 한 번). 규칙 · 이유는 marketPriceRules.js
 // 키(DATA_GO_KR_SERVICE_KEY)는 정리한 뒤(normalizeServiceKey) 요청 주소에만 넣고, 주소 · 키를 오류 메시지 · 로그에 남기지 않는다.
 // 밖으로 내보내는 것은 키 모양(serviceKeyShape — 길이 · 참/거짓)뿐이다.
 // XML 은 라이브러리 없이 읽는다(뉴스 RSS 와 같은 방식). 칸 이름은 활용 가이드 PDF(docs-b/rtms/) 기준.

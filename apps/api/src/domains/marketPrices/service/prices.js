@@ -11,7 +11,7 @@ import { AppError } from '../../../platform/AppError.js';
 import { prisma } from '../../../platform/prismaClient.js';
 import { isUuid } from '../../../platform/uuid.js';
 import { DEAL_TYPES, KEEP_MONTHS, KEY_SHAPE_ERROR_CODES, RECENT_DEALS, SOURCE, areaRange, safeErrorCode } from '../marketPriceRules.js';
-import { firstDayOf, isYearMonth, kstDate, kstYearMonth, lastDayOf, retentionMonths, shiftYearMonth, yearMonthsBetween } from '../months.js';
+import { firstDayOf, isYearMonth, kstDate, kstYearMonth, lastDayOf, nextScheduledRunAt, retentionMonths, shiftYearMonth, yearMonthsBetween } from '../months.js';
 // 키 모양(길이 · 참/거짓)만 계산하는 순수 함수 — 요청 경로에서 원천을 부르지는 않는다
 import { serviceKeyShape } from '../rtmsProvider.js';
 import { ensureBackfillJob } from './backfillJobs.js';
@@ -214,7 +214,8 @@ const buildPrices = async ({ user, scope, complexId, legalDongCode, sigunguCode,
   if (missing.length > 0 || !coverage.lastCollectedAt) {
     const jobId = await ensureBackfillJob(user.id, sigunguCode);
     // 진행은 요청 기간이 아니라 보관 기간 전체 기준(정기 실행이 채우는 단위). READY 응답에는 이 칸이 없다(규격 모양 그대로)
-    const collectionProgress = await loadCollectionProgress(sigunguCode, kind, keepMonths);
+    // nextCollectionAt(12/8) = 다음 정기 실행 시각(ISO) — 화면이 "하루 안에" 대신 "다음 수집은 내일 새벽 2시예요" 처럼 적는다(규칙 파일 SCHEDULE.kstTime)
+    const collectionProgress = { ...(await loadCollectionProgress(sigunguCode, kind, keepMonths)), nextCollectionAt: nextScheduledRunAt(now).toISOString() };
     const collecting = { ...common, coveredFromYearMonth: null, collectionStatus: 'COLLECTING', jobId, collectionProgress };
     // 요청 기간에 모은 달이 하나도 없으면 지금(#268) 그대로
     const months = yearMonthsBetween(query.from, query.to);

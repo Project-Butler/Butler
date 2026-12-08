@@ -133,6 +133,7 @@ export { getCommunityProfile } from './apis/community/getCommunityProfile';
 export { putCommunityProfile } from './apis/community/putCommunityProfile';
 export { getComplexMarketPrices } from './apis/marketPrices/getComplexMarketPrices';
 export { getRegionMarketPrices } from './apis/marketPrices/getRegionMarketPrices';
+export { postComplexMarketPriceCollection } from './apis/marketPrices/postComplexMarketPriceCollection';
 
 export { postTenantInvitation } from './apis/tenantInvitations/postTenantInvitation';
 export { getTenantInvitationList } from './apis/tenantInvitations/getTenantInvitationList';

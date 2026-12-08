@@ -86,6 +86,17 @@ export const hasActiveOwnershipInRegion = async (userId, legalDongCode) => {
   return count > 0;
 };
 
+// 플랫폼에 생기면 교체: 계약에 없는 함수. 시세 "새 지역 바로 모으기" 자격(12/8, marketPrices/service/collectNow.js).
+// 이 사용자가 이 시군구(법정동 앞 5자리)에 활성 소유 관계(endedAt null, 인증 취소 아님)를 하나라도 가졌는가 — 미인증 · 만료여도 된다.
+// 기준은 위 커뮤니티 읽기 자격 · 시세 정기 실행 대상(listAllOwnedLegalDongCodes 의 앞 5자리)과 같다
+export const hasActiveOwnershipInSigungu = async (userId, sigunguCode) => {
+  if (!isUuid(userId) || !/^\d{5}$/.test(sigunguCode ?? '')) return false;
+  const count = await prisma.ownership.count({
+    where: { userId, endedAt: null, ...NOT_REVOKED, property: { complex: { regionId: { startsWith: sigunguCode } } } },
+  });
+  return count > 0;
+};
+
 // 플랫폼에 생기면 교체: 계약에 없는 미들웨어. 커뮤니티 읽기 경로(글 · 투표 목록 · 상세, 뉴스)에 authGuard 뒤에 건다.
 // 그 법정동에 호실을 등록한 사람만 읽는다. 아니면 403 COMMUNITY_REGION_OWNER_REQUIRED.
 // 본문 · 댓글 · 투표 선택지 · 결과는 여기를 지나도 인증이 있어야 응답에 들어간다(서비스가 잠근다).

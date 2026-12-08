@@ -6,7 +6,7 @@
 // 그 시트가 다른 앱 시트(BottomSheet)와 달리 X · [취소] · Esc · 바깥 · 저장(신고 · 건물 고르기) 뒤에 내려가지 않고 바로 사라지거나, 보내는 중 바깥을 누르면 닫힘 ·
 // 뉴스에 "우리 단지" 카드가 남거나, 단지 기사가 PC 처럼 "우리 지역" 맨 위(최대 3건 · 칩은 날짜 줄 앞 · 같은 주소는 한 번)에 오지 않음.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -31,6 +31,7 @@ const api = vi.hoisted(() => ({
   getCommunityNewsList: vi.fn(),
   getCommunityComplexNewsList: vi.fn(),
   getComplexMarketPrices: vi.fn(),
+  postComplexMarketPriceCollection: vi.fn(),
   // 위 막대 말풍선(안 읽은 대화 수, docs/19 A0)
   getThreadList: vi.fn(async () => ({ data: [], meta: { page: 1, size: 100, total: 0, hasNext: false } })),
   getNotificationUnreadCount: vi.fn(),
@@ -147,6 +148,8 @@ beforeEach(() => {
   api.getCommunityNewsList.mockResolvedValue(page([]));
   api.getCommunityComplexNewsList.mockResolvedValue(page([]));
   api.getComplexMarketPrices.mockResolvedValue(MARKET_COLLECTING);
+  // 하나도 못 모은 단지를 열면 바로 모으기(12/8)를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
+  api.postComplexMarketPriceCollection.mockResolvedValue({ sigunguCode: '11710', status: 'SKIPPED', reason: 'ALREADY_COLLECTING', planned: 0, done: 0, calls: 0, failedCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z', elapsedMs: 3 });
   api.getNotificationUnreadCount.mockResolvedValue({ count: 0 });
 });
 
@@ -377,11 +380,11 @@ describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 �
     expectFailed(await noteOf('시세를 아직 불러오지 못했어요'));
   });
 
-  it('시세 탭 · 아직 시도 전: 11/17 문구 그대로("하루 안에 채워집니다")', async () => {
+  it('시세 탭 · 아직 시도 전 · 다음 수집 시각 없음(이전 서버): "매일 새벽에 모아요"', async () => {
     api.getComplexMarketPrices.mockResolvedValue(NOT_TRIED);
     renderAt('/landlord/community/market');
     const note = await noteOf('이 단지의 실거래를 모으는 중이에요');
-    expect(note).toHaveTextContent('이 단지의 실거래를 모으는 중이에요하루 안에 채워집니다. 그때 다시 열어 주세요.');
+    expect(note).toHaveTextContent('이 단지의 실거래를 모으는 중이에요매일 새벽에 모아요. 그때 다시 열어 주세요.');
     expect(note.textContent).not.toMatch(/개월을 모았어요|불러오지 못했어요|마지막 시도/);
   });
 
@@ -401,7 +404,7 @@ describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 �
     api.getComplexMarketPrices.mockResolvedValue(NOT_TRIED);
     renderAt('/landlord/community/briefing');
     const market = await marketSection();
-    const note = await noteOf('실거래를 모으는 중이에요. 하루 안에 채워집니다', market);
+    const note = await noteOf('실거래를 모으는 중이에요. 매일 새벽에 모아요', market);
     expect(note).toHaveAttribute('role', 'status');
     expect(market.textContent).not.toMatch(/개월을 모았어요|불러오지 못했어요|마지막 시도/);
   });
@@ -411,7 +414,7 @@ describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 �
   it.each([
     ['일부 모음', PARTIAL, '시세를 모으는 중이에요', expectPartial],
     ['하나도 못 모음 + 실패', FAILED, '시세를 아직 불러오지 못했어요', expectFailed],
-    ['아직 시도 전', NOT_TRIED, '실거래를 모으는 중이에요. 하루 안에 채워집니다', (note) => expect(note).toHaveAttribute('role', 'status')],
+    ['아직 시도 전', NOT_TRIED, '실거래를 모으는 중이에요. 매일 새벽에 모아요', (note) => expect(note).toHaveAttribute('role', 'status')],
   ])('브리핑 최근 거래 카드 · 모으는 중(%s)이면 시세 카드와 같은 안내 — "최근 거래가 없습니다" 없음', async (_, prices, title, expectNote) => {
     api.getComplexMarketPrices.mockResolvedValue(prices);
     renderAt('/landlord/community/briefing');
@@ -986,5 +989,51 @@ describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 
     renderAt('/landlord/community/market');
     expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(document.querySelector('[data-area-mix]')).toBeNull();
+  });
+});
+
+describe('앱 커뮤니티: 새 지역 바로 모으기 · 다음 수집 시각(12/8) — PC 와 같은 훅 · 문구', () => {
+  const NEXT = '2099-01-01T17:00:00.000Z'; // 한국 1/2 02:00 — 시계를 고정하지 않아도 같은 글
+  const notTried = {
+    ...MARKET_COLLECTING,
+    collectionProgress: { requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null, nextCollectionAt: NEXT },
+  };
+  const noteOf = async (title, scope = document.body) => (await within(scope).findByText(title, {}, FIRST_RENDER)).closest('p');
+  const pendingPost = () =>
+    api.postComplexMarketPriceCollection.mockReturnValue(
+      new Promise(() => {}), // 끝나지 않는 요청 — 기다리는 동안의 모양만 본다
+    );
+
+  it('시세 탭: 하나도 못 모은 단지면 "지금 실거래를 모으는 중이에요" 두 줄(읽어 주는 status) — 바로 모으기 한 번', async () => {
+    pendingPost();
+    api.getComplexMarketPrices.mockResolvedValue(notTried);
+    renderAt('/landlord/community/market');
+    const note = await noteOf('지금 실거래를 모으는 중이에요');
+    expect(note).toHaveAttribute('role', 'status');
+    expect(note).toHaveTextContent('지금 실거래를 모으는 중이에요처음 여는 지역이라 바로 모으고 있어요. 30초쯤 걸려요');
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledWith({ complexId: 'complex-1' });
+  });
+
+  it('브리핑: 시세 카드 · 최근 거래 카드가 같은 안내, 바로 모으기는 한 번', async () => {
+    pendingPost();
+    api.getComplexMarketPrices.mockResolvedValue(notTried);
+    renderAt('/landlord/community/briefing');
+    const market = await screen.findByRole('region', { name: '시세' }, FIRST_RENDER);
+    const deals = await screen.findByRole('region', { name: '최근 거래' }, FIRST_RENDER);
+    const marketNote = await noteOf('지금 실거래를 모으는 중이에요', market);
+    expect((await noteOf('지금 실거래를 모으는 중이에요', deals)).textContent).toBe(marketNote.textContent);
+    expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
+  });
+
+  it('건너뛰었으면(이미 시도) 시도 전 안내에 다음 수집 시각 — 시세 탭 "다음 수집은 1월 2일 새벽 2시예요" · 브리핑 한 줄', async () => {
+    api.getComplexMarketPrices.mockResolvedValue(notTried);
+    renderAt('/landlord/community/market');
+    const note = await noteOf('이 단지의 실거래를 모으는 중이에요');
+    expect(note).toHaveTextContent('이 단지의 실거래를 모으는 중이에요다음 수집은 1월 2일 새벽 2시예요. 그때 다시 열어 주세요.');
+    cleanup();
+    renderAt('/landlord/community/briefing');
+    const market = await screen.findByRole('region', { name: '시세' }, FIRST_RENDER);
+    expect(await noteOf('실거래를 모으는 중이에요. 다음 수집은 1월 2일 새벽 2시예요', market)).toHaveAttribute('role', 'status');
   });
 });

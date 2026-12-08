@@ -2,6 +2,7 @@ import { sendData } from '../../platform/respond.js';
 import { KEY_SHAPE_ERROR_CODES } from './marketPriceRules.js';
 import { serviceKeyShape } from './rtmsProvider.js';
 import { collectMarketPrices } from './service/collect.js';
+import { collectComplexNow } from './service/collectNow.js';
 import { findComplexMarketPrices, findRegionMarketPrices } from './service/prices.js';
 
 // GET /api/v1/market-prices/complexes/:complexId?dealType=SALE&areaMin=&areaMax=&fromYearMonth=&toYearMonth=
@@ -17,6 +18,23 @@ export const getComplexMarketPrices = async (req, res, next) => {
 export const getRegionMarketPrices = async (req, res, next) => {
   try {
     sendData(res, await findRegionMarketPrices(req.user, req.params.legalDongCode, req.query));
+  } catch (error) {
+    next(error);
+  }
+};
+
+// 바로 모으기 결과 한 줄(console.info, 12/8) — 정기 실행 로그와 같은 이유(배포 로그에서 원천 실패 코드를 보려고). 받지 않은 SKIPPED 는 남기지 않는다.
+// 칸은 우리가 만든 값(시군구 5자리 · 상태 · 건수 · 시간)과 safeErrorCode 를 거친 코드뿐 — 요청 주소 · 키 · 사용자는 없다
+const COLLECT_NOW_LOGGED_FIELDS = ['sigunguCode', 'status', 'planned', 'done', 'calls', 'failedCode', 'elapsedMs'];
+export const formatCollectNowLog = (result) =>
+  `[market-prices] collect-now ${JSON.stringify(Object.fromEntries(COLLECT_NOW_LOGGED_FIELDS.map((field) => [field, result[field]])))}`;
+
+// POST /api/v1/market-prices/complexes/:complexId/collect — 새 지역 바로 모으기(규칙 파일 "새 지역 바로 모으기"). 최대 25초 남짓 걸린다
+export const postComplexMarketPriceCollection = async (req, res, next) => {
+  try {
+    const result = await collectComplexNow(req.user, req.params.complexId);
+    if (result.status !== 'SKIPPED') console.info(formatCollectNowLog(result));
+    sendData(res, result);
   } catch (error) {
     next(error);
   }
