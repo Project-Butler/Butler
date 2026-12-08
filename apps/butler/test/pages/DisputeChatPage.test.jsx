@@ -95,6 +95,8 @@ describe('DisputeChatPage', () => {
 
     // 답변을 기다리는 동안: 질문을 먼저 보여주고, 보내기 버튼을 막는다.
     expect(screen.getByText(/비슷한 사례를 찾고 답변을 쓰고 있어요/)).toBeInTheDocument();
+    // 걸리는 시간은 모델 혼잡에 따라 크게 달라서 약속하지 않는다(#411).
+    expect(screen.queryByText(/초 안팎/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '답변 작성 중' })).toBeDisabled();
     // React Query는 mutationFn에 두 번째 인자(context)를 넘기므로 첫 인자만 본다.
     expect(api.postDisputeChat.mock.calls[0][0]).toEqual({ message: '세입자가 이사를 안 나가요' });
