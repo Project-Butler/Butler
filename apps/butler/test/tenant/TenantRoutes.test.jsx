@@ -18,6 +18,9 @@ const api = vi.hoisted(() => ({
   getNotificationUnreadCount: vi.fn(),
   // 위 막대 말풍선(#305)이 대화 목록으로 안 읽은 대화 수를 센다.
   getThreadList: vi.fn(async () => ({ data: [], meta: {} })),
+  // 내 정보(#428)의 알림 받기. 자세한 동작은 TenantMyInfo.test.jsx.
+  getNotificationPreference: vi.fn(async () => ({ webPushEnabled: true, mutedTypes: [] })),
+  patchNotificationPreference: vi.fn(),
 }));
 vi.mock('@butler/api-client', () => api);
 
@@ -113,9 +116,16 @@ describe('임차인 앱 틀', () => {
 });
 
 describe('임차인 앱: 준비 중 자리 · 내 정보', () => {
-  it.each(['/tenant/settings', '/tenant/no-such-page'])('%s 은 앱 셸 안의 "준비 중"이다', (path) => {
-    renderAt(path);
+  it('없는 주소는 앱 셸 안의 "준비 중"이다', () => {
+    renderAt('/tenant/no-such-page');
     expect(within(screen.getByRole('main')).getByRole('region', { name: '준비 중' })).toBeInTheDocument();
+  });
+
+  it('내 정보는 준비 중이 아니라 내 정보 화면이다(#428)', async () => {
+    renderAt('/tenant/settings');
+    expect(screen.getByRole('heading', { name: '내 정보' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '준비 중' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('switch', { name: '수리 요청 알림' })).toBeInTheDocument();
   });
 
   it('수리 요청 탭은 준비 중이 아니라 수리 요청 목록이다', async () => {
