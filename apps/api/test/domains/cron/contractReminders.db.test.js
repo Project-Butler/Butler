@@ -117,6 +117,38 @@ describe('계약 일정 알림 정기 작업', { skip: dbTestSkip }, () => {
     assert.deepEqual(await typesFor(newTenant.user), ['CONTRACT_EXPIRING_SOON', 'RENEWAL_NOTICE_DEADLINE_SOON']);
   });
 
+  // #430: 계약에 연결된 임차인에게도 만료 임박 알림을 보낸다.
+  const connectTenant = async (contract) => {
+    const tenant = await fixture.createUser('TENANT');
+    await prisma.contract.update({ where: { id: contract.id }, data: { tenantId: tenant.id } });
+    return tenant;
+  };
+
+  test('연결된 임차인은 만료 임박 알림만 한 번 받는다(통지 기한·월세 입금일은 임대인만)', async () => {
+    const { user, contract } = await createContract();
+    const tenant = await connectTenant(contract);
+    await run('2027-06-25'); // 통지 구간 안 · 입금일
+    assert.deepEqual(await typesFor(tenant), []);
+
+    await run('2027-09-23'); // 만료 120일 이하 · 마감 D7
+    await run('2027-09-23');
+    assert.deepEqual(await typesFor(tenant), ['CONTRACT_EXPIRING_SOON']);
+    assert.ok((await typesFor(user)).includes('CONTRACT_EXPIRING_SOON'), '임대인 알림도 그대로 간다');
+
+    const [row] = await prisma.notification.findMany({ where: { userId: tenant.id } });
+    assert.equal(row.link, `/contracts/${contract.id}`);
+    assert.match(row.body, /^살고 계신 /);
+  });
+
+  test('임차인이 계약 만료 알림을 끄면 임차인에게만 안 가고 임대인에게는 간다', async () => {
+    const { user, contract } = await createContract();
+    const tenant = await connectTenant(contract);
+    await prisma.notificationPreference.create({ data: { userId: tenant.id, mutedTypes: ['CONTRACT_EXPIRING_SOON'] } });
+    await run('2027-09-25');
+    assert.deepEqual(await typesFor(tenant), []);
+    assert.ok((await typesFor(user)).includes('CONTRACT_EXPIRING_SOON'));
+  });
+
   test('해지한 계약과 끝난 소유 관계는 읽지 않는다', async () => {
     const terminated = await createContract();
     await prisma.contract.update({ where: { id: terminated.contract.id }, data: { terminatedOn: day('2027-01-01') } });

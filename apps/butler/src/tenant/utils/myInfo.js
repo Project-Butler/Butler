@@ -2,8 +2,8 @@
 // 임대인 앱 내 정보(landlord/app/utils/scheduleView.js · myInfoView.js)와 같은 규칙을 여기에 둔다.
 
 // 알림 받기 토글 → 끌 알림 type(notification-preferences 의 mutedTypes).
-// 임차인이 지금 받는 알림은 수리 요청 상태 변경(처리 시작·완료·취소, platform/ticketRules.js)뿐이다.
-// 계약 만료 알림은 아직 임대인에게만 가서(domains/cron/contractReminders.js) 임차인 발송을 만든 뒤에 토글을 더한다.
+// 임차인이 받는 알림: 수리 요청 상태 변경(처리 시작·완료·취소, platform/ticketRules.js)과
+// 계약 만료 임박(종료 120일 전, domains/cron/contractReminders.js, #430).
 export const TENANT_NOTIFICATION_TOGGLES = [
   {
     key: 'ticketStatus',
@@ -11,6 +11,7 @@ export const TENANT_NOTIFICATION_TOGGLES = [
     description: '처리가 시작되거나 완료·취소될 때',
     types: ['TICKET_STATUS_CHANGED'],
   },
+  { key: 'contractEnd', label: '계약 만료', description: '계약이 끝나기 전에 알려 드려요', types: ['CONTRACT_EXPIRING_SOON'] },
 ];
 
 // 토글의 type 중 하나라도 꺼져 있으면 꺼진 것으로 본다(켜면 모두 켠다).
