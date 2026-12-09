@@ -370,7 +370,7 @@ export const HouseLogTimeline = ({
             </>
           )}
 
-          {/* 점(같은 날은 묶음). 누르는 영역 40px, 보이는 점 16px. */}
+          {/* 점(같은 날은 묶음). 누르는 영역 40px, 보이는 점 16px. 오늘 세로선 위에 그려 숫자가 선에 가리지 않게 한다(#426). */}
           {groups.map((group) => {
             const isOpen = group.key === openKey;
             const [first] = group.items;
@@ -387,7 +387,7 @@ export const HouseLogTimeline = ({
                 aria-haspopup="dialog"
                 aria-expanded={isOpen}
                 onClick={() => toggle(group.key)}
-                className="group absolute top-1/2 z-10 -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full outline-none"
+                className="group absolute top-1/2 z-[25] -ml-5 -mt-5 flex h-10 w-10 items-center justify-center rounded-full outline-none"
                 style={{ left: `${pct(group.date)}%` }}
               >
                 <span

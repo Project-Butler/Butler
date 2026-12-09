@@ -21,9 +21,9 @@ describe('PastContractSegments 이름표 (#426)', () => {
     expect(label).toHaveTextContent('정민 · 만료');
   });
 
-  it('칸 시작에 숫자 묶음 점이 있으면 이름표를 숫자 오른쪽(left-6)에서 시작한다', () => {
+  it('칸 시작에 숫자 묶음 점이 있으면 이름표를 숫자 오른쪽(left-8)에서 시작한다', () => {
     renderSegments({ countDotPercents: [toPercent('2023-11-15', axis)] });
-    expect(screen.getByTestId('past-segment-label')).toHaveClass('left-6');
+    expect(screen.getByTestId('past-segment-label')).toHaveClass('left-8');
   });
 
   it('숫자 묶음 점이 칸 시작에서 멀면 그대로(left-1)', () => {

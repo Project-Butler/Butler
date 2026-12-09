@@ -67,7 +67,7 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
             {segment.showLabel && (
               <span
                 className={`pointer-events-none absolute bottom-full right-2 mb-1 flex h-[1.25em] flex-wrap overflow-hidden leading-tight text-ink-2 ${
-                  countDotPercents.some((percent) => Math.abs(percent - left) <= COUNT_DOT_NEAR_PERCENT) ? 'left-6' : 'left-1'
+                  countDotPercents.some((percent) => Math.abs(percent - left) <= COUNT_DOT_NEAR_PERCENT) ? 'left-8' : 'left-1'
                 } ${style.label}`}
                 data-testid="past-segment-label"
               >
