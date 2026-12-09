@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Badge } from '@butler/ui';
 import { AlertTriangle, ArrowRight, CalendarRange, Check } from 'lucide-react';
 import { PastContractSegments, VACANCY_STYLE } from '../PastContractSegments/PastContractSegments';
@@ -52,35 +52,48 @@ const dotLabel = (group) => {
 
 // 축 위·아래 이름표. align: 'center'(기본) · 'start'(왼쪽 끝에서 오른쪽으로) · 'end'(오른쪽 끝에서 왼쪽으로)
 const ALIGN_CLASS = { center: '-translate-x-1/2 text-center', start: 'text-left', end: '-translate-x-full text-right' };
-const Flag = ({ percent, align = 'center', className = '', top, children }) => (
-  <div className={`absolute whitespace-nowrap text-sub leading-tight ${ALIGN_CLASS[align]} ${className}`} style={{ left: `${percent}%`, top }}>
+const Flag = ({ percent, align = 'center', className = '', top, style, children, ...rest }) => (
+  <div className={`absolute whitespace-nowrap text-sub leading-tight ${ALIGN_CLASS[align]} ${className}`} style={{ left: `${percent}%`, top, ...style }} {...rest}>
     {children}
   </div>
 );
-const edgeAlign = (percent) => (percent < 6 ? 'start' : percent > 94 ? 'end' : 'center');
-// 글자 겹침 정리(#426). 축 위 %로 어림한다(축 폭 약 600px 기준).
-// - 통지 기간 시작·마감이 이만큼 안이면 이름표 하나로 묶는다.
-const NOTICE_MERGE_PERCENT = 15;
-// - 축 아래 계약 시작·만료 글자가 '오늘' 이름표와 이만큼 안이면 점 반대쪽으로 붙인다.
-const TODAY_LABEL_GAP_PERCENT = 13;
-// - 연도 눈금 글자는 지난 계약 시작 글자와 겹치면 뺀다(가운데 맞춤이면 양쪽 9%, 끝 맞춤이면 글자가 뻗는 쪽 15%).
-const TICK_LABEL_GAP_PERCENT = 9;
-const TICK_EDGE_LABEL_GAP_PERCENT = 15;
-const isTickNearLabel = (tickPercent, labelPercent) => {
-  const align = edgeAlign(labelPercent);
-  if (align === 'start') return tickPercent > labelPercent - TICK_LABEL_GAP_PERCENT && tickPercent - labelPercent < TICK_EDGE_LABEL_GAP_PERCENT;
-  if (align === 'end') return tickPercent < labelPercent + TICK_LABEL_GAP_PERCENT && labelPercent - tickPercent < TICK_EDGE_LABEL_GAP_PERCENT;
-  return Math.abs(tickPercent - labelPercent) < TICK_LABEL_GAP_PERCENT;
+// 글자 겹침 정리(#426). 규칙은 축의 실제 폭(px)으로 정한다. 창이 좁아도 글자 폭은 그대로라 %로 정하면 다시 붙는다.
+// 값은 1440 화면(축 약 648px)에서 맞춘 거리다. 축 폭을 아직 모르면(첫 그리기·테스트) 그 폭으로 본다.
+export const DEFAULT_AXIS_WIDTH = 648;
+const GAP_PX = {
+  edge: 39, // 축 끝에서 이만큼 안의 글자는 끝 맞춤
+  noticeMerge: 97, // 통지 기간 시작·마감이 이만큼 안이면 이름표 하나로 묶는다
+  todayLabel: 84, // 축 아래 계약 시작·만료 글자가 '오늘'과 이만큼 안이면 '오늘' 반대쪽으로 붙인다
+  tickLabel: 58, // 연도 눈금 글자와 다른 글자(가운데 맞춤) 사이
+  tickEdgeLabel: 97, // 끝 맞춤 글자가 뻗는 쪽
+  todayEdgeLabel: 104, // '오늘'이 계약 시작·만료 글자와 이만큼 안이면 반대쪽으로 뻗는다(양쪽이면 '오늘'만)
+  topFlagToday: 58, // 위쪽 이름표가 오늘과 이만큼 안이면 '오늘'을 축 아래로
+  noticeEnd: 65, // 통지 마감이 오른쪽 끝에서 이만큼 안이면 왼쪽으로 뻗는다
 };
-// - 축 아래 '오늘' 이름표는 끝에 붙은 계약 시작·만료 글자와 가까우면 그 반대쪽으로 뻗는다.
-//   양쪽 다 가까우면 날짜를 빼고 '오늘'만 둔다.
-const TODAY_EDGE_LABEL_GAP_PERCENT = 16;
-// 오늘 이름표가 축 아래에 있고 가까우면 오늘의 반대쪽으로 붙인다. 양 끝은 끝 맞춤을 지킨다.
-const alignAwayFromToday = (percent, todayPercent, isTodayBelow) => {
-  const edge = edgeAlign(percent);
-  if (edge !== 'center' || !isTodayBelow || Math.abs(percent - todayPercent) >= TODAY_LABEL_GAP_PERCENT) return edge;
-  return todayPercent > percent ? 'end' : 'start';
+// 연도 눈금 사이 최소 거리(글자 약 47px + 여백).
+export const TICK_MIN_GAP_PX = 60;
+// 화면에서 잰 글자끼리 최소 거리. 이보다 가까우면 눈금 글자를 숨기고, '오늘'은 한 줄 아래로 내린다.
+const LABEL_MIN_GAP_PX = 8;
+const makeRules = (axisWidth) => {
+  const gap = (key) => (GAP_PX[key] / axisWidth) * 100;
+  const edgeAlign = (percent) => (percent < gap('edge') ? 'start' : percent > 100 - gap('edge') ? 'end' : 'center');
+  // 연도 눈금 글자는 지난 계약 시작 글자와 겹치면 뺀다(끝 맞춤이면 글자가 뻗는 쪽을 더 넓게).
+  const isTickNearLabel = (tickPercent, labelPercent) => {
+    const align = edgeAlign(labelPercent);
+    if (align === 'start') return tickPercent > labelPercent - gap('tickLabel') && tickPercent - labelPercent < gap('tickEdgeLabel');
+    if (align === 'end') return tickPercent < labelPercent + gap('tickLabel') && labelPercent - tickPercent < gap('tickEdgeLabel');
+    return Math.abs(tickPercent - labelPercent) < gap('tickLabel');
+  };
+  // 오늘 이름표가 축 아래에 있고 가까우면 오늘의 반대쪽으로 붙인다. 양 끝은 끝 맞춤을 지킨다.
+  const alignAwayFromToday = (percent, todayPercent, isTodayBelow) => {
+    const edge = edgeAlign(percent);
+    if (edge !== 'center' || !isTodayBelow || Math.abs(percent - todayPercent) >= gap('todayLabel')) return edge;
+    return todayPercent > percent ? 'end' : 'start';
+  };
+  return { gap, edgeAlign, isTickNearLabel, alignAwayFromToday };
 };
+const rectsTouch = (a, b) => a.left < b.right + LABEL_MIN_GAP_PX && b.left < a.right + LABEL_MIN_GAP_PX && a.top < b.bottom && b.top < a.bottom;
+const rectsTouchX = (a, b) => a.left < b.right + LABEL_MIN_GAP_PX && b.left < a.right + LABEL_MIN_GAP_PX;
 
 // 한 호실 계약 타임라인 카드(U-15, H-25~H-27·H-30·H-34·H-39).
 // - 계약 막대(지난 부분 채움)·오늘 세로선·통지 기간 빗금·마감 빨간 선·기록·계약 점.
@@ -116,6 +129,23 @@ export const HouseLogTimeline = ({
   const [openKey, setOpenKey] = useState(null);
   const dotRefs = useRef(new Map());
   const anchorRef = useRef(null);
+  // 축 폭을 재 둔다(창 크기가 바뀌면 다시). 글자 겹침 규칙이 이 폭으로 정해진다.
+  const axisRef = useRef(null);
+  const [axisWidth, setAxisWidth] = useState(0);
+  // 빈 상태 안내(가운데 큰 알약)와 가로로 겹치면 '오늘' 이름표를 축 아래로 내린다. 가로만 보니 내려도 답이 같다.
+  const [isTodayUnderPill, setIsTodayUnderPill] = useState(false);
+  useLayoutEffect(() => {
+    const node = axisRef.current;
+    if (!node) return undefined;
+    const update = () => setAxisWidth(Math.round(node.getBoundingClientRect().width));
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const width = axisWidth > 0 ? axisWidth : DEFAULT_AXIS_WIDTH;
+  const { gap, edgeAlign, isTickNearLabel, alignAwayFromToday } = makeRules(width);
 
   const pct = (date) => toPercent(date, axis);
   // 지난 계약 칸(지금 계약이 있으면 그 시작 앞까지).
@@ -127,7 +157,7 @@ export const HouseLogTimeline = ({
   const isRenewal = nextKind === 'RENEWAL';
   const status = endedOn ? null : lapsedContract ? { tone: 'warning', label: '만료 · 갱신 확인' } : getTimelineStatus({ current, nextKind, renewalNotice: notice });
   const daysToEnd = current ? formatDday(daysBetween(today, current.endDate)) : null;
-  const ticks = computeTicks(axis);
+  const ticks = computeTicks(axis, { minStepPercent: (TICK_MIN_GAP_PX / width) * 100 });
   const showEmpty = !current && !endedOn;
   // 통지 기간은 계약 응답의 renewalNotice가 있을 때만(진행 중·시작 전 계약, 소유가 살아 있을 때).
   const noticeWindow = current && notice ? notice : null;
@@ -173,21 +203,49 @@ export const HouseLogTimeline = ({
     ...(noticeWindow && !isRenewal ? [pct(noticeWindow.windowStart), pct(noticeWindow.deadline)] : []),
     ...(band ? [pct(band.end)] : []),
   ];
-  const isTodayLabelBelow = topFlagPercents.some((percent) => Math.abs(percent - todayPercent) < 9);
-  const isNoticeMerged = Boolean(noticeWindow) && pct(noticeWindow.deadline) - pct(noticeWindow.windowStart) < NOTICE_MERGE_PERCENT;
+  const isTodayLabelBelow = (showEmpty && isTodayUnderPill) || topFlagPercents.some((percent) => Math.abs(percent - todayPercent) < gap('topFlagToday'));
+  const isNoticeMerged = Boolean(noticeWindow) && pct(noticeWindow.deadline) - pct(noticeWindow.windowStart) < gap('noticeMerge');
   // 숫자 묶음(기록 2건 이상) 점 자리. 지난 계약 이름표가 숫자 오른쪽에서 시작하게 넘긴다.
   const countDotPercents = groups.filter((group) => group.items.length > 1).map((group) => pct(group.date));
   const pastStartPercent = past.length > 0 ? pct(past[0].startDate) : null;
   // 축 아래 '오늘' 이름표가 뻗는 쪽: 'end'(왼쪽으로) · 'start'(오른쪽으로) · 'center'.
-  let todayLabelAlign = todayPercent > 94 ? 'end' : todayPercent < 6 ? 'start' : 'center';
+  let todayLabelAlign = edgeAlign(todayPercent);
   let isTodayLabelShort = false;
   if (todayLabelAlign === 'center' && isTodayLabelBelow && current) {
-    const isNearStart = currentStart < todayPercent && todayPercent - currentStart < TODAY_EDGE_LABEL_GAP_PERCENT;
-    const isNearEnd = currentEnd > todayPercent && currentEnd - todayPercent < TODAY_EDGE_LABEL_GAP_PERCENT;
+    const isNearStart = currentStart < todayPercent && todayPercent - currentStart < gap('todayEdgeLabel');
+    const isNearEnd = currentEnd > todayPercent && currentEnd - todayPercent < gap('todayEdgeLabel');
     if (isNearStart && isNearEnd) isTodayLabelShort = true;
     else if (isNearEnd && edgeAlign(currentEnd) === 'end') todayLabelAlign = 'end';
     else if (isNearStart && edgeAlign(currentStart) === 'start') todayLabelAlign = 'start';
   }
+
+  // 그린 뒤 화면에서 글자 자리를 재서 마지막으로 정리한다(규칙으로 못 거른 겹침).
+  // - 축 아래 다른 글자와 8px 안으로 붙는 연도 눈금은 글자를 숨긴다(자리는 남겨 다시 재도 같은 답).
+  // - 축 아래로 내려간 '오늘'이 계약 시작·만료 글자와 붙으면 한 줄 더 아래로 내린다(세로선이 이어진다).
+  const [hiddenTickDates, setHiddenTickDates] = useState('');
+  const [isTodayLow, setIsTodayLow] = useState(false);
+  useLayoutEffect(() => {
+    const node = axisRef.current;
+    if (!node) return;
+    const measured = [...node.querySelectorAll('[data-axis-label]')]
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0);
+    const tickLabels = measured.filter(({ element }) => element.dataset.axisLabel === 'tick');
+    const otherLabels = measured.filter(({ element }) => element.dataset.axisLabel !== 'tick');
+    const todayRect = node.querySelector('[data-today-label]')?.getBoundingClientRect();
+    const hasToday = Boolean(todayRect && todayRect.width > 0);
+    const nextHidden = tickLabels
+      .filter(({ rect }) => otherLabels.some((other) => rectsTouch(rect, other.rect)) || (hasToday && rectsTouch(rect, todayRect)))
+      .map(({ element }) => element.dataset.date)
+      .join(',');
+    const nextLow = hasToday && isTodayLabelBelow && otherLabels.some((other) => rectsTouchX(todayRect, other.rect));
+    const pillRect = node.querySelector('[data-empty-pill]')?.getBoundingClientRect();
+    const nextUnderPill = hasToday && Boolean(pillRect) && rectsTouchX(todayRect, pillRect);
+    if (nextUnderPill !== isTodayUnderPill) setIsTodayUnderPill(nextUnderPill);
+    if (nextHidden !== hiddenTickDates) setHiddenTickDates(nextHidden);
+    if (nextLow !== isTodayLow) setIsTodayLow(nextLow);
+  }, [width, axis, today, past, current, groups, isTodayLabelBelow, hiddenTickDates, isTodayLow, isTodayUnderPill]);
+  const hiddenTickSet = new Set(hiddenTickDates ? hiddenTickDates.split(',') : []);
 
   return (
     <section className="rounded-card bg-surface-2 p-6" aria-label="계약 타임라인">
@@ -215,10 +273,10 @@ export const HouseLogTimeline = ({
         </div>
       </div>
 
-      <div className="relative mx-2 mb-16 mt-16" data-testid="timeline-axis">
+      <div ref={axisRef} className="relative mx-2 mb-16 mt-16" data-testid="timeline-axis">
         {/* 축 위 이름표: 통지 기간 시작·마감, 내 소유 시작, 이전 소유 기간 */}
         {noticeWindow && !isRenewal && isNoticeMerged && (
-          <Flag percent={pct(noticeWindow.deadline)} top={flagTop} align={pct(noticeWindow.deadline) > 90 ? 'end' : 'center'} className="text-warn-ink">
+          <Flag percent={pct(noticeWindow.deadline)} top={flagTop} align={pct(noticeWindow.deadline) > 100 - gap('noticeEnd') ? 'end' : 'center'} className="text-warn-ink">
             통지 기간
             <br />
             <b className="font-num">
@@ -233,7 +291,7 @@ export const HouseLogTimeline = ({
               <br />
               <b className="font-num">{noticeWindow.windowStart.slice(5)}</b>
             </Flag>
-            <Flag percent={pct(noticeWindow.deadline)} top={flagTop} align={pct(noticeWindow.deadline) > 90 ? 'end' : 'start'} className="pl-2 text-crit-ink">
+            <Flag percent={pct(noticeWindow.deadline)} top={flagTop} align={pct(noticeWindow.deadline) > 100 - gap('noticeEnd') ? 'end' : 'start'} className="pl-2 text-crit-ink">
               통지 마감
               <br />
               <b className="font-num">{noticeWindow.deadline.slice(5)}</b>
@@ -348,8 +406,14 @@ export const HouseLogTimeline = ({
 
           {/* 오늘 */}
           {isTodayInAxis ? (
-            <div className="pointer-events-none absolute -bottom-3 -top-3 z-20 w-0.5 bg-ink" style={{ left: `${todayPercent}%` }} data-testid="today-line">
+            <div
+              className={`pointer-events-none absolute -top-3 z-20 w-0.5 bg-ink ${isTodayLow ? '-bottom-[38px]' : '-bottom-3'}`}
+              style={{ left: `${todayPercent}%` }}
+              data-testid="today-line"
+              data-low={isTodayLow || undefined}
+            >
               <span
+                data-today-label
                 className={`absolute ${isTodayLabelBelow ? '-bottom-6' : '-top-6'} whitespace-nowrap rounded-md bg-ink px-2 text-chip font-bold text-surface ${
                   todayLabelAlign === 'end' ? 'right-0' : todayLabelAlign === 'start' ? 'left-0' : 'left-1/2 -translate-x-1/2'
                 }`}
@@ -359,9 +423,11 @@ export const HouseLogTimeline = ({
             </div>
           ) : (
             <span
-              className={`pointer-events-none absolute -top-9 whitespace-nowrap rounded-md border border-dash bg-surface px-2 text-chip font-semibold text-ink-2 ${
+              // 지난 계약 이름표와 같은 줄에 놓이지 않게 위쪽 이름표 줄에 둔다(소유가 끝난 호실은 그 줄이 비어 있다, #426).
+              className={`pointer-events-none absolute whitespace-nowrap rounded-md border border-dash bg-surface px-2 text-chip font-semibold text-ink-2 ${
                 today > axis.end ? 'right-0' : 'left-0'
               }`}
+              style={{ top: flagTop }}
               data-testid="today-outside"
             >
               {today > axis.end ? `오늘 ${today.slice(5)} →` : `← 오늘 ${today.slice(5)}`}
@@ -371,7 +437,7 @@ export const HouseLogTimeline = ({
 
         {/* 계약 없음 안내 */}
         {showEmpty && lapsedContract && (
-          <div className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-warn/40 bg-surface py-1 pl-4 pr-1 text-body text-warn-ink">
+          <div data-empty-pill className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-warn/40 bg-surface py-1 pl-4 pr-1 text-body text-warn-ink">
             계약 만료일({lapsedContract.endDate})이 지났어요 · 통지 기록이 없으면 같은 조건 2년 갱신으로 봐요
             <button type="button" onClick={onRenewLapsed} className="inline-flex h-10 items-center gap-1 rounded-full px-3 font-semibold text-accent-strong hover:bg-accent-soft">
               갱신 계약 등록
@@ -380,7 +446,7 @@ export const HouseLogTimeline = ({
           </div>
         )}
         {showEmpty && !lapsedContract && (
-          <div className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-dash bg-surface py-1 pl-4 pr-1 text-body text-ink-2">
+          <div data-empty-pill className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-dash bg-surface py-1 pl-4 pr-1 text-body text-ink-2">
             {isVerificationLost
               ? '다시 인증하면 계약이 보여요'
               : canRegisterContract
@@ -395,35 +461,43 @@ export const HouseLogTimeline = ({
 
         {/* 축 아래 눈금·계약 시작·만료 이름표 */}
         {ticks
-          .filter((tick) => !current || (Math.abs(tick.percent - currentStart) > 6 && Math.abs(tick.percent - currentEnd) > 6))
-          .filter((tick) => !isTodayLabelBelow || Math.abs(tick.percent - todayPercent) > 6)
-          .filter((tick) => terminatedPercents.every((percent) => Math.abs(tick.percent - percent) >= TICK_LABEL_GAP_PERCENT))
+          .filter((tick) => !current || (Math.abs(tick.percent - currentStart) > gap('edge') && Math.abs(tick.percent - currentEnd) > gap('edge')))
+          .filter((tick) => !isTodayLabelBelow || Math.abs(tick.percent - todayPercent) > gap('edge'))
+          .filter((tick) => terminatedPercents.every((percent) => Math.abs(tick.percent - percent) >= gap('tickLabel')))
           .filter((tick) => pastStartPercent === null || !isTickNearLabel(tick.percent, pastStartPercent))
           .map((tick) => (
-            <Flag key={tick.date} percent={tick.percent} top="26px" className="font-num text-chip text-ink-3">
+            <Flag
+              key={tick.date}
+              percent={tick.percent}
+              top="26px"
+              className="font-num text-chip text-ink-3"
+              style={hiddenTickSet.has(tick.date) ? { visibility: 'hidden' } : undefined}
+              data-axis-label="tick"
+              data-date={tick.date}
+            >
               {tick.label}
             </Flag>
           ))}
         {past.length > 0 && (
-          <Flag percent={pct(past[0].startDate)} top="26px" align={edgeAlign(pct(past[0].startDate))} className="font-num text-chip text-ink-3">
+          <Flag percent={pct(past[0].startDate)} top="26px" align={edgeAlign(pct(past[0].startDate))} className="font-num text-chip text-ink-3" data-axis-label="label">
             {shownHiddenPastCount > 0 ? `그 전 계약 ${shownHiddenPastCount}건` : '지난 계약'}
             <br />
             {formatYearMonth(past[0].startDate)}
           </Flag>
         )}
         {band?.olderCount > 0 && (
-          <Flag percent={0} top="26px" align="start" className="text-chip text-ink-3">
+          <Flag percent={0} top="26px" align="start" className="text-chip text-ink-3" data-axis-label="label">
             그 전 기록 <span className="font-num">{band.olderCount}</span>건
           </Flag>
         )}
         {current && (
           <>
-            <Flag percent={currentStart} top="26px" align={alignAwayFromToday(currentStart, todayPercent, isTodayInAxis && isTodayLabelBelow)} className="font-num text-chip text-ink-3">
+            <Flag percent={currentStart} top="26px" align={alignAwayFromToday(currentStart, todayPercent, isTodayInAxis && isTodayLabelBelow)} className="font-num text-chip text-ink-3" data-axis-label="label">
               {past.length > 0 || band ? '지금 계약' : '계약 시작'}
               <br />
               {formatYearMonth(current.startDate)}
             </Flag>
-            <Flag percent={currentEnd} top="26px" align={alignAwayFromToday(currentEnd, todayPercent, isTodayInAxis && isTodayLabelBelow)} className="font-num text-chip text-ink-3">
+            <Flag percent={currentEnd} top="26px" align={alignAwayFromToday(currentEnd, todayPercent, isTodayInAxis && isTodayLabelBelow)} className="font-num text-chip text-ink-3" data-axis-label="label">
               {current.isEndingEarly ? '해지' : '만료'}
               <br />
               {formatYearMonth(current.endDate)}

@@ -26,7 +26,8 @@ const VARIANT = {
 // 이름표는 자기 칸 폭 안에서만 보인다(#426). 넘치면 상태(만료·해지)가 먼저 빠지고, 그래도 넘치면 이름을 줄임표로 줄인다.
 const LABEL_GAP_PERCENT = 8;
 const COUNT_DOT_NEAR_PERCENT = 2;
-export const PastContractSegments = ({ layout, axis, variant = 'single', onSelect, avoidPercents = [], countDotPercents = [] }) => {
+// edgeLabelPercent: 해지 날짜 글자가 축 왼쪽 끝에서 이만큼 안이면 끝에서 오른쪽으로 뻗는다(왼쪽 칸을 넘지 않게, #426).
+export const PastContractSegments = ({ layout, axis, variant = 'single', onSelect, avoidPercents = [], countDotPercents = [], edgeLabelPercent = 0 }) => {
   const [openKey, setOpenKey] = useState(null);
   if (!layout) return null;
   const pct = (date) => toPercent(date, axis);
@@ -81,7 +82,12 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
               <>
                 <span className={`pointer-events-none absolute right-0 w-[3px] rounded-sm bg-crit ${style.mark}`} data-testid="termination-mark" />
                 {!avoidPercents.some((percent) => Math.abs(percent - pct(segment.end)) < LABEL_GAP_PERCENT) && (
-                  <span className="pointer-events-none absolute right-0 top-full mt-1 translate-x-1/2 whitespace-nowrap font-num text-chip leading-none text-crit-ink">
+                  <span
+                    className={`pointer-events-none absolute right-0 top-full mt-1 whitespace-nowrap font-num text-chip leading-none text-crit-ink ${
+                      pct(segment.end) < edgeLabelPercent ? 'translate-x-full' : 'translate-x-1/2'
+                    }`}
+                    data-axis-label="label"
+                  >
                     {shortDate(contract.terminatedOn)} 해지
                   </span>
                 )}
