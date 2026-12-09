@@ -47,6 +47,10 @@ const useGetTicketCounts = ({ propertyId, category, reloadKey }, { onUnauthorize
 // 'YYYY-MM-DD HH:mm' → 'MM.DD'
 const toDotDay = (isoString) => formatTicketDateTime(isoString)?.slice(5, 10).replace('-', '.');
 
+// 요청 줄과 표 머리가 같이 쓰는 칸(#426): 그림 · 제목 · 호실/요청자 · 접수일 · 상태 · 꺾쇠.
+// 상태 칸은 폭을 정해 둬야 머리 글자와 줄이 맞는다(홈 줄의 home-ticket은 상태 칸이 auto).
+const TICKET_GRID = 'grid-cols-[40px_minmax(0,1fr)_180px_56px_96px_16px]';
+
 // 한 요청 줄(홈 수리·점검 줄과 같은 모양, design.md §7-3): 그림 · 제목/분류·방·내용 · 호실/요청자 · 접수일 · ● 상태 · 꺾쇠.
 // 줄 전체가 버튼이다. 고른 줄은 회색 면(aria-current).
 const TicketRow = ({ ticket, isSelected, onSelect }) => {
@@ -57,7 +61,7 @@ const TicketRow = ({ ticket, isSelected, onSelect }) => {
         type="button"
         aria-current={isSelected ? 'true' : undefined}
         onClick={() => onSelect(ticket.id)}
-        className={`-mx-2 grid w-[calc(100%+1rem)] grid-cols-home-ticket items-center gap-4 rounded-btn px-2 py-3 text-left outline-none transition-colors focus-visible:bg-surface-2 ${
+        className={`-mx-2 grid w-[calc(100%+1rem)] ${TICKET_GRID} items-center gap-4 rounded-btn px-2 py-3 text-left outline-none transition-colors focus-visible:bg-surface-2 ${
           isSelected ? 'bg-surface-2' : 'hover:bg-surface-2'
         }`}
       >
@@ -80,7 +84,7 @@ const TicketRow = ({ ticket, isSelected, onSelect }) => {
           </span>
           <span className="block truncate text-label text-ink-3">{getRequesterLabel(ticket)}</span>
         </span>
-        <span className="text-right font-num text-label tabular-nums text-ink-3">{toDotDay(ticket.createdAt)} 접수</span>
+        <span className="text-right font-num text-label tabular-nums text-ink-3">{toDotDay(ticket.createdAt)}</span>
         <TicketStatusText status={ticket.status} />
         <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
       </button>
@@ -217,10 +221,15 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
       />
       <div className="grid grid-cols-home items-start gap-7">
         <section aria-label="요청 목록" className="tickets-page__table-wrap min-w-0">
-          <div className="flex items-baseline gap-2 pb-2">
-            <h2 className="text-section font-bold text-ink">{segment.label}</h2>
-            {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
-            <span className="ml-auto text-body text-ink-3">최근 요청 순</span>
+          {/* 머리 줄은 표 머리(#426): 왼쪽 '상태 이름 n건', 오른쪽은 줄과 같은 칸에 칸 이름. */}
+          <div className={`grid items-end gap-4 pb-2 ${TICKET_GRID}`} data-testid="ticket-list-head">
+            <div className="col-span-2 flex items-baseline gap-2">
+              <h2 className="text-section font-bold text-ink">{segment.label}</h2>
+              {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
+            </div>
+            <span className="text-label text-ink-3">호실 · 요청자</span>
+            <span className="text-right text-label text-ink-3">접수일</span>
+            <span className="text-label text-ink-3">상태</span>
           </div>
           <TicketList
             key={`${propertyId}-${segment.key}-${category}-${reloadKey}`}
