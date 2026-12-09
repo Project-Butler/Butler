@@ -268,7 +268,7 @@ const AllHomesOverview = ({ homes, isHomesLoading, types, reloadKey, today, onNa
 // - 첫 화면: 주소에 propertyId·all이 없으면 활성 소유 호실이 1개일 때 그 집, 2개 이상이면 모든 집(?all=1)으로 바로 간다.
 //   집 고르기 화면은 없앴다(docs/24 D-03) — 왼쪽 위 호실 선택의 '전체 호실'이 모든 집 기록이다.
 //   기록 주소(/logs/:logId)·수정 팝업 주소는 늘 목록 + 상세 카드로 연다.
-// - 화면: 거르기 줄(호실·검색·유형 / 방) 아래 왼쪽(타임라인 + 월별 기록 줄) 1.95 : 오른쪽 회색 카드(앞으로 할 일 · 기록 상세) 1.
+// - 화면: 거르기 줄(호실 · [기록 추가] / 유형 · 검색) 아래 왼쪽(타임라인 + 월별 기록 줄) 1.95 : 오른쪽 회색 카드(앞으로 할 일 · 기록 상세) 1.
 //   호실은 주소(?propertyId=)에, '전체 호실'은 ?all=1로 남긴다. 유형·방·검색은 화면 안에서만.
 // - selectedLogId: /logs/:logId 로 들어온 기록(오른쪽 패널에 연다). 표에서 고르면 화면 안에서만 바꾼다.
 // - modal: 주소에 묶인 기록 팝업({ logId }는 수정, {}는 추가). onCloseModal로 닫고, 저장하면 표와 패널을 새로 고친다.
@@ -366,13 +366,17 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
   );
 
   // 기록 목록(왼쪽 아래)과 기록 상세(오른쪽 아래)는 한 집·모든 집 화면이 같이 쓴다.
+  // 머리 줄은 표 머리(#426): 왼쪽 '기록 n건', 오른쪽은 줄과 같은 칸에 칸 이름(호실·방 / 방 · 날짜 · 비용).
   const recordList = (
     <section aria-label="기록" className="logs-page__table-wrap min-w-0">
-      <div className="flex items-center gap-2">
-        <h2 className="text-section font-bold text-ink">기록</h2>
-        {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
-        <LogSearchField query={query} onQueryChange={setQuery} />
-        <span className="ml-4 shrink-0 text-body text-ink-3">최근 날짜 순</span>
+      <div className={`grid items-end gap-4 pb-2 ${showProperty ? 'grid-cols-log-all' : 'grid-cols-log'}`} data-testid="log-list-head">
+        <div className="col-span-2 flex items-baseline gap-2">
+          <h2 className="text-section font-bold text-ink">기록</h2>
+          {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
+        </div>
+        <span className="text-label text-ink-3">{showProperty ? '호실 · 방' : '방'}</span>
+        <span className="text-right text-label text-ink-3">날짜</span>
+        <span className="text-right text-label text-ink-3">비용</span>
       </div>
       <ManagementLogTable
         key={`${propertyId}-${type}-${q}-${reloadKey}`}
@@ -424,6 +428,7 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
           types={types}
           onTypesChange={setTypes}
           action={addButton}
+          search={<LogSearchField query={query} onQueryChange={setQuery} />}
         />
         {propertyId ? (
           <SingleHomeOverview

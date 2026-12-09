@@ -288,9 +288,14 @@ describe('점', () => {
 
   it('눈금은 축 길이에 따라 간격을 바꾸고 양 끝 가까운 것은 뺀다', () => {
     const ticks = computeTicks({ start: '2025-03-01', end: '2027-02-28' });
-    expect(ticks.map((tick) => tick.label)).toEqual(['2025-04', '2025-07', '2025-10', '2026-01', '2026-04', '2026-07', '2026-10', '2027-01']);
+    expect(ticks.map((tick) => tick.label)).toEqual(['2025/04', '2025/07', '2025/10', '2026/01', '2026/04', '2026/07', '2026/10', '2027/01']);
     expect(ticks.every((tick) => tick.percent >= 4 && tick.percent <= 96)).toBe(true);
-    expect(computeTicks({ start: '2021-03-01', end: '2027-02-28' }).map((tick) => tick.label)).toEqual(['2022-01', '2023-01', '2024-01', '2025-01', '2026-01']);
+    expect(computeTicks({ start: '2021-03-01', end: '2027-02-28' }).map((tick) => tick.label)).toEqual(['2022/01', '2023/01', '2024/01', '2025/01', '2026/01']);
+  });
+
+  it('눈금 사이 최소 간격(minGapPercent)보다 가까운 눈금은 뺀다(#426)', () => {
+    const ticks = computeTicks({ start: '2021-03-01', end: '2027-02-28' }, { minGapPercent: 25 });
+    expect(ticks.map((tick) => tick.label)).toEqual(['2022/01', '2024/01', '2026/01']);
   });
 });
 

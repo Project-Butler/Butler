@@ -103,6 +103,19 @@ describe('거르기 칩과 목록', () => {
     expect(vi.mocked(getTicketList)).toHaveBeenCalledWith(expect.objectContaining({ size: 1, category: 'INSPECTION' }));
   });
 
+  it('목록 머리는 표 머리: 상태 이름 n건 · 호실 · 요청자 · 접수일 · 상태, 정렬 문구 없음, 줄 날짜에 "접수"를 붙이지 않는다(#426)', async () => {
+    renderPage();
+    const row = (await screen.findByText('싱크대 아래 물이 새요')).closest('li');
+    const head = screen.getByTestId('ticket-list-head');
+    expect(within(head).getByRole('heading', { name: '처리할 요청' })).toBeInTheDocument();
+    expect([...head.children].slice(1).map((cell) => cell.textContent)).toEqual(['호실 · 요청자', '접수일', '상태']);
+    expect(screen.queryByText('최근 요청 순')).toBeNull();
+    expect(within(row).queryByText(/접수$/)).toBeNull();
+    // 머리와 줄이 같은 칸을 쓴다.
+    const grid = [...head.classList].find((name) => name.startsWith('grid-cols-'));
+    expect(within(row).getByRole('button')).toHaveClass(grid);
+  });
+
   it('[요청 등록]은 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽에 있다(#388)', async () => {
     renderPage();
     await screen.findByText('싱크대 아래 물이 새요');

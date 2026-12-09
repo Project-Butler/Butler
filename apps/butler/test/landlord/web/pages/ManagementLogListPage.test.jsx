@@ -140,14 +140,32 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
     expect(lastListParams().room).toBeUndefined();
   });
 
-  it('[기록 추가]는 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽, 검색은 기록 목록 머리에 있다(#388)', async () => {
+  it('[기록 추가]는 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽, 검색은 둘째 줄(유형 칩 줄) 오른쪽에 있다(#426)', async () => {
     renderPage({ propertyId: 'p1' });
     await screen.findByText('주방 수전 교체');
     const filters = screen.getByRole('region', { name: '기록 찾기' });
     const button = within(filters).getByRole('button', { name: '기록 추가' });
     expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('combobox', { name: '호실' }));
-    expect(within(filters).queryByRole('searchbox')).toBeNull();
-    expect(within(screen.getByRole('region', { name: '기록' })).getByRole('searchbox', { name: '검색' })).toBeInTheDocument();
+    const search = within(filters).getByRole('searchbox', { name: '검색' });
+    expect(search.closest('div.flex.gap-4')).toContainElement(within(filters).getByRole('group', { name: '유형' }));
+    expect(within(screen.getByRole('region', { name: '기록' })).queryByRole('searchbox')).toBeNull();
+  });
+
+  it('기록 머리는 표 머리: 기록 n건 · 칸 이름, 정렬 문구는 없다(#426)', async () => {
+    renderPage({ propertyId: 'p1' });
+    await screen.findByText('주방 수전 교체');
+    const head = screen.getByTestId('log-list-head');
+    expect(within(head).getByRole('heading', { name: '기록' })).toBeInTheDocument();
+    expect([...head.children].slice(1).map((cell) => cell.textContent)).toEqual(['방', '날짜', '비용']);
+    expect(head).toHaveClass('grid-cols-log');
+    expect(screen.queryByText('최근 날짜 순')).toBeNull();
+  });
+
+  it('전체 호실이면 표 머리 셋째 칸이 호실 · 방이다(#426)', async () => {
+    renderPage({ showAll: true });
+    const head = await screen.findByTestId('log-list-head');
+    expect(head).toHaveClass('grid-cols-log-all');
+    expect(head.children[1]).toHaveTextContent('호실 · 방');
   });
 
   it('검색어는 앞뒤 공백을 빼고 잠시 뒤에 보내고, ×로 지운다', async () => {

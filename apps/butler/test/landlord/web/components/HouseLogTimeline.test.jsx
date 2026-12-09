@@ -356,3 +356,67 @@ describe('지난 계약 칸(G1)', () => {
     expect(onRegisterContract).toHaveBeenCalled();
   });
 });
+
+// 글자 겹침 정리·연월 표기(#426).
+describe('글자 겹침 정리 (#426)', () => {
+  const LATER = '2026-12-09';
+  const longHistory = () => [
+    contract({ id: 'c8', startDate: '2020-03-01', endDate: '2021-12-31', status: 'EXPIRED', tenantName: '최유진', renewalNotice: null }),
+    contract({ id: 'c0', startDate: '2022-01-01', endDate: '2023-12-31', status: 'TERMINATED', terminatedOn: '2023-11-15', tenantName: '한도윤', renewalNotice: null }),
+    contract({ id: 'c9', startDate: '2023-11-16', endDate: '2025-12-31', status: 'EXPIRED', tenantName: '정민', renewalNotice: null }),
+    contract({
+      id: 'c1',
+      startDate: '2026-01-01',
+      endDate: '2027-12-31',
+      tenantName: '박하늘',
+      renewalNotice: { ...notice, windowStart: '2027-06-30', deadline: '2027-10-31', safeDeadline: '2027-10-30', phase: 'BEFORE_WINDOW', daysUntilDeadline: 326 },
+    }),
+  ];
+
+  it('긴 축에서 통지 기간 시작·마감이 가까우면 이름표 하나 "통지 기간 06-30 ~ 10-31"로 묶는다', () => {
+    renderTimeline({ contracts: longHistory(), logs: [], today: LATER });
+    const axis = within(screen.getByTestId('timeline-axis'));
+    expect(axis.queryByText('통지 기간 시작')).not.toBeInTheDocument();
+    expect(axis.queryByText('통지 마감')).not.toBeInTheDocument();
+    expect(axis.getByText('통지 기간')).toBeInTheDocument();
+    expect(axis.getByText('06-30 ~ 10-31')).toBeInTheDocument();
+  });
+
+  it('2년 축처럼 넉넉하면 통지 기간 시작·마감 이름표를 따로 둔다', () => {
+    renderTimeline();
+    const axis = within(screen.getByTestId('timeline-axis'));
+    expect(axis.getByText('통지 기간 시작')).toBeInTheDocument();
+    expect(axis.getByText('통지 마감')).toBeInTheDocument();
+  });
+
+  it('축 아래 연·월은 yyyy/mm으로 적는다', () => {
+    renderTimeline({ contracts: longHistory(), logs: [], today: LATER });
+    const axis = screen.getByTestId('timeline-axis');
+    expect(axis).toHaveTextContent('지금 계약2026/01');
+    expect(axis).toHaveTextContent('만료2027/12');
+    expect(axis.textContent).not.toMatch(/\d{4}-\d{2}(?!-)/);
+  });
+
+  it('오늘 이름표가 축 아래에서 계약 시작·만료 사이에 끼면 날짜를 빼고 "오늘"만 둔다', () => {
+    // 1년 계약이 긴 축 끝에 있고, 통지 기간이 오늘과 가까워 '오늘'이 축 아래로 내려간 경우.
+    const contracts = [
+      contract({ id: 'c0', startDate: '2022-06-01', endDate: '2026-05-31', status: 'EXPIRED', tenantName: '정민', renewalNotice: null }),
+      contract({
+        id: 'c1',
+        startDate: '2026-06-01',
+        endDate: '2027-05-31',
+        renewalNotice: { ...notice, windowStart: '2026-11-30', deadline: '2027-03-31', safeDeadline: '2027-03-30', phase: 'IN_WINDOW' },
+      }),
+    ];
+    renderTimeline({ contracts, logs: [], today: LATER });
+    expect(screen.getByTestId('today-line').textContent).toBe('오늘');
+  });
+
+  it('지난 계약 이름표는 이름과 상태를 나눠 칸 폭 안에 둔다(넘치면 상태가 먼저 빠진다)', () => {
+    renderTimeline({ contracts: longHistory(), logs: [], today: LATER });
+    const label = screen.getAllByTestId('past-segment-label')[0];
+    expect(label).toHaveClass('right-2', 'overflow-hidden', 'flex-wrap');
+    expect(within(label).getByText('한도윤')).toHaveClass('truncate');
+    expect(label).toHaveTextContent('한도윤 · 해지');
+  });
+});

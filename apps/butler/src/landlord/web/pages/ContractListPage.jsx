@@ -214,6 +214,7 @@ const ContractSummaryCard = ({ hookOptions, upcomingCount }) => {
 
 // 계약 목록(S-01, docs/25 시안 W-목록): 상태 칩(개수) 줄 오른쪽 끝 [계약 등록](docs/30 윗줄 규칙) →
 // 왼쪽 계약 줄 1.95 : 오른쪽 요약 회색 카드 1.
+// 법적 효력 안내는 화면 왼쪽 아래(#426). 오른쪽 아래는 대화 막대·대화 창 자리라 비워 둔다.
 export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
   const hookOptions = { onUnauthorized };
   const [filterKey, setFilterKey] = useState(CONTRACT_FILTERS[0].key);
@@ -226,7 +227,7 @@ export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
   ];
 
   return (
-    <div className="contracts-page w-full space-y-5 pb-10">
+    <div className="contracts-page flex min-h-full w-full flex-col gap-5">
       <div className="flex items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="계약 상태">
           {CONTRACT_FILTERS.map((item, index) => (
@@ -244,12 +245,12 @@ export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
       <div className="grid grid-cols-home items-start gap-7">
         <section aria-label="계약 목록">
           <ContractRows key={filterKey} filter={filter} onNavigate={onNavigate} onUnauthorized={onUnauthorized} />
-          <p className="mt-4 text-label text-ink-3">{CONTRACT_LEGAL_NOTICE}. 줄을 누르면 호실 상세의 계약으로 가요.</p>
         </section>
         <aside>
           <ContractSummaryCard hookOptions={hookOptions} upcomingCount={counts[1]} />
         </aside>
       </div>
+      <p className="mt-auto self-start pt-5 text-label text-ink-3">{CONTRACT_LEGAL_NOTICE}.</p>
     </div>
   );
 };

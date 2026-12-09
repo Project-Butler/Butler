@@ -1,4 +1,5 @@
-import { DOT_COLOR_CLASS } from '../HouseLogTimeline/HouseLogTimeline';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { DOT_COLOR_CLASS, TICK_MIN_GAP_PX } from '../HouseLogTimeline/HouseLogTimeline';
 import { PastContractSegments } from '../PastContractSegments/PastContractSegments';
 import { computeTicks, isInAxis, toPercent } from '../../utils/houseLogTimeline';
 
@@ -6,10 +7,14 @@ const WINDOW_STYLE = {
   background: 'repeating-linear-gradient(135deg, rgb(var(--color-warn-soft)) 0 6px, rgb(var(--color-warn) / 0.28) 6px 12px)',
 };
 const shortDate = (date) => date.slice(2).replaceAll('-', '.');
+// 머리 눈금 자리(#426). 줄 폭(px)을 재서 정한다. 폭을 아직 모르면 1440 화면 폭(약 340px)으로 본다.
+const DEFAULT_HEAD_WIDTH = 340;
+const TODAY_TICK_GAP_PX = 50; // '오늘' 이름표와 눈금 글자 사이
+const TICK_EDGE_GAP_PX = 30; // 줄 양 끝(왼쪽은 '호실' 칸)과 눈금 글자 사이
 
 // 한 호실 줄의 막대·통지 기간·점. 위치는 모두 같은 달력(axis) 기준이다.
 // 지난 계약은 칸(PastContractSegments), 지금 계약은 초록 막대. 계약이 하나도 안 보이면 '계약 없음'(인증이 끊겼으면 다시 인증 안내).
-const Lane = ({ row, axis, today, onOpenHome }) => {
+const Lane = ({ row, axis, today, onOpenHome, edgeLabelPercent }) => {
   const pct = (date) => toPercent(date, axis);
   const { bar, barEnd, current, endedOn } = row;
   const notice = current?.renewalNotice;
@@ -21,7 +26,7 @@ const Lane = ({ row, axis, today, onOpenHome }) => {
       {isInAxis(today, axis) && <span className="absolute inset-y-0 z-20 w-0.5 bg-ink" style={{ left: `${pct(today)}%` }} aria-hidden="true" />}
       <div className="absolute inset-x-0 top-1/2 -mt-1.5 h-3">
         {!bar && <span className="absolute inset-0 rounded-full bg-ink-3/10" data-testid="lane-empty" />}
-        <PastContractSegments layout={row.pastSegments} axis={axis} variant="lane" onSelect={() => onOpenHome(row.property.id)} avoidPercents={[endedOn, bar?.startDate].filter(Boolean).map(pct)} />
+        <PastContractSegments layout={row.pastSegments} axis={axis} variant="lane" onSelect={() => onOpenHome(row.property.id)} avoidPercents={[endedOn, bar?.startDate].filter(Boolean).map(pct)} edgeLabelPercent={edgeLabelPercent} />
         {bar && (
           <span
             className="absolute inset-y-0 rounded-full bg-accent-soft"
@@ -109,8 +114,25 @@ const SUMMARY_DOT = { danger: 'bg-crit', warning: 'bg-warn', success: 'bg-ok', v
 // 거르기가 있으면 이름 옆에 맞는 기록 수, 없는 호실은 흐리게 "맞는 기록 없음". 호실 이름을 누르면 그 호실로(onOpenHome).
 export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) => {
   const todayPercent = toPercent(today, axis);
-  // '오늘' 이름표와 겹치는 눈금은 뺀다.
-  const ticks = computeTicks(axis, { edgeGap: 3 }).filter((tick) => Math.abs(tick.percent - todayPercent) > 6);
+  const headRef = useRef(null);
+  const [headWidth, setHeadWidth] = useState(0);
+  useLayoutEffect(() => {
+    const node = headRef.current;
+    if (!node) return undefined;
+    const update = () => setHeadWidth(Math.round(node.getBoundingClientRect().width));
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const toHeadPercent = (px) => (px / (headWidth > 0 ? headWidth : DEFAULT_HEAD_WIDTH)) * 100;
+  // 좁은 줄이라 눈금 글자끼리 떨어지게 간격을 넓히고, '오늘' 이름표와 겹치는 눈금은 뺀다(#426).
+  // '오늘'을 먼저 자리로 잡고, 남은 눈금을 앞에서부터 간격을 두며 고른다.
+  const tickGap = toHeadPercent(TICK_MIN_GAP_PX);
+  const ticks = computeTicks(axis, { edgeGap: toHeadPercent(TICK_EDGE_GAP_PX), minStepPercent: tickGap })
+    .filter((tick) => !isInAxis(today, axis) || Math.abs(tick.percent - todayPercent) > toHeadPercent(TODAY_TICK_GAP_PX))
+    .reduce((kept, tick) => (kept.length === 0 || tick.percent - kept[kept.length - 1].percent >= tickGap ? [...kept, tick] : kept), []);
   return (
     <section className="overflow-hidden rounded-card bg-surface-2" aria-label="전체 호실 계약 타임라인">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">
@@ -119,7 +141,7 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
       </div>
       <div className="grid grid-cols-[300px_1fr] border-b border-line bg-surface-2">
         <div className="px-5 py-2 text-sub font-semibold text-ink-2">호실</div>
-        <div className="relative mr-6 h-9">
+        <div ref={headRef} className="relative mr-6 h-9">
           {ticks.map((tick) => (
             <span key={tick.date} className="absolute top-2.5 -translate-x-1/2 whitespace-nowrap font-num text-chip text-ink-3" style={{ left: `${tick.percent}%` }}>
               {tick.label}
@@ -161,7 +183,7 @@ export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) =
                 <span className={`truncate text-sub ${isCrit ? 'text-crit-ink' : 'text-ink-3'}`}>{summary.next}</span>
               </span>
             </button>
-            <Lane row={row} axis={axis} today={today} onOpenHome={onOpenHome} />
+            <Lane row={row} axis={axis} today={today} onOpenHome={onOpenHome} edgeLabelPercent={toHeadPercent(40)} />
           </div>
         );
       })}
