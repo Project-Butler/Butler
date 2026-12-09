@@ -1,12 +1,12 @@
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
 import { MobileShell } from '@butler/ui';
-import { AccountCard } from '../shared/AccountCard';
 import { ComingSoon } from '../shared/ComingSoon';
 import { useNotificationUnreadCount } from '../shared/notifications/useNotificationUnreadCount';
 import { useGetThreadUnreadCount } from '../shared/threads/useGetThreadUnreadCount';
 import { useTenantTabs } from './hooks/useTenantTabs';
 import { ContractPage } from './pages/ContractPage';
 import { HomePage } from './pages/HomePage';
+import { MyInfoPage } from './pages/MyInfoPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ThreadListPage } from './pages/ThreadListPage';
 import { ThreadPage } from './pages/ThreadPage';
@@ -38,14 +38,7 @@ const TabScreens = ({ user, onLogout, onUnauthorized }) => {
         <Route path="/home" element={<HomePage user={user} onUnauthorized={onUnauthorized} />} />
         <Route path="/tickets" element={<TicketListPage onUnauthorized={onUnauthorized} />} />
         <Route path="/tickets/:ticketId/sent" element={<TicketSentPage onUnauthorized={onUnauthorized} />} />
-        <Route
-          path="/settings"
-          element={
-            <ComingSoon title="내 정보">
-              <AccountCard user={user} onLogout={onLogout} />
-            </ComingSoon>
-          }
-        />
+        <Route path="/settings" element={<MyInfoPage user={user} onLogout={onLogout} onUnauthorized={onUnauthorized} />} />
         <Route path="*" element={<ComingSoon title="준비 중인 화면" />} />
       </Routes>
     </MobileShell>
