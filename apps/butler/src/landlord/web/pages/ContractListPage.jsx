@@ -245,7 +245,6 @@ export const ContractListPage = ({ onNavigate, onUnauthorized }) => {
       <div className="grid grid-cols-home items-start gap-7">
         <section aria-label="계약 목록">
           <ContractRows key={filterKey} filter={filter} onNavigate={onNavigate} onUnauthorized={onUnauthorized} />
-          <p className="mt-4 text-label text-ink-3">줄을 누르면 호실 상세의 계약으로 가요.</p>
         </section>
         <aside>
           <ContractSummaryCard hookOptions={hookOptions} upcomingCount={counts[1]} />

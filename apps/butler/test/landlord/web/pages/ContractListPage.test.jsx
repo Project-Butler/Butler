@@ -21,4 +21,9 @@ describe('PC 계약 목록 (#426)', () => {
     expect(screen.getAllByText(/법적 효력이 없어요/)).toHaveLength(1);
     expect(screen.getByRole('region', { name: '계약 목록' })).not.toHaveTextContent('법적 효력');
   });
+
+  it('목록 아래 "줄을 누르면 …" 안내는 두지 않는다(#426)', () => {
+    render(<ContractListPage onNavigate={vi.fn()} onUnauthorized={vi.fn()} />);
+    expect(screen.queryByText(/줄을 누르면/)).toBeNull();
+  });
 });
