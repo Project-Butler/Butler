@@ -1,5 +1,5 @@
 // 매일 /api/cron/contract-reminders(KST 08:00): 계약 날짜에 맞춰 임대인에게 알림을 만든다(#159).
-//   CONTRACT_EXPIRING_SOON        계약이 만료 임박(EXPIRING_SOON, 120일 이하)이 되면 한 번
+//   CONTRACT_EXPIRING_SOON        계약이 만료 임박(EXPIRING_SOON, 120일 이하)이 되면 한 번(연결된 임차인에게도, #430)
 //   RENEWAL_NOTICE_WINDOW_OPEN     갱신 거절 통지 구간(만료 6~2개월 전)이 열리면 한 번
 //   RENEWAL_NOTICE_DEADLINE_SOON   통지 마감 30·7·1일 전
 //   통지 알림 둘은 갱신 계약이 등록됐거나 기한 안에 도달한 통지 기록이 있으면 보내지 않는다(isRenewalNoticeSettled, #242).
@@ -44,6 +44,18 @@ export const buildContractReminders = (contract, todayKST, { renewed = false } =
       body: `${name} 계약이 ${endDate}에 끝나요(${daysBetween(todayKST, endDate)}일 남음).`,
       dedupeKey: `CONTRACT_EXPIRING_SOON:${contract.id}:${endDate}`,
     });
+    // 초대를 수락해 계약에 연결된 임차인에게도 보낸다(#430). 같은 type이라 임차인은 내 정보에서 따로 끌 수 있고,
+    // 중복 방지는 (userId, dedupeKey) 묶음이라 임대인 알림과 키가 같아도 겹치지 않는다. 링크는 임차인 앱 계약서 화면으로 열린다.
+    if (contract.tenantId) {
+      items.push({
+        ...base,
+        userId: contract.tenantId,
+        type: NOTIFICATION_TYPES.CONTRACT_EXPIRING_SOON,
+        title: '계약 만료가 다가와요',
+        body: `살고 계신 ${name} 계약이 ${endDate}에 끝나요(${daysBetween(todayKST, endDate)}일 남음).`,
+        dedupeKey: `CONTRACT_EXPIRING_SOON:${contract.id}:${endDate}`,
+      });
+    }
   }
 
   const notices = contract.renewalNotices ?? [];

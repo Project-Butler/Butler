@@ -34,7 +34,7 @@ const NotificationSection = ({ onUnauthorized }) => {
     <section aria-label="알림 받기" className={CARD_CLASS}>
       <h2 className={CARD_TITLE}>알림 받기</h2>
       {error && <NoticeBox className="my-2">{error.message}</NoticeBox>}
-      {!error && isLoading && <PageSkeleton variant="list" rows={1} className="py-2" />}
+      {!error && isLoading && <PageSkeleton variant="list" rows={2} className="py-2" />}
       {data && (
         <ul>
           {TENANT_NOTIFICATION_TOGGLES.map((toggle) => (
