@@ -6,6 +6,9 @@ const WINDOW_STYLE = {
   background: 'repeating-linear-gradient(135deg, rgb(var(--color-warn-soft)) 0 6px, rgb(var(--color-warn) / 0.28) 6px 12px)',
 };
 const shortDate = (date) => date.slice(2).replaceAll('-', '.');
+// 머리 눈금 간격(축 폭 약 340px 기준, 'YYYY/MM' 글자 46px + 6px).
+const TICK_MIN_GAP_PERCENT = 15;
+const TODAY_TICK_GAP_PERCENT = 14;
 
 // 한 호실 줄의 막대·통지 기간·점. 위치는 모두 같은 달력(axis) 기준이다.
 // 지난 계약은 칸(PastContractSegments), 지금 계약은 초록 막대. 계약이 하나도 안 보이면 '계약 없음'(인증이 끊겼으면 다시 인증 안내).
@@ -109,8 +112,11 @@ const SUMMARY_DOT = { danger: 'bg-crit', warning: 'bg-warn', success: 'bg-ok', v
 // 거르기가 있으면 이름 옆에 맞는 기록 수, 없는 호실은 흐리게 "맞는 기록 없음". 호실 이름을 누르면 그 호실로(onOpenHome).
 export const AllHomesTimeline = ({ axis, rows, today, summaryOf, onOpenHome }) => {
   const todayPercent = toPercent(today, axis);
-  // '오늘' 이름표와 겹치는 눈금은 뺀다.
-  const ticks = computeTicks(axis, { edgeGap: 3 }).filter((tick) => Math.abs(tick.percent - todayPercent) > 6);
+  // 좁은 줄이라 눈금 글자끼리 6px 이상 떨어지게 간격을 두고, '오늘' 이름표와 겹치는 눈금은 뺀다(#426).
+  // '오늘'을 먼저 자리로 잡고, 남은 눈금을 앞에서부터 간격을 두며 고른다.
+  const ticks = computeTicks(axis, { edgeGap: 3 })
+    .filter((tick) => !isInAxis(today, axis) || Math.abs(tick.percent - todayPercent) > TODAY_TICK_GAP_PERCENT)
+    .reduce((kept, tick) => (kept.length === 0 || tick.percent - kept[kept.length - 1].percent >= TICK_MIN_GAP_PERCENT ? [...kept, tick] : kept), []);
   return (
     <section className="overflow-hidden rounded-card bg-surface-2" aria-label="전체 호실 계약 타임라인">
       <div className="flex items-center justify-between border-b border-line px-5 py-3">

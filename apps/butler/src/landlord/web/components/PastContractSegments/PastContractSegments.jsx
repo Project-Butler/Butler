@@ -21,9 +21,12 @@ const VARIANT = {
 // - 칸이 좁으면(showLabel false) 이름을 숨기고, 올리거나 Tab으로 닿으면 작은 카드에 기간이 보인다.
 // - 시작 전 취소 계약은 칸 없이 시작일에 계약 점만.
 // props: layout(buildPastSegments 결과), axis, variant, onSelect(contractId),
-//        avoidPercents(다른 이름표가 있는 자리 %. 해지 날짜 글자가 이 근처면 빨간 선만 둔다)
+//        avoidPercents(다른 이름표가 있는 자리 %. 해지 날짜 글자가 이 근처면 빨간 선만 둔다),
+//        countDotPercents(숫자가 붙은 묶음 점 자리 %. 칸 시작 근처에 있으면 이름표를 숫자 오른쪽에서 시작한다, #426)
+// 이름표는 자기 칸 폭 안에서만 보인다(#426). 넘치면 상태(만료·해지)가 먼저 빠지고, 그래도 넘치면 이름을 줄임표로 줄인다.
 const LABEL_GAP_PERCENT = 8;
-export const PastContractSegments = ({ layout, axis, variant = 'single', onSelect, avoidPercents = [] }) => {
+const COUNT_DOT_NEAR_PERCENT = 2;
+export const PastContractSegments = ({ layout, axis, variant = 'single', onSelect, avoidPercents = [], countDotPercents = [] }) => {
   const [openKey, setOpenKey] = useState(null);
   if (!layout) return null;
   const pct = (date) => toPercent(date, axis);
@@ -61,8 +64,16 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
               data-testid="past-segment"
             />
             {segment.showLabel && (
-              <span className={`pointer-events-none absolute bottom-full left-1 mb-1 whitespace-nowrap leading-tight text-ink-2 ${style.label}`}>
-                <b>{contract.tenantName ?? '지난 계약'}</b> · <span className={segment.isTerminated ? 'text-crit-ink' : ''}>{endWord(segment)}</span>
+              <span
+                className={`pointer-events-none absolute bottom-full right-2 mb-1 flex h-[1.25em] flex-wrap overflow-hidden leading-tight text-ink-2 ${
+                  countDotPercents.some((percent) => Math.abs(percent - left) <= COUNT_DOT_NEAR_PERCENT) ? 'left-6' : 'left-1'
+                } ${style.label}`}
+                data-testid="past-segment-label"
+              >
+                <b className="min-w-0 max-w-full truncate">{contract.tenantName ?? '지난 계약'}</b>
+                <span className="whitespace-nowrap">
+                  &nbsp;· <span className={segment.isTerminated ? 'text-crit-ink' : ''}>{endWord(segment)}</span>
+                </span>
               </span>
             )}
             {/* 뒤 칸과 겹쳐 잘린 칸은 끝이 해지일이 아니라 빨간 선을 두지 않는다(팝오버에 실제 기간). */}

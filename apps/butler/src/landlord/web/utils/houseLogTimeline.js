@@ -573,8 +573,12 @@ export const computeAllHomesAxis = (rows, today) => {
   return { start, end };
 };
 
+// 'YYYY-MM-DD' → 'YYYY/MM'(타임라인 연·월 표기, #426).
+export const formatYearMonth = (date) => date.slice(0, 7).replace('-', '/');
+
 // 눈금: 축 길이에 따라 3·6·12개월 간격, 매달 1일. 양 끝 가까운 눈금은 뺀다(끝 이름표와 겹치지 않게).
-export const computeTicks = (axis, { edgeGap = 4 } = {}) => {
+// minGapPercent: 앞 눈금과 이만큼 안이면 뺀다(좁은 축에서 눈금 글자끼리 붙지 않게, #426).
+export const computeTicks = (axis, { edgeGap = 4, minGapPercent = 0 } = {}) => {
   const months = (Number(axis.end.slice(0, 4)) - Number(axis.start.slice(0, 4))) * 12 + Number(axis.end.slice(5, 7)) - Number(axis.start.slice(5, 7));
   const step = months <= 30 ? 3 : months <= 60 ? 6 : 12;
   const ticks = [];
@@ -584,7 +588,8 @@ export const computeTicks = (axis, { edgeGap = 4 } = {}) => {
     const month = Number(cursor.slice(5, 7)) - 1;
     if (month % step === 0) {
       const percent = toPercent(cursor, axis);
-      if (percent >= edgeGap && percent <= 100 - edgeGap) ticks.push({ date: cursor, percent, label: cursor.slice(0, 7) });
+      const isFarFromPrevious = ticks.length === 0 || percent - ticks[ticks.length - 1].percent >= minGapPercent;
+      if (percent >= edgeGap && percent <= 100 - edgeGap && isFarFromPrevious) ticks.push({ date: cursor, percent, label: formatYearMonth(cursor) });
     }
     cursor = addMonths(cursor, 1);
   }
