@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
@@ -200,5 +201,41 @@ describe('글쓰기 · 투표 만들기 두 칸', () => {
     const guide = await screen.findByRole('complementary', { name: '등록 전 확인' }, FIRST_RENDER);
     expect(within(guide).getByText('마감 전에는 결과가 보이지 않습니다.')).toBeInTheDocument();
     expect(within(guide).getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.')).toBeInTheDocument();
+  });
+});
+
+// 범위는 등록 뒤 바꿀 수 없어 기본값 없이 직접 고른다(앱도 같은 폼 · 같은 시작) — 두 칩이 다 꺼진 채 시작해도 고장처럼 보이지 않게
+describe('투표 만들기 범위 칩 — 고르지 않은 채로 시작', () => {
+  const scopeGroup = () => screen.findByRole('radiogroup', { name: '투표 범위' }, FIRST_RENDER);
+  const hint = () => scopeGroup().then((group) => group.nextElementSibling);
+
+  it('처음에는 둘 다 꺼져 있고, 라벨에 필수 * · 칸 아래 "둘 중 하나를 골라 주세요."', async () => {
+    renderAt('/community/polls/new');
+    const group = await scopeGroup();
+    expect(within(group).getAllByRole('radio').map((chip) => chip.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+    expect(group).toHaveAttribute('aria-required', 'true');
+    expect(group.previousElementSibling).toHaveTextContent('범위*');
+    expect(await hint()).toHaveTextContent('둘 중 하나를 골라 주세요. 등록한 뒤에는 범위를 바꿀 수 없습니다.');
+    expect(await hint()).toHaveClass('text-ink-3');
+  });
+
+  it('고르면 "둘 중 하나를…" 대신 그 범위의 참여 안내', async () => {
+    renderAt('/community/polls/new');
+    await userEvent.click(within(await scopeGroup()).getByRole('radio', { name: '우리 단지' }));
+    expect(await hint()).toHaveTextContent('잠실한빛아파트 임대인만 참여합니다. 등록한 뒤에는 범위를 바꿀 수 없습니다.');
+    expect(await hint()).not.toHaveTextContent('둘 중 하나');
+  });
+
+  it('고르지 않고 [등록]하면 서버를 부르지 않고 칸 아래 빨간 "범위를 골라 주세요."', async () => {
+    renderAt('/community/polls/new');
+    await scopeGroup();
+    await userEvent.type(screen.getByRole('textbox', { name: /제목/ }), '주차 규칙');
+    await userEvent.type(screen.getByRole('textbox', { name: '선택지 1' }), '찬성');
+    await userEvent.type(screen.getByRole('textbox', { name: '선택지 2' }), '반대');
+    await userEvent.click(screen.getByRole('button', { name: '등록' }));
+    const error = await screen.findByText('범위를 골라 주세요.');
+    expect(error).toHaveClass('text-crit-ink');
+    expect(await hint()).toBe(error);
+    expect(api.postCommunityPoll).not.toHaveBeenCalled();
   });
 });
