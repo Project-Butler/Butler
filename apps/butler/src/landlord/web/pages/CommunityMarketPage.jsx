@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChartLine } from 'lucide-react';
+import { ChartLine, House } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, FilterChip } from '@butler/ui';
 import { FilterChips } from '../components/CommunityBoard/FilterChips';
@@ -46,17 +46,24 @@ export const formatDealAmount = (deal, dealType) => {
 };
 export const AMOUNT_HEADER = { SALE: '금액', JEONSE: '보증금', MONTHLY: '보증금 / 월세' };
 
+// 내 호실이 있는 면적대 표시 — 작은 집 아이콘. 색은 놓인 글자 색을 따른다(고른 칩 위에서는 흰색).
+// 아이콘은 읽지 않고, 화면 읽기용 글자 ", 내 호실"을 면적대 이름 뒤에 둔다
+const OwnedMark = () => <House size={14} strokeWidth={2} className="flex-none" aria-hidden="true" />;
+const OwnedLabel = () => <span className="sr-only">, 내 호실</span>;
+
 // 면적대 칩 줄 — 공용 FilterChip(고르면 초록 면 + 흰 글자, 넘치면 가로 스크롤). 하나는 늘 골라져 있다
-// (고른 칩을 다시 눌러도 그대로). 내 호실이 있는 면적대는 칩 앞 작은 점(고른 칩 위에서는 흰 점)
+// (고른 칩을 다시 눌러도 그대로). 내 호실이 있는 면적대는 칩 앞에 집 아이콘
 const AreaChipGroup = ({ bands, owned, value, onChange }) => (
   <div role="group" aria-label="면적대" className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
     {bands.map((band) => {
       const isActive = band.key === value;
+      const isOwned = owned.has(band.key);
       return (
         <FilterChip key={band.key} selected={isActive} onClick={() => onChange(band.key)}>
-          <span className="inline-flex items-center gap-1.5">
-            {owned.has(band.key) && <i aria-label="내 호실" className={`block h-1 w-1 rounded-full ${isActive ? 'bg-surface' : 'bg-accent'}`} />}
+          <span className="inline-flex items-center gap-1">
+            {isOwned && <OwnedMark />}
             {band.label}
+            {isOwned && <OwnedLabel />}
           </span>
         </FilterChip>
       );
@@ -64,10 +71,10 @@ const AreaChipGroup = ({ bands, owned, value, onChange }) => (
   </div>
 );
 
-// 면적 칩 앞 점(내 호실이 있는 면적대)의 범례 — 출처 줄 아래 작은 글자
+// 면적 칩 앞 집 아이콘(내 호실이 있는 면적대)의 범례 — 출처 줄 아래 작은 글자
 const OwnedLegend = () => (
-  <p className="flex items-center gap-1.5 text-sub text-ink-3">
-    <i aria-hidden="true" className="block h-1 w-1 rounded-full bg-accent" />
+  <p className="flex items-center gap-1 text-sub text-ink-3">
+    <OwnedMark />
     내 호실이 있는 면적대
   </p>
 );
@@ -75,9 +82,10 @@ const OwnedLegend = () => (
 // 면적대 칩 — 그 단지가 가진 면적대만(bands). 하나만 남으면 칩 대신 글자("전용 60㎡ 이하") — utils/communityMarketSummary "면적대 칩"
 const AreaChips = ({ bands, owned, value, onChange }) =>
   bands.length === 1 ? (
-    <span className="flex min-h-9 flex-none items-center gap-1.5 whitespace-nowrap text-label font-semibold text-ink-2">
-      {owned.has(bands[0].key) && <i aria-label="내 호실" className="block h-1 w-1 rounded-full bg-accent" />}
+    <span className="flex min-h-9 flex-none items-center gap-1 whitespace-nowrap text-label font-semibold text-ink-2">
+      {owned.has(bands[0].key) && <OwnedMark />}
       {singleAreaBandText(bands[0])}
+      {owned.has(bands[0].key) && <OwnedLabel />}
     </span>
   ) : (
     <AreaChipGroup bands={bands} owned={owned} value={value} onChange={onChange} />
@@ -284,7 +292,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
           <div className="space-y-2">
             <PriceCard building={building} prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} />
             {source}
-            {/* 면적 칩 앞 점의 뜻 — 도구 줄에 한 줄을 두지 않고 출처 줄 아래 범례로 */}
+            {/* 면적 칩 앞 집 아이콘의 뜻 — 도구 줄에 한 줄을 두지 않고 출처 줄 아래 범례로 */}
             {owned.size > 0 && <OwnedLegend />}
           </div>
           {/* 거래 유형 · 면적대를 바꾸면 다시 10줄부터 */}

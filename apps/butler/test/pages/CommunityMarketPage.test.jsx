@@ -432,14 +432,29 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   const checkedText = (group) => within(group).getByRole('button', { pressed: true }).textContent;
   const lastSaleCall = () => api.getComplexMarketPrices.mock.calls.filter(([params]) => params.dealType === 'SALE').at(-1)[0];
 
-  it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
+  it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고, 내 호실 구간(집 아이콘)이 기본', async () => {
     openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('60~85㎡');
-    expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
-    // 칩 앞 점의 뜻은 도구 줄이 아니라 출처 줄 아래 범례로
+    // 내 호실 칩은 화면 읽기용 글자 ", 내 호실"이 이름에 붙는다
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡, 내 호실', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('60~85㎡, 내 호실');
+    expect(within(group).getByRole('button', { name: '60~85㎡, 내 호실', pressed: true })).toBeInTheDocument();
+    // 칩 앞 집 아이콘의 뜻은 도구 줄이 아니라 출처 줄 아래 범례로
     expect(await screen.findByText('내 호실이 있는 면적대')).toBeInTheDocument();
+  });
+
+  it('내 호실 표시는 점이 아니라 집 아이콘(읽지 않음) — 칩 · 범례 모두', async () => {
+    openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
+    const group = await areaGroup();
+    const legend = await screen.findByText('내 호실이 있는 면적대');
+    const ownedChip = within(group).getByRole('button', { name: '60~85㎡, 내 호실' });
+    for (const holder of [ownedChip, legend]) {
+      expect(holder.querySelector('svg.lucide-house')).toHaveAttribute('aria-hidden', 'true');
+      expect(holder.querySelector('i')).toBeNull();
+    }
+    // 내 호실이 없는 칩에는 아이콘도 ", 내 호실"도 없다
+    const otherChip = within(group).getByRole('button', { name: '60㎡ 이하' });
+    expect(otherChip.querySelector('svg')).toBeNull();
   });
 
   it('하나만 남음(중계그린 모양) — 칩 대신 글자 "전용 60㎡ 이하", 그 구간으로 부르고 내 호실 안내는 없다', async () => {
@@ -451,9 +466,11 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
 
-  it('하나만 남았는데 내 호실 구간이면 글자 + 점 + 아래 범례 "내 호실이 있는 면적대"', async () => {
+  it('하나만 남았는데 내 호실 구간이면 글자 + 집 아이콘 + 아래 범례 "내 호실이 있는 면적대"', async () => {
     openWith({ name: '중계그린아파트', unitAreas: [49.85], dealAreas: JUNGGYE });
-    expect(await screen.findByText('전용 60㎡ 이하', {}, FIRST_RENDER)).toBeInTheDocument();
+    const single = await screen.findByText('전용 60㎡ 이하', {}, FIRST_RENDER);
+    expect(single).toHaveTextContent('전용 60㎡ 이하, 내 호실');
+    expect(single.querySelector('svg.lucide-house')).toHaveAttribute('aria-hidden', 'true');
     expect(await screen.findByText('내 호실이 있는 면적대')).toBeInTheDocument();
   });
 
@@ -464,18 +481,18 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(checkedText(group)).toBe('60~85㎡');
   });
 
-  it('내 호실 구간에 거래가 없어도 그 칩은 보이고(점) 기본으로 고른다', async () => {
+  it('내 호실 구간에 거래가 없어도 그 칩은 보이고(집 아이콘) 기본으로 고른다', async () => {
     openWith({ unitAreas: [101.2], dealAreas: PARKRIO });
     const group = await areaGroup();
-    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
-    expect(checkedText(group)).toBe('85~105㎡');
-    expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡, 내 호실', '105㎡ 초과']);
+    expect(checkedText(group)).toBe('85~105㎡, 내 호실');
+    expect(within(group).getByRole('button', { pressed: true }).querySelector('svg.lucide-house')).not.toBeNull();
     await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 85, areaMax: 105 });
   });
 
   it.each([
-    ['① 내 호실 구간', { unitAreas: [144.77], dealAreas: PARKRIO }, '105㎡ 초과', { areaMin: 105, areaMax: undefined }],
+    ['① 내 호실 구간', { unitAreas: [144.77], dealAreas: PARKRIO }, '105㎡ 초과, 내 호실', { areaMin: 105, areaMax: undefined }],
     ['② 내 호실이 없으면 60~85 가 보일 때 60~85', { unitAreas: [], dealAreas: PARKRIO }, '60~85㎡', { areaMin: 60, areaMax: 85 }],
     ['③ 60~85 도 없으면 보이는 칩 중 첫째', { unitAreas: [], dealAreas: [59.9, 120.36] }, '60㎡ 이하', { areaMin: undefined, areaMax: 60 }],
   ])('기본 선택 %s', async (_name, building, checked, area) => {
@@ -490,7 +507,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17');
     await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '월세' }));
     expect(await screen.findByText('보증금 / 월세')).toBeInTheDocument();
-    expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
+    expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60~85㎡, 내 호실', '105㎡ 초과']);
   });
 
   it('고른 칩이 사라지면(건물 목록을 다시 받아 그 구간 거래가 빠짐) 기본 선택으로', async () => {
@@ -711,7 +728,7 @@ describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (
   // 수집 전(대기 화면): 거래 정보가 없어 지금처럼 칩 4개 · 안내 없음
   const expectFourChips = async () => {
     const group = await screen.findByRole('group', { name: '면적대' }, FIRST_RENDER);
-    expect(within(group).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
+    expect(within(group).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['60㎡ 이하, 내 호실', '60~85㎡', '85~105㎡', '105㎡ 초과']);
   };
 
   beforeEach(() => {
