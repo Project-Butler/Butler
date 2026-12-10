@@ -32,7 +32,8 @@ const refTypeLabel = (reference) => (reference.sourceKey.startsWith('law-') ? '�
 const BasisToggle = ({ item, basisRefs, onOpenReference, action }) => {
   const isApp = useIsDisputeApp();
   const references = (item.refs ?? []).map((key) => basisRefs.get(key)).filter(Boolean);
-  const [isOpen, setIsOpen] = useState(false);
+  // 펼침은 기록 칸마다 기억한다 — 근거 자료를 보고 [뒤로] 돌아오면 펼친 그대로(useDisputeScroll).
+  const [isOpen, setIsOpen] = useRememberedState(`basis:${item.key ?? item.label}`, false);
   const toggle = (
     <button
       type="button"
