@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, SearchX, Vote } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY_PATH } from '../routes';
 import { Button } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
+import { useGetCommunityPoll } from '../hooks/useGetCommunityPoll';
 import { useGetCommunityPollList } from '../hooks/useGetCommunityPollList';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import { FilterChips } from '../components/CommunityBoard/FilterChips';
@@ -128,6 +129,15 @@ export const CommunityPollListPage = ({ frame, building, selectedPollId, isCreat
     }
     setEntry({ pollId: selectedPollId, hasModal: isCreateOpen, syncedId });
   }
+  // 마감된 투표의 주소로 들어오면 목록 상태도 "마감"으로 맞춰 고른 줄이 목록에 보이게 한다.
+  // 주소의 투표마다 한 번만 — 그 뒤 사용자가 상태 칩을 바꾸면 그대로 둔다. 상세는 패널과 같은 조회라 요청이 늘지 않는다.
+  const entryPoll = useGetCommunityPoll(isCreateOpen ? null : selectedPollId);
+  const statusSyncedFor = useRef(null);
+  useEffect(() => {
+    if (!entryPoll.data || statusSyncedFor.current === selectedPollId) return;
+    statusSyncedFor.current = selectedPollId;
+    if (entryPoll.data.isClosed && status !== 'CLOSED') setFilter({ status: 'CLOSED' });
+  }, [entryPoll.data, selectedPollId, status, setFilter]);
   // 닉네임이 없으면 닉네임 대화상자를 먼저 — 저장하면 투표 만들기 팝업이 열린다
   const openCreate = () => frame.nickname.ensure(onOpenCreate);
 

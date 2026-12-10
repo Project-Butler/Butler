@@ -341,6 +341,18 @@ describe('투표 상세 오른쪽 패널', () => {
     expect(await screen.findByRole('button', { name: '투표하기' }, FIRST_RENDER)).toHaveClass('h-11', 'w-full');
   });
 
+  it('마감된 투표 주소로 들어오면 목록 상태 칩도 "마감", 그 줄이 고른 줄', async () => {
+    const closed = { ...POLL, isClosed: true, closesAt: '2026-11-01T14:59:00.000Z', voteCount: 3 };
+    api.getCommunityPoll.mockResolvedValue(closed);
+    api.getCommunityPollList.mockImplementation(({ status }) =>
+      Promise.resolve(listPage(status === 'CLOSED' ? [{ id: closed.id, scope: closed.scope, complexId: null, title: closed.title, closesAt: closed.closesAt, isClosed: true, voteCount: 3, hasVoted: false }] : [])),
+    );
+    renderAt('/community/polls/poll-1');
+    const row = await screen.findByRole('button', { name: new RegExp(closed.title) }, FIRST_RENDER);
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(within(screen.getByRole('group', { name: '투표 상태' })).getByRole('button', { name: '마감' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('참여자가 있으면 [삭제]가 없다', async () => {
     api.getCommunityPoll.mockResolvedValue({ ...POLL, voteCount: 1 });
     renderAt('/community/polls/poll-1');
