@@ -146,6 +146,19 @@ describe('머리 한 줄', () => {
   });
 });
 
+describe('보유 건물 목록 실패', () => {
+  it('안내 옆 [다시 시도] — 누르면 건물 목록만 다시 받아 화면이 열린다', async () => {
+    api.getMyBuildings.mockRejectedValueOnce(new Error('network'));
+    renderAt('/community/board');
+    const alert = await screen.findByRole('alert', {}, FIRST_RENDER);
+    const retry = within(alert).getByRole('button', { name: '다시 시도' });
+    expect(retry).toHaveClass('h-11');
+    await userEvent.click(retry);
+    expect(await screen.findByTestId('community-frame')).toBeInTheDocument();
+    expect(api.getMyBuildings).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('게시판 목록', () => {
   it('머리 줄은 "{법정동} 게시글 n건" + 칸 이름, 분류는 칩이 아니라 글자, 날짜는 슬래시', async () => {
     renderAt('/community/board');

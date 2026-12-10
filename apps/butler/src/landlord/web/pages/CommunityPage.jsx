@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Button } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetCommunityPost } from '../hooks/useGetCommunityPost';
 import { useCommunityScrollReset } from '../hooks/useCommunityScrollReset';
@@ -222,7 +223,7 @@ const WEB_PAGES = {
 const CommunityRoutes = ({ onNavigate, pages }) => {
   const Pages = { ...WEB_PAGES, ...pages };
   const { isApp } = useCommunitySurface();
-  const { data: buildings, isPending, isError, error } = useGetMyBuildings();
+  const { data: buildings, isPending, isError, error, refetch, isFetching } = useGetMyBuildings();
   const [storedComplexId, setStoredComplexId] = useState(loadCurrentComplexId);
   // 닉네임 대화상자 — 머리 버튼 · 글쓰기 · 투표 만들기 · 댓글 등록이 같이 쓴다(frame.nickname). 미리보기 표기는 지금 고른 건물 기준
   const nickname = useNicknameGate(buildings ? pickCurrentBuilding(buildings, storedComplexId)?.complexId : undefined);
@@ -243,7 +244,19 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
     return (
       <div className="w-full space-y-6 pb-10">
         {anchor}
-        {isPending ? <LoadingStatus /> : <NoticeBox>{getErrorMessage(error)}</NoticeBox>}
+        {isPending ? (
+          <LoadingStatus />
+        ) : isApp ? (
+          <NoticeBox>{getErrorMessage(error)}</NoticeBox>
+        ) : (
+          // 웹: 안내 옆 [다시 시도](다른 웹 목록의 "다시 시도"와 같은 보조 버튼) — 새로고침 없이 건물 목록만 다시 받는다
+          <NoticeBox className="flex items-center justify-between gap-3">
+            <span>{getErrorMessage(error)}</span>
+            <Button variant="secondary" size="h44" className="flex-none" disabled={isFetching} onClick={() => refetch()}>
+              다시 시도
+            </Button>
+          </NoticeBox>
+        )}
       </div>
     );
   }
