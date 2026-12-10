@@ -48,18 +48,21 @@ export const BuildingTitle = ({ building, buildings, onSelectBuilding }) => {
 };
 
 // 요약 카드 안 한 줄: 인증 칩 · 지역 · 닉네임 버튼(누르면 닉네임 시트). 좁으면 줄을 바꾼다(자르지 않음). 닉네임 버튼은 누르는 곳 44px
+// 닉네임을 다 불러오기 전(불러오는 중 · 실패)에는 버튼을 빼고, 줄 높이는 버튼 높이(44px)로 미리 잡아 불러온 뒤에도 줄이 흔들리지 않게 한다
 export const HeaderInfoLine = ({ building, reason, nickname }) => (
-  <DotLine className="text-m-label text-ink-3">
-    <span className="inline-flex items-center">
-      <VerificationBadge blockedReason={reason} />
-    </span>
-    <span>{building.regionName}</span>
-    {nickname && (
-      <button type="button" onClick={() => nickname.open()} className="min-h-11 whitespace-nowrap text-left text-m-label font-semibold text-ink-2">
-        {nicknameButtonText(nickname.nickname)}
-      </button>
-    )}
-  </DotLine>
+  <div data-testid="app-header-info-line" className="flex min-h-11 items-center">
+    <DotLine className="text-m-label text-ink-3">
+      <span className="inline-flex items-center">
+        <VerificationBadge blockedReason={reason} />
+      </span>
+      <span>{building.regionName}</span>
+      {nickname?.isKnown && (
+        <button type="button" onClick={() => nickname.open()} className="min-h-11 whitespace-nowrap text-left text-m-label font-semibold text-ink-2">
+          {nicknameButtonText(nickname.nickname)}
+        </button>
+      )}
+    </DotLine>
+  </div>
 );
 
 // 흰 요약 카드(탭 첫 화면 맨 위 — 초록 면이 아니다). 단지 이름 ▾ · 정보 한 줄 · 범위 한 줄(scopeText — 목록 화면만, 선 아래).

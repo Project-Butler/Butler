@@ -60,7 +60,13 @@ export const CommunityFrame = ({ frame, section, blockedReason = null, onBack, c
         <BuildingSwitcher buildings={buildings} activeComplexId={building.complexId} onChange={selectBuilding} />
         <SectionTabs activeSection={section} />
         <div className="ml-auto flex flex-none items-center gap-3 py-2">
-          {frame.nickname && <NicknameButton nickname={frame.nickname.nickname} onClick={() => frame.nickname.open()} />}
+          {/* 닉네임을 다 받기 전(받는 중 · 실패)에는 "닉네임 정하기"를 띄우지 않고 버튼 높이만 차지한다 */}
+          {frame.nickname &&
+            (frame.nickname.isKnown ? (
+              <NicknameButton nickname={frame.nickname.nickname} onClick={() => frame.nickname.open()} />
+            ) : (
+              <span data-testid="nickname-placeholder" aria-hidden="true" className="block min-h-9" />
+            ))}
           {reason && <VerificationBadge blockedReason={reason} />}
         </div>
       </div>
