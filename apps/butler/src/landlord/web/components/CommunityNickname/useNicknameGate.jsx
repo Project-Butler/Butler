@@ -43,6 +43,6 @@ export const useNicknameGate = (complexId) => {
     />
   );
 
-  // isKnown: 내 닉네임을 다 불러왔는지. 불러오는 중 · 실패는 "닉네임 없음"이 아니다 — 머리 버튼은 이때 자리만 두고 비운다
-  return { nickname: profile.data?.nickname ?? null, isKnown: profile.isSuccess, open, ensure, handleWriteError, dialog };
+  // isKnown: 내 닉네임을 다 받았는지. 받는 중 · 실패(isFailed)는 "닉네임 없음"이 아니다 — 머리 버튼은 이때 "닉네임 정하기"를 띄우지 않는다
+  return { nickname: profile.data?.nickname ?? null, isKnown: profile.isSuccess, isFailed: profile.isError, open, ensure, handleWriteError, dialog };
 };

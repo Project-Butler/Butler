@@ -269,16 +269,24 @@ describe('머리 닉네임 — 불러오는 중에는 "닉네임 정하기"를 �
     expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
   });
 
-  it('앱 머리 정보 줄: 불러오기 전에는 버튼 없음(줄 높이는 버튼 높이), 불러온 뒤 있음 · 없음', () => {
+  it('앱 머리 정보 줄: 받는 중에는 버튼 대신 뼈대(줄 높이는 버튼 높이), 받은 뒤 있음 · 없음, 받지 못하면 둘 다 없음', () => {
     const building = { regionName: '서울특별시 송파구 잠실동' };
-    const nickname = (value) => ({ nickname: null, isKnown: false, open: vi.fn(), ...value });
+    const nickname = (value) => ({ nickname: null, isKnown: false, isFailed: false, open: vi.fn(), ...value });
+    const line = () => screen.getByTestId('app-header-info-line');
     const { rerender } = render(<HeaderInfoLine building={building} reason={null} nickname={nickname()} />);
-    expect(screen.getByTestId('app-header-info-line')).toHaveClass('min-h-11');
+    expect(line()).toHaveClass('min-h-11');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+    expect(line().querySelector('.animate-pulse')).toHaveClass('w-32');
+
+    rerender(<HeaderInfoLine building={building} reason={null} nickname={nickname({ isFailed: true })} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+    expect(line().querySelector('.animate-pulse')).toBeNull();
 
     rerender(<HeaderInfoLine building={building} reason={null} nickname={nickname({ isKnown: true, nickname: '삼전동 부자' })} />);
     expect(screen.getByRole('button')).toHaveTextContent('닉네임 · 삼전동 부자');
+    expect(line().querySelector('.animate-pulse')).toBeNull();
 
     rerender(<HeaderInfoLine building={building} reason={null} nickname={nickname({ isKnown: true })} />);
     expect(screen.getByRole('button')).toHaveTextContent('닉네임 정하기');
