@@ -161,6 +161,17 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
     expect(screen.queryByText('최근 날짜 순')).toBeNull();
   });
 
+  it('0건이면 표 머리 칸 이름만 숨기고, 1건 이상이면 보인다(#458)', async () => {
+    vi.mocked(getManagementLogList).mockResolvedValue(page([]));
+    renderPage({ propertyId: 'p1' });
+    const head = await screen.findByTestId('log-list-head');
+    await waitFor(() => expect(within(head).getByText('0건')).toBeInTheDocument());
+    [...head.children].slice(1).forEach((cell) => {
+      expect(cell).toHaveClass('invisible');
+      expect(cell).toHaveAttribute('aria-hidden', 'true');
+    });
+  });
+
   it('전체 호실이면 표 머리 셋째 칸이 호실 · 방이다(#426)', async () => {
     renderPage({ showAll: true });
     const head = await screen.findByTestId('log-list-head');

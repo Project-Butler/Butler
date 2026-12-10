@@ -116,6 +116,29 @@ describe('거르기 칩과 목록', () => {
     expect(within(row).getByRole('button')).toHaveClass(grid);
   });
 
+  it('0건이면 표 머리 칸 이름만 숨기고(자리는 남김) 이름 · 0건은 보인다(#458)', async () => {
+    vi.mocked(getTicketList).mockImplementation(async () => page([], 0));
+    renderPage();
+    const head = screen.getByTestId('ticket-list-head');
+    await waitFor(() => expect(within(head).getByText('0건')).toBeInTheDocument());
+    expect(within(head).getByRole('heading', { name: '처리할 요청' })).toBeVisible();
+    const cells = [...head.children].slice(1);
+    expect(cells.map((cell) => cell.textContent)).toEqual(['호실 · 요청자', '접수일', '상태']);
+    cells.forEach((cell) => {
+      expect(cell).toHaveClass('invisible');
+      expect(cell).toHaveAttribute('aria-hidden', 'true');
+    });
+  });
+
+  it('1건 이상이면 표 머리 칸 이름이 보인다(#458)', async () => {
+    renderPage();
+    await screen.findByText('싱크대 아래 물이 새요');
+    [...screen.getByTestId('ticket-list-head').children].slice(1).forEach((cell) => {
+      expect(cell).not.toHaveClass('invisible');
+      expect(cell).not.toHaveAttribute('aria-hidden');
+    });
+  });
+
   it('[요청 등록]은 거르기 첫 줄(호실 칸과 같은 줄) 오른쪽에 있다(#388)', async () => {
     renderPage();
     await screen.findByText('싱크대 아래 물이 새요');

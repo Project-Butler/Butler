@@ -192,6 +192,8 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
   );
 
   const total = counts[segment.key];
+  const isEmpty = total === 0;
+  const headHidden = isEmpty ? 'invisible' : '';
   const handleComplete = async (body) => {
     const result = await updateTicket(completing.id, body);
     if (result.data) {
@@ -228,9 +230,10 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
               <h2 className="text-section font-bold text-ink">{segment.label}</h2>
               {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
             </div>
-            <span className="text-label text-ink-3">호실 · 요청자</span>
-            <span className="text-right text-label text-ink-3">접수일</span>
-            <span className="text-label text-ink-3">상태</span>
+            {/* 0건이면 칸 이름만 숨긴다(#458). 자리는 남겨 목록이 생겨도 흔들리지 않게. */}
+            <span className={`text-label text-ink-3 ${headHidden}`} aria-hidden={isEmpty || undefined}>호실 · 요청자</span>
+            <span className={`text-right text-label text-ink-3 ${headHidden}`} aria-hidden={isEmpty || undefined}>접수일</span>
+            <span className={`text-label text-ink-3 ${headHidden}`} aria-hidden={isEmpty || undefined}>상태</span>
           </div>
           <TicketList
             key={`${propertyId}-${segment.key}-${category}-${reloadKey}`}
