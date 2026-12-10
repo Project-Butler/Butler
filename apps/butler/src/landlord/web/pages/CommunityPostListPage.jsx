@@ -147,8 +147,8 @@ export const CommunityPostListPage = ({
         {list.isSuccess && !canWrite && (
           <span className="ml-auto text-sub text-ink-3">{getBlockedMessage(blockedReason)}</span>
         )}
-        <Button className={list.isSuccess && !canWrite ? '' : 'ml-auto'} onClick={openWrite} disabled={!list.isSuccess || !canWrite}>
-          <Pencil size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+        <Button size="h44" className={list.isSuccess && !canWrite ? '' : 'ml-auto'} onClick={openWrite} disabled={!list.isSuccess || !canWrite}>
+          <Pencil size={16} strokeWidth={2.2} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
           글쓰기
         </Button>
       </div>

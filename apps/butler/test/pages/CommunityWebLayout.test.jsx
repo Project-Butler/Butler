@@ -171,6 +171,12 @@ describe('게시판 목록', () => {
     expect(more).toHaveClass('h-11');
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
   });
+
+  it('[글쓰기]는 하우스 로그 [기록 추가]와 같은 44px 주 버튼', async () => {
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    expect(screen.getByRole('button', { name: '글쓰기' })).toHaveClass('h-11');
+  });
 });
 
 describe('투표 목록', () => {
@@ -200,6 +206,12 @@ describe('투표 목록', () => {
     const more = screen.getByRole('button', { name: '더 보기' });
     expect(more).toHaveClass('h-11');
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+  });
+
+  it('[투표 만들기]는 하우스 로그 [기록 추가]와 같은 44px 주 버튼', async () => {
+    renderAt('/community/polls');
+    expect(await screen.findByText('진행 중인 투표가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '투표 만들기' })).toHaveClass('h-11');
   });
 });
 
@@ -293,6 +305,12 @@ describe('투표 상세 오른쪽 패널', () => {
     expect(panel).not.toBeNull();
     expect(panel).toHaveTextContent('임대인만 참여할 수 있는 투표입니다.');
     expect(remove.parentElement).toHaveClass('border-t', 'border-line');
+  });
+
+  it('[투표하기]는 패널 폭 전체 44px 주 버튼', async () => {
+    api.getCommunityPoll.mockResolvedValue({ ...POLL, isMine: false });
+    renderAt('/community/polls/poll-1');
+    expect(await screen.findByRole('button', { name: '투표하기' }, FIRST_RENDER)).toHaveClass('h-11', 'w-full');
   });
 
   it('참여자가 있으면 [삭제]가 없다', async () => {

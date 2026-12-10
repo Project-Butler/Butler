@@ -142,8 +142,8 @@ export const CommunityPollListPage = ({ frame, building, selectedPollId, isCreat
           <StatusSegment value={status} onChange={(value) => setFilter({ status: value })} />
         </div>
         {list.isSuccess && !canWrite && <span className="ml-auto text-sub text-ink-3">{getBlockedMessage(blockedReason, 'poll')}</span>}
-        <Button className={list.isSuccess && !canWrite ? '' : 'ml-auto'} onClick={openCreate} disabled={!list.isSuccess || !canWrite}>
-          <Plus size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+        <Button size="h44" className={list.isSuccess && !canWrite ? '' : 'ml-auto'} onClick={openCreate} disabled={!list.isSuccess || !canWrite}>
+          <Plus size={16} strokeWidth={2.2} className="-ml-0.5 mr-1 inline-block" aria-hidden="true" />
           투표 만들기
         </Button>
       </div>

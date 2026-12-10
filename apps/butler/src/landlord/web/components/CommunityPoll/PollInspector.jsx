@@ -103,7 +103,7 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
                 </fieldset>
                 {vote.isError && <NoticeBox>{getErrorMessage(vote.error)}</NoticeBox>}
                 {data.canVote && <p className="text-sub text-ink-2">가진 표 {num(data.myWeight)}표를 한 선택지에 모두 반영합니다</p>}
-                <Button className="w-full" onClick={submit} disabled={!data.canVote || !selected || vote.isPending}>
+                <Button size="h44" className="w-full" onClick={submit} disabled={!data.canVote || !selected || vote.isPending}>
                   {data.hasVoted ? (
                     <InfoParts parts={['참여함', <><span className="font-num tabular-nums">{data.myWeight}</span>표</>]} className="gap-x-1.5" />
                   ) : (
