@@ -68,8 +68,8 @@ const DATE_COLUMN = 'w-16 flex-none';
 // 글 한 줄(하우스 로그 · 유지보수 요청 줄과 같은 모양). 줄 선은 li 에, 칠 · 포커스는 안쪽 버튼에 둔다 —
 // 버튼만 양옆으로 8px 넓혀(-mx-2 + 폭 1rem 더하기) 둥근 칠이 글자에 붙지 않게 하고, 줄 선은 틀 폭 그대로 둔다.
 // w-[calc(100%+1rem)] 는 눈금에 없는 계산 폭이라 임의 값으로 둔다(하우스 로그 · 유지보수 요청 줄과 같은 값).
-// 제목은 한 줄 말줄임, 댓글 수는 제목 옆에 붙어 줄을 바꾸지 않는다.
-const PostRow = ({ post, isSelected, onSelect }) => (
+// 제목은 한 줄 말줄임, 댓글 수는 제목 옆에 붙어 줄을 바꾸지 않는다. showCategory: 분류를 하나 골랐으면 같은 글자가 반복되므로 숨긴다.
+const PostRow = ({ post, showCategory, isSelected, onSelect }) => (
   <li className="border-t border-line">
     <button
       type="button"
@@ -79,7 +79,7 @@ const PostRow = ({ post, isSelected, onSelect }) => (
         isSelected ? 'bg-surface-2' : 'hover:bg-surface-2'
       }`}
     >
-      <span className="w-20 flex-none whitespace-nowrap text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</span>
+      {showCategory && <span className="w-20 flex-none whitespace-nowrap text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</span>}
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className="truncate font-semibold text-ink">{post.title}</span>
         {post.commentCount > 0 && (
@@ -179,6 +179,7 @@ export const CommunityPostListPage = ({
                       <PostRow
                         key={post.id}
                         post={post}
+                        showCategory={category === CATEGORY_ALL}
                         isSelected={post.id === selectedId}
                         onSelect={setSelectedId}
                       />

@@ -177,6 +177,14 @@ describe('게시판 목록', () => {
     await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     expect(screen.getByRole('button', { name: '글쓰기' })).toHaveClass('h-11');
   });
+
+  it('분류를 하나 고르면 줄마다 같은 분류 글자가 반복되지 않게 분류 칸을 숨기고, 전체면 보인다', async () => {
+    renderAt('/community/board?category=FREE');
+    const row = await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    expect(within(row).queryByText('자유')).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('group', { name: '게시판 분류' })).getByRole('button', { name: '전체' }));
+    expect(within(screen.getByRole('button', { name: new RegExp(POST.title) })).getByText('자유')).toBeInTheDocument();
+  });
 });
 
 describe('투표 목록', () => {
