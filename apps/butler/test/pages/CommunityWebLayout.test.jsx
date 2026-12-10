@@ -187,6 +187,24 @@ describe('투표 목록', () => {
     const disclaimer = screen.getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.');
     expect(empty.compareDocumentPosition(disclaimer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+
+  it('카드 그리드 대신 게시판 같은 표: 머리 줄 "진행 중인 투표 n건 │ 참여 · 내 참여 · 마감", 줄은 범위 · 제목 · N명 · 참여 상태 · D-day', async () => {
+    const poll = { id: 'poll-1', scope: 'COMPLEX', title: '주차 규칙', closesAt: '2099-01-01T00:00:00.000Z', isClosed: false, voteCount: 12, hasVoted: true };
+    api.getCommunityPollList.mockResolvedValue(listPage([poll], { total: 7, hasNext: true }));
+    renderAt('/community/polls');
+    await screen.findByRole('button', { name: '주차 규칙' }, FIRST_RENDER);
+    const table = screen.getByRole('table', { name: '투표' });
+    expect(table.closest('.bg-surface-2')).toBeNull();
+    const [head, row] = within(table).getAllByRole('row');
+    expect(head).toHaveTextContent('진행 중인 투표7건참여내 참여마감');
+    expect(head.firstElementChild).toHaveClass('pl-0');
+    expect(row).toHaveClass('border-t', 'border-line');
+    expect(row).toHaveTextContent(/^우리 단지주차 규칙12명참여함D-\d+$/);
+    expect(within(row).getByText('우리 단지')).not.toHaveClass('rounded-chip');
+    const more = screen.getByRole('button', { name: '더 보기' });
+    expect(more).toHaveClass('h-11');
+    expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+  });
 });
 
 describe('글 상세 두 칸', () => {

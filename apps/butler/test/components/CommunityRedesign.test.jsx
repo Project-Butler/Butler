@@ -5,7 +5,9 @@ import { CommunityCard } from '../../src/landlord/web/components/CommunityLayout
 import { MarketSource } from '../../src/landlord/web/components/CommunityMarket/MarketSource';
 import { CommunitySurfaceProvider } from '../../src/landlord/web/components/CommunityLayout/CommunitySurface';
 import { VerificationBadge } from '../../src/landlord/web/components/CommunityLayout/VerificationBadge';
-import { PollCard } from '../../src/landlord/web/components/CommunityPoll/PollCard';
+import { StatusDot } from '../../src/landlord/web/components/CommunityLayout/StatusDot';
+import { DdayText } from '../../src/landlord/web/components/CommunityPoll/DdayBadge';
+import { scopeLabel } from '../../src/landlord/web/components/CommunityPoll/ScopeChip';
 
 // 커뮤니티 웹 · 앱이 같이 쓰는 조각의 모양 규칙
 
@@ -41,35 +43,32 @@ describe('커뮤니티 카드(테두리 없음)', () => {
   });
 });
 
-describe('웹 투표 카드 — 목록 안이라 색 칩 대신 글자 · 점 + 글자', () => {
-  const POLL = { id: 'poll-1', scope: 'COMPLEX', title: '주차 규칙', closesAt: new Date(Date.now() + 2 * 86400000).toISOString(), isClosed: false, voteCount: 12, hasVoted: true };
-
-  it('범위 · D-day · 참여함은 칩(알약 배경)이 아니고, 카드는 테두리 없는 회색 카드', () => {
+describe('투표 줄 조각 — 목록 안이라 색 칩 대신 글자 · 점 + 글자(웹 투표 표 · 브리핑 최근 투표 · 앱 투표 줄)', () => {
+  it('범위는 글자, 참여함은 점 + 글자, D-day 는 칩이 아닌 글자 — 마감 3일 이내는 임박 글자(warn-ink)', () => {
     render(
-      <ul>
-        <PollCard poll={POLL} dongName="잠실동" onOpen={vi.fn()} />
-      </ul>,
+      <p>
+        <span>{scopeLabel('COMPLEX', '잠실동')}</span>
+        <StatusDot tone="ok">참여함</StatusDot>
+        <DdayText closesAt={new Date(Date.now() + 2 * 86400000).toISOString()} isClosed={false} />
+      </p>,
     );
-    const card = screen.getByRole('button', { name: /주차 규칙/ });
-    expect(card).toHaveClass('bg-surface-2');
-    expect(card.className).not.toMatch(/border-line/);
-    expect(within(card).getByText('우리 단지')).not.toHaveClass('rounded-chip');
-    expect(within(card).getByText('참여함')).not.toHaveClass('rounded-full');
-    expect(within(card).getByText('참여함').querySelector('i')).toHaveClass('bg-ok');
-    // 마감 3일 이내는 임박 글자(warn-ink), 칩 아님
-    const dday = within(card).getByText(/^D-/);
+    expect(screen.getByText('우리 단지')).not.toHaveClass('rounded-chip');
+    expect(screen.getByText('참여함')).not.toHaveClass('rounded-full');
+    expect(screen.getByText('참여함').querySelector('i')).toHaveClass('bg-ok');
+    const dday = screen.getByText(/^D-/);
     expect(dday).toHaveClass('text-warn-ink', 'font-num', 'tabular-nums');
     expect(dday).not.toHaveClass('rounded-full');
   });
 
-  it('브리핑(회색 카드 안)에서는 흰 면(onPanel)', () => {
+  it('미참여는 흐린 글자, 마감은 "마감" 글자', () => {
     render(
-      <ul>
-        <PollCard poll={{ ...POLL, hasVoted: false }} dongName="잠실동" onOpen={vi.fn()} onPanel />
-      </ul>,
+      <p>
+        <StatusDot tone="muted">미참여</StatusDot>
+        <DdayText closesAt="2026-01-01T00:00:00.000Z" isClosed />
+      </p>,
     );
-    expect(screen.getByRole('button', { name: /주차 규칙/ })).toHaveClass('bg-surface');
     expect(screen.getByText('미참여')).toHaveClass('text-ink-3');
+    expect(screen.getByText('마감')).toHaveClass('text-ink-3');
   });
 });
 
