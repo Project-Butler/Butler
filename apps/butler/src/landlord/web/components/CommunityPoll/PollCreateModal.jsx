@@ -20,7 +20,7 @@ export const PollCreateModal = ({ frame, building, onClose, onSaved }) => {
       variant="form"
       title="투표 만들기"
       onClose={close}
-      footer={<WriteModalFooter formId={formId} submitLabel="등록" isPending={form.isBusy} onCancel={onClose} />}
+      footer={<WriteModalFooter formId={formId} submitLabel="등록" isReady={form.isReady} isPending={form.isBusy} onCancel={onClose} />}
     >
       <form id={formId} onSubmit={form.submit} noValidate className="space-y-6">
         <WriteGuide items={form.guide} />

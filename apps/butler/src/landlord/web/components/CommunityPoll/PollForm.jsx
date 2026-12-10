@@ -22,6 +22,16 @@ const kstDateAfter = (days) => toKstDateKey(new Date(Date.now() + days * 8640000
 // 투표 만들기 폼의 입력값 · 검증 · 등록. 웹 팝업(PollCreateModal)과 앱 투표 만들기 화면(pages/CommunityPollWritePage)이 같이 쓴다.
 // 범위는 등록 뒤 바꿀 수 없다(참여 자격이 도중에 바뀌면 이미 던진 표의 자격이 사라진다) — 그래서 기본값 없이 직접 고르게 하고 그 사실을 칸 아래에 적는다.
 // guide: "등록 전 확인" 문장 — 이미 있는 규칙만(참여 자격 · 표 수 · 마감 전 결과 · 삭제 조건 · 면책)
+// 비어 있으면 안 되는 칸의 오류. [등록]을 누를 때의 검사와 [등록] 버튼 비활성(채우기 전 회색)이 같은 조건을 쓴다.
+const getRequiredErrors = (draft) => {
+  const errors = {};
+  if (!draft.scope) errors.scope = '범위를 골라 주세요.';
+  if (!draft.title.trim()) errors.title = '제목을 입력해 주세요.';
+  if (draft.options.some((label) => !label.trim())) errors.options = '선택지를 모두 입력해 주세요.';
+  if (!draft.closesOn) errors.closesOn = '마감일을 골라 주세요.';
+  return errors;
+};
+
 export const usePollForm = ({ frame, building, onSaved }) => {
   const create = usePostCommunityPoll();
   // 범위 칩에 쓸 법정동 이름. 목록에서 들어왔으면 캐시에 있다.
@@ -39,11 +49,7 @@ export const usePollForm = ({ frame, building, onSaved }) => {
 
   const submit = async (event) => {
     event.preventDefault();
-    const nextErrors = {};
-    if (!draft.scope) nextErrors.scope = '범위를 골라 주세요.';
-    if (!draft.title.trim()) nextErrors.title = '제목을 입력해 주세요.';
-    if (draft.options.some((label) => !label.trim())) nextErrors.options = '선택지를 모두 입력해 주세요.';
-    if (!draft.closesOn) nextErrors.closesOn = '마감일을 골라 주세요.';
+    const nextErrors = getRequiredErrors(draft);
     setFieldErrors(nextErrors);
     setErrorMessage('');
     if (Object.keys(nextErrors).length > 0) return;
@@ -74,7 +80,9 @@ export const usePollForm = ({ frame, building, onSaved }) => {
     '참여한 사람이 생기면 삭제할 수 없습니다.',
     PollDisclaimerText,
   ];
-  return { draft, dongName, updateField, updateOption, removeOption, fieldErrors, errorMessage, submit, isBusy: create.isPending, guide };
+  // isReady: 필수 칸을 다 채웠는지(웹 팝업 [등록] 버튼 활성)
+  const isReady = Object.keys(getRequiredErrors(draft)).length === 0;
+  return { draft, dongName, updateField, updateOption, removeOption, fieldErrors, errorMessage, submit, isBusy: create.isPending, isReady, guide };
 };
 
 // 투표 폼의 입력 칸: 범위(폼 칩 — 우리 단지 / 법정동, 고르지 않은 채로 시작) · 제목 · 설명 · 선택지(빼기는 신고 창의 닫기(×) 버튼 모양,

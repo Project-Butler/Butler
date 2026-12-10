@@ -14,6 +14,14 @@ const MAX_BODY_LENGTH = 5000; // 서버 검증과 같은 값
 // 글쓰기 · 수정 폼의 입력값 · 검증 · 등록. 웹 팝업(PostWriteModal)과 앱 글쓰기 화면(pages/CommunityPostWritePage)이 같이 쓴다.
 // post 가 있으면 수정 — 작성자 표기는 서버가 바꾸지 않는다. 떠날 때 입력 확인은 두지 않는다.
 // guide: "등록 전 확인" 문장 — 이미 있는 규칙만(법정동 게시판 · 작성자 표기 · 인증 전 미리보기)
+// 비어 있으면 안 되는 칸의 오류. [등록]을 누를 때의 검사와 [등록] 버튼 비활성(채우기 전 회색)이 같은 조건을 쓴다.
+const getRequiredErrors = (draft) => {
+  const errors = {};
+  if (!draft.title.trim()) errors.title = '제목을 입력해 주세요.';
+  if (!draft.body.trim()) errors.body = '내용을 입력해 주세요.';
+  return errors;
+};
+
 export const usePostForm = ({ frame, building, post = null, defaultCategory, onSaved }) => {
   const create = usePostCommunityPost();
   const patch = usePatchCommunityPost();
@@ -36,9 +44,7 @@ export const usePostForm = ({ frame, building, post = null, defaultCategory, onS
 
   const submit = async (event) => {
     event.preventDefault();
-    const nextErrors = {};
-    if (!draft.title.trim()) nextErrors.title = '제목을 입력해 주세요.';
-    if (!draft.body.trim()) nextErrors.body = '내용을 입력해 주세요.';
+    const nextErrors = getRequiredErrors(draft);
     setFieldErrors(nextErrors);
     setErrorMessage('');
     if (Object.keys(nextErrors).length > 0) return;
@@ -58,7 +64,9 @@ export const usePostForm = ({ frame, building, post = null, defaultCategory, onS
     }
   };
 
-  return { draft, updateField, fieldErrors, errorMessage, submit, isPending: mutation.isPending, guide };
+  // isReady: 필수 칸을 다 채웠는지(웹 팝업 [등록] 버튼 활성)
+  const isReady = Object.keys(getRequiredErrors(draft)).length === 0;
+  return { draft, updateField, fieldErrors, errorMessage, submit, isPending: mutation.isPending, isReady, guide };
 };
 
 // 글 폼의 입력 칸: 분류(폼 칩 ChipGroup) · 제목(@butler/ui TextField) · 내용(BuildingEditPage 의 설명 칸 모양) · 오류(NoticeBox).

@@ -253,12 +253,17 @@ describe('글쓰기 팝업', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('제목 · 내용이 비면 서버를 부르지 않고 칸 아래 오류', async () => {
+  it('제목 · 내용을 다 채우기 전에는 [등록]이 비활성(회색) — 공백만 넣어도 비활성', async () => {
     renderAt('/community/posts/new');
     const dialog = await dialogNamed('글쓰기');
-    await userEvent.click(within(dialog).getByRole('button', { name: '등록' }));
-    expect(await within(dialog).findByText('제목을 입력해 주세요.')).toBeInTheDocument();
-    expect(within(dialog).getByText('내용을 입력해 주세요.')).toBeInTheDocument();
+    const submit = within(dialog).getByRole('button', { name: '등록' });
+    expect(submit).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /제목/ }), '제목');
+    expect(submit).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /내용/ }), '   ');
+    expect(submit).toBeDisabled();
+    await userEvent.type(within(dialog).getByRole('textbox', { name: /내용/ }), '본문');
+    expect(submit).toBeEnabled();
     expect(api.postCommunityPost).not.toHaveBeenCalled();
   });
 });
@@ -346,8 +351,8 @@ describe('투표 만들기 팝업', () => {
     await userEvent.type(within(dialog).getByRole('textbox', { name: /제목/ }), '주차 규칙');
     await userEvent.type(within(dialog).getByRole('textbox', { name: '선택지 1' }), '찬성');
     await userEvent.type(within(dialog).getByRole('textbox', { name: '선택지 2' }), '반대');
-    await userEvent.click(within(dialog).getByRole('button', { name: '등록' }));
-    expect(await within(dialog).findByText('범위를 골라 주세요.')).toBeInTheDocument();
+    // 범위를 고르기 전에는 [등록] 비활성 — 서버를 부르지 않는다
+    expect(within(dialog).getByRole('button', { name: '등록' })).toBeDisabled();
     expect(api.postCommunityPoll).not.toHaveBeenCalled();
 
     await userEvent.click(within(dialog).getByRole('radio', { name: '우리 단지' }));

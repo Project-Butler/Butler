@@ -354,16 +354,15 @@ describe('투표 만들기 범위 칩 — 고르지 않은 채로 시작', () =>
     expect(await hint()).not.toHaveTextContent('둘 중 하나');
   });
 
-  it('고르지 않고 [등록]하면 서버를 부르지 않고 칸 아래 빨간 "범위를 골라 주세요."', async () => {
+  it('범위를 고르지 않으면 [등록]이 비활성(하우스 로그 [기록 저장]처럼) — 고르면 활성', async () => {
     renderAt('/community/polls/new');
     await scopeGroup();
     await userEvent.type(screen.getByRole('textbox', { name: /제목/ }), '주차 규칙');
     await userEvent.type(screen.getByRole('textbox', { name: '선택지 1' }), '찬성');
     await userEvent.type(screen.getByRole('textbox', { name: '선택지 2' }), '반대');
-    await userEvent.click(screen.getByRole('button', { name: '등록' }));
-    const error = await screen.findByText('범위를 골라 주세요.');
-    expect(error).toHaveClass('text-crit-ink');
-    expect(await hint()).toBe(error);
+    expect(screen.getByRole('button', { name: '등록' })).toBeDisabled();
     expect(api.postCommunityPoll).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('radio', { name: '우리 단지' }));
+    expect(screen.getByRole('button', { name: '등록' })).toBeEnabled();
   });
 });

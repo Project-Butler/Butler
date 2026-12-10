@@ -23,7 +23,7 @@ const PostFormModal = ({ frame, building, post = null, defaultCategory, onClose,
       variant="form"
       title={post ? '글 수정' : '글쓰기'}
       onClose={close}
-      footer={<WriteModalFooter formId={formId} submitLabel={post ? '저장' : '등록'} isPending={form.isPending} onCancel={onClose} />}
+      footer={<WriteModalFooter formId={formId} submitLabel={post ? '저장' : '등록'} isReady={form.isReady} isPending={form.isPending} onCancel={onClose} />}
     >
       <form id={formId} onSubmit={form.submit} noValidate className="space-y-6">
         <WriteGuide items={form.guide} />

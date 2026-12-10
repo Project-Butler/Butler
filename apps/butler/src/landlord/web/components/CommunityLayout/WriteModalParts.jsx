@@ -16,12 +16,13 @@ export const WriteGuide = ({ items }) => (
 
 // 팝업 아래 오른쪽 버튼 줄: [취소] [등록 · 저장](하우스 로그 · 유지보수 팝업과 같은 순서 · 높이 48).
 // 제출 버튼은 팝업 몸통의 form 과 form 속성(formId)으로 묶는다 — Enter 제출 · 검증이 폼 안 버튼과 같다.
-export const WriteModalFooter = ({ formId, submitLabel, isPending, onCancel }) => (
+// isReady: 필수 칸을 다 채웠는지 — 채우기 전에는 하우스 로그 [기록 저장]처럼 비활성(회색).
+export const WriteModalFooter = ({ formId, submitLabel, isReady = true, isPending, onCancel }) => (
   <>
     <Button variant="secondary" size="h48" className="min-w-32" onClick={onCancel} disabled={isPending}>
       취소
     </Button>
-    <Button type="submit" form={formId} size="h48" className="min-w-32" disabled={isPending}>
+    <Button type="submit" form={formId} size="h48" className="min-w-32" disabled={!isReady || isPending}>
       {submitLabel}
     </Button>
   </>
