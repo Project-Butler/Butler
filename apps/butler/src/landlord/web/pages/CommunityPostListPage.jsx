@@ -90,16 +90,17 @@ export const CommunityPostListPage = ({ frame, building }) => {
           <div>
             <table className="w-full text-body">
               <thead>
-                {/* 머리 줄(유지보수 요청 목록과 같은 모양): 왼쪽 범위 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름 */}
-                <tr className="border-b border-line text-left">
-                  <th colSpan={2} className="px-4 pb-2 pt-0 font-normal">
+                {/* 머리 줄(유지보수 요청 목록과 같은 모양): 왼쪽 범위 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름.
+                    글자는 틀 왼쪽 · 오른쪽 끝에 붙인다(첫 칸 pl-0, 끝 칸 pr-0). 선은 줄마다 위(border-t) — 머리 줄 아래 선은 첫 줄의 선 */}
+                <tr className="text-left">
+                  <th colSpan={2} className="pb-2 pl-0 pr-4 pt-0 font-normal">
                     <span className="flex items-baseline gap-2">
                       <span className="text-section font-bold text-ink">{dongName} 게시글</span>
                       {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
                     </span>
                   </th>
                   <th className="w-72 px-4 pb-2 pt-0 align-bottom text-label font-normal text-ink-3">작성자</th>
-                  <th className="w-24 px-4 pb-2 pt-0 align-bottom text-label font-normal text-ink-3">작성일</th>
+                  <th className="w-24 pb-2 pl-4 pr-0 pt-0 align-bottom text-label font-normal text-ink-3">작성일</th>
                 </tr>
               </thead>
               <tbody>
@@ -107,9 +108,9 @@ export const CommunityPostListPage = ({ frame, building }) => {
                   <tr
                     key={post.id}
                     onClick={() => openPost(post.id)}
-                    className="cursor-pointer border-b border-line hover:bg-surface-2"
+                    className="cursor-pointer border-t border-line hover:bg-surface-2"
                   >
-                    <td className="w-24 whitespace-nowrap px-4 py-3 text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</td>
+                    <td className="w-24 whitespace-nowrap py-3 pl-0 pr-4 text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</td>
                     <td className="px-4 py-3">
                       {/* 키보드로도 열 수 있게 제목은 버튼. 행 클릭과 겹치지 않게 전파를 막는다 */}
                       <button
@@ -132,14 +133,15 @@ export const CommunityPostListPage = ({ frame, building }) => {
                     <td className="max-w-0 px-4 py-3">
                       <AuthorName nickname={post.authorNickname} label={post.authorLabel} />
                     </td>
-                    <td className="px-4 py-3 font-num tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</td>
+                    <td className="py-3 pl-4 pr-0 font-num tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            {/* 더 보기: 다른 웹 목록과 같은 끝 처리(위 선 + 16px, 44px 보조 버튼) */}
             {list.hasNextPage && (
-              <div className="p-4 text-center">
-                <Button variant="secondary" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+              <div className="border-t border-line pt-4 text-center">
+                <Button variant="secondary" size="h44" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
                   더 보기
                 </Button>
               </div>

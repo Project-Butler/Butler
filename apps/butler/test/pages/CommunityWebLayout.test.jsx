@@ -158,6 +158,22 @@ describe('게시판 표', () => {
     expect(category).not.toHaveClass('rounded-chip');
     expect(within(row).getByText('11/04')).toBeInTheDocument();
   });
+
+  it('글자는 틀 끝에 붙고(첫 칸 pl-0 · 끝 칸 pr-0), 선은 줄 위, "더 보기"는 위 선 + 44px 보조 버튼', async () => {
+    api.getCommunityPostList.mockResolvedValue(listPage([POST], { total: 30, hasNext: true }));
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    const [head, row] = screen.getAllByRole('row');
+    expect(head).not.toHaveClass('border-b');
+    expect(head.firstElementChild).toHaveClass('pl-0');
+    expect(head.lastElementChild).toHaveClass('pr-0');
+    expect(row).toHaveClass('border-t', 'border-line');
+    expect(row.firstElementChild).toHaveClass('pl-0');
+    expect(row.lastElementChild).toHaveClass('pr-0');
+    const more = screen.getByRole('button', { name: '더 보기' });
+    expect(more).toHaveClass('h-11');
+    expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+  });
 });
 
 describe('투표 목록', () => {
