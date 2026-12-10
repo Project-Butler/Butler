@@ -5,13 +5,13 @@ import { deleteDocument, postDocumentDownloadUrl } from '@butler/api-client';
 import { DocumentBoxTable } from '../components/DocumentBoxTable/DocumentBoxTable';
 import { DocumentUploadModal } from '../components/DocumentUploadModal/DocumentUploadModal';
 import { EmptyState } from '../components/EmptyState/EmptyState';
-import { Modal } from '../components/Modal/Modal';
+import { Modal } from '../../../shared/Modal/Modal';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetAllPropertyList } from '../hooks/useGetAllPropertyList';
 import { useGetPropertyDocumentBox } from '../hooks/useGetPropertyDocumentBox';
 import { isUnauthorizedError, toApiError } from '../../../shared/apiError';
 import { useDocumentUrls } from '../../../shared/documentViewer/useDocumentUrls';
-import { DocumentPreviewModal, isPreviewableDocument } from '../components/DocumentPreviewModal/DocumentPreviewModal';
+import { DocumentPreviewModal, isPreviewableDocument } from '../../../shared/documentViewer/DocumentPreviewModal';
 import {
   describePropertyRow,
   formatContractPeriod,
