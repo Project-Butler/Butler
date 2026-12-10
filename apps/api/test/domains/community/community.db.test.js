@@ -22,7 +22,7 @@ import {
 } from '../../../src/domains/community/service.js';
 import { findReports, setCommentHidden, setPollHidden, setPostHidden } from '../../../src/domains/community/service/admin.js';
 import { findMyProfile, setMyNickname } from '../../../src/domains/community/service/profiles.js';
-import { buildComplexNewsTargets, buildNewsTargets, collectAllNews, collectComplexNews, collectNews, findNews } from '../../../src/domains/community/service/news.js';
+import { buildComplexNewsTargets, buildNewsTargets, collectAllNews, collectComplexNews, collectNews, findComplexNews, findNews } from '../../../src/domains/community/service/news.js';
 import { castVote, createPoll, deletePoll, findPollDetail, findPolls } from '../../../src/domains/community/service/polls.js';
 
 const REGION = '1135010600'; // createDbFixture 의 단지 법정동(서울 노원구 중계동)
@@ -494,6 +494,61 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       } finally {
         console.info = info;
       }
+    });
+
+    test('같은 범위에 다듬은 제목이 같은 기사가 있으면 링크가 달라도 다시 넣지 않는다', async () => {
+      const user = await createUser();
+      await addUnit(user, await fixture.createComplex({ name: '뉴스중복테스트아파트' }));
+      // 같은 기사를 다른 구글 링크 · 머리말 · 언론사로 — 검색어 · 회차마다 링크가 달라지는 모양
+      const again = (tag) => async (url) => {
+        const name = new URL(url).searchParams.get('q').split(' ')[0].replace(/^intitle:/, '');
+        const xml = `<rss><channel>${item(`[단독] ${name} 아파트 전세 매물 증가`, `${name}-pass-${tag}`)}</channel></rss>`;
+        return new Response(xml, { status: 200 });
+      };
+      const info = console.info;
+      console.info = () => {};
+      try {
+        await collectNews({ fetchImpl });
+        const before = await prisma.communityNewsItem.count({ where: testRows });
+        const result = await collectNews({ fetchImpl: again('b') });
+        assert.equal(result.inserted, 0);
+        assert.equal(await prisma.communityNewsItem.count({ where: testRows }), before);
+      } finally {
+        console.info = info;
+      }
+    });
+
+    test('목록은 같은 제목을 하나만(언론사를 아는 줄), 페이지마다 꽉 차고 다음 페이지에 다시 나오지 않는다, 주소 출처는 도메인만', async () => {
+      // 다른 데이터와 겹치지 않게 없는 단지 id 를 범위로 쓴다(findComplexNews 는 단지 id 로만 거른다)
+      const complex = { id: randomUUID(), name: '중복목록테스트', regionId: REGION };
+      const add = (key, title, publisher, minutesAgo) =>
+        prisma.communityNewsItem.create({
+          data: {
+            source: 'NEWS_SEARCH',
+            scope: 'COMPLEX',
+            scopeCode: complex.id,
+            title,
+            url: linkOf(`list-${key}`),
+            urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+            publisher,
+            publishedAt: new Date(Date.now() - minutesAgo * 60 * 1000),
+          },
+        });
+      // 고유 기사 12건 + 사본 4건(다른 언론사 · 머리말). 0번은 주소 출처가 먼저, 이름을 아는 사본이 뒤에
+      for (let n = 0; n < 12; n += 1) await add(`u${n}`, `중복목록 기사 ${n}`, n === 0 ? 'https://www.thedailyeconomy.kr/' : '갑일보', n * 10);
+      for (const n of [0, 3, 6, 9]) await add(`d${n}`, `[단독] 중복목록 기사 ${n}`, '을일보', n * 10 + 5);
+      await add('addr', '주소 출처 기사', 'https://www.ppss.kr/', 200);
+
+      const pages = [];
+      for (let page = 1; page <= 3; page += 1) pages.push(await findComplexNews(complex, { page, size: 5 }));
+      assert.deepEqual(pages.map((result) => result.items.length), [5, 5, 3]);
+      assert.deepEqual(pages.map((result) => result.meta.total), [13, 13, 13]);
+      assert.deepEqual(pages.map((result) => result.meta.hasNext), [true, true, false]);
+      const titles = pages.flatMap((result) => result.items.map((news) => news.title.replace('[단독] ', '')));
+      assert.equal(new Set(titles).size, 13);
+      // 0번은 주소 출처 줄 대신 언론사를 아는 사본, 자리는 맨 앞(처음 나온 자리)
+      assert.equal(pages[0].items[0].publisher, '을일보');
+      assert.equal(pages[2].items.at(-1).publisher, 'ppss.kr');
     });
 
     test('수집 대상 = 뉴스를 볼 수 있는 사람이 있는 구 — 인증 전은 들어가고, 인증 취소 · 끝난 소유만 있는 구는 빠진다', async () => {

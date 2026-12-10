@@ -3,6 +3,7 @@
 import { createHash } from 'node:crypto';
 import { AppError } from '../../../platform/AppError.js';
 import { prisma } from '../../../platform/prismaClient.js';
+import { dedupeNewsItems, displayPublisher, newsTitleKey } from '../newsDedupe.js';
 import { fetchNews } from '../newsProvider.js';
 import {
   buildNameIndex,
@@ -81,10 +82,21 @@ export const buildNewsTargets = async () => {
 
 // 걸러낸 기사를 저장한다(제목·링크·출처·발행 시각만). 같은 범위 안 같은 URL 은 DB 유니크(scope_code+url_hash,
 // 전국은 부분 유니크)가 막으므로 ON CONFLICT DO NOTHING(createMany skipDuplicates) — 두 번 돌려도 건수가 같다.
+// 구글 뉴스 링크는 검색어 · 회차마다 달라 URL 로는 같은 기사가 다시 들어온다 — 같은 범위에 다듬은 제목이 같은 기사가
+// 이미 있으면(newsDedupe newsTitleKey) 넣지 않는다. 이번에 받은 것끼리도 같은 제목은 처음 것 하나만.
 const saveArticles = async (articles, { scope, scopeCode }) => {
   if (articles.length === 0) return 0;
+  const existing = await prisma.communityNewsItem.findMany({ where: { scope, scopeCode }, select: { title: true, publisher: true } });
+  const seenTitles = new Set(existing.map((item) => newsTitleKey(item.title, item.publisher)));
+  const fresh = articles.filter((article) => {
+    const key = newsTitleKey(article.title, article.source);
+    if (seenTitles.has(key)) return false;
+    seenTitles.add(key);
+    return true;
+  });
+  if (fresh.length === 0) return 0;
   const { count } = await prisma.communityNewsItem.createMany({
-    data: articles.map((article) => ({
+    data: fresh.map((article) => ({
       // 지역·전국 모두 뉴스 검색 결과다(구글 뉴스 RSS). MOLIT_PRESS 는 국토부 보도자료를 직접 받을 때 쓴다
       source: 'NEWS_SEARCH',
       scope,
@@ -231,9 +243,19 @@ const toNewsItem = (item) => ({
   scope: item.scope,
   title: item.title,
   url: item.url,
-  publisher: item.publisher,
+  // 언론사 이름 대신 주소로 저장된 것은 도메인만(DB 값은 그대로)
+  publisher: displayPublisher(item.publisher),
   publishedAt: item.publishedAt.toISOString(),
 });
+
+// 범위의 기사를 최신순으로 모두 읽어 같은 제목을 하나로 줄인 뒤 페이지를 자른다(newsDedupe dedupeNewsItems).
+// 줄인 목록에서 자르므로 페이지마다 size 건이 차고, 다음 페이지에 같은 기사가 다시 나오지 않는다. total 도 줄인 건수.
+const NEWS_FIELDS = { id: true, scope: true, title: true, url: true, publisher: true, publishedAt: true };
+const findUniqueNewsPage = async (where, { page, size }) => {
+  const rows = await prisma.communityNewsItem.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], select: NEWS_FIELDS });
+  const all = dedupeNewsItems(rows);
+  return { items: { all, page: all.slice((page - 1) * size, page * size) }, total: all.length };
+};
 
 // GET /community/regions/:legalDongCode/news?scope=SIGUNGU|SIDO|NATIONWIDE — 최신순.
 // scope 를 안 주면 시·군·구 + 전국(시·도는 빼고). SIGUNGU 응답의 meta.sidoFallback 은 시·군·구 기사가
@@ -258,18 +280,11 @@ export const findNews = async (legalDongCode, { scope, page, size }, now = new D
   const where = { SIGUNGU: sigungu, SIDO: sido, NATIONWIDE: nationwide }[scope] ?? { OR: [sigungu, nationwide] };
 
   const recentSince = new Date(now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000);
-  const [items, total, recentSigungu] = await Promise.all([
-    prisma.communityNewsItem.findMany({
-      where,
-      orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
-      skip: (page - 1) * size,
-      take: size,
-    }),
-    prisma.communityNewsItem.count({ where }),
-    scope === 'SIGUNGU' ? prisma.communityNewsItem.count({ where: { ...sigungu, publishedAt: { gte: recentSince } } }) : null,
-  ]);
+  const { items, total } = await findUniqueNewsPage(where, { page, size });
+  // 시·도 채움 판단도 같은 제목을 한 번만 센다
+  const recentSigungu = scope === 'SIGUNGU' ? items.all.filter((item) => item.publishedAt >= recentSince).length : null;
   return {
-    items: items.map(toNewsItem),
+    items: items.page.map(toNewsItem),
     meta: {
       page,
       size,
@@ -291,12 +306,9 @@ export const findNewsComplex = async (complexId) => {
 // GET /community/complexes/:complexId/news — 우리 단지 기사(단지 이름이 제목에 들어간 기사), 최신순.
 export const findComplexNews = async (complex, { page, size }) => {
   const where = { scope: 'COMPLEX', scopeCode: complex.id };
-  const [items, total] = await Promise.all([
-    prisma.communityNewsItem.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], skip: (page - 1) * size, take: size }),
-    prisma.communityNewsItem.count({ where }),
-  ]);
+  const { items, total } = await findUniqueNewsPage(where, { page, size });
   return {
-    items: items.map(toNewsItem),
+    items: items.page.map(toNewsItem),
     meta: { page, size, total, hasNext: page * size < total, complex: { id: complex.id, name: complex.name, legalDongCode: complex.regionId } },
   };
 };
