@@ -1,11 +1,14 @@
 import { X } from 'lucide-react';
 
 // 웹 목록 오른쪽 상세 패널의 틀(하우스 로그 · 유지보수 요청의 오른쪽 패널과 같은 모양).
-// 회색 면 한 장, 화면을 내려도 위에 붙어 있고(sticky) 안쪽 스크롤은 두지 않는다.
+// 회색 면 한 장, 화면을 내려도 위에 붙어 있다(sticky).
+// 댓글이 많아 패널이 화면보다 길어질 때만 패널 안에서 스크롤한다 — 위에 붙는 자리(top-6)와 같은 여백을 아래에도 두어
+// 패널 끝이 화면 아래로 나가지 않게. 짧은 패널은 지금처럼 내용 높이 그대로.
 // label: 패널 이름(화면 읽기 프로그램용, 닫기 버튼 이름에도 쓴다)
 // head · onClose: 고른 항목이 있을 때 맨 위 한 줄 — 왼쪽 head(제목), 오른쪽 끝 닫기 X
 export const DetailPanel = ({ label, head, onClose, children }) => (
-  <aside className="sticky top-6 self-start rounded-card bg-surface-2 px-6 py-5" aria-label={label}>
+  // max-h: 화면 높이 - (위 top-6 1.5rem + 아래 같은 여백 1.5rem). 화면 높이에 묶인 값이라 눈금 클래스로 쓸 수 없다
+  <aside className="sticky top-6 max-h-[calc(100vh-3rem)] self-start overflow-y-auto overscroll-contain rounded-card bg-surface-2 px-6 py-5" aria-label={label}>
     {onClose && (
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">{head}</div>
