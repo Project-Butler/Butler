@@ -128,7 +128,7 @@ export const COLLECT_FAILED_LAST_ATTEMPT_LABEL = '마지막 시도';
 // COLLECTING 응답 → { kind, title, progressParts, description, lastAttemptDate }. 화면은 설명 줄을 이 순서로 " · " 로 잇는다:
 //   progressParts   PARTIAL 만 — collectedMonthsParts 의 조각(그 밖은 null)
 //   description     설명(PARTIAL 이면 "{내일 새벽 2시}에 이어서 모아요")
-//   lastAttemptDate FAILED 만 — 한국 날짜 'YYYY-MM-DD'(시도 시각이 없으면 null), 화면이 "마지막 시도 {날짜}" 로 붙인다
+//   lastAttemptDate FAILED 만 — 한국 날짜 'YYYY/MM/DD'(formatKstDate, 시도 시각이 없으면 null), 화면이 "마지막 시도 {날짜}" 로 붙인다
 // 브리핑은 FIRST 만 한 줄(collectingBriefingText), NOW · PARTIAL · FAILED 는 제목 · 설명 두 줄.
 // collectingNow: 바로 모으기가 진행 중(hooks/usePostMarketPriceCollection) — 그러면 무엇보다 먼저 NOW. now: "오늘 · 내일" 의 기준(테스트용)
 export const collectingNotice = (prices, { collectingNow = false, now = new Date() } = {}) => {

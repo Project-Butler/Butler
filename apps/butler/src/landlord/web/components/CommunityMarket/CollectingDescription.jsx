@@ -12,8 +12,8 @@ export const CollectedMonthsText = ({ parts }) =>
 const Piece = ({ children }) => <span className="inline-block break-keep">{children}</span>;
 
 // 시세 "모으는 중" 안내의 설명 줄 — 시세 탭 · 브리핑(시세 칸 · 최근 거래 칸)이 같이 쓴다. notice 는 utils/communityMarketCollecting collectingNotice 의 결과.
-// 일부 모음이면 "최근 13개월 중 8개월을 모았어요 · 매일 새벽 이어서 모아요"(숫자는 숫자 글꼴),
-// 받기 실패면 "매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026-11-25"(날짜는 숫자 글꼴), 아직 시도 전이면 설명 그대로
+// 일부 모음이면 "최근 13개월 중 8개월을 모았어요 매일 새벽 이어서 모아요"(웹은 간격, 앱은 " · ")(숫자는 숫자 글꼴),
+// 받기 실패면 "매일 새벽 다시 시도하고 있어요 마지막 시도 2026/11/25"(날짜는 숫자 글꼴), 아직 시도 전이면 설명 그대로
 export const CollectingDescription = ({ notice }) => {
   const pieces = [
     notice.progressParts && <CollectedMonthsText parts={notice.progressParts} />,
