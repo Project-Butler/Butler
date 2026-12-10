@@ -4,8 +4,9 @@ import { Button } from '@butler/ui';
 
 // 웹 목록 오른쪽 상세 패널의 틀(하우스 로그 · 유지보수 요청의 오른쪽 패널과 같은 모양).
 // 회색 면 한 장, 화면을 내려도 위에 붙어 있다(sticky).
-// 댓글이 많아 패널이 화면보다 길어질 때만 패널 안에서 스크롤한다 — 위에 붙는 자리(top-6)와 같은 여백을 아래에도 두어
-// 패널 끝이 화면 아래로 나가지 않게. 짧은 패널은 지금처럼 내용 높이 그대로.
+// 댓글이 많아 패널이 화면보다 길어질 때만 패널 안에서 스크롤한다. 짧은 패널은 지금처럼 내용 높이 그대로.
+// 최대 높이는 화면 높이에서 위에 붙는 자리(top-6)와 두 칸 아래 페이지 끝까지의 여백을 뺀 값 — 목록이 패널보다 짧아
+// 패널이 두 칸 끝에 닿은 채 페이지 끝까지 내려도 패널 머리가 화면 위로 밀려 가려지지 않게.
 // label: 패널 이름(화면 읽기 프로그램용, 닫기 버튼 이름에도 쓴다)
 // head · onClose: 고른 항목이 있을 때 맨 위 한 줄 — 왼쪽 head(제목), 오른쪽 끝 닫기 X
 // heightMemo · holdHeight: 다른 항목을 고르면 새 내용을 받는 동안 패널이 뼈대로 줄어든다. 그때 페이지 높이가 줄어
@@ -20,11 +21,12 @@ export const DetailPanel = ({ label, head, onClose, heightMemo, holdHeight = fal
   // 재어 본 높이라 클래스로 쓸 수 없어 style 로 둔다
   const minHeight = holdHeight && heightMemo?.current ? heightMemo.current : undefined;
   return (
-    // max-h: 화면 높이 - (위 top-6 1.5rem + 아래 같은 여백 1.5rem). 화면 높이에 묶인 값이라 눈금 클래스로 쓸 수 없다
+    // max-h: 화면 높이 - (위 top-6 1.5rem + 두 칸 아래 여백 4.5rem — 커뮤니티 틀 pb-10 2.5rem + 화면 틀 아래 여백 2rem).
+    // 화면 높이에 묶인 값이라 눈금 클래스로 쓸 수 없다
     <aside
       ref={panelRef}
       style={minHeight ? { minHeight } : undefined}
-      className="sticky top-6 max-h-[calc(100vh-3rem)] self-start overflow-y-auto overscroll-contain rounded-card bg-surface-2 px-6 py-5"
+      className="sticky top-6 max-h-[calc(100vh-6rem)] self-start overflow-y-auto overscroll-contain rounded-card bg-surface-2 px-6 py-5"
       aria-label={label}
     >
       {onClose && (
