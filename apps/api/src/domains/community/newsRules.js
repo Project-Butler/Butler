@@ -144,6 +144,8 @@ export const BLOG_PUBLISHERS = [
   '네이버 포스트',
   'velog',
   '이글루스',
+  // 개인 창작자의 유료 글 — 블로그는 아니지만 언론사 기사가 아니다
+  '네이버 프리미엄콘텐츠',
 ];
 export const BLOG_HOSTS = ['blog.naver.com', 'post.naver.com', 'tistory.com', 'brunch.co.kr', 'blog.daum.net', 'velog.io', 'egloos.com'];
 // 왜: 이름 목록에 없는 블로그("○○ 블로그", "… : 네이버 블로그" 꼬리)도 같은 기사의 언론사 판이 있으면 그쪽을 남긴다(빼지는 않는다)

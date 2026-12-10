@@ -443,3 +443,81 @@ describe('투표 만들기 범위 칩 — 고르지 않은 채로 시작', () =>
     expect(screen.getByRole('button', { name: '등록' })).toBeEnabled();
   });
 });
+
+// 유지보수 요청 목록과 같게, 필터를 바꿔 고른 글이 목록에서 사라져도 패널은 닫기(X)를 누를 때까지 그대로다
+describe('필터를 바꿔 고른 줄이 목록에서 사라져도 오른쪽 패널은 그대로', () => {
+  const OPEN_POLL = {
+    id: 'poll-open',
+    scope: 'REGION',
+    complexId: null,
+    complexName: null,
+    region: REGION,
+    title: '분리수거장 위치 변경 의견',
+    description: null,
+    authorNickname: '송파 집주인',
+    authorLabel: '잠실서강아파트 201동 임대인',
+    isMine: false,
+    closesAt: '2099-01-01T14:59:00.000Z',
+    isClosed: false,
+    voteCount: 0,
+    hasVoted: false,
+    myOptionId: null,
+    isEligible: true,
+    canVote: true,
+    myUnitCount: 1,
+    myWeight: 1,
+    canWrite: true,
+    writeBlockedReason: null,
+    locked: false,
+    options: [
+      { id: 'opt-1', label: '가', position: 1 },
+      { id: 'opt-2', label: '나', position: 2 },
+    ],
+    createdAt: '2026-11-04T01:00:00.000Z',
+  };
+  const pollRow = (poll) => ({ id: poll.id, scope: poll.scope, complexId: poll.complexId, title: poll.title, closesAt: poll.closesAt, isClosed: poll.isClosed, voteCount: poll.voteCount, hasVoted: poll.hasVoted });
+  const CLOSED_ROW = { id: 'poll-closed', scope: 'COMPLEX', complexId: 'complex-1', title: '주차 규칙', closesAt: '2026-11-01T14:59:00.000Z', isClosed: true, voteCount: 3, hasVoted: false };
+
+  it('투표: 상태 칩 "마감" · 범위 칩 "우리 단지"로 바꿔 고른 투표가 목록에서 빠져도 패널은 남고, 닫기(X)를 눌러야 닫힌다', async () => {
+    api.getCommunityPoll.mockResolvedValue(OPEN_POLL);
+    api.getCommunityPollList.mockImplementation(({ status, scope }) => {
+      if (status === 'CLOSED') return Promise.resolve(listPage([CLOSED_ROW]));
+      return Promise.resolve(listPage(scope === 'COMPLEX' ? [] : [pollRow(OPEN_POLL)]));
+    });
+    renderAt('/community/polls');
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(OPEN_POLL.title) }, FIRST_RENDER));
+    const panel = await screen.findByRole('complementary', { name: '투표 상세' });
+    expect(await within(panel).findByRole('heading', { name: OPEN_POLL.title })).toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole('group', { name: '투표 상태' })).getByRole('button', { name: '마감' }));
+    expect(await screen.findByRole('button', { name: /주차 규칙/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: new RegExp(OPEN_POLL.title) })).not.toBeInTheDocument();
+    expect(within(screen.getByRole('complementary', { name: '투표 상세' })).getByRole('heading', { name: OPEN_POLL.title })).toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole('group', { name: '투표 상태' })).getByRole('button', { name: '진행중' }));
+    await userEvent.click(within(screen.getByRole('group', { name: '투표 범위' })).getByRole('button', { name: '우리 단지' }));
+    expect(await screen.findByText('조건에 맞는 투표가 없어요')).toBeInTheDocument();
+    expect(within(screen.getByRole('complementary', { name: '투표 상세' })).getByRole('heading', { name: OPEN_POLL.title })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: '투표 상세 닫기' }));
+    expect(screen.queryByRole('heading', { name: OPEN_POLL.title })).not.toBeInTheDocument();
+  });
+
+  it('게시판: 분류 칩 · 내 글 토글로 고른 글이 목록에서 빠져도 패널은 남는다', async () => {
+    api.getCommunityPostList.mockImplementation(({ category, mine }) => Promise.resolve(listPage(category || mine ? [] : [POST])));
+    renderAt('/community/board');
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER));
+    const panel = await screen.findByRole('complementary', { name: '글 상세' });
+    expect(await within(panel).findByRole('heading', { name: POST.title })).toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole('group', { name: '게시판 분류' })).getByRole('button', { name: '시세·거래' }));
+    expect(await screen.findByText('조건에 맞는 글이 없어요')).toBeInTheDocument();
+    expect(within(screen.getByRole('complementary', { name: '글 상세' })).getByRole('heading', { name: POST.title })).toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole('group', { name: '게시판 분류' })).getByRole('button', { name: '전체' }));
+    expect(await screen.findByRole('button', { name: new RegExp(POST.title) })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('switch', { name: '내 글 보기' }));
+    expect(await screen.findByText('조건에 맞는 글이 없어요')).toBeInTheDocument();
+    expect(within(screen.getByRole('complementary', { name: '글 상세' })).getByRole('heading', { name: POST.title })).toBeInTheDocument();
+  });
+});
