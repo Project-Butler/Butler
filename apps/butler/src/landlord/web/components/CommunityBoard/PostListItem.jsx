@@ -2,7 +2,7 @@ import { MessageCircle } from 'lucide-react';
 import { formatKstDate } from '../../utils/communityFormat';
 
 // 게시판 글 한 줄(모바일 목록 카드): 제목 / 작성자 표기 · 날짜 + 댓글 수. 줄 전체가 눌린다.
-// PC 게시판은 표(CommunityPostListPage)라 지금은 쓰지 않는다 — 모바일 화면을 다시 붙일 때 쓰려고 남겨 둔다.
+// PC 게시판은 표(CommunityPostListPage)라 지금은 쓰지 않는다 — 모바일 화면을 붙일 때 쓰려고 남겨 둔다.
 export const PostListItem = ({ post, onOpen }) => (
   <li className="border-t border-line first:border-t-0">
     <button type="button" onClick={() => onOpen(post.id)} className="block w-full py-3.5 text-left text-ink">

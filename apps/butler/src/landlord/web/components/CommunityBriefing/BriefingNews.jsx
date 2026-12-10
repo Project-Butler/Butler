@@ -13,7 +13,7 @@ export const BRIEFING_NEWS_SIZE = 5;
 export const BRIEFING_COMPLEX_NEWS_SIZE = 2;
 
 // 브리핑 — 최근 뉴스: 모두 5건. 우리 단지 기사를 먼저 최대 2건(줄 앞 "● 우리 단지"), 나머지를 뉴스 탭 "우리 지역" 규칙
-// (시·군·구, 모자라면 서버 meta.sidoFallback 으로 시·도)으로 채운다. 단지 기사가 없거나 못 불러와도 지금처럼 지역 5건.
+// (시·군·구, 모자라면 서버 meta.sidoFallback 으로 시·도)으로 채운다. 단지 기사가 없거나 못 불러와도 지역 5건.
 // 한 줄 = 제목(한 줄 말줄임) · 출처 · 날짜, 줄을 누르면 원문 새 창.
 export const BRIEFING_NEWS_EMPTY_TEXT = '수집된 기사가 없습니다';
 

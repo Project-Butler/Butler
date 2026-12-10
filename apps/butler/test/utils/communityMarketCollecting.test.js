@@ -17,7 +17,7 @@ const progress = (values) => ({
 const FIRST = { kind: 'FIRST', title: '이 단지의 실거래를 모으는 중이에요', progressParts: null, description: '매일 새벽에 모아요. 그때 다시 열어 주세요.', lastAttemptDate: null };
 const text = (notice) => [notice.progressParts?.join(''), notice.description].filter(Boolean).join(' · ');
 
-describe('시세 모으는 중 안내(collectingNotice) — 일부 모음 · 하나도 못 모음 + 실패 · 시도 전 (#267)', () => {
+describe('시세 모으는 중 안내(collectingNotice) — 일부 모음 · 하나도 못 모음 + 실패 · 시도 전', () => {
   it('아직 시도 전(모은 달 · 실패한 달 모두 0) · 다음 수집 시각 없음(이전 서버)이면 "매일 새벽에 모아요" — collectionProgress 없음도', () => {
     expect(collectingNotice({ collectionProgress: progress() })).toEqual(FIRST);
     expect(collectingNotice({ collectionStatus: 'COLLECTING' })).toEqual(FIRST);
@@ -35,7 +35,7 @@ describe('시세 모으는 중 안내(collectingNotice) — 일부 모음 · 하
     expect(text(notice)).toBe('최근 13개월 중 3개월을 모았어요 · 매일 새벽 이어서 모아요');
   });
 
-  it('일부 모았으면 실패한 달이 있어도 실패 안내가 아니다(11/27 배포 노원구 8 · 5 · 0, 옛 실패 코드 30) — 실패 코드 · 날짜 없음', () => {
+  it('일부 모았으면 실패한 달이 있어도 실패 안내가 아니다(모음 8 · 실패 5 · 시도 전 0, 실패 코드 30) — 실패 코드 · 날짜 없음', () => {
     const notice = collectingNotice({
       collectionProgress: progress({
         collectedMonths: 8, failedMonths: 5, notTriedMonths: 0,
@@ -68,7 +68,7 @@ describe('시세 모으는 중 안내(collectingNotice) — 일부 모음 · 하
   });
 });
 
-describe('일부 모음 데이터 보이기(partialCoverage · 문구) — #267 2차', () => {
+describe('일부 모음 데이터 보이기(partialCoverage · 문구)', () => {
   const month = (yearMonth, dealCount, collected) => ({ yearMonth, dealCount, avgPrice: dealCount ? 1 : null, minPrice: null, maxPrice: null, avgDeposit: null, avgMonthlyRent: null, collected });
   const partialPrices = (values) => ({
     collectionStatus: 'COLLECTING',
@@ -84,7 +84,7 @@ describe('일부 모음 데이터 보이기(partialCoverage · 문구) — #267 
     expect(partialCoverage(partialPrices({ collectionProgress: undefined }))).toEqual({ collectedMonths: 2, requiredMonths: 3, nextCollection: null });
   });
 
-  it('READY · 하나도 못 모음 · 이전 서버(monthly 빈 배열)이면 null — 그때는 데이터 대신 #268 안내', () => {
+  it('READY · 하나도 못 모음 · 이전 서버(monthly 빈 배열)이면 null — 그때는 데이터 대신 모으는 중 안내', () => {
     expect(partialCoverage({ collectionStatus: 'READY', monthly: [month('2026-10', 2)] })).toBeNull();
     expect(partialCoverage(partialPrices({ monthly: [] }))).toBeNull();
     expect(partialCoverage(partialPrices({ monthly: [month('2026-10', null, false)] }))).toBeNull();
@@ -105,7 +105,7 @@ describe('일부 모음 데이터 보이기(partialCoverage · 문구) — #267 
   });
 });
 
-describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
+describe('새 지역 바로 모으기 · 다음 수집 시각', () => {
   // 한국 시간 2026-12-08 12:00. 다음 정기 수집 UTC 12/8 17:00 = 한국 12/9 02:00
   const NOW = new Date('2026-12-08T03:00:00Z');
   const NEXT = '2026-12-08T17:00:00.000Z';

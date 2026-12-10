@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 
 // 웹 게시판 · 투표: 상세는 목록 오른쪽 패널(하우스 로그 · 유지보수와 같은 두 칸).
-// 줄을 고르면 주소는 그대로, 글 · 투표 주소로 들어오면 목록 + 그 항목이 열린 패널. 앱(isApp)은 지금처럼 상세 화면.
+// 줄을 고르면 주소는 그대로, 글 · 투표 주소로 들어오면 목록 + 그 항목이 열린 패널. 앱(isApp)은 상세 화면.
 
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),

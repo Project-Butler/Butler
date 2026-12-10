@@ -1,6 +1,6 @@
 import { slashDate } from '../../../shared/displayDate';
 
-// API 시각(ISO 8601)을 한국 시간으로(design.md §7-3). sv-SE 로케일은 "2026-10-20 14:32:00" 형식이다.
+// API 시각(ISO 8601)을 한국 시간으로. sv-SE 로케일은 "2026-10-20 14:32:00" 형식이다.
 const toKst = (isoString) => new Date(isoString).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' });
 
 // 한국 날짜 'YYYY-MM-DD'. 날짜 입력 칸(type="date")의 값·min·max와 날짜 계산에 쓴다. 화면에 보여 주는 값이 아니다.

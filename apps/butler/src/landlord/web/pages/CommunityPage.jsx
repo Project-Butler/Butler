@@ -261,7 +261,7 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
     );
   }
 
-  // 커뮤니티 밖(A팀 화면)으로 나가는 곳만 onNavigate — 호실 등록 · 권리자 인증
+  // 커뮤니티 밖으로 나가는 곳만 onNavigate — 호실 등록 · 권리자 인증
   const register = onNavigate ? () => onNavigate('propertyRegister') : undefined;
   const selectProps = { buildings, current, onSelect: selectBuilding, onRegister: register };
 
@@ -322,7 +322,7 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
 // react-query 는 앱 공용 QueryClientProvider(main.jsx)를 쓴다.
 // isApp: 임대인 앱(app CommunityAppLayout)이 그릴 때 — 틀 · 대화상자가 앱 배치(CommunitySurface), 글 · 투표 주소는 상세 화면(pages 의 상세).
 // Sheet: 앱에서 대화상자 대신 쓰는 아래 시트. pages: 앱 화면으로 바꿔 끼울 화면(WEB_PAGES 와 같은 이름 + postDetail · pollDetail).
-// 둘 다 앱 틀이 넘긴다 — web 은 app/ 를 import 하지 않는다. 웹(LandlordWebRoutes)은 아무것도 넘기지 않는다(지금 웹 그대로).
+// 둘 다 앱 틀이 넘긴다 — web 은 app/ 를 import 하지 않는다. 웹(LandlordWebRoutes)은 아무것도 넘기지 않는다.
 export const CommunityPage = ({ onNavigate, isApp = false, Sheet = null, useSheet = null, pages }) => (
   <CommunitySurfaceProvider isApp={isApp} Sheet={Sheet} useSheet={useSheet}>
     <CommunityRoutes onNavigate={onNavigate} pages={pages} />

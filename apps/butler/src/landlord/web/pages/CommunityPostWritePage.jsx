@@ -4,7 +4,7 @@ import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { FormSurface } from '../components/CommunityLayout/FormSurface';
 
 // 앱 글쓰기 · 수정 화면(임대인 앱이 바꿔 끼우지 않고 그대로 쓰는 전체 화면). 웹은 목록 위 팝업(components/CommunityBoard/PostWriteModal).
-// 폼 입력 · 검증 · 등록은 웹 팝업과 같은 것(PostForm). 흰 카드(FormSurface) 안에 제목 → 입력 칸 → 아래 오른쪽 [취소] [등록](A팀 관행).
+// 폼 입력 · 검증 · 등록은 웹 팝업과 같은 것(PostForm). 흰 카드(FormSurface) 안에 제목 → 입력 칸 → 아래 오른쪽 [취소] [등록](다른 웹 폼과 같은 순서).
 // post 가 있으면 수정.
 export const CommunityPostWritePage = ({ frame, building, post = null, defaultCategory, onBack, onSaved }) => {
   const form = usePostForm({ frame, building, post, defaultCategory, onSaved });

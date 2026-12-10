@@ -5,7 +5,7 @@ import { PreviewNotice } from './PreviewNotice';
 import { SectionTabs } from './SectionTabs';
 import { VerificationBadge } from './VerificationBadge';
 
-// 커뮤니티 PC 페이지 틀. LandlordLayout 안의 보통 PC 페이지라 상단 바(이동 경로 "커뮤니티") · 알림 종은 A팀 틀이 한다.
+// 커뮤니티 PC 페이지 틀. LandlordLayout 안의 보통 PC 페이지라 상단 바(이동 경로 "커뮤니티") · 알림 종은 바깥 틀이 한다.
 // 다른 웹 화면(내 부동산 · 계약 · 유지보수 · 하우스 로그)처럼 큰 제목 없이 첫 줄부터 내용이다:
 //   첫 줄 = 왼쪽 건물 드롭다운(유지보수 · 하우스 로그의 "전체 호실" 자리) + 탭, 오른쪽 끝 닉네임 · 인증 상태. 줄 아래 line.
 //   큰 제목(건물명 h1) · 주소 줄 · 탭 아래 범위 줄("○○ 기준")은 두지 않는다 — 상단 바와 겹쳐 여백만 만든다.

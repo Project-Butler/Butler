@@ -11,7 +11,7 @@ import { ChipGroup } from './ChipGroup';
 
 const MAX_TITLE_LENGTH = 100; // CommunityPost.title VarChar(100)
 const MAX_BODY_LENGTH = 5000; // 서버 검증과 같은 값
-// 웹 팝업의 여러 줄 칸: 유지보수 요청 팝업 입력칸과 같은 바탕 · 포커스(다크에서 브라우저 기본 회색이 되지 않게). 앱 쓰기 화면은 그대로
+// 웹 팝업의 여러 줄 칸: 유지보수 요청 팝업 입력칸과 같은 바탕 · 포커스(다크에서 브라우저 기본 회색이 되지 않게). 앱 쓰기 화면에는 붙이지 않는다
 export const WEB_TEXTAREA_CLASS = 'bg-surface focus:ring-1 focus:ring-inset focus:ring-accent';
 
 // 글쓰기 · 수정 폼의 입력값 · 검증 · 등록. 웹 팝업(PostWriteModal)과 앱 글쓰기 화면(pages/CommunityPostWritePage)이 같이 쓴다.

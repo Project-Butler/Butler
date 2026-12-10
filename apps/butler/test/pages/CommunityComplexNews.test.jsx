@@ -176,7 +176,7 @@ describe('우리 단지 뉴스', () => {
     expect(within(list).queryByText('우리 단지')).not.toBeInTheDocument();
   });
 
-  it('뉴스 탭: 구 기사 더 보기는 지금처럼 — 단지 기사는 맨 위에 그대로, 다음 페이지가 아래에 붙는다', async () => {
+  it('뉴스 탭: 구 기사 더 보기 — 단지 기사는 맨 위에 그대로, 다음 페이지가 아래에 붙는다', async () => {
     api.getCommunityComplexNewsList.mockResolvedValue(complexPage([article('단지1', 'COMPLEX')]));
     api.getCommunityNewsList.mockImplementation(async ({ scope, page }) => {
       if (scope === 'NATIONWIDE') return regionPage([article('전국1', 'NATIONWIDE')]);
@@ -192,12 +192,12 @@ describe('우리 단지 뉴스', () => {
       expect.stringMatching(/^우리 단지단지1 기사/),
       ...[1, 2, 3, 4, 5, 6].map((i) => expect.stringMatching(new RegExp(`^송파${i} 기사`))),
     ]);
-    // 웹 뉴스 탭은 10건씩(앱은 20건 그대로)
+    // 웹 뉴스 탭은 10건씩(앱은 20건)
     expect(api.getCommunityNewsList).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'SIGUNGU', page: 2, size: 10 }));
     expect(api.getCommunityComplexNewsList).toHaveBeenCalledTimes(1);
   });
 
-  it('뉴스 탭: 시 · 도 채움은 지금처럼 — 구 기사가 모자라면(sidoFallback) 아래 "서울 전체" 묶음, 단지 기사와 같은 주소는 뺀다', async () => {
+  it('뉴스 탭: 시 · 도 채움 — 구 기사가 모자라면(sidoFallback) 아래 "서울 전체" 묶음, 단지 기사와 같은 주소는 뺀다', async () => {
     api.getCommunityComplexNewsList.mockResolvedValue(
       complexPage([article('단지1', 'COMPLEX'), article('단지2', 'COMPLEX', 'https://news.example/서울1')]),
     );

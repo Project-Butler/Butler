@@ -327,7 +327,7 @@ describe('브리핑 시세 — 시세 탭과 같은 규칙(지난달까지 최�
   });
 });
 
-describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드에 모은 달의 데이터 (#267 2차)', () => {
+describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드에 모은 달의 데이터', () => {
   const MONTHS = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
   const row = (yearMonth, dealCount, avgPrice = null) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
   const deal = (contractDate, price) => ({ contractDate, dealType: 'SALE', complexName: '잠실한빛아파트', exclusiveArea: 84.79, floor: 9, price, deposit: null, monthlyRent: null });
@@ -353,7 +353,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
   });
   afterEach(() => vi.useRealTimers());
 
-  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래만("N개월 기준"은 시세 카드에만, #433)', async () => {
+  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래만("N개월 기준"은 시세 카드에만)', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5)));
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -395,7 +395,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
 
 
 // 브리핑 시세 · 최근 거래 카드는 시세 탭의 기본 선택 구간으로 연다(그 단지가 가진 면적대 안에서, 같은 함수 pickAreaBands)
-describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#274)', () => {
+describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서', () => {
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const marketCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params);
   // 카드 머리의 범위 조각(제목 옆 글자들)
@@ -427,7 +427,7 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
 });
 
 // 브리핑 시세 칸도 시세 탭과 같은 부품 · 같은 문구(고른 면적대 = 시세 탭의 기본 선택)
-describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
+describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const note = async () => (await section('시세')).querySelector('[data-area-mix]');
   beforeEach(() => {
@@ -452,7 +452,7 @@ describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#3
   });
 });
 
-describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
+describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각', () => {
   // 다음 수집 시각은 먼 미래로 — 시계를 고정하지 않아도 "1월 2일 새벽 2시"(UTC 2099-01-01 17:00 = 한국 1/2 02:00). 오늘 · 내일은 utils 테스트
   const NEXT = '2099-01-01T17:00:00.000Z';
   const withNext = (prices) => ({ ...prices, collectionProgress: { ...prices.collectionProgress, nextCollectionAt: NEXT } });
@@ -500,7 +500,7 @@ describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)
 });
 
 // 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받아 섞인 평형 안내가 새로고침 없이 나온다(시세 탭과 같은 훅)
-describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로 (12/8 2차)', () => {
+describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로', () => {
   const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
