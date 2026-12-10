@@ -870,8 +870,19 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     renderAt(path);
   };
   const areaGroup = () => screen.findByRole('radiogroup', { name: '면적대' }, FIRST_RENDER);
-  const chipTexts = (group) => within(group).getAllByRole('radio').map((radio) => radio.textContent);
-  const checkedText = (group) => within(group).getByRole('radio', { checked: true }).textContent;
+  // 칩에 보이는 글자(화면 읽기용 ", 내 호실"은 뺀다)
+  const visibleText = (element) => {
+    const copy = element.cloneNode(true);
+    copy.querySelectorAll('.sr-only').forEach((node) => node.remove());
+    return copy.textContent;
+  };
+  const chipTexts = (group) => within(group).getAllByRole('radio').map(visibleText);
+  const checkedText = (group) => visibleText(within(group).getByRole('radio', { checked: true }));
+  // 내 호실 면적대 표시: 집 아이콘(읽지 않음) + 화면 읽기용 ", 내 호실" — PC 면적대 칩과 같다
+  const expectOwnedMark = (radio) => {
+    expect(radio.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(radio).toHaveAccessibleName(/, 내 호실$/);
+  };
   const saleCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params).filter((params) => params.dealType === 'SALE');
 
   it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
@@ -879,7 +890,7 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     const group = await areaGroup();
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('60~85㎡');
-    expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expectOwnedMark(within(group).getByRole('radio', { checked: true }));
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
 
@@ -909,7 +920,7 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     const group = await areaGroup();
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('85~105㎡');
-    expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expectOwnedMark(within(group).getByRole('radio', { checked: true }));
   });
 
   it.each([

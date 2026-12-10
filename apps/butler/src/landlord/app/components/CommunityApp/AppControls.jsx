@@ -1,4 +1,5 @@
 import { Button } from '@butler/ui';
+import { House } from 'lucide-react';
 
 // 앱 커뮤니티 조작 부품 — PC 부품(ChipGroup · FilterChip · SegmentedControl · MineToggle · 글쓰기 버튼 · 글자 버튼)과 같은 문구 · 같은 역할(role),
 // 휴대폰에서 누르기 좋게 누르는 영역 44px(min-h-11) · 앱 글자 크기(text-m-*)만 다르다. 창 폭에 따라 바뀌는 클래스(sm:/lg:)는 쓰지 않는다.
@@ -16,8 +17,9 @@ export const appChipClass = (isActive) =>
   }`;
 
 // 하나만 고르는 칩 줄(게시판 분류 · 투표 범위 · 시세 면적대). 넘치면 줄을 바꾸지 않고 화면 끝까지 닿는 한 줄 가로 스크롤.
-// dotKeys: 칩 앞에 작은 점(시세 "내 호실이 있는 면적대" — 고른 칩 위에서는 흰 점)
-export const AppChipGroup = ({ label, options, value, onChange, dotKeys }) => (
+// ownedKeys: 칩 앞에 작은 집 아이콘(시세 "내 호실이 있는 면적대", PC 면적대 칩과 같은 표시 — 색은 글자 색을 따라 고른 칩 위에서는 흰색).
+// 아이콘은 읽지 않고 화면 읽기용 글자 ", 내 호실"을 이름 뒤에 둔다
+export const AppChipGroup = ({ label, options, value, onChange, ownedKeys }) => (
   <div role="radiogroup" aria-label={label} className={`flex gap-1.5 overflow-x-auto [scrollbar-width:none] ${SHELL_BLEED_X}`}>
     {options.map((option) => {
       const isActive = option.value === value;
@@ -31,10 +33,9 @@ export const AppChipGroup = ({ label, options, value, onChange, dotKeys }) => (
           className="flex min-h-11 flex-none items-center"
         >
           <span className={appChipClass(isActive)}>
-            {dotKeys?.has(option.value) && (
-              <i aria-label="내 호실" className={`block h-1 w-1 flex-none rounded-full ${isActive ? 'bg-surface' : 'bg-accent'}`} />
-            )}
+            {ownedKeys?.has(option.value) && <House size={14} strokeWidth={2} className="flex-none" aria-hidden="true" />}
             {option.label}
+            {ownedKeys?.has(option.value) && <span className="sr-only">, 내 호실</span>}
           </span>
         </button>
       );

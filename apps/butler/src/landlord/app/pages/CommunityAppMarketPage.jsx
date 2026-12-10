@@ -28,7 +28,7 @@ const AreaChips = ({ bands, owned, value, onChange }) =>
       options={bands.map((band) => ({ value: band.key, label: band.label }))}
       value={value}
       onChange={onChange}
-      dotKeys={owned}
+      ownedKeys={owned}
     />
   );
 
