@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { BuildingSwitcherRow } from '../../src/landlord/web/components/CommunityBuildingSwitcher/BuildingSwitcher';
 import { CommunityCard } from '../../src/landlord/web/components/CommunityLayout/CommunityCard';
+import { MarketSource } from '../../src/landlord/web/components/CommunityMarket/MarketSource';
 import { CommunitySurfaceProvider } from '../../src/landlord/web/components/CommunityLayout/CommunitySurface';
 import { VerificationBadge } from '../../src/landlord/web/components/CommunityLayout/VerificationBadge';
 import { PollCard } from '../../src/landlord/web/components/CommunityPoll/PollCard';
@@ -79,5 +80,19 @@ describe('건물 바꾸기 줄', () => {
     const row = screen.getByRole('menuitemradio', { name: /잠실한빛아파트/ });
     expect(row).toHaveClass('bg-surface-2', 'text-ink');
     expect(row).not.toHaveClass('bg-accent-soft');
+  });
+});
+
+describe('웹 · 앱이 같이 쓰는 조각의 날짜 · 구분', () => {
+  it('출처 줄: 웹은 간격 + 슬래시 날짜, 앱은 " · " + 하이픈 그대로', () => {
+    const { container, rerender } = render(<MarketSource source="국토교통부 실거래가" asOf="2026-11-17" />);
+    expect(container.querySelector('p')).toHaveTextContent(/^출처: 국토교통부 실거래가 기준 2026\/11\/17$/);
+    expect(container.querySelector('p').textContent).not.toContain('·');
+    rerender(
+      <CommunitySurfaceProvider isApp>
+        <MarketSource source="국토교통부 실거래가" asOf="2026-11-17" />
+      </CommunitySurfaceProvider>,
+    );
+    expect(container.querySelector('p')).toHaveTextContent(/^출처: 국토교통부 실거래가 · 기준 2026-11-17$/);
   });
 });

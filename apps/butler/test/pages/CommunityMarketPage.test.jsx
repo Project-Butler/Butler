@@ -101,7 +101,7 @@ beforeEach(() => {
 });
 
 describe('시세 탭(국토교통부 실거래가)', () => {
-  it('출처 줄 "출처: 국토교통부 실거래가 · 기준 {asOf}", 예시 배지 없음, 최근 거래 표와 매매 · 전세 두 번 부르기', async () => {
+  it('출처 줄 "출처: 국토교통부 실거래가 기준 {asOf}"(슬래시 날짜), 예시 배지 없음, 최근 거래 표와 매매 · 전세 두 번 부르기', async () => {
     renderMarket();
     expect(await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17')).toBeInTheDocument();
     expect(screen.queryByText(/예시 데이터/)).not.toBeInTheDocument();
@@ -122,6 +122,22 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     const row = within(screen.getByRole('table')).getAllByRole('row')[1];
     expect(row).toHaveTextContent('보증금 12억');
     expect(row).toHaveTextContent('월 280만');
+  });
+
+  it('최근 거래 표는 처음 10줄 + [더 보기], 누르면 받은 거래를 모두, 거래 유형을 바꾸면 다시 10줄부터', async () => {
+    const many = (dealType) =>
+      Array.from({ length: 15 }, (_, index) => ({ ...ready({ dealType }).recentDeals[0], contractDate: `2026-10-${String(index + 1).padStart(2, '0')}`, floor: index + 1 }));
+    api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => ({ ...ready({ dealType }), recentDeals: many(dealType) }));
+    renderMarket();
+    await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17');
+    const table = () => screen.getByRole('table');
+    expect(within(table()).getAllByRole('row')).toHaveLength(11); // 머리 + 10
+    await userEvent.click(within(table().parentElement).getByRole('button', { name: '더 보기' }));
+    expect(within(table()).getAllByRole('row')).toHaveLength(16);
+    expect(within(table().parentElement).queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument();
+
+    await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '전세' }));
+    await waitFor(() => expect(within(table()).getAllByRole('row')).toHaveLength(11));
   });
 
   it('면적대를 바꾸면 그 구간으로 다시 부른다(105㎡ 초과는 areaMax 없음)', async () => {
