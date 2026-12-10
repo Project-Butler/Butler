@@ -53,7 +53,7 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
             {/* 만든 사람 — 글 작성자와 같은 "닉네임 (괄호 표기)". 미리보기(locked)에는 서버가 주지 않는다 */}
             {data.authorLabel && (
               <PanelInfoRow label="만든 사람">
-                <AuthorName nickname={data.authorNickname} label={data.authorLabel} />
+                <AuthorName nickname={data.authorNickname} label={data.authorLabel} truncateLabel={false} />
               </PanelInfoRow>
             )}
           </dl>

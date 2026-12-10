@@ -2,7 +2,8 @@
 // 칸이 좁으면 괄호 부분만 말줄임(닉네임은 자르지 않음). 닉네임이 없는 옛 글은 괄호 없이 표기만(지금까지의 모양).
 // 글 목록 · 글 상세 · 댓글 · 투표 상세 · 닉네임 대화상자의 미리보기 줄이 같이 쓴다.
 // wrap: 좁은 화면(앱 목록 한 줄)에서 자르지 않고 줄을 바꾼다 — 글자는 같다(기본 false — PC 는 지금 그대로)
-export const AuthorName = ({ nickname, label, className = '', wrap = false }) => {
+// truncateLabel: PC 모양에서 칸이 좁으면 괄호 부분을 말줄임(목록 줄, 기본). false 면 낱말 단위로 줄을 바꿔 표기를 다 보여 준다(상세 패널)
+export const AuthorName = ({ nickname, label, className = '', wrap = false, truncateLabel = true }) => {
   if (wrap) {
     return nickname ? (
       <span className={`min-w-0 break-words ${className}`}>
@@ -14,11 +15,15 @@ export const AuthorName = ({ nickname, label, className = '', wrap = false }) =>
     );
   }
   return nickname ? (
-    <span className={`inline-flex min-w-0 max-w-full items-baseline gap-1 ${className}`}>
+    <span className={`inline-flex min-w-0 max-w-full items-baseline gap-x-1 ${truncateLabel ? '' : 'flex-wrap'} ${className}`}>
       <span className="flex-none whitespace-nowrap text-body font-semibold text-ink">{nickname}</span>
-      {label && <span className="min-w-0 truncate text-sub text-ink-3">({label})</span>}
+      {label && <span className={`min-w-0 text-sub text-ink-3 ${truncateLabel ? 'truncate' : 'break-keep'}`}>({label})</span>}
     </span>
   ) : (
-    <span className={`inline-block min-w-0 max-w-full truncate align-bottom text-label font-semibold text-ink-2 ${className}`}>{label}</span>
+    <span
+      className={`inline-block min-w-0 max-w-full align-bottom text-label font-semibold text-ink-2 ${truncateLabel ? 'truncate' : 'break-keep'} ${className}`}
+    >
+      {label}
+    </span>
   );
 };

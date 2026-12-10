@@ -54,7 +54,7 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
               <span className="font-semibold">{getCategoryLabel(data.category)}</span>
             </PanelInfoRow>
             <PanelInfoRow label="작성자">
-              <AuthorName nickname={data.authorNickname} label={data.authorLabel} />
+              <AuthorName nickname={data.authorNickname} label={data.authorLabel} truncateLabel={false} />
               {/* 글쓴이 표기 — 글은 인증을 마친 임대인만 쓴다 */}
               <VerificationBadge />
             </PanelInfoRow>
@@ -94,7 +94,7 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
                     <li key={comment.id} className="border-t border-line py-3 first:border-t-0 first:pt-0">
                       <div className="mb-1 flex items-center gap-2">
                         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2">
-                          <AuthorName nickname={comment.authorNickname} label={comment.authorLabel} />
+                          <AuthorName nickname={comment.authorNickname} label={comment.authorLabel} truncateLabel={false} />
                           <span className="flex-none whitespace-nowrap font-num text-sub font-medium tabular-nums text-ink-3">
                             {formatKstDateTime(comment.createdAt)}
                           </span>
