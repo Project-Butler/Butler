@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Flag, MessageSquareText, Pencil } from 'lucide-react';
 import { Button, PageSkeleton, TextField } from '@butler/ui';
 import { usePostDetailState } from '../../pages/CommunityPostDetailPage';
@@ -7,7 +7,7 @@ import { formatKstDateTime } from '../../utils/communityFormat';
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
-import { DetailPanel, PanelDeleteRow, PanelInfoRow, TextButton } from '../CommunityLayout/DetailPanel';
+import { DetailPanel, PanelConfirmRow, PanelDeleteRow, PanelInfoRow, TextButton } from '../CommunityLayout/DetailPanel';
 import { LockedCard } from '../CommunityLayout/LockedCard';
 import { VerificationBadge } from '../CommunityLayout/VerificationBadge';
 import { AuthorName } from '../CommunityNickname/AuthorName';
@@ -36,9 +36,11 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
     setIsReported,
     actionError,
     submitComment,
-    deleteComment,
+    deleteCommentConfirmed,
     deletePostConfirmed,
   } = usePostDetailState({ postId, frame, building, onBack: onDeleted });
+  // 확인 줄을 연 댓글(한 번에 하나)
+  const [confirmingCommentId, setConfirmingCommentId] = useState(null);
 
   const title = data ? <h2 className="break-words pt-0.5 text-section font-bold text-ink">{data.title}</h2> : null;
 
@@ -100,12 +102,25 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
                           </span>
                         </span>
                         {comment.isMine && (
-                          <TextButton onClick={() => deleteComment(comment.id)} disabled={removeComment.isPending}>
+                          <TextButton onClick={() => setConfirmingCommentId(comment.id)} disabled={removeComment.isPending}>
                             삭제
                           </TextButton>
                         )}
                       </div>
                       <p className="whitespace-pre-wrap break-words text-body text-ink">{comment.body}</p>
+                      {/* 댓글 삭제도 글 삭제처럼 패널 안 확인 줄에서 한 번 더 묻는다(브라우저 확인창 없음) */}
+                      {confirmingCommentId === comment.id && (
+                        <div className="mt-2">
+                          <PanelConfirmRow
+                            question="이 댓글을 삭제할까요? 삭제하면 되돌릴 수 없어요."
+                            busy={removeComment.isPending}
+                            onCancel={() => setConfirmingCommentId(null)}
+                            onConfirm={async () => {
+                              if (await deleteCommentConfirmed(comment.id)) setConfirmingCommentId(null);
+                            }}
+                          />
+                        </div>
+                      )}
                     </li>
                   ))}
                 </ul>

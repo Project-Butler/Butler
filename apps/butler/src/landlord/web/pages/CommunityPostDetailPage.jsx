@@ -41,14 +41,22 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     frame.nickname.ensure(sendComment, { afterSave: null });
   };
 
-  const deleteComment = async (commentId) => {
-    if (!window.confirm('이 댓글을 삭제할까요?')) return;
+  // 묻지 않고 지운다 — 웹 패널은 댓글 아래 확인 줄에서 확인받은 뒤 부른다. 지웠으면 true
+  const deleteCommentConfirmed = async (commentId) => {
     setActionError('');
     try {
       await removeComment.mutateAsync({ commentId, postId });
+      return true;
     } catch (error) {
       setActionError(getErrorMessage(error));
+      return false;
     }
+  };
+
+  // 앱 글 상세: 브라우저 확인창으로 묻고 지운다
+  const deleteComment = async (commentId) => {
+    if (!window.confirm('이 댓글을 삭제할까요?')) return;
+    await deleteCommentConfirmed(commentId);
   };
 
   // 묻지 않고 지운다 — 웹 패널은 패널 안 확인 줄에서 확인받은 뒤 부른다
@@ -84,6 +92,7 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     actionError,
     submitComment,
     deleteComment,
+    deleteCommentConfirmed,
     deletePost,
     deletePostConfirmed,
   };

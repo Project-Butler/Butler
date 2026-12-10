@@ -55,7 +55,7 @@ export const PanelInfoRow = ({ label, children }) => (
   </div>
 );
 
-// 작은 글자 버튼(댓글 삭제). 글자가 꺾이지 않게 nowrap.
+// 작은 글자 버튼(댓글 삭제 — 누르면 그 댓글 아래 확인 줄). 글자가 꺾이지 않게 nowrap.
 export const TextButton = ({ children, ...props }) => (
   <button
     type="button"
@@ -66,7 +66,23 @@ export const TextButton = ({ children, ...props }) => (
   </button>
 );
 
-// 패널 맨 아래 삭제(유지보수 요청 패널의 "요청 취소"와 같은 모양): 가운데 글자 버튼 → 누르면 패널 안 확인 줄에서 한 번 더 묻는다.
+// 패널 안 확인 줄(유지보수 요청 패널의 "요청 취소" 확인과 같은 모양): 문구 + [취소] [삭제].
+// question: 문구 · busy: 지우는 중 · onCancel: 확인 줄 닫기 · onConfirm: [삭제]
+export const PanelConfirmRow = ({ question, busy = false, onCancel, onConfirm }) => (
+  <div className="w-full space-y-2 rounded-input bg-surface p-3">
+    <p className="text-sub text-ink-2">{question}</p>
+    <div className="flex justify-end gap-2">
+      <Button variant="secondary" size="h44" disabled={busy} onClick={onCancel}>
+        취소
+      </Button>
+      <Button size="h44" disabled={busy} onClick={onConfirm}>
+        {busy ? '삭제하는 중' : '삭제'}
+      </Button>
+    </div>
+  </div>
+);
+
+// 패널 맨 아래 삭제: 가운데 글자 버튼 → 누르면 패널 안 확인 줄에서 한 번 더 묻는다.
 // label: 글자 버튼 · question: 확인 줄 문구 · busy: 지우는 중 · onConfirm: 확인 줄의 [삭제]
 export const PanelDeleteRow = ({ label, question, busy = false, onConfirm }) => {
   const [isConfirming, setIsConfirming] = useState(false);
@@ -82,17 +98,5 @@ export const PanelDeleteRow = ({ label, question, busy = false, onConfirm }) => 
       </button>
     );
   }
-  return (
-    <div className="w-full space-y-2 rounded-input bg-surface p-3">
-      <p className="text-sub text-ink-2">{question}</p>
-      <div className="flex justify-end gap-2">
-        <Button variant="secondary" size="h44" disabled={busy} onClick={() => setIsConfirming(false)}>
-          취소
-        </Button>
-        <Button size="h44" disabled={busy} onClick={onConfirm}>
-          {busy ? '삭제하는 중' : '삭제'}
-        </Button>
-      </div>
-    </div>
-  );
+  return <PanelConfirmRow question={question} busy={busy} onCancel={() => setIsConfirming(false)} onConfirm={onConfirm} />;
 };

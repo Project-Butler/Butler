@@ -237,8 +237,16 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     await waitFor(() => expect(api.postCommunityComment).toHaveBeenCalledTimes(1));
     expect(api.postCommunityComment.mock.calls[0][0]).toEqual({ postId: 'post-1', complexId: 'complex-1', body: '저도 궁금해요' });
 
+    // 댓글 삭제도 브라우저 확인창 대신 그 댓글 아래 확인 줄 — [취소]면 그대로, [삭제]면 지운다
     await userEvent.click(within(comments).getByRole('button', { name: '삭제' }));
+    const confirmRow = within(comments).getByText('이 댓글을 삭제할까요? 삭제하면 되돌릴 수 없어요.').parentElement;
+    await userEvent.click(within(confirmRow).getByRole('button', { name: '취소' }));
+    expect(within(comments).queryByText('이 댓글을 삭제할까요? 삭제하면 되돌릴 수 없어요.')).not.toBeInTheDocument();
+    expect(api.deleteCommunityComment).not.toHaveBeenCalled();
+    await userEvent.click(within(comments).getByRole('button', { name: '삭제' }));
+    await userEvent.click(within(within(comments).getByText('이 댓글을 삭제할까요? 삭제하면 되돌릴 수 없어요.').parentElement).getByRole('button', { name: '삭제' }));
     await waitFor(() => expect(api.deleteCommunityComment).toHaveBeenCalledTimes(1));
+    expect(window.confirm).not.toHaveBeenCalled();
 
     // 남의 글은 수정 · 삭제 대신 신고(패널 맨 아래 글자 버튼)
     const report = within(panel).getByRole('button', { name: '신고' });
