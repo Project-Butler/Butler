@@ -135,7 +135,7 @@ beforeEach(() => {
 describe('지운 직후 상세를 다시 부르지 않는다', () => {
   it('글: [삭제] → 게시판 목록으로, 지운 글 상세 조회는 처음 한 번뿐', async () => {
     const client = renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: '지울 글' }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: /지울 글/ }, FIRST_RENDER));
     await screen.findByRole('heading', { name: '지울 글' });
     expect(api.getCommunityPost).toHaveBeenCalledTimes(1);
 

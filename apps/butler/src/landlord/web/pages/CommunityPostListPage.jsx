@@ -61,12 +61,48 @@ export const usePostListState = ({ frame, building }) => {
   return { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName, openPost, openWrite };
 };
 
-// 게시판 목록 화면(웹) — 왼쪽 표 · 오른쪽 글 상세 패널(하우스 로그 · 유지보수 요청과 같은 두 칸).
+// 칸 너비 — 머리 줄과 줄이 같은 값을 써서 칸 이름이 줄의 칸 위에 온다. 작성자 칸은 1280 에서 제목 칸을 넓히려고 좁힌다.
+const AUTHOR_COLUMN = 'w-40 flex-none xl:w-48';
+const DATE_COLUMN = 'w-16 flex-none';
+
+// 글 한 줄(하우스 로그 · 유지보수 요청 줄과 같은 모양). 줄 선은 li 에, 칠 · 포커스는 안쪽 버튼에 둔다 —
+// 버튼만 양옆으로 8px 넓혀(-mx-2 + 폭 1rem 더하기) 둥근 칠이 글자에 붙지 않게 하고, 줄 선은 틀 폭 그대로 둔다.
+// w-[calc(100%+1rem)] 는 눈금에 없는 계산 폭이라 임의 값으로 둔다(하우스 로그 · 유지보수 요청 줄과 같은 값).
+// 제목은 한 줄 말줄임, 댓글 수는 제목 옆에 붙어 줄을 바꾸지 않는다.
+const PostRow = ({ post, isSelected, onSelect }) => (
+  <li className="border-t border-line">
+    <button
+      type="button"
+      aria-current={isSelected ? 'true' : undefined}
+      onClick={() => onSelect(post.id)}
+      className={`-mx-2 flex w-[calc(100%+1rem)] items-center gap-4 rounded-btn px-2 py-3 text-left text-body outline-none transition-colors focus-visible:bg-surface-2 ${
+        isSelected ? 'bg-surface-2' : 'hover:bg-surface-2'
+      }`}
+    >
+      <span className="w-20 flex-none whitespace-nowrap text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</span>
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span className="truncate font-semibold text-ink">{post.title}</span>
+        {post.commentCount > 0 && (
+          <span className="flex-none font-num text-chip font-semibold tabular-nums text-accent-strong" aria-label={`댓글 ${post.commentCount}개`}>
+            [{post.commentCount}]
+          </span>
+        )}
+      </span>
+      {/* "닉네임 (괄호 표기)" — 칸이 좁으면 괄호 부분만 말줄임 */}
+      <span className={`${AUTHOR_COLUMN} min-w-0`}>
+        <AuthorName nickname={post.authorNickname} label={post.authorLabel} />
+      </span>
+      <span className={`${DATE_COLUMN} font-num tabular-nums text-ink-3`}>{formatKstShortDate(post.createdAt)}</span>
+    </button>
+  </li>
+);
+
+// 게시판 목록 화면(웹) — 왼쪽 목록 · 오른쪽 글 상세 패널(하우스 로그 · 유지보수 요청과 같은 두 칸).
 // 법정동 단위 — 다른 단지 글이 섞여 보이는 것이 의도다. 분류·내 글 필터는 주소의 쿼리(?category=&mine=true)에 두어
 // 새로고침·뒤로가기에도 남는다. 목록은 "더 보기"로 이어 붙인다.
 // 배치(다른 웹 목록과 같게): 첫 줄(두 칸 위 전체 폭) 분류 칩(공용 FilterChip, 넘치면 가로 스크롤) · 내 글 · 오른쪽 끝 [글쓰기]
-// → 왼쪽 칸에 카드 없이 흰 바탕 위 표. 표 머리는 회색 띠 대신 유지보수 요청 목록과 같은 머리 줄: 왼쪽 "{법정동} 게시글 n건", 오른쪽은 칸 이름.
-// 분류는 줄 안이라 칩 대신 글자(줄 안에는 색 칩을 두지 않는다). 줄 사이 line, hover surface-2, 고른 줄은 surface-2 면.
+// → 왼쪽 칸에 카드 없이 흰 바탕 위 목록. 머리 줄은 유지보수 요청 목록과 같다: 왼쪽 "{법정동} 게시글 n건", 오른쪽은 칸 이름.
+// 분류는 줄 안이라 칩 대신 글자(줄 안에는 색 칩을 두지 않는다). 줄 사이 line, hover · 포커스 · 고른 줄은 surface-2 둥근 칠(PostRow).
 // 줄을 누르면 화면 안에서 오른쪽 패널만 바꾼다(주소는 그대로). 고른 글이 지금 필터에 없어도 패널은 그 글을 보여 준다.
 // 글쓰기 · 글 수정은 목록 위 팝업(PostWriteModal) — 뒤 목록 · 패널은 그대로 보인다.
 // selectedPostId: 주소의 글(/posts/:postId · /posts/:postId/edit) — 처음 열 글이고, 주소가 바뀌면 그 글로 맞춘다
@@ -118,78 +154,49 @@ export const CommunityPostListPage = ({
       </div>
 
       <div className="grid items-start gap-7 lg:grid-cols-home">
-        <div className="min-w-0">
+        <section aria-label="게시글 목록" className="min-w-0">
           {list.isPending && <LoadingStatus />}
           {list.isError && <NoticeBox>{getErrorMessage(list.error)}</NoticeBox>}
 
-          {list.isSuccess &&
-            (posts.length === 0 ? (
-              // 게시판 빈 상태
-              <EmptyState icon={MessageSquareText} title="아직 글이 없습니다." description="첫 글을 남겨 보세요." />
-            ) : (
-              <div>
-                <table className="w-full text-body">
-                  <thead>
-                    {/* 머리 줄(유지보수 요청 목록과 같은 모양): 왼쪽 범위 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름.
-                        글자는 틀 왼쪽 · 오른쪽 끝에 붙인다(첫 칸 pl-0, 끝 칸 pr-0). 선은 줄마다 위(border-t) — 머리 줄 아래 선은 첫 줄의 선 */}
-                    <tr className="text-left">
-                      <th colSpan={2} className="pb-2 pl-0 pr-4 pt-0 font-normal">
-                        <span className="flex items-baseline gap-2">
-                          <span className="text-section font-bold text-ink">{dongName} 게시글</span>
-                          {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
-                        </span>
-                      </th>
-                      <th className="w-48 px-4 pb-2 pt-0 align-bottom text-label font-normal text-ink-3">작성자</th>
-                      <th className="w-24 pb-2 pl-4 pr-0 pt-0 align-bottom text-label font-normal text-ink-3">작성일</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {posts.map((post) => (
-                      <tr
-                        key={post.id}
-                        onClick={() => setSelectedId(post.id)}
-                        aria-current={post.id === selectedId ? 'true' : undefined}
-                        className={`cursor-pointer border-t border-line ${post.id === selectedId ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
-                      >
-                        <td className="w-24 whitespace-nowrap py-3 pl-0 pr-4 text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</td>
-                        <td className="px-4 py-3">
-                          {/* 키보드로도 고를 수 있게 제목은 버튼. 행 클릭과 겹치지 않게 전파를 막는다 */}
-                          <button
-                            type="button"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setSelectedId(post.id);
-                            }}
-                            className="text-left font-semibold text-ink"
-                          >
-                            {post.title}
-                          </button>
-                          {post.commentCount > 0 && (
-                            <span className="ml-1.5 font-num text-chip font-semibold tabular-nums text-accent-strong" aria-label={`댓글 ${post.commentCount}개`}>
-                              [{post.commentCount}]
-                            </span>
-                          )}
-                        </td>
-                        {/* "닉네임 (괄호 표기)" — 칸이 좁으면 괄호 부분만 말줄임(max-w-0 으로 칸 너비를 머리 줄에 맞춘다) */}
-                        <td className="max-w-0 px-4 py-3">
-                          <AuthorName nickname={post.authorNickname} label={post.authorLabel} />
-                        </td>
-                        <td className="py-3 pl-4 pr-0 font-num tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {/* 더 보기: 다른 웹 목록과 같은 끝 처리(위 선 + 16px, 44px 보조 버튼) */}
-                {list.hasNextPage && (
-                  <div className="border-t border-line pt-4 text-center">
-                    <Button variant="secondary" size="h44" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
-                      더 보기
-                    </Button>
-                  </div>
-                )}
+          {list.isSuccess && (
+            <>
+              {/* 머리 줄(유지보수 요청 · 하우스 로그 목록과 같은 모양): 왼쪽 "{법정동} 게시글 n건", 오른쪽은 줄과 같은 칸에 칸 이름.
+                  머리 줄 아래 선은 첫 줄의 선 */}
+              <div className={`flex items-end gap-4 pb-2 ${posts.length === 0 ? 'hidden' : ''}`} data-testid="post-list-head">
+                <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                  <h2 className="text-section font-bold text-ink">{dongName} 게시글</h2>
+                  {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
+                </div>
+                <span className={`${AUTHOR_COLUMN} text-label text-ink-3`}>작성자</span>
+                <span className={`${DATE_COLUMN} text-label text-ink-3`}>작성일</span>
               </div>
-            ))}
-        </div>
+              {posts.length === 0 ? (
+                <EmptyState icon={MessageSquareText} title="아직 글이 없습니다." description="첫 글을 남겨 보세요." />
+              ) : (
+                <>
+                  <ul>
+                    {posts.map((post) => (
+                      <PostRow
+                        key={post.id}
+                        post={post}
+                        isSelected={post.id === selectedId}
+                        onSelect={setSelectedId}
+                      />
+                    ))}
+                  </ul>
+                  {/* 더 보기: 다른 웹 목록과 같은 끝 처리(위 선 + 16px, 44px 보조 버튼) */}
+                  {list.hasNextPage && (
+                    <div className="border-t border-line pt-4 text-center">
+                      <Button variant="secondary" size="h44" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+                        더 보기
+                      </Button>
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </section>
         <PostInspector
           postId={selectedId}
           frame={frame}

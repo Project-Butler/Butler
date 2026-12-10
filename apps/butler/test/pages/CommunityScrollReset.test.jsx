@@ -130,14 +130,14 @@ afterEach(() => scrollTo.mockRestore());
 // 화면이 다 그려지고 첫 올림이 끝난 뒤 센다
 const openBoard = async () => {
   renderAt('/community/board');
-  await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+  await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
   scrollTo.mockClear();
 };
 
 describe('커뮤니티 스크롤 초기화', () => {
   it('처음 열 때(다른 메뉴에서 · 로그인 직후) 맨 위로', async () => {
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
@@ -150,14 +150,14 @@ describe('커뮤니티 스크롤 초기화', () => {
     expect(scrollTo).toHaveBeenCalledTimes(2);
 
     await userEvent.click(within(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).getByRole('button', { name: '게시판' }));
-    await screen.findByRole('button', { name: POST.title });
+    await screen.findByRole('button', { name: new RegExp(POST.title) });
     expect(scrollTo).toHaveBeenCalledTimes(3);
   });
 
   it('웹 같은 목록 묶음 안(줄 고르기 · 글 주소 · 글쓰기 팝업 열고 닫기)은 올리지 않는다', async () => {
     await openBoard();
     // 줄 고르기는 주소가 바뀌지 않는다
-    await userEvent.click(screen.getByRole('button', { name: POST.title }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(POST.title) }));
     await screen.findByRole('heading', { name: POST.title });
     // 목록 → 글 주소 → 글쓰기(같은 게시판 묶음)
     act(() => navigate('/landlord/community/posts/post-1'));
@@ -192,7 +192,7 @@ describe('커뮤니티 스크롤 초기화', () => {
     scrollTo.mockClear();
 
     act(() => navigate(-1));
-    await screen.findByRole('button', { name: POST.title });
+    await screen.findByRole('button', { name: new RegExp(POST.title) });
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
@@ -202,7 +202,7 @@ describe('커뮤니티 스크롤 초기화', () => {
     expect(await screen.findByText('다른 메뉴')).toBeInTheDocument();
 
     act(() => navigate(-1));
-    await screen.findByRole('button', { name: POST.title });
+    await screen.findByRole('button', { name: new RegExp(POST.title) });
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 

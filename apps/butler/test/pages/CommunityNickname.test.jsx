@@ -208,13 +208,14 @@ describe('닉네임', () => {
 
   it('작성자 칸: "닉네임 (표기)", 닉네임이 없는 옛 글 · 댓글은 표기만 — 목록 · 상세 · 댓글', async () => {
     renderAt('/community/board');
-    const rows = (await screen.findAllByRole('row', {}, FIRST_RENDER)).slice(1);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    const rows = within(screen.getByRole('region', { name: '게시글 목록' })).getAllByRole('listitem');
     expect(within(rows[0]).getByText('송파 집주인')).toBeInTheDocument();
     expect(within(rows[0]).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();
     expect(within(rows[1]).getByText('잠실서강아파트 201동 임대인')).toBeInTheDocument();
     expect(within(rows[1]).queryByText(/\(/)).not.toBeInTheDocument();
 
-    await userEvent.click(within(rows[0]).getByRole('button', { name: POST.title }));
+    await userEvent.click(within(rows[0]).getByRole('button', { name: new RegExp(POST.title) }));
     expect(await screen.findByRole('heading', { name: POST.title })).toBeInTheDocument();
     // 작성자는 오른쪽 글 상세 패널의 정보 줄에
     const info = screen.getByRole('complementary', { name: '글 상세' });

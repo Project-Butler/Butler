@@ -124,7 +124,7 @@ describe('머리 한 줄', () => {
 
   it('인증을 마쳤으면 "인증 완료" 배지를 숨기고, 미인증 · 만료일 때만 보인다', async () => {
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     expect(within(frame()).queryByText('인증 완료')).not.toBeInTheDocument();
   });
 
@@ -139,37 +139,34 @@ describe('머리 한 줄', () => {
   it('건물이 하나면 드롭다운 대신 이름 + 법정동 글자', async () => {
     api.getMyBuildings.mockResolvedValue([building()]);
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     expect(screen.queryByRole('button', { name: /건물 바꾸기/ })).not.toBeInTheDocument();
     const row = screen.getByRole('navigation', { name: '커뮤니티 메뉴' }).parentElement;
     expect(within(row).getByText('잠실한빛아파트', { selector: ':not(h1)' })).toBeInTheDocument();
   });
 });
 
-describe('게시판 표', () => {
-  it('표 머리 줄은 "{법정동} 게시글 n건" + 칸 이름, 분류는 칩이 아니라 글자, 날짜는 슬래시', async () => {
+describe('게시판 목록', () => {
+  it('머리 줄은 "{법정동} 게시글 n건" + 칸 이름, 분류는 칩이 아니라 글자, 날짜는 슬래시', async () => {
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
-    const [head, row] = screen.getAllByRole('row');
+    const row = await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    const head = screen.getByTestId('post-list-head');
     expect(head).toHaveTextContent('잠실동 게시글12건작성자작성일');
     expect(head).not.toHaveClass('bg-surface-2');
     const category = within(row).getByText('자유');
-    expect(category.tagName).toBe('TD');
     expect(category).not.toHaveClass('rounded-chip');
     expect(within(row).getByText('11/04')).toBeInTheDocument();
   });
 
-  it('글자는 틀 끝에 붙고(첫 칸 pl-0 · 끝 칸 pr-0), 선은 줄 위, "더 보기"는 위 선 + 44px 보조 버튼', async () => {
+  it('줄 선은 틀 폭 그대로 li 위에, 칠 · 포커스는 안쪽 버튼(양옆 8px 넓게 · 둥글게 — 하우스 로그 줄과 같은 값), "더 보기"는 위 선 + 44px 보조 버튼', async () => {
     api.getCommunityPostList.mockResolvedValue(listPage([POST], { total: 30, hasNext: true }));
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
-    const [head, row] = screen.getAllByRole('row');
-    expect(head).not.toHaveClass('border-b');
-    expect(head.firstElementChild).toHaveClass('pl-0');
-    expect(head.lastElementChild).toHaveClass('pr-0');
-    expect(row).toHaveClass('border-t', 'border-line');
-    expect(row.firstElementChild).toHaveClass('pl-0');
-    expect(row.lastElementChild).toHaveClass('pr-0');
+    const row = await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    expect(screen.getByTestId('post-list-head')).not.toHaveClass('border-b');
+    expect(row.parentElement.tagName).toBe('LI');
+    expect(row.parentElement).toHaveClass('border-t', 'border-line');
+    expect(row).not.toHaveClass('border-t');
+    expect(row).toHaveClass('-mx-2', 'w-[calc(100%+1rem)]', 'rounded-btn', 'px-2', 'outline-none', 'hover:bg-surface-2', 'focus-visible:bg-surface-2');
     const more = screen.getByRole('button', { name: '더 보기' });
     expect(more).toHaveClass('h-11');
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
@@ -192,13 +189,12 @@ describe('투표 목록', () => {
     const poll = { id: 'poll-1', scope: 'COMPLEX', title: '주차 규칙', closesAt: '2099-01-01T00:00:00.000Z', isClosed: false, voteCount: 12, hasVoted: true };
     api.getCommunityPollList.mockResolvedValue(listPage([poll], { total: 7, hasNext: true }));
     renderAt('/community/polls');
-    await screen.findByRole('button', { name: '주차 규칙' }, FIRST_RENDER);
-    const table = screen.getByRole('table', { name: '투표' });
-    expect(table.closest('.bg-surface-2')).toBeNull();
-    const [head, row] = within(table).getAllByRole('row');
+    const row = await screen.findByRole('button', { name: /주차 규칙/ }, FIRST_RENDER);
+    expect(screen.getByRole('region', { name: '투표 목록' }).closest('.bg-surface-2')).toBeNull();
+    const head = screen.getByTestId('poll-list-head');
     expect(head).toHaveTextContent('진행 중인 투표7건참여내 참여마감');
-    expect(head.firstElementChild).toHaveClass('pl-0');
-    expect(row).toHaveClass('border-t', 'border-line');
+    expect(row.parentElement).toHaveClass('border-t', 'border-line');
+    expect(row).toHaveClass('-mx-2', 'rounded-btn', 'hover:bg-surface-2', 'focus-visible:bg-surface-2');
     expect(row).toHaveTextContent(/^우리 단지주차 규칙12명참여함D-\d+$/);
     expect(within(row).getByText('우리 단지')).not.toHaveClass('rounded-chip');
     const more = screen.getByRole('button', { name: '더 보기' });
@@ -207,7 +203,7 @@ describe('투표 목록', () => {
   });
 });
 
-describe('글 주소 — 왼쪽 게시판 표 · 오른쪽 글 상세 패널', () => {
+describe('글 주소 — 왼쪽 게시판 목록 · 오른쪽 글 상세 패널', () => {
   it('패널(회색 면 · sticky)에 제목 · 분류 · 작성자 · 작성일(슬래시) · 본문 · 신고, 왼쪽은 표 그대로 · "목록으로" 없음', async () => {
     renderAt('/community/posts/post-1');
     const panel = await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER);
@@ -218,7 +214,7 @@ describe('글 주소 — 왼쪽 게시판 표 · 오른쪽 글 상세 패널', (
     expect(within(panel).getByText('송파 집주인')).toBeInTheDocument();
     expect(within(panel).getByText('2026/11/04 10:00')).toBeInTheDocument();
     expect(within(panel).getByRole('button', { name: '신고' }).parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
-    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '게시글 목록' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록으로' })).not.toBeInTheDocument();
   });
 });
@@ -320,7 +316,7 @@ describe('글쓰기 · 투표 만들기 팝업', () => {
     expect(cancel.nextElementSibling).toBe(submit);
     expect(submit).toHaveClass('h-12', 'min-w-32');
     expect(submit).toHaveAttribute('form', dialog.querySelector('form').id);
-    expect(await screen.findByRole('button', { name: POST.title })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: new RegExp(POST.title) })).toBeInTheDocument();
   });
 
   it('투표 만들기: 팝업 안내에 참여 규칙 · 면책 문구', async () => {

@@ -169,7 +169,7 @@ afterEach(() => {
 describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
   it('목록만이면 패널은 "글을 고르세요" 빈 상태(회색 패널, 두 칸 grid-cols-home)', async () => {
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     const panel = postPanel();
     expect(panel).toHaveClass('sticky', 'top-6', 'self-start', 'rounded-card', 'bg-surface-2');
     expect(panel.parentElement).toHaveClass('grid', 'items-start', 'gap-7', 'lg:grid-cols-home');
@@ -182,12 +182,13 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
 
   it('줄을 누르면 패널이 열리고 주소는 그대로, 고른 줄은 aria-current + 회색 면', async () => {
     renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: POST.title }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER));
     expect(await within(postPanel()).findByRole('heading', { name: POST.title })).toBeInTheDocument();
     expect(within(postPanel()).getByText(POST.body)).toBeInTheDocument();
     expect(location()).toBe('/landlord/community/board');
 
-    const [, first, second] = screen.getAllByRole('row');
+    const first = screen.getByRole('button', { name: new RegExp(POST.title) });
+    const second = screen.getByRole('button', { name: new RegExp(MY_POST.title) });
     expect(first).toHaveAttribute('aria-current', 'true');
     expect(first).toHaveClass('bg-surface-2');
     expect(second).not.toHaveAttribute('aria-current');
@@ -195,7 +196,7 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     expect(second).not.toHaveClass('bg-surface-2');
 
     // 다른 줄을 고르면 그 글로 바뀐다(주소는 그대로)
-    await userEvent.click(within(second).getByRole('button', { name: MY_POST.title }));
+    await userEvent.click(second);
     expect(await within(postPanel()).findByText(MY_POST.body)).toBeInTheDocument();
     expect(within(postPanel()).queryByText(POST.body)).not.toBeInTheDocument();
     expect(location()).toBe('/landlord/community/board');
@@ -249,7 +250,7 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
 
   it('내 글: [수정]은 목록 위 수정 팝업(뒤 패널도 그 글), 닫으면 목록 + 그 글', async () => {
     renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: MY_POST.title }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(MY_POST.title) }, FIRST_RENDER));
     const panel = postPanel();
     await within(panel).findByText(MY_POST.body);
     expect(within(panel).queryByRole('button', { name: '신고' })).not.toBeInTheDocument();
@@ -291,7 +292,7 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
 
   it('목록에서 고른 채(주소 /board) 건물을 바꿔도 패널이 닫힌다', async () => {
     renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: POST.title }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER));
     await within(postPanel()).findByText(POST.body);
     await switchBuilding('해운대서강아파트');
 
@@ -304,15 +305,15 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
 describe('투표 — 목록 오른쪽 투표 상세 패널', () => {
   it('목록만이면 "투표를 고르세요", 줄을 누르면 패널이 열리고 주소는 그대로', async () => {
     renderAt('/community/polls');
-    await screen.findByRole('button', { name: POLL.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POLL.title) }, FIRST_RENDER);
     expect(within(pollPanel()).getByText('투표를 고르세요')).toBeInTheDocument();
     expect(within(pollPanel()).getByText('목록에서 투표를 누르면 선택지·결과를 여기서 봐요.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: POLL.title }));
+    await userEvent.click(screen.getByRole('button', { name: new RegExp(POLL.title) }));
     const panel = pollPanel();
     expect(await within(panel).findByRole('heading', { name: POLL.title })).toBeInTheDocument();
     expect(location()).toBe('/landlord/community/polls');
-    expect(screen.getAllByRole('row')[1]).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: new RegExp(POLL.title) })).toHaveAttribute('aria-current', 'true');
   });
 
   it('범위 · 설명 · D-day · 마감 · 참여 수 · 선택지 · [투표하기] · 면책 문구, 참여자가 있으면 [삭제] 없음', async () => {
