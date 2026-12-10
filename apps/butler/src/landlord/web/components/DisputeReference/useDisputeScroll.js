@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
+
+// 분쟁 화면 스크롤 규칙: 새로 들어오면(PUSH·REPLACE) 맨 위부터, [뒤로]·[앞으로](POP)로 돌아오면 떠날 때 보던 자리로.
+// 위치는 기록 한 칸(location.key + 경로)마다 sessionStorage에 둔다. 저장소가 막혀 있으면 맨 위로만 간다.
+// 경로도 붙이는 까닭: 새로 연 탭·새로고침의 첫 칸은 key가 늘 'default'라, 주소창에 다른 주소를 치면 칸이 겹친다.
+const storageKey = (name, key) => `butler:dispute:${name}:${key}:${window.location.pathname}`;
+
+const read = (name, key) => {
+  try {
+    const saved = sessionStorage.getItem(storageKey(name, key));
+    return saved === null ? null : JSON.parse(saved);
+  } catch {
+    return null;
+  }
+};
+
+const write = (name, key, value) => {
+  try {
+    sessionStorage.setItem(storageKey(name, key), JSON.stringify(value));
+  } catch {
+    // 저장소를 못 쓰면 기억하지 않는다(동작은 그대로).
+  }
+};
+
+// ready: 돌아왔을 때 자리를 되돌릴 만큼 내용이 그려졌는지(데이터를 받는 화면은 받은 뒤 true).
+// 경로(pathname)가 바뀔 때만 움직인다 — 칩·검색어처럼 주소 뒤쪽(?q=…)만 바꾸는 것은 같은 화면이라 그대로 둔다.
+export const useDisputeScroll = ({ ready = true } = {}) => {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const keyRef = useRef(location.key);
+  keyRef.current = location.key;
+  const pendingRef = useRef(null);
+
+  // 스크롤할 때마다 지금 기록 칸에 위치를 적어 둔다(떠나는 순간엔 새 화면이 그려지며 위치가 이미 바뀌어 있어서).
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => write('y', keyRef.current, window.scrollY));
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, []);
+
+  useEffect(() => {
+    const saved = navigationType === 'POP' ? read('y', location.key) : null;
+    if (typeof saved === 'number') {
+      pendingRef.current = saved;
+    } else {
+      pendingRef.current = null;
+      window.scrollTo?.(0, 0);
+    }
+    // 경로가 바뀔 때만(위 설명). location.key·navigationType은 그 순간 값을 읽는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!ready || pendingRef.current === null) return;
+    const y = pendingRef.current;
+    pendingRef.current = null;
+    window.scrollTo?.(0, y);
+  }, [ready, location.pathname]);
+};
+
+// 기록 칸마다 기억하는 화면 상태(예: 상황 안내에서 펼친 단계). [뒤로]로 돌아오면 떠날 때 값, 새로 들어오면 initial.
+// 값은 JSON으로 저장되므로 배열·숫자·글자만 쓴다.
+export const useRememberedState = (name, initial) => {
+  const { key } = useLocation();
+  const [value, setValue] = useState(() => read(name, key) ?? initial);
+  useEffect(() => {
+    write(name, key, value);
+  }, [name, key, value]);
+  return [value, setValue];
+};

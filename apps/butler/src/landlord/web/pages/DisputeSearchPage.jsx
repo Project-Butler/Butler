@@ -6,6 +6,7 @@ import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { FaqList } from '../components/DisputeReference/FaqList';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
+import { useDisputeScroll } from '../components/DisputeReference/useDisputeScroll';
 import { CardChipLine, ChipLine, DisputeChip, ResultTypeTabs } from '../components/DisputeReference/DisputeChips';
 import { REFERENCE_LIST_CLASS, ReferenceCard } from '../components/DisputeReference/ReferenceCard';
 import { SearchBox } from '../components/DisputeReference/SearchBox';
@@ -163,11 +164,6 @@ export const DisputeSearchPage = () => {
   const [keyword, setKeyword] = useState(q);
   const resultsRef = useRef(null);
 
-  // 들어올 때 맨 위로(사례 상세에서 돌아와도 조건은 주소에 남고 위치는 처음부터). 쪽을 넘길 때는 아래 changePage가 결과 머리로 올린다.
-  useEffect(() => {
-    window.scrollTo?.(0, 0);
-  }, []);
-
   // 칩·탭·검색어·쪽은 같은 화면 안의 필터라 기록을 쌓지 않고 주소만 바꾼다(replace).
   // 그래서 [뒤로]는 칩을 몇 번 눌렀든 이 화면에 오기 전으로 가고, 사례 상세에서 돌아오면 마지막 조건이 그대로 남는다.
   // 쪽(page)을 직접 바꾸지 않는 변경은 조건이 바뀐 것이라 1쪽으로 돌아간다.
@@ -226,6 +222,9 @@ export const DisputeSearchPage = () => {
   const countsByType = meta?.countsByType;
   const referenceTotal = countsByType ? sum(Object.values(countsByType)) : undefined;
   const isCounting = countsByType === undefined || faqs.data === undefined;
+  // 들어올 때 맨 위, 사례 상세에서 [뒤로] 돌아오면 결과가 그려진 뒤 보던 자리(조건은 주소에 남아 있음).
+  // 쪽을 넘길 때는 아래 changePage가 결과 머리로 올린다.
+  useDisputeScroll({ ready: !isCounting });
   // 검색어·칩을 바꾸면 새 결과가 올 때까지 이전 결과를 그대로 두는데(keepPreviousData), 질문과 자료는 따로 와서
   // 잠깐 한쪽만 새 숫자가 된다("질문 4"인데 탭은 이전 "전체 7,945"). 둘 다 올 때까지 탭·결과를 흐리게 해서 바뀌는 중임을 보인다.
   const isRefreshing = list.isPlaceholderData || faqs.isPlaceholderData;
