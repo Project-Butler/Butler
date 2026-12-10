@@ -9,6 +9,7 @@ import { AttachmentPicker } from '../AttachmentPicker/AttachmentPicker';
 import { Modal } from '../Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { buildDefaultLogTitle, toCompleteBody } from '../../utils/ticketView';
+import { slashDate } from '../../../../shared/displayDate';
 
 const MAX_NOTE_LENGTH = 3000;
 const MAX_LOG_TITLE_LENGTH = 100;
@@ -156,7 +157,7 @@ export const TicketCompleteModal = ({ ticket, isVerified = false, extraFields = 
           </div>
           <p className="mt-2 text-label text-ink-2">
             수리 요청 완료{roomLabel ? ` · ${roomLabel}` : ''}
-            {form.completedOn ? ` · ${form.completedOn.slice(5).replace('-', '.')}` : ''}
+            {form.completedOn ? ` · ${slashDate(form.completedOn.slice(5))}` : ''}
             {mediaCount > 0 ? ` · 사진·영상 ${mediaCount}` : ''}
             {receiptCount > 0 ? ` · 영수증 ${receiptCount}` : ''}:{' '}
             {isVerified ? (

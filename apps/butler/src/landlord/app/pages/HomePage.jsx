@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { BuildingArt, Button, Card, PageSkeleton, TicketPictogram } from '@butler/ui';
 import { ChevronRight } from 'lucide-react';
 import { getTicketCategoryLabel } from '../../../shared/ticketLabels';
-import { formatDotDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../../web/components/HomeBoard/HomeBoard';
+import { formatSlashDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../../web/components/HomeBoard/HomeBoard';
 import { useGetContractList } from '../../web/hooks/useGetContractList';
 import { useGetPropertyList } from '../../web/hooks/useGetPropertyList';
 import { useGetTicketList } from '../../web/hooks/useGetTicketList';
@@ -83,7 +83,7 @@ const TicketCard = ({ board, ticketList, goTo }) => (
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-card-sm font-medium text-ink">{ticket.title}</span>
                 <span className="block truncate font-num text-m-label tabular-nums text-ink-3">
-                  {getTicketCategoryLabel(ticket.category)} · {ticket.property?.displayName} · {formatDotDate(formatDateKST(ticket.createdAt))} 접수
+                  {getTicketCategoryLabel(ticket.category)} · {ticket.property?.displayName} · {formatSlashDate(formatDateKST(ticket.createdAt))} 접수
                 </span>
               </span>
               <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="shrink-0 text-slot" />
@@ -139,7 +139,7 @@ const RentCard = ({ rent, today, error, onOpenContracts }) => (
         <ul className="mb-1 mt-3 space-y-1">
           {rent.items.map((item) => (
             <li key={item.contract.id} className="grid grid-cols-home-rent items-baseline font-num text-m-sub tabular-nums text-ink-2">
-              <b className="font-bold text-ink">{formatDotDate(item.date)}</b>
+              <b className="font-bold text-ink">{formatSlashDate(item.date)}</b>
               <b className="font-bold text-ink">{formatManwon(item.amount)}</b>
               <span className="truncate font-sans">{item.contract.property.displayName}</span>
             </li>

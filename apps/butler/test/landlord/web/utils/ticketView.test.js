@@ -82,7 +82,7 @@ describe('완료 처리 바디·완료일 행', () => {
 
   it('완료일 행은 completedOn, 취소일은 closedAt', () => {
     const done = toTicketRows({ status: 'DONE', category: 'REPAIR', completedOn: '2026-11-30', closedAt: '2026-12-01T10:00:00Z' });
-    expect(done.find((r) => r.label === '완료일').value).toBe('2026-11-30');
+    expect(done.find((r) => r.label === '완료일').value).toBe('2026/11/30');
     const canceled = toTicketRows({ status: 'CANCELED', category: 'REPAIR', closedAt: '2026-12-01T10:00:00Z' });
     expect(canceled.find((r) => r.label === '취소일')).toBeTruthy();
     expect(canceled.find((r) => r.label === '완료일')).toBeUndefined();

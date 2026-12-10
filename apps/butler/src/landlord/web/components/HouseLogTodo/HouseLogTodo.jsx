@@ -2,6 +2,7 @@ import { TicketPictogram } from '@butler/ui';
 import { ArrowUpRight } from 'lucide-react';
 import { getTicketCategoryLabel, getTicketStatusLabel } from '../../../../shared/ticketLabels';
 import { formatDday } from '../../utils/contract';
+import { slashDate } from '../../../../shared/displayDate';
 
 // 줄 색(tone): crit 권장 마감 임박 · warn 주의 · ok 끝남 · seal 입주 · mute 보통 · later 아직 먼 일(흐리게 + "나중에").
 // 회색 카드 안이라 줄 바탕색 대신 제목·D-n 글자색으로만 나눈다(docs/24 시안). 주황은 글자에 warn-ink(§3-1).
@@ -18,7 +19,7 @@ const TONE = {
 // 버튼은 계약 쪽으로 가는 링크뿐(H-23·H-38): onAction(action) — action.kind NOTICE·CONTRACT·RENEW.
 // 퇴거 점검·입주 인수인계는 누를 곳 없는 알림 문구(H-42).
 // tickets: 진행 중 수리 요청(OPEN·IN_PROGRESS)이 있으면 맨 위에 줄로 보이고, 누르면 onOpenTicket(ticket)(요청 상세로).
-const formatReceivedOn = (createdAt) => (createdAt ? new Date(createdAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5).replace('-', '.') : null);
+const formatReceivedOn = (createdAt) => (createdAt ? slashDate(new Date(createdAt).toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5)) : null);
 
 export const HouseLogTodo = ({ items = [], tickets = [], onAction, onOpenTicket }) => {
   if (items.length === 0 && tickets.length === 0) return null;

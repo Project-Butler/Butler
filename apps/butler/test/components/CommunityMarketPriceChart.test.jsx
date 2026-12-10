@@ -17,7 +17,7 @@ describe('시세 차트 축', () => {
     const months = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'];
     const values = [9, 9.5, 10, 10.2, null, 10.4, 10.5, null, null, 10.8, 11, 12].map((value) => (value === null ? null : value * EOK));
     const { container } = render(<PriceChart months={months} series={[{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', values }]} />);
-    expect([...container.querySelectorAll('[data-tick="x"]')].map((text) => text.textContent)).toEqual(['26-01', '26-04', '26-07', '26-10']);
+    expect([...container.querySelectorAll('[data-tick="x"]')].map((text) => text.textContent)).toEqual(['26/01', '26/04', '26/07', '26/10']);
     const yTicks = [...container.querySelectorAll('[data-tick="y"]')].map((text) => text.textContent);
     expect(yTicks.length).toBeGreaterThanOrEqual(2);
     expect(yTicks.length).toBeLessThanOrEqual(3);

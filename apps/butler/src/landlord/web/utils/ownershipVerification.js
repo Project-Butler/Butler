@@ -1,4 +1,5 @@
 // 권리자 인증 화면이 쓰는 판단·문구(DB·React 없음). 기준: docs 권리자 인증 연결 계획 4·8·12장.
+import { slashDate } from '../../../shared/displayDate';
 import { daysBetween } from './contract';
 import { formatDateKST } from './format';
 
@@ -39,9 +40,9 @@ export const RENEWAL_WINDOW_DAYS = 30;
 export const isAttemptActive = (attempt) => ['QUEUED', 'PENDING', 'RUNNING'].includes(attempt?.status);
 export const isAttemptQueued = (attempt) => attempt?.status === 'QUEUED';
 
-// 한국 시간 'MM-DD HH:mm'(숫자 글꼴로 보여 준다). 값이 없으면 null.
+// 한국 시간 'MM/DD HH:mm'(숫자 글꼴로 보여 준다). 값이 없으면 null.
 export const formatQueuedAt = (isoString) =>
-  isoString ? new Date(isoString).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5, 16) : null;
+  isoString ? slashDate(new Date(isoString).toLocaleString('sv-SE', { timeZone: 'Asia/Seoul' }).slice(5, 16)) : null;
 
 // 발급 대기(#292) 안내. 하루 발급 한도(최근 24시간 10건)가 차서 자리가 나면 순서대로 보낸다.
 export const getQueuedMessage = (attempt) => {

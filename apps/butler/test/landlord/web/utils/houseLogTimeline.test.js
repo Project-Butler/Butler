@@ -117,7 +117,7 @@ describe('계약 나누기 (H-27·H-34)', () => {
     expect(classifyContracts([ending, fresh], { today: '2026-12-20' }).current.id).toBe('new');
     const items = buildTodoItems({ ...result, today: TODAY });
     expect(items.map((item) => item.id)).toEqual(['move-out', 'move-in']);
-    expect(items[0].title).toContain('2026-12-15 중도 해지');
+    expect(items[0].title).toContain('2026/12/15 중도 해지');
   });
 
   it('지금 계약이 없고 마지막 계약이 해지 없이 만료됐으면 lapsed(C5)', () => {
@@ -239,7 +239,7 @@ describe('점', () => {
       ['notice-n1', '2026-10-03', '갱신 거절 통지 기록'],
       ['notice-n2', '2026-10-05', '조건 변경 통지 기록'],
       ['registered-c2', '2026-11-20', '갱신 계약 등록'],
-      ['start-c2', '2027-03-01', '갱신 계약 시작 · 2029-02-28까지'],
+      ['start-c2', '2027-03-01', '갱신 계약 시작 · 2029/02/28까지'],
     ]);
     expect(dots.every((dot) => dot.kind === 'CONTRACT')).toBe(true);
     expect(dots[0].isPast).toBe(true);
@@ -250,7 +250,7 @@ describe('점', () => {
   it('새 임차인 다음 계약의 점 이름', () => {
     const next = contract({ id: 'c2', startDate: '2027-03-01', endDate: '2029-02-28', status: 'UPCOMING', tenantName: '이새집', createdAt: null });
     const dots = toContractDots({ current: contract(), next, nextKind: 'NEW_TENANT' }, { start: '2025-03-01', end: '2027-08-28' });
-    expect(dots.at(-1)).toMatchObject({ title: '새 임차인 계약 시작 · 2029-02-28까지', description: '임차인 이새집 · 시작 전', contractId: 'c2' });
+    expect(dots.at(-1)).toMatchObject({ title: '새 임차인 계약 시작 · 2029/02/28까지', description: '임차인 이새집 · 시작 전', contractId: 'c2' });
   });
 
   it('축에서 가까운 점(바로 앞 점과 minGapPercent 안)은 한 묶음, 라벨은 첫 날 ~ 끝 날(B1)', () => {
@@ -317,8 +317,8 @@ describe('앞으로 할 일 (U-16)', () => {
   it('통지 기간: 권장 마감 D-n·[통지 기록하기], 만료·[계약 보기], 퇴거 점검은 알림만', () => {
     const items = buildTodoItems({ current: contract(), today: TODAY });
     expect(ids(items)).toEqual(['notice-deadline', 'contract-end', 'move-out-later']);
-    expect(items[0]).toMatchObject({ tone: 'crit', title: '갱신 거절 통지 권장 마감 · 2026-12-27', dday: 33, action: { kind: 'NOTICE', contractId: 'c1' } });
-    expect(items[1]).toMatchObject({ title: '계약 만료 · 2027-02-28', dday: 96, action: { kind: 'CONTRACT' } });
+    expect(items[0]).toMatchObject({ tone: 'crit', title: '갱신 거절 통지 권장 마감 · 2026/12/27', dday: 33, action: { kind: 'NOTICE', contractId: 'c1' } });
+    expect(items[1]).toMatchObject({ title: '계약 만료 · 2027/02/28', dday: 96, action: { kind: 'CONTRACT' } });
     expect(items[2].action).toBeUndefined();
   });
 
@@ -329,8 +329,8 @@ describe('앞으로 할 일 (U-16)', () => {
     });
     expect(items[0]).toMatchObject({
       id: 'notice-window',
-      title: '갱신 거절 통지 기간 · 2028-03-31 ~ 2028-07-30',
-      description: '아직 멀었어요. 권장 마감은 2028-07-29(마감 하루 전)이에요.',
+      title: '갱신 거절 통지 기간 · 2028/03/31 ~ 2028/07/30',
+      description: '아직 멀었어요. 권장 마감은 2028/07/29(마감 하루 전)이에요.',
     });
   });
 
@@ -343,25 +343,25 @@ describe('앞으로 할 일 (U-16)', () => {
   it('기간 안에 도달한 통지가 있으면 통지 할 일 대신 기록 있음', () => {
     const items = buildTodoItems({ current: contract({ renewalNotice: notice({ hasDeliveredInTime: true, latestNotice: { deliveredOn: '2026-10-03' } }) }), today: TODAY });
     expect(items[0]).toMatchObject({ id: 'notice-done', tone: 'ok' });
-    expect(items[0].description).toContain('2026-10-03');
+    expect(items[0].description).toContain('2026/10/03');
   });
 
   it('갱신 확정: 통지 할 일이 빠지고 갱신 계약·다음 통지 기간', () => {
     const next = contract({ id: 'c2', startDate: '2027-03-01', endDate: '2029-02-28', status: 'UPCOMING', previousContractId: 'c1' });
     const items = buildTodoItems({ current: contract(), next, nextKind: 'RENEWAL', today: TODAY });
     expect(ids(items)).toEqual(['renewed', 'next-window']);
-    expect(items[0]).toMatchObject({ title: '갱신 계약 등록됨 · 2027-03-01부터 2년', action: { kind: 'CONTRACT', contractId: 'c2' } });
+    expect(items[0]).toMatchObject({ title: '갱신 계약 등록됨 · 2027/03/01부터 2년', action: { kind: 'CONTRACT', contractId: 'c2' } });
     // 기간 끝은 법정 마감(만료 2개월 전, 12-28). 권장 마감 12-27이 아니다(B6).
-    expect(items[1].title).toBe('다음 통지 기간 · 2028-08-28 ~ 2028-12-28');
+    expect(items[1].title).toBe('다음 통지 기간 · 2028/08/28 ~ 2028/12/28');
   });
 
   it('새 임차인: 지금 임차인 통지 → 퇴거 점검 → 입주 인수인계(둘은 알림만)', () => {
     const next = contract({ id: 'c2', startDate: '2027-03-01', endDate: '2029-02-28', status: 'UPCOMING', tenantName: '이새집' });
     const items = buildTodoItems({ current: contract(), next, nextKind: 'NEW_TENANT', today: TODAY });
     expect(ids(items)).toEqual(['notice-deadline', 'move-out', 'move-in']);
-    expect(items[0]).toMatchObject({ tone: 'warn', title: '지금 임차인에게 갱신 거절 통지 · 권장 마감 2026-12-27' });
-    expect(items[1]).toMatchObject({ title: '퇴거 점검 · 2027-02-28 (김임차)', dday: 96 });
-    expect(items[2]).toMatchObject({ title: '입주 인수인계 · 2027-03-01 (이새집)', dday: 97 });
+    expect(items[0]).toMatchObject({ tone: 'warn', title: '지금 임차인에게 갱신 거절 통지 · 권장 마감 2026/12/27' });
+    expect(items[1]).toMatchObject({ title: '퇴거 점검 · 2027/02/28 (김임차)', dday: 96 });
+    expect(items[2]).toMatchObject({ title: '입주 인수인계 · 2027/03/01 (이새집)', dday: 97 });
     expect(items[1].action).toBeUndefined();
     expect(items[2].action).toBeUndefined();
   });
@@ -375,7 +375,7 @@ describe('앞으로 할 일 (U-16)', () => {
     const items = buildTodoItems({ current: null, lapsed, lapsedNotices: [], today: TODAY });
     expect(items).toHaveLength(1);
     expect(items[0]).toMatchObject({ id: 'implicit-renewal-lapsed', action: { kind: 'RENEW', contractId: 'old' } });
-    expect(items[0].title).toContain('2026-10-31');
+    expect(items[0].title).toContain('2026/10/31');
     expect(buildTodoItems({ current: null, lapsed, lapsedNotices: [{ id: 'n1', deliveredOn: '2026-07-01' }], today: TODAY })).toEqual([]);
     expect(buildTodoItems({ current: null, lapsed, lapsedNotices: [{ id: 'n2', deliveredOn: '2026-09-15' }], today: TODAY })).toHaveLength(1);
     expect(buildTodoItems({ current: null, lapsed, lapsedNotices: [], today: '2028-12-01' })).toEqual([]);
@@ -446,14 +446,14 @@ describe('전체 호실 (H-28)', () => {
   });
 
   it('줄 요약 칩', () => {
-    expect(getHomeRowSummary({ endedOn: '2026-10-31', isSold: true }, TODAY)).toMatchObject({ badge: '2026-10-31 매도' });
+    expect(getHomeRowSummary({ endedOn: '2026-10-31', isSold: true }, TODAY)).toMatchObject({ badge: '2026/10/31 매도' });
     expect(getHomeRowSummary({ current: null }, TODAY).badge).toBe('계약 없음');
     expect(getHomeRowSummary({ current: contract(), nextKind: 'RENEWAL' }, TODAY).badge).toBe('갱신 확정');
     expect(getHomeRowSummary({ current: contract() }, TODAY)).toEqual({ tone: 'danger', badge: '권장 마감 D-33', next: '갱신 거절 통지 기록 없음' });
     expect(getHomeRowSummary({ current: contract({ renewalNotice: notice({ phase: 'OPEN' }) }) }, TODAY).tone).toBe('warning');
     expect(getHomeRowSummary({ current: contract({ renewalNotice: notice({ phase: 'BEFORE_WINDOW', windowStart: '2027-03-14' }) }) }, TODAY)).toMatchObject({
       badge: '통지 기간 전',
-      next: '통지 기간 2027-03-14부터',
+      next: '통지 기간 2027/03/14부터',
     });
     expect(getHomeRowSummary({ current: contract({ renewalNotice: null }) }, TODAY).badge).toBe('만료 D-96');
     expect(getHomeRowSummary({ current: contract({ renewalNotice: notice({ hasDeliveredInTime: true }) }) }, TODAY).next).toBe('통지 도달 기록 있음');

@@ -3,6 +3,7 @@ import { getRoomLabel } from '../../../shared/room';
 import { getTicketCategoryLabel, getTicketStatusLabel } from '../../../shared/ticketLabels';
 import { getTicketCompletedOn } from '../../../shared/ticketDates';
 import { formatDateKST, formatNumber } from './format';
+import { slashDate } from '../../../shared/displayDate';
 
 // 상태 칩 색. 글자는 shared/ticketLabels(임대인 문구).
 const STATUS_TONES = { OPEN: 'warning', IN_PROGRESS: 'pending', DONE: 'success', CANCELED: 'default' };
@@ -35,9 +36,9 @@ export const toTicketRows = (ticket) =>
   [
     { label: '유형', value: getTicketCategoryLabel(ticket.category) },
     { label: '요청', value: getRequesterLabel(ticket) },
-    { label: '접수일', value: formatTicketDateTime(ticket.createdAt), numeric: true },
-    { label: '완료일', value: getTicketCompletedOn(ticket), numeric: true },
-    { label: '취소일', value: ticket.status === 'CANCELED' ? formatDateKST(ticket.closedAt) : null, numeric: true },
+    { label: '접수일', value: slashDate(formatTicketDateTime(ticket.createdAt)), numeric: true },
+    { label: '완료일', value: slashDate(getTicketCompletedOn(ticket)), numeric: true },
+    { label: '취소일', value: ticket.status === 'CANCELED' ? slashDate(formatDateKST(ticket.closedAt)) : null, numeric: true },
     { label: '비용', value: ticket.cost != null ? `${formatNumber(ticket.cost)}원` : null, numeric: true },
   ].filter((row) => row.value);
 

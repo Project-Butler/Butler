@@ -154,7 +154,7 @@ describe('브리핑', () => {
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(['투표 1', '투표 2', '투표 3']);
     // 시세: 예시 배지 대신 출처 줄, 매매 · 내 호실 면적대로 시세 API 를 부른다
     const market = await section('시세');
-    expect(await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026-11-17')).toBeInTheDocument();
+    expect(await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026/11/17')).toBeInTheDocument();
     expect(within(market).queryByText(/예시 데이터/)).not.toBeInTheDocument();
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith(expect.objectContaining({ complexId: BUILDING.complexId, dealType: 'SALE' }));
     expect(await within(await section('최근 거래')).findAllByRole('listitem')).toHaveLength(2);
@@ -213,7 +213,7 @@ describe('브리핑', () => {
   it.each([
     ['일부 모음', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 · 매일 새벽 이어서 모아요'],
     ['일부 모음 + 실패', marketCollectingPartialFailed, '시세를 모으는 중이에요', '최근 13개월 중 12개월을 모았어요 · 매일 새벽 이어서 모아요'],
-    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026-11-25'],
+    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026/11/25'],
     ['아직 시도 전', marketCollectingNotTried, '실거래를 모으는 중이에요. 매일 새벽에 모아요', ''],
   ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없습니다" 없음', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(prices);
@@ -271,9 +271,9 @@ describe('브리핑', () => {
     const market = await section('시세');
     const note = (await within(market).findByText('시세를 아직 불러오지 못했어요')).closest('p');
     expect(note).toHaveAttribute('role', 'status');
-    expect(note).toHaveTextContent('시세를 아직 불러오지 못했어요매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026-11-25');
+    expect(note).toHaveTextContent('시세를 아직 불러오지 못했어요매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026/11/25');
     expect(within(note).getByText('시세를 아직 불러오지 못했어요')).toHaveClass('block');
-    expect(within(note).getByText('2026-11-25')).toHaveClass('font-num', 'tabular-nums');
+    expect(within(note).getByText('2026/11/25')).toHaveClass('font-num', 'tabular-nums');
     expect(within(market).queryByText(/하루 안에/)).not.toBeInTheDocument();
     expect(within(market).queryByText(/30|출처:/)).not.toBeInTheDocument();
   });
@@ -366,7 +366,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     const deals = await section('최근 거래');
     const items = within(deals).getAllByRole('listitem');
     expect(items).toHaveLength(1);
-    expect(items[0]).toHaveTextContent('05-20');
+    expect(items[0]).toHaveTextContent('05/20');
   });
 
   it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없습니다"', async () => {
@@ -391,7 +391,7 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
     const market = await section('시세');
     expect(within(market).getByText('중계그린아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
     expect(within(await section('최근 거래')).getByText('매매 · 60㎡ 이하')).toBeInTheDocument();
-    await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(marketCalls().length).toBeGreaterThan(0);
     for (const params of marketCalls()) expect(params).toEqual({ complexId: BUILDING.complexId, dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
@@ -461,14 +461,14 @@ describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)
 
     collected = true;
     await act(async () => resolvePost({ status: 'COLLECTED', reason: null, nextCollectionAt: NEXT }));
-    expect(await within(deals).findByText('10-28 · 84㎡ · 15층')).toBeInTheDocument();
+    expect(await within(deals).findByText('10/28 · 84㎡ · 15층')).toBeInTheDocument();
     expect(within(market).queryByText(/지금 실거래를|모으는 중/)).not.toBeInTheDocument();
     expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ['아직 시도 전(건너뜀)', marketCollectingNotTried, '실거래를 모으는 중이에요. 다음 수집은 1월 2일 새벽 2시예요', ''],
-    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '1월 2일 새벽 2시에 다시 시도해요 · 마지막 시도 2026-11-25'],
+    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '1월 2일 새벽 2시에 다시 시도해요 · 마지막 시도 2026/11/25'],
     ['일부 모음(안내만 — 이전 모양)', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 · 1월 2일 새벽 2시에 이어서 모아요'],
   ])('다 못 채웠으면 "하루 안에" 대신 다음 수집 시각 — %s', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(withNext(prices));

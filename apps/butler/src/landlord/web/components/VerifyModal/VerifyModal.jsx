@@ -17,6 +17,7 @@ import {
   VERIFICATION_REVOKED_MESSAGE,
   VERIFICATION_RUNNING_MESSAGE,
 } from '../../utils/ownershipVerification';
+import { slashDate } from '../../../../shared/displayDate';
 
 const ConsentNotice = () => (
   <dl className="space-y-1.5 rounded-input bg-surface-2 p-4 text-sub text-ink-2">
@@ -133,11 +134,11 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
         <dl className="space-y-2 text-body">
           <div className="flex gap-4">
             <dt className="w-24 text-ink-3">인증일</dt>
-            <dd className="font-num tabular-nums text-seal-ink">{formatDateKST(ownership.verifiedAt) ?? '-'}</dd>
+            <dd className="font-num tabular-nums text-seal-ink">{slashDate(formatDateKST(ownership.verifiedAt)) ?? '-'}</dd>
           </div>
           <div className="flex gap-4">
             <dt className="w-24 text-ink-3">인증 만료일</dt>
-            <dd className="font-num tabular-nums text-seal-ink">{formatDateKST(ownership.verificationExpiresAt) ?? '-'}</dd>
+            <dd className="font-num tabular-nums text-seal-ink">{slashDate(formatDateKST(ownership.verificationExpiresAt)) ?? '-'}</dd>
           </div>
         </dl>
       ),

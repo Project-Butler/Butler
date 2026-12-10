@@ -10,6 +10,7 @@ import {
   getQueuedMessage,
   getVerificationAction,
 } from '../../utils/ownershipVerification';
+import { slashDate } from '../../../../shared/displayDate';
 
 // 호실 상세 오른쪽 위 권리자 인증 카드. 상태별 문구·버튼(인증 절차는 보여 주지 않는다).
 // - 인증 완료: 유효 기간 / 재인증 기간·만료: [인증 다시 하기] / 미인증: [권리자 인증하기]
@@ -28,7 +29,7 @@ export const getVerificationPanelState = ({ ownership, attempt, isAttemptRunning
 
 export const VerificationPanel = ({ ownership, attempt, isAttemptRunning, renewalNotice, onVerify }) => {
   const state = getVerificationPanelState({ ownership, attempt, isAttemptRunning });
-  const expiresOn = formatDateKST(ownership.verificationExpiresAt);
+  const expiresOn = slashDate(formatDateKST(ownership.verificationExpiresAt));
   const verifyButton = (label) => (
     <Button variant="verifyOutline" size="h44" onClick={onVerify}>
       {label}

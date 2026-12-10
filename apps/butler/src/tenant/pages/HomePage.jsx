@@ -3,7 +3,7 @@ import { BuildingArt, Button, Card, PageSkeleton } from '@butler/ui';
 import { getContractList, getTicketList } from '@butler/api-client';
 import { ChevronRight, FileText, Plus } from 'lucide-react';
 import { ContractStatusText } from '../../shared/ContractStatusText';
-import { formatDday, formatDotDate, formatMonthDay, formatPeriod, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
+import { formatDday, formatSlashDate, formatMonthDay, formatPeriod, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
 import { TicketRow } from '../components/TicketRow/TicketRow';
 import { useLoad } from '../hooks/useLoad';
 import { contractPath, TICKET_NEW_PATH, ticketPath } from '../routes';
@@ -59,7 +59,7 @@ const EndedContractCard = ({ contract, index, onOpen }) => {
             {endedOn && (
               <>
                 {' · '}
-                <span className="font-num tabular-nums">{formatDotDate(endedOn)}</span>
+                <span className="font-num tabular-nums">{formatSlashDate(endedOn)}</span>
               </>
             )}
           </span>

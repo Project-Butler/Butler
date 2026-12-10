@@ -23,6 +23,7 @@ import {
   splitOwnerships,
 } from '../utils/documentBox';
 import { formatDateKST } from '../utils/format';
+import { slashDate } from '../../../shared/displayDate';
 
 const Count = ({ children }) => <span className="font-num tabular-nums">{children}</span>;
 
@@ -128,7 +129,7 @@ const OwnershipCard = ({ box, userId, urlEntries, onOpen, onDelete, onUpload }) 
               <div key={ownership.id}>
                 <p className="py-2 text-label text-ink-2">
                   <span className="font-num tabular-nums">
-                    {formatDateKST(ownership.startedAt)} ~ {formatDateKST(ownership.endedAt)}
+                    {slashDate(formatDateKST(ownership.startedAt))} ~ {slashDate(formatDateKST(ownership.endedAt))}
                   </span>
                   <span className="ml-2 text-ink-3">
                     문서 <Count>{ownership.documents.length}</Count>

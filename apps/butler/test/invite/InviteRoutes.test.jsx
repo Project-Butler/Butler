@@ -95,7 +95,7 @@ describe('로그인 전: B1 → B2 → B3', () => {
     expect(await screen.findByRole('heading', { name: /김임대 님이/ })).toBeInTheDocument();
     expect(screen.getByText('소유자 인증')).toBeInTheDocument();
     expect(screen.getByText('잠실엘스 101동 1203호')).toBeInTheDocument();
-    expect(screen.getByText('2026.12.01 ~ 2028.11.30')).toBeInTheDocument();
+    expect(screen.getByText('2026/12/01 ~ 2028/11/30')).toBeInTheDocument();
     expect(screen.getByText(/개가 함께 공유됐어요/)).toHaveTextContent('계약서 파일 4개가 함께 공유됐어요');
     expect(screen.getByText('초대 링크는 11월 18일까지 쓸 수 있어요.')).toBeInTheDocument();
     expect(screen.queryByText(/만 원/)).not.toBeInTheDocument();

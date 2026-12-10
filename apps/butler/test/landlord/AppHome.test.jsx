@@ -181,7 +181,7 @@ describe('앱 홈: 데이터', () => {
     renderAt('/landlord/home');
 
     const row = await screen.findByRole('button', { name: /싱크대 누수/ });
-    expect(row).toHaveTextContent('수리 · 래미안 101동 1001호 · 11.5 접수');
+    expect(row).toHaveTextContent('수리 · 래미안 101동 1001호 · 11/5 접수');
     expect(screen.queryByText('예전 집 요청')).toBeNull();
     await userEvent.click(row);
     expect(where()).toBe('/landlord/tickets/t1');
@@ -211,8 +211,8 @@ describe('앱 홈: 데이터', () => {
 
     expect(await screen.findByText('2건 · 170만')).toBeInTheDocument();
     expect(screen.getByText('11월 월세 입금 예정')).toBeInTheDocument();
-    expect(screen.getByText('11.5')).toBeInTheDocument();
-    expect(screen.getByText('11.20')).toBeInTheDocument();
+    expect(screen.getByText('11/5')).toBeInTheDocument();
+    expect(screen.getByText('11/20')).toBeInTheDocument();
   });
 
   it('부동산이 없는 계정은 각 카드에 빈 안내를 보여 준다(시안에 없는 등록 안내는 두지 않는다)', async () => {

@@ -6,6 +6,7 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { useGetUnverifiedLogPromotePreview } from '../../hooks/useGetUnverifiedLogPromotePreview';
 import { usePostUnverifiedLogPromote } from '../../hooks/usePostUnverifiedLogPromote';
 import { getLogTypeLabel } from '../../utils/managementLog';
+import { slashDate } from '../../../../shared/displayDate';
 
 // 팝업 목록에 보여 줄 기록 수(넘으면 "외 n건").
 const MAX_VISIBLE_ITEMS = 5;
@@ -70,7 +71,7 @@ export const UnverifiedLogPromoteDialog = ({ ownershipId, onDone, onUnauthorized
         <ul className="space-y-1 rounded-input bg-surface-2 p-3 text-sub text-ink-2">
           {items.slice(0, MAX_VISIBLE_ITEMS).map((item) => (
             <li key={item.id}>
-              <span className="font-num tabular-nums">{item.occurredOn}</span> · {item.title} · {getLogTypeLabel(item.type)}
+              <span className="font-num tabular-nums">{slashDate(item.occurredOn)}</span> · {item.title} · {getLogTypeLabel(item.type)}
             </li>
           ))}
           {count > MAX_VISIBLE_ITEMS && <li className="text-ink-3">외 {count - Math.min(items.length, MAX_VISIBLE_ITEMS)}건</li>}

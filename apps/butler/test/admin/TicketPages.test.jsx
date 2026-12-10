@@ -127,7 +127,7 @@ describe('관리자 유지보수 상세', () => {
     renderDetail();
 
     expect(await screen.findByText('완료일')).toBeInTheDocument();
-    expect(screen.getByText('2026-11-20')).toBeInTheDocument();
+    expect(screen.getByText('2026/11/20')).toBeInTheDocument();
     expect(screen.queryByText('끝난 시각')).not.toBeInTheDocument();
   });
 

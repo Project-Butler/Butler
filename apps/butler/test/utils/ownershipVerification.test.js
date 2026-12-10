@@ -164,15 +164,15 @@ describe('발급 대기·부동산별 한도 문구', () => {
     expect(isAttemptQueued({ status: 'RUNNING' })).toBe(false);
   });
 
-  it('대기 안내는 보낼 예정 시각을 한국 시간 MM-DD HH:mm으로 보여 준다', () => {
+  it('대기 안내는 보낼 예정 시각을 한국 시간 MM/DD HH:mm으로 보여 준다', () => {
     expect(getQueuedMessage({ status: 'QUEUED', scheduledAt: '2026-11-30T01:05:00.000Z' })).toBe(
-      '하루 발급 한도가 차서 기다리는 중이에요. 11-30 10:05 이후 순서대로 확인해요.',
+      '하루 발급 한도가 차서 기다리는 중이에요. 11/30 10:05 이후 순서대로 확인해요.',
     );
     expect(getQueuedMessage({ status: 'QUEUED', scheduledAt: null })).toBe('하루 발급 한도가 차서 기다리는 중이에요. 자리가 나면 순서대로 확인해요.');
   });
 
   it('부동산별 하루 2번 안내', () => {
-    expect(getPropertyLimitMessage('2026-11-30T15:00:00.000Z')).toBe('이 호실은 하루에 2번까지 인증할 수 있어요. 12-01 00:00 이후에 다시 시도해 주세요.');
+    expect(getPropertyLimitMessage('2026-11-30T15:00:00.000Z')).toBe('이 호실은 하루에 2번까지 인증할 수 있어요. 12/01 00:00 이후에 다시 시도해 주세요.');
     expect(getPropertyLimitMessage(null)).toBe('이 호실은 하루에 2번까지 인증할 수 있어요. 내일 다시 시도해 주세요.');
   });
 

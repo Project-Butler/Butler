@@ -141,7 +141,7 @@ describe('닉네임', () => {
     api.getCommunityProfile.mockResolvedValue({ ...WITH_NICKNAME, nextChangeAt: '2026-12-05T03:00:00.000Z' });
     renderAt('/community/board');
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' }, FIRST_RENDER));
-    expect(within(dialog()).getByText('2026-12-05부터 바꿀 수 있어요')).toBeInTheDocument();
+    expect(within(dialog()).getByText('2026/12/05부터 바꿀 수 있어요')).toBeInTheDocument();
     const input = within(dialog()).getByLabelText('닉네임');
     expect(input).toHaveValue('삼전동 부자');
     await userEvent.clear(input);

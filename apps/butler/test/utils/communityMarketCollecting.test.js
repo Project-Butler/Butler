@@ -57,7 +57,7 @@ describe('시세 모으는 중 안내(collectingNotice) — 일부 모음 · 하
   it('하나도 못 모았는데 실패한 달이 있으면 "아직 불러오지 못했어요" + 매일 새벽 다시 시도 + 마지막 시도 한국 날짜', () => {
     // UTC 11/24 17:00 = 한국 11/25 02:00(정기 실행 시각)
     const notice = collectingNotice({ collectionProgress: progress({ failedMonths: 13, notTriedMonths: 0, lastAttemptedAt: '2026-11-24T17:00:05.000Z', lastErrorCode: 'NO_KEY' }) });
-    expect(notice).toEqual({ kind: 'FAILED', title: '시세를 아직 불러오지 못했어요', progressParts: null, description: '매일 새벽 다시 시도하고 있어요', lastAttemptDate: '2026-11-25' });
+    expect(notice).toEqual({ kind: 'FAILED', title: '시세를 아직 불러오지 못했어요', progressParts: null, description: '매일 새벽 다시 시도하고 있어요', lastAttemptDate: '2026/11/25' });
   });
 
   it('실패 안내에도 실패 코드는 넣지 않는다 · 시도 시각이 없으면 날짜 없이', () => {
@@ -152,7 +152,7 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
       title: '시세를 아직 불러오지 못했어요',
       progressParts: null,
       description: '내일 새벽 2시에 다시 시도해요',
-      lastAttemptDate: '2026-12-08',
+      lastAttemptDate: '2026/12/08',
     });
     expect(text(collectingNotice(withNext({ collectedMonths: 6, notTriedMonths: 7 }), { now: NOW }))).toBe('최근 13개월 중 6개월을 모았어요 · 내일 새벽 2시에 이어서 모아요');
     expect(collectingBriefingText(withNext({}), NOW)).toBe('실거래를 모으는 중이에요. 다음 수집은 내일 새벽 2시예요');

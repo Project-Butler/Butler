@@ -1,3 +1,4 @@
+import { slashDate } from '../../../../shared/displayDate';
 // 시세 추이 차트(시세 화면 디자인 모양 — 가는 가로선 + 꺾은선 + 점 + 축 글자). 색은 토큰 클래스로(design.md §7-6: 선 accent · 비교 선 ink-3 · 바닥선 dash).
 // 축 · 띠 글자는 글자 클래스 text-chip(12 — 차트 값 · 축), 숫자는 font-num tabular-nums.
 // series: [{ label, strokeClass, fillClass, values, missing? }] — values 는 months 와 같은 길이, 거래 없는 달 · 못 모은 달은 null.
@@ -193,7 +194,7 @@ export const PriceChart = ({ months, series, width = 640, height = 240 }) => {
           className="fill-ink-3 font-num text-chip tabular-nums"
           textAnchor={index === 0 ? 'start' : position === labels.length - 1 ? 'end' : 'middle'}
         >
-          {months[index].slice(2)}
+          {slashDate(months[index].slice(2))}
         </text>
       ))}
     </svg>

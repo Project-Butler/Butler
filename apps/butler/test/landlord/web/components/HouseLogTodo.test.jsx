@@ -25,9 +25,9 @@ describe('앞으로 할 일', () => {
   it('통지 권장 마감 D-n + [통지 기록하기], 만료 + [계약 보기], 퇴거 점검은 누를 곳 없는 "나중에"', async () => {
     const onAction = renderTodo({ current });
     const [noticeRow, endRow, laterRow] = rows();
-    expect(noticeRow).toHaveTextContent('갱신 거절 통지 권장 마감 · 2026-12-27');
+    expect(noticeRow).toHaveTextContent('갱신 거절 통지 권장 마감 · 2026/12/27');
     expect(noticeRow).toHaveTextContent('D-33');
-    expect(endRow).toHaveTextContent('계약 만료 · 2027-02-28');
+    expect(endRow).toHaveTextContent('계약 만료 · 2027/02/28');
     expect(endRow).toHaveTextContent('D-96');
     expect(laterRow).toHaveTextContent('나중에');
     expect(within(laterRow).queryByRole('button')).not.toBeInTheDocument();
@@ -41,7 +41,7 @@ describe('앞으로 할 일', () => {
     renderTodo({ current, next: { id: 'c2', startDate: '2027-03-01', endDate: '2029-02-28' }, nextKind: 'RENEWAL' });
     expect(rows()).toHaveLength(2);
     expect(screen.queryByText(/권장 마감/)).not.toBeInTheDocument();
-    expect(rows()[0]).toHaveTextContent('갱신 계약 등록됨 · 2027-03-01부터 2년');
+    expect(rows()[0]).toHaveTextContent('갱신 계약 등록됨 · 2027/03/01부터 2년');
     expect(within(rows()[0]).getByRole('button', { name: /갱신 계약 보기/ })).toBeInTheDocument();
   });
 
@@ -50,8 +50,8 @@ describe('앞으로 할 일', () => {
     const [noticeRow, outRow, inRow] = rows();
     expect(rows()).toHaveLength(3);
     expect(noticeRow).toHaveTextContent('지금 임차인에게 갱신 거절 통지');
-    expect(outRow).toHaveTextContent('퇴거 점검 · 2027-02-28 (김임차)');
-    expect(inRow).toHaveTextContent('입주 인수인계 · 2027-03-01 (이새집)');
+    expect(outRow).toHaveTextContent('퇴거 점검 · 2027/02/28 (김임차)');
+    expect(inRow).toHaveTextContent('입주 인수인계 · 2027/03/01 (이새집)');
     expect(within(outRow).queryByRole('button')).not.toBeInTheDocument();
     expect(within(inRow).queryByRole('button')).not.toBeInTheDocument();
   });
@@ -77,7 +77,7 @@ describe('앞으로 할 일: 진행 중 수리 요청', () => {
     const [ticketRow, noticeRow] = rows();
     expect(ticketRow).toHaveTextContent('욕실 실리콘 교체');
     expect(ticketRow).toHaveTextContent('처리 중');
-    expect(ticketRow).toHaveTextContent('11.28 접수');
+    expect(ticketRow).toHaveTextContent('11/28 접수');
     expect(noticeRow).toHaveTextContent('갱신 거절 통지');
     await userEvent.click(within(ticketRow).getByRole('button'));
     expect(onOpenTicket).toHaveBeenCalledWith(tickets[0]);

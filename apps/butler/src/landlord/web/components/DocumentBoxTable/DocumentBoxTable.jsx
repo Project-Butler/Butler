@@ -3,6 +3,7 @@ import { FileText, FileVideo, Image, MoreHorizontal, Receipt, ShieldCheck } from
 import { formatFileSize, isVideoMimeType } from '../../../../shared/upload/attachment';
 import { canDeleteDocument, getDocumentTypeLabel } from '../../utils/documentBox';
 import { formatDateKST } from '../../utils/format';
+import { slashDate } from '../../../../shared/displayDate';
 
 const isImage = (doc) => doc.mimeType?.startsWith('image/');
 // 문서 종류는 색 그림이 없어 회색 타일 + 선 아이콘(docs/24 시안 R5). 사진·동영상은 형식 아이콘.
@@ -84,7 +85,7 @@ const RowMenu = ({ doc, canDelete, onDelete }) => {
                 </div>
                 <div>
                   <dt className="text-sub text-ink-3">올린 날</dt>
-                  <dd className="font-num tabular-nums text-ink">{formatDateKST(doc.createdAt)}</dd>
+                  <dd className="font-num tabular-nums text-ink">{slashDate(formatDateKST(doc.createdAt))}</dd>
                 </div>
               </div>
             </dl>
@@ -134,7 +135,7 @@ export const DocumentBoxTable = ({ documents, userId, urlEntries, onOpen, onDele
             </span>
           </span>
           <span className="truncate text-label text-ink-3">{getDocumentTypeLabel(doc.documentType)}</span>
-          <span className="text-right font-num text-label tabular-nums text-ink-3">{formatDateKST(doc.createdAt)?.slice(5)}</span>
+          <span className="text-right font-num text-label tabular-nums text-ink-3">{slashDate(formatDateKST(doc.createdAt)?.slice(5))}</span>
           {/* 더 보기 메뉴를 눌러도 줄 열기가 일어나지 않게 막는다. */}
           <span className="text-right" onClick={(event) => event.stopPropagation()}>
             <RowMenu doc={doc} canDelete={canDeleteDocument(doc, { userId })} onDelete={onDelete} />

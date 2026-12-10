@@ -96,9 +96,9 @@ describe('다음 계약 한 줄', () => {
     const row = await screen.findByRole('region', { name: '다음 계약' });
     expect(within(row).getByText('새 임차인')).toBeInTheDocument();
     expect(within(row).getByText('이도윤')).toBeInTheDocument();
-    expect(within(row).getByText('2027-03-02 ~ 2029-03-01')).toBeInTheDocument();
+    expect(within(row).getByText('2027/03/02 ~ 2029/03/01')).toBeInTheDocument();
     expect(within(row).getByText(/^입주 D-\d+$/)).toBeInTheDocument();
-    expect(within(row).getByText('퇴거 2027-02-28 → 입주 2027-03-02')).toBeInTheDocument();
+    expect(within(row).getByText('퇴거 2027/02/28 → 입주 2027/03/02')).toBeInTheDocument();
     // 지금 계약 목록은 두 건을 받는다.
     expect(api.getContractList).toHaveBeenCalledWith(expect.objectContaining({ status: 'ACTIVE,EXPIRING_SOON,UPCOMING', size: 2 }));
   });
@@ -231,8 +231,8 @@ describe('지난 계약 줄(#307)', () => {
     renderArea();
     const toggle = await screen.findByRole('button', { name: /정우진/ });
     expect(within(toggle).getByText('중도 해지')).toBeInTheDocument();
-    expect(within(toggle).getByText('2025-06-30 해지')).toBeInTheDocument();
-    expect(within(toggle).getByText('2026-02-28')).toHaveClass('line-through');
+    expect(within(toggle).getByText('2025/06/30 해지')).toBeInTheDocument();
+    expect(within(toggle).getByText('2026/02/28')).toHaveClass('line-through');
   });
 
   it('시작 전 취소는 시작 예정일과 취소일로 보여 준다', async () => {
@@ -240,6 +240,6 @@ describe('지난 계약 줄(#307)', () => {
     renderArea();
     const toggle = await screen.findByRole('button', { name: /한소율/ });
     expect(within(toggle).getByText('시작 전 취소')).toBeInTheDocument();
-    expect(within(toggle).getByText('시작 예정 2026-12-10 · 2026-11-20 취소')).toBeInTheDocument();
+    expect(within(toggle).getByText('시작 예정 2026/12/10 · 2026/11/20 취소')).toBeInTheDocument();
   });
 });
