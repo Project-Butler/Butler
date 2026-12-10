@@ -131,6 +131,9 @@ export const COMPLEX_MIN_BASE_LENGTH = 3;
 export const SIDO_FALLBACK_THRESHOLD = 5;
 // 채울 때 시 · 도 기사 수
 export const SIDO_FALLBACK_SIZE = 10;
+// 왜 3건: "우리 지역" 맨 위에 올리는 우리 단지 기사 수 — 재건축 단지처럼 단지 기사가 많아도 동네 기사가 밀려나지 않게.
+// 화면(웹 · 앱 "우리 지역")의 같은 값과 맞춘다. 서버는 이 수로 겹치는 시 · 군 · 구 기사를 빼고 합친 건수를 센다
+export const LOCAL_COMPLEX_TOP = 3;
 // "최근" 의 기준(일)
 export const RECENT_DAYS = 30;
 // (화면 쪽 규칙: 브리핑 최근 뉴스 5건 중 단지 기사를 먼저 최대 2건 — apps/butler/src/landlord/web/components/CommunityBriefing/BriefingNews.jsx)

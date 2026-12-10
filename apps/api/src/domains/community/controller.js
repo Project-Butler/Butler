@@ -520,8 +520,14 @@ const parseNewsListQuery = (query) => {
     if (NEWS_SCOPES.includes(query.scope)) scope = query.scope;
     else details.push({ field: 'scope', reason: `${NEWS_SCOPES.join(', ')} 중 하나여야 합니다.` });
   }
+  // complexId: "우리 지역" 칸의 우리 단지(시·군·구 목록에서 그 단지 기사와 같은 기사를 빼고 합친 수를 센다 — service/news.js)
+  let complexId;
+  if (query.complexId !== undefined) {
+    if (isUuid(query.complexId)) complexId = query.complexId;
+    else details.push({ field: 'complexId', reason: '단지 id 형식이 아닙니다.' });
+  }
   throwIfInvalid(details);
-  return { page, size, scope };
+  return { page, size, scope, complexId };
 };
 
 export const listNews = async (req, res, next) => {

@@ -18,6 +18,7 @@ import {
 } from '../newsRelevance.js';
 import {
   COMPLEX_MAX_PER_RUN,
+  LOCAL_COMPLEX_TOP,
   RECENT_DAYS,
   REQUEST_TIMEOUT_MS,
   RUN_BUDGET_MS,
@@ -248,19 +249,33 @@ const toNewsItem = (item) => ({
   publishedAt: item.publishedAt.toISOString(),
 });
 
-// 범위의 기사를 최신순으로 모두 읽어 같은 제목을 하나로 줄인 뒤 페이지를 자른다(newsDedupe dedupeNewsItems).
-// 줄인 목록에서 자르므로 페이지마다 size 건이 차고, 다음 페이지에 같은 기사가 다시 나오지 않는다. total 도 줄인 건수.
+// 범위의 기사를 최신순으로 모두 읽어 같은 제목을 하나로 줄인다(newsDedupe dedupeNewsItems).
 const NEWS_FIELDS = { id: true, scope: true, title: true, url: true, publisher: true, publishedAt: true };
-const findUniqueNewsPage = async (where, { page, size }) => {
-  const rows = await prisma.communityNewsItem.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], select: NEWS_FIELDS });
-  const all = dedupeNewsItems(rows);
-  return { items: { all, page: all.slice((page - 1) * size, page * size) }, total: all.length };
+const findUniqueNews = async (where) =>
+  dedupeNewsItems(await prisma.communityNewsItem.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], select: NEWS_FIELDS }));
+
+// 줄인 목록에서 페이지를 자른다 — 페이지마다 size 건이 차고, 다음 페이지에 같은 기사가 다시 나오지 않는다. total 도 줄인 건수.
+const toPage = (all, { page, size }) => ({ items: { all, page: all.slice((page - 1) * size, page * size) }, total: all.length });
+
+// "우리 지역" 맨 위의 우리 단지 기사(단지 뉴스 첫 LOCAL_COMPLEX_TOP 건, 화면과 같은 것)와 같은 기사인지 —
+// 원문 주소가 같거나, 다듬은 제목이 같으면(구글 뉴스 링크는 검색어마다 달라 같은 기사도 주소가 다르다) 같은 기사.
+// 그 단지가 이 시 · 군 · 구에 없으면 null(빼지 않는다)
+const findLocalComplexTop = async (complexId, sigunguCode) => {
+  if (!complexId) return null;
+  const complex = await prisma.complex.findUnique({ where: { id: complexId }, select: { id: true, regionId: true } });
+  if (!complex || toSigunguCode(complex.regionId) !== sigunguCode) return null;
+  const top = (await findUniqueNews({ scope: 'COMPLEX', scopeCode: complex.id })).slice(0, LOCAL_COMPLEX_TOP);
+  const urls = new Set(top.map((item) => item.url));
+  const keys = new Set(top.map((item) => newsTitleKey(item.title, item.publisher)));
+  return { count: top.length, isOnTop: (item) => urls.has(item.url) || keys.has(newsTitleKey(item.title, item.publisher)) };
 };
 
-// GET /community/regions/:legalDongCode/news?scope=SIGUNGU|SIDO|NATIONWIDE — 최신순.
+// GET /community/regions/:legalDongCode/news?scope=SIGUNGU|SIDO|NATIONWIDE&complexId= — 최신순.
 // scope 를 안 주면 시·군·구 + 전국(시·도는 빼고). SIGUNGU 응답의 meta.sidoFallback 은 시·군·구 기사가
 // 최근 30일 5건 미만이라 화면이 시·도 묶음(scope=SIDO, 최대 10건)을 함께 보여야 하는지다.
-export const findNews = async (legalDongCode, { scope, page, size }, now = new Date()) => {
+// SIGUNGU 에 complexId(그 시·군·구 안 단지)를 주면 "우리 지역" 칸 모양으로 내려준다: 맨 위 우리 단지 기사와 같은 기사는
+// 목록에서 빼고(total · hasNext 도 뺀 기준), meta.localTotal = 우리 단지 기사 수 + 뺀 뒤 시·군·구 기사 수(머리 줄 n건).
+export const findNews = async (legalDongCode, { scope, page, size, complexId }, now = new Date()) => {
   const row = await prisma.region.findUnique({
     where: { id: legalDongCode },
     select: { id: true, sigunguName: true, dongName: true, fullName: true },
@@ -280,9 +295,11 @@ export const findNews = async (legalDongCode, { scope, page, size }, now = new D
   const where = { SIGUNGU: sigungu, SIDO: sido, NATIONWIDE: nationwide }[scope] ?? { OR: [sigungu, nationwide] };
 
   const recentSince = new Date(now.getTime() - RECENT_DAYS * 24 * 60 * 60 * 1000);
-  const { items, total } = await findUniqueNewsPage(where, { page, size });
-  // 시·도 채움 판단도 같은 제목을 한 번만 센다
-  const recentSigungu = scope === 'SIGUNGU' ? items.all.filter((item) => item.publishedAt >= recentSince).length : null;
+  const all = await findUniqueNews(where);
+  const localTop = scope === 'SIGUNGU' ? await findLocalComplexTop(complexId, sigungu.scopeCode) : null;
+  const { items, total } = toPage(localTop ? all.filter((item) => !localTop.isOnTop(item)) : all, { page, size });
+  // 시·도 채움 판단은 시·군·구 기사만(같은 제목은 한 번) — 우리 단지 기사와 겹쳐 뺀 것도 센다(단지를 주든 안 주든 같은 판단)
+  const recentSigungu = scope === 'SIGUNGU' ? all.filter((item) => item.publishedAt >= recentSince).length : null;
   return {
     items: items.page.map(toNewsItem),
     meta: {
@@ -292,6 +309,7 @@ export const findNews = async (legalDongCode, { scope, page, size }, now = new D
       hasNext: page * size < total,
       region,
       ...(scope === 'SIGUNGU' ? { sidoFallback: recentSigungu < SIDO_FALLBACK_THRESHOLD } : {}),
+      ...(localTop ? { localTotal: localTop.count + total } : {}),
     },
   };
 };
@@ -305,8 +323,7 @@ export const findNewsComplex = async (complexId) => {
 
 // GET /community/complexes/:complexId/news — 우리 단지 기사(단지 이름이 제목에 들어간 기사), 최신순.
 export const findComplexNews = async (complex, { page, size }) => {
-  const where = { scope: 'COMPLEX', scopeCode: complex.id };
-  const { items, total } = await findUniqueNewsPage(where, { page, size });
+  const { items, total } = toPage(await findUniqueNews({ scope: 'COMPLEX', scopeCode: complex.id }), { page, size });
   return {
     items: items.page.map(toNewsItem),
     meta: { page, size, total, hasNext: page * size < total, complex: { id: complex.id, name: complex.name, legalDongCode: complex.regionId } },

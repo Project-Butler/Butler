@@ -551,6 +551,59 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       assert.equal(pages[2].items.at(-1).publisher, 'ppss.kr');
     });
 
+    test('우리 지역(SIGUNGU + complexId) — 맨 위 우리 단지 기사와 같은 기사(주소 · 다듬은 제목)는 빼고, localTotal = 단지 3건 + 남은 구 기사', async () => {
+      // 다른 데이터와 겹치지 않게 뉴스가 없는 시·군·구(경북 울릉군)를 쓴다
+      const QUIET_REGION = '4794025000';
+      const quietSigungu = QUIET_REGION.slice(0, 5);
+      assert.equal(await prisma.communityNewsItem.count({ where: { scopeCode: { startsWith: quietSigungu } } }), 0);
+      const complex = await fixture.createComplex({ name: '합친수테스트아파트', regionId: QUIET_REGION });
+      const otherComplex = await fixture.createComplex({ name: '다른구테스트아파트' });
+      const add = async (scope, scopeCode, key, title, minutesAgo, url = linkOf(`local-${key}`)) => {
+        const row = await prisma.communityNewsItem.create({
+          data: {
+            source: 'NEWS_SEARCH',
+            scope,
+            scopeCode,
+            title,
+            url,
+            urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+            publisher: '갑일보',
+            publishedAt: new Date(Date.now() - minutesAgo * 60 * 1000),
+          },
+        });
+        newsIds.push(row.id);
+      };
+      // 단지 기사 4건 — 맨 위에 오르는 것은 최신 3건(c0 · c1 · c2)
+      for (let n = 0; n < 4; n += 1) await add('COMPLEX', complex.id, `c${n}`, `합친수 단지 기사 ${n}`, n);
+      // 구 기사: c0 과 주소가 같은 줄, c1 과 다듬은 제목이 같은 줄(주소 다름), c3(맨 위에 안 오름)과 제목이 같은 줄, 고유 9건
+      await add('SIGUNGU', quietSigungu, 's-url', '주소만 같은 구 기사', 10, linkOf('local-c0'));
+      await add('SIGUNGU', quietSigungu, 's-title', '[단독] 합친수 단지 기사 1', 11);
+      await add('SIGUNGU', quietSigungu, 's-c3', '합친수 단지 기사 3', 12);
+      for (let n = 0; n < 9; n += 1) await add('SIGUNGU', quietSigungu, `s${n}`, `합친수 구 기사 ${n}`, 20 + n);
+
+      const plain = await findNews(QUIET_REGION, { scope: 'SIGUNGU', page: 1, size: 4 });
+      assert.equal(plain.meta.total, 12);
+      assert.equal('localTotal' in plain.meta, false);
+
+      const pages = [];
+      for (let page = 1; page <= 3; page += 1) pages.push(await findNews(QUIET_REGION, { scope: 'SIGUNGU', page, size: 4, complexId: complex.id }));
+      assert.deepEqual(pages.map((result) => result.items.length), [4, 4, 2]);
+      assert.deepEqual(pages.map((result) => result.meta.total), [10, 10, 10]);
+      assert.deepEqual(pages.map((result) => result.meta.hasNext), [true, true, false]);
+      assert.deepEqual(pages.map((result) => result.meta.localTotal), [13, 13, 13]);
+      const titles = pages.flatMap((result) => result.items.map((news) => news.title));
+      assert.equal(new Set(titles).size, 10);
+      assert.ok(!titles.includes('주소만 같은 구 기사') && !titles.includes('[단독] 합친수 단지 기사 1'));
+      assert.ok(titles.includes('합친수 단지 기사 3'));
+      // 시·도 채움 판단은 단지를 주든 안 주든 같다
+      assert.equal(pages[0].meta.sidoFallback, plain.meta.sidoFallback);
+
+      // 다른 시·군·구 단지를 주면 빼지 않고 localTotal 도 없다
+      const elsewhere = await findNews(QUIET_REGION, { scope: 'SIGUNGU', page: 1, size: 4, complexId: otherComplex.id });
+      assert.equal(elsewhere.meta.total, 12);
+      assert.equal('localTotal' in elsewhere.meta, false);
+    });
+
     test('수집 대상 = 뉴스를 볼 수 있는 사람이 있는 구 — 인증 전은 들어가고, 인증 취소 · 끝난 소유만 있는 구는 빠진다', async () => {
       // 다른 데이터와 겹치지 않게, 소유 관계가 하나도 없는 시·군·구를 쓴다(먼저 확인)
       const UNVERIFIED_REGION = '4794025000'; // 경북 울릉군 울릉읍 — 인증 전 호실만
@@ -766,6 +819,12 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
           assert.equal(missing.status, 404);
           assert.equal((await missing.json()).error.code, 'COMMUNITY_COMPLEX_NOT_FOUND');
         }
+        // 우리 지역 목록에 단지를 주면 합친 건수(localTotal), 단지 id 형식이 아니면 400
+        const local = await api(owner, `/community/regions/${REGION}/news?scope=SIGUNGU&complexId=${complex.id}`);
+        assert.equal(local.status, 200);
+        const localBody = await local.json();
+        assert.equal(localBody.meta.localTotal, 2 + localBody.meta.total);
+        assert.equal((await api(owner, `/community/regions/${REGION}/news?scope=SIGUNGU&complexId=not-a-uuid`)).status, 400);
       });
     });
   });

@@ -234,4 +234,33 @@ describe('우리 단지 뉴스', () => {
     expect(screen.queryByRole('heading', { name: '서울 전체' })).not.toBeInTheDocument();
     expect(api.getCommunityNewsList).not.toHaveBeenCalledWith(expect.objectContaining({ scope: 'SIDO' }));
   });
+
+  it('뉴스 탭 n건: 우리 지역 요청에 단지를 주고, 서버가 센 합친 수(localTotal)를 쓴다 — 단지 기사를 못 받으면 구 기사 수', async () => {
+    api.getCommunityComplexNewsList.mockResolvedValue(complexPage([1, 2, 3].map((i) => article(`단지${i}`, 'COMPLEX'))));
+    api.getCommunityNewsList.mockImplementation(async ({ scope }) =>
+      scope === 'NATIONWIDE'
+        ? regionPage([article('전국1', 'NATIONWIDE')])
+        : regionPage([1, 2, 3, 4, 5].map((i) => article(`송파${i}`, 'SIGUNGU')), { total: 5, localTotal: 8 }),
+    );
+    renderAt('/community/news');
+    const head = await screen.findByTestId('news-list-head', {}, FIRST_RENDER);
+    expect(await within(head).findByText('8건')).toBeInTheDocument();
+    expect(api.getCommunityNewsList).toHaveBeenCalledWith(expect.objectContaining({ scope: 'SIGUNGU', complexId: BUILDING.complexId }));
+    // 전국 정책은 단지를 주지 않는다
+    const nationwide = api.getCommunityNewsList.mock.calls.map(([params]) => params).filter((params) => params.scope === 'NATIONWIDE');
+    expect(nationwide.length).toBeGreaterThan(0);
+    expect(nationwide.every((params) => params.complexId === undefined)).toBe(true);
+  });
+
+  it('뉴스 탭 n건: 단지 기사를 못 받으면 구 기사 수(meta.total)', async () => {
+    api.getCommunityComplexNewsList.mockRejectedValue(new Error('boom'));
+    api.getCommunityNewsList.mockImplementation(async ({ scope }) =>
+      scope === 'NATIONWIDE'
+        ? regionPage([article('전국1', 'NATIONWIDE')])
+        : regionPage([1, 2, 3, 4, 5].map((i) => article(`송파${i}`, 'SIGUNGU')), { total: 5, localTotal: 8 }),
+    );
+    renderAt('/community/news');
+    const head = await screen.findByTestId('news-list-head', {}, FIRST_RENDER);
+    expect(await within(head).findByText('5건')).toBeInTheDocument();
+  });
 });
