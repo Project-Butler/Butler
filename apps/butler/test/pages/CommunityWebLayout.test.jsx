@@ -207,17 +207,19 @@ describe('투표 목록', () => {
   });
 });
 
-describe('글 상세 두 칸', () => {
-  it('왼쪽 제목 · 본문 · 댓글, 오른쪽 회색 카드에 분류 · 작성자 · 작성일(슬래시) · 신고', async () => {
+describe('글 주소 — 왼쪽 게시판 표 · 오른쪽 글 상세 패널', () => {
+  it('패널(회색 면 · sticky)에 제목 · 분류 · 작성자 · 작성일(슬래시) · 본문 · 신고, 왼쪽은 표 그대로 · "목록으로" 없음', async () => {
     renderAt('/community/posts/post-1');
-    const info = await screen.findByRole('complementary', { name: '글 정보' }, FIRST_RENDER);
-    expect(info).toHaveClass('bg-surface-2');
-    expect(within(info).getByText('자유')).toBeInTheDocument();
-    expect(within(info).getByText('송파 집주인')).toBeInTheDocument();
-    expect(within(info).getByText('2026/11/04 10:00')).toBeInTheDocument();
-    expect(within(info).getByRole('button', { name: '신고' })).toBeInTheDocument();
-    expect(info.parentElement).toHaveClass('lg:grid-cols-home');
-    expect(screen.getByRole('heading', { name: POST.title }).closest('[role="complementary"]')).toBeNull();
+    const panel = await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER);
+    expect(panel).toHaveClass('bg-surface-2', 'rounded-card', 'sticky', 'top-6');
+    expect(panel.parentElement).toHaveClass('grid', 'lg:grid-cols-home', 'items-start');
+    expect(await within(panel).findByRole('heading', { name: POST.title })).toBeInTheDocument();
+    expect(within(panel).getByText('자유')).toBeInTheDocument();
+    expect(within(panel).getByText('송파 집주인')).toBeInTheDocument();
+    expect(within(panel).getByText('2026/11/04 10:00')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: '신고' }).parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '목록으로' })).not.toBeInTheDocument();
   });
 });
 
@@ -305,18 +307,26 @@ describe('투표 상세 오른쪽 패널', () => {
   });
 });
 
-describe('글쓰기 · 투표 만들기 두 칸', () => {
-  it('글쓰기: 왼쪽 폼, 오른쪽 "등록 전 확인" 카드', async () => {
+describe('글쓰기 · 투표 만들기 팝업', () => {
+  it('글쓰기: 목록 위 폼 팝업, 폼 위 "등록 전 확인" 안내, 아래 [취소] [등록]', async () => {
     renderAt('/community/posts/new');
-    const guide = await screen.findByRole('complementary', { name: '등록 전 확인' }, FIRST_RENDER);
+    const dialog = await screen.findByRole('dialog', { name: '글쓰기' }, FIRST_RENDER);
+    const guide = within(dialog).getByRole('complementary', { name: '등록 전 확인' });
     expect(within(guide).getByText('잠실동 임대인 게시판에 올라가 같은 동네 다른 단지 임대인도 봅니다.')).toBeInTheDocument();
-    expect(guide.parentElement).toHaveClass('lg:grid-cols-home');
-    expect(screen.getByRole('textbox', { name: /제목/ })).toBeInTheDocument();
+    expect(guide).toHaveClass('bg-surface-2');
+    expect(within(dialog).getByRole('textbox', { name: /제목/ })).toBeInTheDocument();
+    const cancel = within(dialog).getByRole('button', { name: '취소' });
+    const submit = within(dialog).getByRole('button', { name: '등록' });
+    expect(cancel.nextElementSibling).toBe(submit);
+    expect(submit).toHaveClass('h-12', 'min-w-32');
+    expect(submit).toHaveAttribute('form', dialog.querySelector('form').id);
+    expect(await screen.findByRole('button', { name: POST.title })).toBeInTheDocument();
   });
 
-  it('투표 만들기: 오른쪽 안내 카드에 참여 규칙 · 면책 문구', async () => {
+  it('투표 만들기: 팝업 안내에 참여 규칙 · 면책 문구', async () => {
     renderAt('/community/polls/new');
-    const guide = await screen.findByRole('complementary', { name: '등록 전 확인' }, FIRST_RENDER);
+    const dialog = await screen.findByRole('dialog', { name: '투표 만들기' }, FIRST_RENDER);
+    const guide = within(dialog).getByRole('complementary', { name: '등록 전 확인' });
     expect(within(guide).getByText('마감 전에는 결과가 보이지 않습니다.')).toBeInTheDocument();
     expect(within(guide).getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.')).toBeInTheDocument();
   });
@@ -344,16 +354,15 @@ describe('투표 만들기 범위 칩 — 고르지 않은 채로 시작', () =>
     expect(await hint()).not.toHaveTextContent('둘 중 하나');
   });
 
-  it('고르지 않고 [등록]하면 서버를 부르지 않고 칸 아래 빨간 "범위를 골라 주세요."', async () => {
+  it('범위를 고르지 않으면 [등록]이 비활성(하우스 로그 [기록 저장]처럼) — 고르면 활성', async () => {
     renderAt('/community/polls/new');
     await scopeGroup();
     await userEvent.type(screen.getByRole('textbox', { name: /제목/ }), '주차 규칙');
     await userEvent.type(screen.getByRole('textbox', { name: '선택지 1' }), '찬성');
     await userEvent.type(screen.getByRole('textbox', { name: '선택지 2' }), '반대');
-    await userEvent.click(screen.getByRole('button', { name: '등록' }));
-    const error = await screen.findByText('범위를 골라 주세요.');
-    expect(error).toHaveClass('text-crit-ink');
-    expect(await hint()).toBe(error);
+    expect(screen.getByRole('button', { name: '등록' })).toBeDisabled();
     expect(api.postCommunityPoll).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('radio', { name: '우리 단지' }));
+    expect(screen.getByRole('button', { name: '등록' })).toBeEnabled();
   });
 });

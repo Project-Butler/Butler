@@ -16,6 +16,7 @@ export const useCommunityDialogSheet = () => {
 // 웹: 어두운 덮개 + 가운데 카드(max-w-md) — 신고 · 닉네임 대화상자가 원래 그리던 모양 그대로.
 // 앱: 컨텍스트의 Sheet(아래에서 올라오는 시트, 앱 틀이 넘긴다)에 같은 props 를 넘긴다 — 안의 문구는 PC 와 같다.
 // document.body 에 그린다(portal) — 화면 틀(CommunityFrame)의 간격 클래스(space-y)가 덮개에 위 여백을 주지 않게.
+// 쓰기 팝업(Modal, z-50) 위에도 뜨도록 같은 z-50 — body 맨 끝에 붙어 나중에 그려지므로 팝업보다 위다.
 // as: 창 요소('div' | 'form') · dialogRef: 포커스 가둠용 · labelledBy · describedBy: 제목 · 설명 id · onSubmit: form 일 때
 // sheet: useCommunityDialogSheet() 결과 · closeDisabled: 저장 중 등 바깥을 눌러도 닫지 않음 — 둘 다 앱 시트만 쓴다(웹은 지금 그대로)
 export const CommunityDialogFrame = ({ as: Element = 'div', dialogRef, labelledBy, describedBy, onClose, onSubmit, sheet, closeDisabled, children }) => {
@@ -37,7 +38,7 @@ export const CommunityDialogFrame = ({ as: Element = 'div', dialogRef, labelledB
     );
   }
   return createPortal(
-    <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 px-6" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 px-6" onClick={onClose}>
       <Element
         ref={dialogRef}
         role="dialog"

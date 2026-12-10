@@ -44,6 +44,15 @@ export const ROUTE_TABLE = [
   { key: 'disputeSearch', path: '/disputes/search' },
   { key: 'disputeTopic', path: '/disputes/topics/:topicKey' },
   { key: 'disputeReference', path: '/disputes/references/:referenceId' },
+  { key: 'communityNews', path: '/community/news' },
+  { key: 'communityMarket', path: '/community/market' },
+  { key: 'communityBoard', path: '/community/board' },
+  { key: 'communityPolls', path: '/community/polls' },
+  { key: 'communityPostRegister', path: '/community/posts/new' },
+  { key: 'communityPostEdit', path: '/community/posts/:postId/edit' },
+  { key: 'communityPostDetail', path: '/community/posts/:postId' },
+  { key: 'communityPollRegister', path: '/community/polls/new' },
+  { key: 'communityPollDetail', path: '/community/polls/:pollId' },
 ];
 
 // 접두어(/landlord)를 뗀다. /landlord 밖의 경로('/contracts', '/landlord-x/contracts')는 null이라 우연히 맞지 않는다.
@@ -154,6 +163,16 @@ const BUILDERS = {
   disputeReference: ({ referenceId }) => ({ pathname: `/disputes/references/${referenceId}` }),
   // 사례 상세에서 넘어온 질문(draft)은 setup의 notice처럼 history state로만 넘긴다.
   disputeChat: ({ draft }) => ({ pathname: '/disputes/chat', state: draft ? { draft } : undefined }),
+  // 커뮤니티 안의 이동은 중첩 <Routes>가 맡는다. 아래는 경로 표의 key와 주소를 맞춰 두기 위한 것이다.
+  communityNews: () => ({ pathname: '/community/news' }),
+  communityMarket: () => ({ pathname: '/community/market' }),
+  communityBoard: () => ({ pathname: '/community/board' }),
+  communityPolls: () => ({ pathname: '/community/polls' }),
+  communityPostRegister: () => ({ pathname: '/community/posts/new' }),
+  communityPostEdit: ({ postId }) => ({ pathname: `/community/posts/${postId}/edit` }),
+  communityPostDetail: ({ postId }) => ({ pathname: `/community/posts/${postId}` }),
+  communityPollRegister: () => ({ pathname: '/community/polls/new' }),
+  communityPollDetail: ({ pollId }) => ({ pathname: `/community/polls/${pollId}` }),
 };
 
 // 화면 key → 이동할 위치(접두어 포함). 표에 없는 key는 /landlord/{key}로 보낸다(아직 화면이 없는 메뉴).
@@ -181,6 +200,16 @@ const PAGE_GROUP_BY_VIEW = {
   disputeSearch: 'disputes',
   disputeTopic: 'disputes',
   disputeReference: 'disputes',
+  // 커뮤니티는 한 화면 안에서 탭·글·투표를 바꾸므로 주소가 달라도 한 묶음.
+  communityNews: 'community',
+  communityMarket: 'community',
+  communityBoard: 'community',
+  communityPolls: 'community',
+  communityPostRegister: 'community',
+  communityPostEdit: 'community',
+  communityPostDetail: 'community',
+  communityPollRegister: 'community',
+  communityPollDetail: 'community',
 };
 
 export const resolvePageGroup = (pathname) => {

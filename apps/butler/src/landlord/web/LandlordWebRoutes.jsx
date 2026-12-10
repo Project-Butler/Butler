@@ -68,6 +68,15 @@ const NAV_KEY_BY_VIEW = {
   disputeChat: 'disputes',
   disputeSearch: 'disputes',
   disputeTopic: 'disputes',
+  communityNews: 'community',
+  communityMarket: 'community',
+  communityBoard: 'community',
+  communityPolls: 'community',
+  communityPostRegister: 'community',
+  communityPostEdit: 'community',
+  communityPostDetail: 'community',
+  communityPollRegister: 'community',
+  communityPollDetail: 'community',
 };
 const SUB_TITLE_BY_VIEW = {
   properties: '예전 소유',
@@ -91,6 +100,15 @@ const SUB_TITLE_BY_VIEW = {
   disputeSearch: '자료 찾기',
   disputeTopic: '상황별 안내',
   disputeReference: '사례 상세',
+  communityNews: '뉴스',
+  communityMarket: '시세',
+  communityBoard: '게시판',
+  communityPolls: '투표',
+  communityPostRegister: '글쓰기',
+  communityPostEdit: '글 수정',
+  communityPostDetail: '글 상세',
+  communityPollRegister: '투표 만들기',
+  communityPollDetail: '투표 상세',
 };
 
 // 라우트 요소: 경로 파라미터를 화면 props로 옮긴다. id가 바뀌면 화면 상태를 새로 시작한다(key).

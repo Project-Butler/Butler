@@ -146,6 +146,8 @@ describe('인증 전 미리보기', () => {
   it('인증한 사람에게는 본문 · 댓글이 보이고 잠금 카드 · 안내 줄이 없다', async () => {
     api.getMyBuildings.mockResolvedValue([building()]);
     api.getCommunityPost.mockResolvedValue(OPEN_POST);
+    // 글 주소는 웹에서 게시판 목록 + 글 패널 — 머리의 자격 표시는 목록 응답을 따른다
+    api.getCommunityPostList.mockResolvedValue(listPage([], { canWrite: true, writeBlockedReason: null }));
     renderAt('/community/posts/post-1');
 
     expect(await screen.findByText(OPEN_POST.body)).toBeInTheDocument();

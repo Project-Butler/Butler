@@ -94,10 +94,15 @@ beforeEach(() => {
   api.getMyBuildings.mockResolvedValue([BUILDING]);
   api.getCommunityProfile.mockResolvedValue({ nickname: '석촌호수뷰', nextChangeAt: null, previewLabel: '잠실한빛아파트 103동 임대인' });
   api.getCommunityPost.mockResolvedValue(POST);
+  // 글 주소는 웹에서 게시판 목록 + 오른쪽 글 패널이라 목록도 부른다
+  api.getCommunityPostList.mockResolvedValue({
+    data: [],
+    meta: { page: 1, size: 20, total: 0, hasNext: false, region: REGION, canWrite: true, writeBlockedReason: null },
+  });
 });
 
 describe('신고 대화상자', () => {
-  it('덮개는 document.body 에 바로 그린다 — 글 상세 틀(space-y) 안이 아니어서 위 여백이 붙지 않는다', async () => {
+  it('덮개는 document.body 에 바로 그린다 — 화면 틀(space-y) · 글 패널 안이 아니어서 위 여백이 붙지 않는다', async () => {
     const { dialog } = await openReport();
     const overlay = dialog.parentElement;
 

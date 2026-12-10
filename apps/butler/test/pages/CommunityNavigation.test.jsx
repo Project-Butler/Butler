@@ -104,11 +104,12 @@ describe('커뮤니티 이동은 /landlord/community 아래로 간다', () => {
     expect(location()).toBe(expected);
   });
 
-  it('게시판: 글 제목을 누르면 글 상세로', async () => {
+  it('게시판: 글 제목을 누르면 주소는 그대로, 오른쪽 패널에 그 글', async () => {
     const user = userEvent.setup();
     renderAt('/landlord/community/board');
     await user.click(await screen.findByRole('button', { name: '관리비 문의' }));
-    expect(location()).toBe('/landlord/community/posts/post-1');
+    expect(await screen.findByText('본문')).toBeInTheDocument();
+    expect(location()).toBe('/landlord/community/board');
   });
 
   it('게시판: [글쓰기]는 새 글로', async () => {
@@ -125,21 +126,23 @@ describe('커뮤니티 이동은 /landlord/community 아래로 간다', () => {
     expect(location()).toBe('/landlord/community/posts/new?category=MARKET');
   });
 
-  it('투표: [투표 만들기]는 새 투표로, 카드를 열면 투표 상세로', async () => {
+  it('투표: [투표 만들기]는 새 투표로', async () => {
     const user = userEvent.setup();
     renderAt('/landlord/community/polls');
     await user.click(await screen.findByRole('button', { name: /투표 만들기/ }));
     expect(location()).toBe('/landlord/community/polls/new');
   });
 
-  it('투표: 카드를 누르면 투표 상세로', async () => {
+  it('투표: 줄을 누르면 주소는 그대로, 오른쪽 패널에 그 투표', async () => {
     const user = userEvent.setup();
+    api.getCommunityPoll.mockResolvedValue({ ...POLL, complexName: null, region: REGION, options: [], canVote: false, locked: false });
     renderAt('/landlord/community/polls');
     await user.click(await screen.findByText('엘리베이터 교체'));
-    expect(location()).toBe('/landlord/community/polls/poll-1');
+    expect(await screen.findByRole('heading', { name: '엘리베이터 교체' })).toBeInTheDocument();
+    expect(location()).toBe('/landlord/community/polls');
   });
 
-  it('하위 화면(글 상세)에서 건물을 바꾸면 그 탭 목록(게시판)으로 간다', async () => {
+  it('글 주소(목록 + 글 패널)에서 건물을 바꾸면 게시판 목록 주소로 바뀐다', async () => {
     const user = userEvent.setup();
     renderAt('/landlord/community/posts/post-1');
     await user.click(await screen.findByRole('button', { name: /건물 바꾸기/ }));

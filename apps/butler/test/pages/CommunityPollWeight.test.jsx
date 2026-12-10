@@ -11,6 +11,7 @@ const partsText = (text) => (_, el) => el?.textContent === text && ![...el.child
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),
   getCommunityPoll: vi.fn(),
+  getCommunityPollList: vi.fn(),
   postCommunityVote: vi.fn(),
   deleteCommunityPoll: vi.fn(),
 }));
@@ -86,6 +87,11 @@ describe('투표 표 수', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     api.getMyBuildings.mockResolvedValue([BUILDING]);
+    // 투표 주소는 웹에서 투표 목록 + 오른쪽 투표 패널이라 목록도 부른다
+    api.getCommunityPollList.mockResolvedValue({
+      data: [],
+      meta: { page: 1, size: 20, total: 0, hasNext: false, region: REGION, canWrite: true, writeBlockedReason: null },
+    });
   });
 
   it('참여 전: "인증한 호실 3개이므로 3표로 반영됩니다" 와 "가진 표 3표를 한 선택지에 모두 반영합니다"', async () => {
