@@ -11,7 +11,7 @@ import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { StatusDot } from '../components/CommunityLayout/StatusDot';
 import { NewsListItem } from '../components/CommunityNews/NewsListItem';
-import { formatKstDate, splitRegionName } from '../utils/communityFormat';
+import { formatKstShortDate, splitRegionName } from '../utils/communityFormat';
 import { putComplexNewsFirst } from '../utils/communityNews';
 
 // 뉴스 화면. 모든 단지가 같은 모양 — "우리 지역" · "전국 정책" 두 칸. 모바일의 하위 탭(우리 지역 / 전국 정책)을
@@ -26,20 +26,22 @@ import { putComplexNewsFirst } from '../utils/communityNews';
 //   화면보다 길어졌을 때 새로 펼친 아래쪽이 왼쪽 목록 끝까지 내려가야 보인다(안쪽 스크롤도 두지 않는다).
 //
 // 왼쪽 "우리 지역": 맨 위에 우리 단지 기사(단지 이름이 제목에 들어간 기사) 최신순 최대 3건, 줄마다 "● 우리 단지"(점 + 글자).
-// 그 아래 시·군·구 묶음(더 보기 누적) — 위에 올린 기사와 원문 주소가 같은 기사는 뺀다. 단지 기사가 없거나 못 불러오면
+// 그 아래 시·군·구 묶음(더 보기 누적) — 위에 올린 기사와 같은 기사는 서버가 빼서 준다(원문 주소 · 다듬은 제목). 단지 기사가 없거나 못 불러오면
 // 시·군·구 묶음만 보인다(빈 안내 없음). 시·군·구 묶음의 최근 30일 기사가 5건 미만이면(서버가 meta.sidoFallback 으로
 // 알려 준다) 아래에 시·도 채움 묶음(머리말 "서울 전체", 최대 10건, 더 보기 없음).
 
-// 우리 지역 맨 위에 올리는 우리 단지 기사 수 — 단지 기사가 많은 재건축 단지에서도 동네 기사가 밀려나지 않게
+// 우리 지역 맨 위에 올리는 우리 단지 기사 수 — 단지 기사가 많은 재건축 단지에서도 동네 기사가 밀려나지 않게.
+// 서버(newsRules LOCAL_COMPLEX_TOP)가 겹치는 기사를 빼고 건수를 셀 때 같은 값을 쓴다
 const LOCAL_COMPLEX_NEWS_SIZE = 3;
 // 웹에서 칸마다 처음 보이는(그리고 "더 보기"마다 붙는) 기사 수 — 20건씩이면 두 칸이 화면 세 장 넘게 길어진다. 앱은 기본(20) 그대로
 const WEB_NEWS_PAGE_SIZE = 10;
 // 오른쪽 패널에 처음 보이는(그리고 "더 보기"마다 늘어나는) 기사 수 — 좁은 칸은 한 건이 두 줄 제목이라 10건이면 왼쪽 목록보다 길어진다
 const PANEL_STEP = 5;
 
-// 왼쪽 목록과 머리 줄이 같이 쓰는 칸 폭: 제목(남는 폭) · 출처 · 날짜 · 바깥 링크 아이콘
+// 왼쪽 목록과 머리 줄이 같이 쓰는 칸 폭: 제목(남는 폭) · 출처 · 날짜 · 바깥 링크 아이콘.
+// 날짜는 월/일(하우스 로그 · 유지보수 요청 · 게시판 목록과 같은 표기 — 기사는 최근 30일 안이다)
 const SOURCE_COL = 'w-36 flex-none';
-const DATE_COL = 'w-24 flex-none text-right';
+const DATE_COL = 'w-16 flex-none text-right';
 
 // 왼쪽 기사 한 줄(유지보수 요청 · 하우스 로그 줄과 같은 모양): 제목(두 줄까지) · 출처 · 날짜 · 아이콘. 줄 전체가 원문 링크(새 창).
 // 줄 글자는 머리 줄과 같은 왼쪽 끝, hover 회색 면은 좌우 8px 넘친다(-mx-2 px-2). 우리 단지 기사는 제목 앞 "● 우리 단지".
@@ -56,7 +58,7 @@ const NewsRow = ({ item }) => (
         {item.title}
       </h3>
       <span className={`${SOURCE_COL} truncate text-label text-ink-3`}>{item.publisher}</span>
-      <span className={`${DATE_COL} font-num text-label tabular-nums text-ink-3`}>{formatKstDate(item.publishedAt)}</span>
+      <span className={`${DATE_COL} font-num text-label tabular-nums text-ink-3`}>{formatKstShortDate(item.publishedAt)}</span>
       <ExternalLink size={16} strokeWidth={1.8} aria-hidden="true" className="flex-none text-slot" />
     </a>
   </li>
@@ -89,7 +91,7 @@ const ListMoreButton = ({ list }) => (
 // 앱 뉴스(app CommunityAppNewsPage)도 같은 것을 쓴다 — 규칙이 PC 와 같게.
 // size: 한 번에 가져올 시·군·구 기사 수(주지 않으면 훅 기본값 — 앱)
 export const useLocalNewsState = ({ building, size }) => {
-  const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'SIGUNGU', size });
+  const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'SIGUNGU', size, complexId: building.complexId });
   const complexList = useGetCommunityComplexNewsList({ complexId: building.complexId, size: LOCAL_COMPLEX_NEWS_SIZE });
   const meta = list.data?.pages[0]?.meta;
   const sido = useGetCommunityNewsSidoList({ legalDongCode: building.legalDongCode, enabled: meta?.sidoFallback === true });
@@ -102,12 +104,14 @@ export const useLocalNewsState = ({ building, size }) => {
   // 단지 기사를 기다렸다가 함께 그린다 — 지역 기사가 먼저 뜬 뒤 단지 기사가 위로 끼어들며 줄이 밀리지 않게
   const isReady = list.isSuccess && !complexList.isLoading;
   const isEmpty = isReady && items.length === 0 && sidoItems.length === 0 && !sido.isFetching;
-  return { list, meta, items, sidoItems, isReady, isEmpty };
+  // 머리 줄 n건 = 서버가 센 우리 단지 기사 + 겹치는 것을 뺀 시·군·구 기사(보이는 줄과 같은 기준). 단지 기사를 못 받았으면 시·군·구 수
+  const total = complexList.isSuccess ? (meta?.localTotal ?? meta?.total) : meta?.total;
+  return { list, meta, items, sidoItems, isReady, isEmpty, total };
 };
 
-// 왼쪽 "우리 지역" 목록(카드 없음). n건 = 서버가 같은 기사를 뺀 시·군·구 기사 수(meta.total)
+// 왼쪽 "우리 지역" 목록(카드 없음). n건 = 맨 위 우리 단지 기사 + 시·군·구 기사(같은 기사는 한 번, useLocalNewsState total)
 const LocalNewsList = ({ building, sigunguName }) => {
-  const { list, meta, items, sidoItems, isReady, isEmpty } = useLocalNewsState({ building, size: WEB_NEWS_PAGE_SIZE });
+  const { list, meta, items, sidoItems, isReady, isEmpty, total } = useLocalNewsState({ building, size: WEB_NEWS_PAGE_SIZE });
   const sigungu = meta?.region.sigunguName ?? sigunguName;
 
   return (
@@ -117,7 +121,7 @@ const LocalNewsList = ({ building, sigunguName }) => {
         <div className="flex min-w-0 flex-1 items-baseline gap-2">
           <h2 className="flex-none text-section font-bold text-ink">우리 지역</h2>
           {sigungu && <span className="truncate text-body text-ink-3">{sigungu}</span>}
-          {meta?.total !== undefined && <span className="flex-none font-num text-body tabular-nums text-ink-3">{meta.total}건</span>}
+          {isReady && total !== undefined && <span className="flex-none font-num text-body tabular-nums text-ink-3">{total}건</span>}
         </div>
         <span className={`${SOURCE_COL} text-label text-ink-3`}>출처</span>
         <span className={`${DATE_COL} text-label text-ink-3`}>날짜</span>

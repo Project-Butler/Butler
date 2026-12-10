@@ -496,6 +496,82 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       }
     });
 
+    test('블로그 글은 모을 때 넣지 않는다(이름 · 출처 주소) — 같은 기사의 블로그 판이 먼저 저장돼 있어도 언론사 판은 들어간다', async () => {
+      const user = await createUser();
+      await addUnit(user, await fixture.createComplex({ name: '뉴스블로그테스트아파트' }));
+      const sourced = (title, key, source, sourceUrl) =>
+        `<item><title>${title} - ${source}</title><link>${linkOf(key)}</link><pubDate>Mon, 26 Oct 2026 03:00:00 GMT</pubDate><source url="${sourceUrl}">${source}</source></item>`;
+      const withBlogs = async (url) => {
+        const name = new URL(url).searchParams.get('q').split(' ')[0].replace(/^intitle:/, '');
+        const xml = `<rss><channel>${sourced(`${name} 아파트 블로그 후기 전세`, `${name}-blog-name`, 'Naver Blog', 'https://blog.naver.com')}${sourced(
+          `${name} 아파트 티스토리 전세 정리`,
+          `${name}-blog-host`,
+          '부동산 이야기',
+          'https://someone.tistory.com',
+        )}${sourced(`${name} 아파트 전세 매물 증가 언론사판`, `${name}-press`, '테스트일보', 'https://press.example')}</channel></rss>`;
+        return new Response(xml, { status: 200 });
+      };
+      // 같은 기사의 블로그 판이 이미 저장돼 있다(예전에 모은 행) — 지우지 않고, 언론사 판이 들어가는 것을 막지 않는다
+      const oldBlog = await prisma.communityNewsItem.create({
+        data: {
+          source: 'NEWS_SEARCH',
+          scope: 'SIGUNGU',
+          scopeCode: '11350',
+          title: '노원 아파트 전세 매물 증가 언론사판 : 네이버 블로그',
+          url: linkOf('old-blog'),
+          urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+          publisher: 'Naver Blog',
+          publishedAt: new Date('2026-10-25T03:00:00Z'),
+        },
+      });
+      newsIds.push(oldBlog.id);
+      const info = console.info;
+      console.info = () => {};
+      try {
+        await collectNews({ fetchImpl: withBlogs });
+        const saved = await prisma.communityNewsItem.findMany({ where: testRows, select: { scopeCode: true, title: true, publisher: true } });
+        assert.ok(!saved.some((row) => row.title.includes('블로그 후기') || row.title.includes('티스토리')), JSON.stringify(saved));
+        assert.ok(saved.some((row) => row.scopeCode === '11350' && row.title === '노원 아파트 전세 매물 증가 언론사판' && row.publisher === '테스트일보'));
+        // 예전 블로그 행은 DB 에 그대로, 목록에는 언론사 판만
+        assert.ok(await prisma.communityNewsItem.findUnique({ where: { id: oldBlog.id } }));
+        const listed = await findNews(REGION, { scope: 'SIGUNGU', page: 1, size: 100 });
+        assert.ok(listed.items.some((row) => row.title === '노원 아파트 전세 매물 증가 언론사판'));
+        assert.ok(!listed.items.some((row) => row.publisher === 'Naver Blog'));
+      } finally {
+        console.info = info;
+      }
+    });
+
+    test('목록은 저장된 블로그 글을 빼고 센다(행은 지우지 않는다) — 더 보기 페이지마다 꽉 찬다', async () => {
+      const complex = { id: randomUUID(), name: '블로그목록테스트', regionId: REGION };
+      const add = async (key, title, publisher, minutesAgo) => {
+        const row = await prisma.communityNewsItem.create({
+          data: {
+            source: 'NEWS_SEARCH',
+            scope: 'COMPLEX',
+            scopeCode: complex.id,
+            title,
+            url: linkOf(`bloglist-${key}`),
+            urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+            publisher,
+            publishedAt: new Date(Date.now() - minutesAgo * 60 * 1000),
+          },
+        });
+        newsIds.push(row.id);
+      };
+      // 언론사 기사 8건 사이사이 블로그 4건(이름 · 주소 출처)
+      for (let n = 0; n < 8; n += 1) {
+        await add(`p${n}`, `블로그목록 기사 ${n}`, '갑일보', n * 10);
+        if (n % 2 === 0) await add(`b${n}`, `블로그목록 블로그 글 ${n}`, n % 4 === 0 ? 'Naver Blog' : 'https://blog.naver.com/someone', n * 10 + 5);
+      }
+      const pages = [];
+      for (let page = 1; page <= 2; page += 1) pages.push(await findComplexNews(complex, { page, size: 5 }));
+      assert.deepEqual(pages.map((result) => result.items.length), [5, 3]);
+      assert.deepEqual(pages.map((result) => result.meta.total), [8, 8]);
+      assert.ok(pages.every((result) => result.items.every((row) => row.publisher === '갑일보')));
+      assert.equal(await prisma.communityNewsItem.count({ where: { scope: 'COMPLEX', scopeCode: complex.id } }), 12);
+    });
+
     test('같은 범위에 다듬은 제목이 같은 기사가 있으면 링크가 달라도 다시 넣지 않는다', async () => {
       const user = await createUser();
       await addUnit(user, await fixture.createComplex({ name: '뉴스중복테스트아파트' }));
@@ -549,6 +625,59 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       // 0번은 주소 출처 줄 대신 언론사를 아는 사본, 자리는 맨 앞(처음 나온 자리)
       assert.equal(pages[0].items[0].publisher, '을일보');
       assert.equal(pages[2].items.at(-1).publisher, 'ppss.kr');
+    });
+
+    test('우리 지역(SIGUNGU + complexId) — 맨 위 우리 단지 기사와 같은 기사(주소 · 다듬은 제목)는 빼고, localTotal = 단지 3건 + 남은 구 기사', async () => {
+      // 다른 데이터와 겹치지 않게 뉴스가 없는 시·군·구(경북 울릉군)를 쓴다
+      const QUIET_REGION = '4794025000';
+      const quietSigungu = QUIET_REGION.slice(0, 5);
+      assert.equal(await prisma.communityNewsItem.count({ where: { scopeCode: { startsWith: quietSigungu } } }), 0);
+      const complex = await fixture.createComplex({ name: '합친수테스트아파트', regionId: QUIET_REGION });
+      const otherComplex = await fixture.createComplex({ name: '다른구테스트아파트' });
+      const add = async (scope, scopeCode, key, title, minutesAgo, url = linkOf(`local-${key}`)) => {
+        const row = await prisma.communityNewsItem.create({
+          data: {
+            source: 'NEWS_SEARCH',
+            scope,
+            scopeCode,
+            title,
+            url,
+            urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+            publisher: '갑일보',
+            publishedAt: new Date(Date.now() - minutesAgo * 60 * 1000),
+          },
+        });
+        newsIds.push(row.id);
+      };
+      // 단지 기사 4건 — 맨 위에 오르는 것은 최신 3건(c0 · c1 · c2)
+      for (let n = 0; n < 4; n += 1) await add('COMPLEX', complex.id, `c${n}`, `합친수 단지 기사 ${n}`, n);
+      // 구 기사: c0 과 주소가 같은 줄, c1 과 다듬은 제목이 같은 줄(주소 다름), c3(맨 위에 안 오름)과 제목이 같은 줄, 고유 9건
+      await add('SIGUNGU', quietSigungu, 's-url', '주소만 같은 구 기사', 10, linkOf('local-c0'));
+      await add('SIGUNGU', quietSigungu, 's-title', '[단독] 합친수 단지 기사 1', 11);
+      await add('SIGUNGU', quietSigungu, 's-c3', '합친수 단지 기사 3', 12);
+      for (let n = 0; n < 9; n += 1) await add('SIGUNGU', quietSigungu, `s${n}`, `합친수 구 기사 ${n}`, 20 + n);
+
+      const plain = await findNews(QUIET_REGION, { scope: 'SIGUNGU', page: 1, size: 4 });
+      assert.equal(plain.meta.total, 12);
+      assert.equal('localTotal' in plain.meta, false);
+
+      const pages = [];
+      for (let page = 1; page <= 3; page += 1) pages.push(await findNews(QUIET_REGION, { scope: 'SIGUNGU', page, size: 4, complexId: complex.id }));
+      assert.deepEqual(pages.map((result) => result.items.length), [4, 4, 2]);
+      assert.deepEqual(pages.map((result) => result.meta.total), [10, 10, 10]);
+      assert.deepEqual(pages.map((result) => result.meta.hasNext), [true, true, false]);
+      assert.deepEqual(pages.map((result) => result.meta.localTotal), [13, 13, 13]);
+      const titles = pages.flatMap((result) => result.items.map((news) => news.title));
+      assert.equal(new Set(titles).size, 10);
+      assert.ok(!titles.includes('주소만 같은 구 기사') && !titles.includes('[단독] 합친수 단지 기사 1'));
+      assert.ok(titles.includes('합친수 단지 기사 3'));
+      // 시·도 채움 판단은 단지를 주든 안 주든 같다
+      assert.equal(pages[0].meta.sidoFallback, plain.meta.sidoFallback);
+
+      // 다른 시·군·구 단지를 주면 빼지 않고 localTotal 도 없다
+      const elsewhere = await findNews(QUIET_REGION, { scope: 'SIGUNGU', page: 1, size: 4, complexId: otherComplex.id });
+      assert.equal(elsewhere.meta.total, 12);
+      assert.equal('localTotal' in elsewhere.meta, false);
     });
 
     test('수집 대상 = 뉴스를 볼 수 있는 사람이 있는 구 — 인증 전은 들어가고, 인증 취소 · 끝난 소유만 있는 구는 빠진다', async () => {
@@ -766,6 +895,12 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
           assert.equal(missing.status, 404);
           assert.equal((await missing.json()).error.code, 'COMMUNITY_COMPLEX_NOT_FOUND');
         }
+        // 우리 지역 목록에 단지를 주면 합친 건수(localTotal), 단지 id 형식이 아니면 400
+        const local = await api(owner, `/community/regions/${REGION}/news?scope=SIGUNGU&complexId=${complex.id}`);
+        assert.equal(local.status, 200);
+        const localBody = await local.json();
+        assert.equal(localBody.meta.localTotal, 2 + localBody.meta.total);
+        assert.equal((await api(owner, `/community/regions/${REGION}/news?scope=SIGUNGU&complexId=not-a-uuid`)).status, 400);
       });
     });
   });
