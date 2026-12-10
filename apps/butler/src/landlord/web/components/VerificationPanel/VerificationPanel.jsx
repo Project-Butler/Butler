@@ -1,6 +1,6 @@
 import { Badge, Button } from '@butler/ui';
 import { Clock, Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { IconTile } from '../IconTile/IconTile';
+import { IconTile } from '../../../../shared/IconTile/IconTile';
 import { ProgressRing } from '../ProgressRing/ProgressRing';
 import { formatDateKST } from '../../utils/format';
 import {

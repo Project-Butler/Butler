@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, PageSkeleton } from '@butler/ui';
 import { Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { VerificationFailedNotice } from '../VerificationFailedNotice/VerificationFailedNotice';
 import { usePostOwnershipVerification } from '../../hooks/usePostOwnershipVerification';

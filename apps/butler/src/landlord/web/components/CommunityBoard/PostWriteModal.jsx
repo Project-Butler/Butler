@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { PageSkeleton } from '@butler/ui';
 import { useGetCommunityPost } from '../../hooks/useGetCommunityPost';
 import { getErrorMessage } from '../../utils/getErrorMessage';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { WriteGuide, WriteModalFooter } from '../CommunityLayout/WriteModalParts';
 import { PostFormFields, usePostForm } from './PostForm';

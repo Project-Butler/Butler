@@ -24,7 +24,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { ContractTermination } from '../ContractTermination/ContractTermination';
-import { IconTile } from '../IconTile/IconTile';
+import { IconTile } from '../../../../shared/IconTile/IconTile';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { TenantInviteModal } from '../TenantInviteModal/TenantInviteModal';
 import { daysBetween, formatDday, getTodayKST } from '../../../../shared/contractFormat';

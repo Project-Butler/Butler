@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@butler/ui';
 import { BadgeCheck } from 'lucide-react';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { useGetUnverifiedLogPromotePreview } from '../../hooks/useGetUnverifiedLogPromotePreview';
 import { usePostUnverifiedLogPromote } from '../../hooks/usePostUnverifiedLogPromote';

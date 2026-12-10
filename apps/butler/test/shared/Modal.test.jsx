@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Shield } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
-import { Modal } from '../../src/landlord/web/components/Modal/Modal';
+import { Modal } from '../../src/shared/Modal/Modal';
 
 const renderModal = (onClose = vi.fn()) => {
   render(
@@ -131,5 +131,44 @@ describe('Modal (가운데 팝업)', () => {
     expect(start).toHaveFocus();
     rerender(<Harness open={false} />);
     expect(screen.getByRole('button', { name: '여는 버튼' })).toHaveFocus();
+  });
+
+  describe("variant='dialog' (작은 확인 창, #456)", () => {
+    const Dialog = ({ onClose, onSubmit, closeDisabled = false }) => (
+      <Modal variant="dialog" as="form" labelledBy="t" onSubmit={onSubmit} onClose={onClose} closeDisabled={closeDisabled}>
+        <h2 id="t">사유 입력</h2>
+        <textarea aria-label="사유" />
+        <button type="submit">확인</button>
+      </Modal>
+    );
+
+    it('머리 줄 없이 children 을 form 패널에 그리고 body 에 붙인다', () => {
+      render(<Dialog onClose={vi.fn()} onSubmit={(event) => event.preventDefault()} />);
+      const dialog = screen.getByRole('dialog', { name: '사유 입력' });
+      expect(dialog.tagName).toBe('FORM');
+      expect(dialog.parentElement.parentElement).toBe(document.body);
+      expect(dialog.className).toContain('max-w-md');
+      expect(dialog.className).not.toContain('shadow');
+      expect(screen.queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
+      expect(dialog).toHaveFocus();
+    });
+
+    it('as=form 이면 제출을 onSubmit 으로 넘긴다', async () => {
+      const onSubmit = vi.fn((event) => event.preventDefault());
+      render(<Dialog onClose={vi.fn()} onSubmit={onSubmit} />);
+      await userEvent.click(screen.getByRole('button', { name: '확인' }));
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it('closeDisabled 이면 Esc · 바깥 클릭으로 닫지 않는다', async () => {
+      const onClose = vi.fn();
+      const { rerender } = render(<Dialog onClose={onClose} onSubmit={vi.fn()} closeDisabled />);
+      await userEvent.keyboard('{Escape}');
+      await userEvent.click(screen.getByRole('dialog').parentElement);
+      expect(onClose).not.toHaveBeenCalled();
+      rerender(<Dialog onClose={onClose} onSubmit={vi.fn()} />);
+      await userEvent.keyboard('{Escape}');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
   });
 });

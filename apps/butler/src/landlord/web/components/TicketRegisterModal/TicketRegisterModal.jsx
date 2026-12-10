@@ -7,7 +7,7 @@ import { TicketCategoryPicker } from '../../../../shared/TicketCategoryPicker';
 import { todayDateInputValue } from '../../../../shared/ticketDates';
 import { useAttachmentUploads } from '../../../../shared/upload/useAttachmentUploads';
 import { AttachmentPicker } from '../AttachmentPicker/AttachmentPicker';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { usePostTicket } from '../../hooks/usePostTicket';
 

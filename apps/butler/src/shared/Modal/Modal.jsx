@@ -9,6 +9,9 @@ import { IconTile } from '../IconTile/IconTile';
 // - variant: 'default'(지금 모양) | 'form'(docs/24 새 디자인 폼 팝업: 폭 640, 테두리·아이콘 없이 흰 면, 제목 20/700, 칸 안쪽 28, 버튼 48).
 //   화면을 새 디자인으로 옮길 때 하나씩 'form'으로 바꾼다(인증 동의·서류 미리보기 등 다른 팝업은 그대로).
 // - onBack(form 전용): 주면 제목 앞에 뒤로(<) 버튼. 팝업 안에서 화면을 바꿀 때(주소 검색 등, docs/25 D-04) 팝업을 겹치지 않으려고 쓴다.
+// - variant 'dialog'(#456): 작은 확인 창. 폭 448, 선 1px · 둥글기 16 · 안쪽 24, 머리 줄 · 버튼 줄 없이 안의 제목 · 문구 · 버튼을 children 이 그린다
+//   (재인증 안내 · 관리자 사유 · 커뮤니티 닉네임 · 신고). 제목은 text-card(16) font-semibold 로 맞추고 id 를 labelledBy 로 넘긴다.
+//   as: 'div' | 'form' · onSubmit: form 일 때 · labelledBy · describedBy · panelRef: 안에서 포커스를 다룰 때 · closeDisabled: 저장 중 Esc · 바깥 클릭으로 닫지 않음
 //
 // 어느 화면에 넣어도 같은 자리 · 같은 동작이 되도록 지키는 것(useModalBehavior):
 // - document.body 에 그린다(portal). 화면 틀의 간격 클래스(space-y 등)가 덮개에 위 여백을 주면 그 틈으로 흰 상단 바가 보인다.
@@ -18,9 +21,30 @@ import { IconTile } from '../IconTile/IconTile';
 // - 열리면 패널에 포커스를 옮기고, Tab 은 패널 안에서만 돈다. 닫히면 열기 전 포커스로 돌아간다.
 const SIZE_CLASS = { md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-5xl' };
 
-export const Modal = ({ title, subtitle, icon, iconTone = 'accent', onClose, onBack, footer, size = 'md', variant = 'default', children }) => {
+export const Modal = ({
+  title,
+  subtitle,
+  icon,
+  iconTone = 'accent',
+  onClose,
+  onBack,
+  footer,
+  size = 'md',
+  variant = 'default',
+  as,
+  onSubmit,
+  labelledBy,
+  describedBy,
+  panelRef,
+  closeDisabled = false,
+  children,
+}) => {
   const modal =
-    variant === 'form' ? (
+    variant === 'dialog' ? (
+      <DialogModal as={as} onSubmit={onSubmit} labelledBy={labelledBy} describedBy={describedBy} panelRef={panelRef} closeDisabled={closeDisabled} onClose={onClose}>
+        {children}
+      </DialogModal>
+    ) : variant === 'form' ? (
       <FormModal title={title} subtitle={subtitle} onClose={onClose} onBack={onBack} footer={footer}>
         {children}
       </FormModal>
@@ -64,13 +88,16 @@ const focusInOtherDialog = (panel) => {
   return Boolean(dialog && dialog !== panel);
 };
 
-// 두 모양 공통 동작. panelRef 는 role="dialog" 패널에, overlayProps 는 덮개에 붙인다.
-const useModalBehavior = (onClose) => {
+// 모든 모양 공통 동작. panelRef 는 role="dialog" 패널에, overlayProps 는 덮개에 붙인다.
+// closeDisabled: 저장 중처럼 Esc · 바깥 클릭으로 닫지 않을 때(닫기 · 취소 버튼은 각 팝업이 막는다).
+const useModalBehavior = (onClose, closeDisabled = false) => {
   const panelRef = useRef(null);
   const onCloseRef = useRef(onClose);
+  const closeDisabledRef = useRef(closeDisabled);
   const pressedOnOverlayRef = useRef(false);
   useEffect(() => {
     onCloseRef.current = onClose;
+    closeDisabledRef.current = closeDisabled;
   });
 
   useEffect(() => {
@@ -83,7 +110,7 @@ const useModalBehavior = (onClose) => {
     const handleKeyDown = (event) => {
       if (!isTopmost(token) || focusInOtherDialog(panelRef.current)) return;
       if (event.key === 'Escape') {
-        onCloseRef.current();
+        if (!closeDisabledRef.current) onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
@@ -121,10 +148,37 @@ const useModalBehavior = (onClose) => {
     onClick: (event) => {
       const pressedOnOverlay = pressedOnOverlayRef.current;
       pressedOnOverlayRef.current = false;
-      if (pressedOnOverlay && event.target === event.currentTarget) onCloseRef.current();
+      if (pressedOnOverlay && event.target === event.currentTarget && !closeDisabledRef.current) onCloseRef.current();
     },
   };
   return { panelRef, overlayProps };
+};
+
+// 작은 확인 창(#456). 안의 제목 · 문구 · 버튼은 children 이 그린다.
+const DialogModal = ({ as: Element = 'div', onSubmit, labelledBy, describedBy, panelRef: outerRef, closeDisabled, onClose, children }) => {
+  const { panelRef, overlayProps } = useModalBehavior(onClose, closeDisabled);
+  // 바깥에서 받은 ref(포커스 다루기)와 공통 동작의 ref 를 같은 패널에 붙인다.
+  const setPanel = (element) => {
+    panelRef.current = element;
+    if (typeof outerRef === 'function') outerRef(element);
+    else if (outerRef) outerRef.current = element;
+  };
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-6" {...overlayProps}>
+      <Element
+        ref={setPanel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={labelledBy}
+        aria-describedby={describedBy}
+        tabIndex={-1}
+        onSubmit={onSubmit}
+        className="flex max-h-full w-full max-w-md flex-col gap-4 overflow-y-auto overscroll-contain rounded-card border border-line bg-surface p-6 outline-none"
+      >
+        {children}
+      </Element>
+    </div>
+  );
 };
 
 const FormModal = ({ title, subtitle, onClose, onBack, footer, children }) => {

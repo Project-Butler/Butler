@@ -15,7 +15,7 @@ import {
   OWNERSHIP_TARGET,
   pickDefaultContract,
 } from '../../utils/documentBox';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 
 const TARGET_CARDS = [

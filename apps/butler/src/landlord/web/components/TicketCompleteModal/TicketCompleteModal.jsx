@@ -6,7 +6,7 @@ import { remainingCount } from '../../../../shared/completionAttachments';
 import { todayDateInputValue } from '../../../../shared/ticketDates';
 import { useAttachmentUploads } from '../../../../shared/upload/useAttachmentUploads';
 import { AttachmentPicker } from '../AttachmentPicker/AttachmentPicker';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { buildDefaultLogTitle, toCompleteBody } from '../../utils/ticketView';
 import { slashDate } from '../../../../shared/displayDate';
