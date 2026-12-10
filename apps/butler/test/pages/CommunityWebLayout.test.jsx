@@ -113,6 +113,8 @@ describe('머리 한 줄', () => {
     expect(await within(row).findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' })).toHaveTextContent('삼전동 부자');
     // 제목은 읽기 프로그램용으로만
     expect(screen.getByRole('heading', { level: 1, name: '잠실한빛아파트' })).toHaveClass('sr-only');
+    // 제목이 틀의 첫 자식이면 space-y 간격이 머리 줄을 아래로 민다 — 머리 줄이 틀의 첫 자식
+    expect(frame().firstElementChild).toBe(row);
     expect(screen.queryByText('서울특별시 송파구 잠실동')).not.toBeInTheDocument();
     expect(screen.queryByText('잠실동 임대인')).not.toBeInTheDocument();
     expect(frame()).toHaveClass('w-full');
@@ -139,7 +141,7 @@ describe('머리 한 줄', () => {
     await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
     expect(screen.queryByRole('button', { name: /건물 바꾸기/ })).not.toBeInTheDocument();
     const row = screen.getByRole('navigation', { name: '커뮤니티 메뉴' }).parentElement;
-    expect(within(row).getByText('잠실한빛아파트')).toBeInTheDocument();
+    expect(within(row).getByText('잠실한빛아파트', { selector: ':not(h1)' })).toBeInTheDocument();
   });
 });
 

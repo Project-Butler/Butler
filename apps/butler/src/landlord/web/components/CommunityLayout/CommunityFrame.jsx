@@ -53,9 +53,10 @@ export const CommunityFrame = ({ frame, section, blockedReason = null, onBack, c
 
   return (
     <div data-testid="community-frame" className="w-full space-y-5 pb-10">
-      <h1 className="sr-only">{building.name}</h1>
-      {/* 머리 한 줄: 건물 드롭다운 · 탭 | 닉네임 · 인증 상태. 1280 에서도 한 줄에 들어간다(넘치면 줄을 바꾼다) */}
+      {/* 머리 한 줄: 건물 드롭다운 · 탭 | 닉네임 · 인증 상태. 1280 에서도 한 줄에 들어간다(넘치면 줄을 바꾼다).
+          sr-only 제목은 이 줄 안에 둔다 — 틀의 첫 자식이 되면 space-y 간격이 머리 줄을 다른 웹 화면보다 아래로 민다 */}
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line">
+        <h1 className="sr-only">{building.name}</h1>
         <BuildingSwitcher buildings={buildings} activeComplexId={building.complexId} onChange={selectBuilding} />
         <SectionTabs activeSection={section} />
         <div className="ml-auto flex flex-none items-center gap-3 py-2">
