@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ChartLine, House } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button, FilterChip } from '@butler/ui';
@@ -35,8 +35,8 @@ import { collectingNotice, hasNoPartialDeals, partialCoverage, partialMarketEmpt
 // 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
 // 거래 유형은 주소(?dealType=JEONSE|MONTHLY, 매매는 안 씀)에 두어 새로고침 · 건물 바꾸기에도 남고,
 // 면적대는 건물마다 기본 선택으로 다시 시작한다(건물마다 보이는 칩 · 내 면적대가 다르다 — 규칙은 utils/communityMarketSummary "면적대 칩").
-// 배치: 도구 줄(거래 유형 | 면적대 — 둘 다 공용 FilterChip 칩) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
-// (흰 바탕 위 회색 카드, 웹 홈과 같은 1.95 : 1 — grid-cols-home).
+// 배치(하우스 로그와 같은 틀 — 위 전체 폭 회색 카드, 아래 카드 없는 목록): 도구 줄(거래 유형 | 면적대 — 둘 다 공용 FilterChip 칩)
+// → 시세 카드(전체 폭) · 출처 줄 → 최근 거래 표(흰 바탕, 게시판 · 투표 목록과 같은 머리 줄 · 줄 모양). 두 칸으로 나누지 않아 아래 빈 칸이 생기지 않는다.
 
 // 한 거래의 금액 표기: 매매 가격 / 전세 보증금 / 월세 "보증금 1억 / 월 280만"
 export const formatDealAmount = (deal, dealType) => {
@@ -111,6 +111,29 @@ export const priceSeries = ({ prices, jeonse, dealType, months }) => {
   return series;
 };
 
+// 차트 그림 폭을 칸 폭(px)과 같게 그린다 — 전체 폭 카드에서 축 글자(text-chip 12)가 창 폭을 따라 커지거나 줄지 않게
+// (하우스 로그 타임라인과 같은 방식: 칸 폭을 재고 ResizeObserver 로 따라간다). 높이는 240 그대로. 재기 전에는 기본 폭(640)
+const CHART_HEIGHT = 240;
+const FitPriceChart = ({ months, series }) => {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(0);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return undefined;
+    const update = () => setWidth(Math.round(node.getBoundingClientRect().width));
+    update();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(update);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="mt-4">
+      <PriceChart months={months} series={series} {...(width > 0 ? { width } : {})} height={CHART_HEIGHT} />
+    </div>
+  );
+};
+
 const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
   const summary = recentSummary({ prices, jeonse, dealType, band });
   const months = chartMonths(prices.coveredFromYearMonth);
@@ -134,9 +157,7 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
       </div>
       {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄 — 대표 숫자가 있을 때만 */}
       {summary.headline && <AreaMixNote building={building} band={band} />}
-      <div className="mt-4">
-        <PriceChart months={months} series={series} />
-      </div>
+      <FitPriceChart months={months} series={series} />
       <div className="mt-1 flex items-center gap-3.5">
         {series.map((line) => (
           <ChartLegend key={line.label} colorClass={line.dotClass} label={line.label} />
@@ -147,64 +168,55 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
   );
 };
 
-// 최근 거래(오른쪽 회색 카드). 머리 행은 회색 카드 위라 회색 띠 없이 글자(ink-3) + 아래 line, 줄 사이 line.
-// 처음에는 10줄 + [더 보기](받은 거래 — 서버 최대 20건 — 를 펼친다). 20줄이면 왼쪽 차트 카드보다 훨씬 길게 내려가 좌우가 어긋난다
+// 최근 거래(시세 카드 아래, 카드 없이 흰 바탕 표 — 게시판 · 투표 목록과 같은 머리 줄 · 줄 모양).
+// 머리 줄 왼쪽 "최근 거래 n건"(n = 받은 거래 수, 서버 최대 20), 오른쪽은 줄과 같은 칸에 칸 이름. 날짜는 넓은 첫 칸.
+// 글자는 틀 끝에 붙고(첫 칸 pl-0, 끝 칸 pr-0), 선은 줄마다 위. 처음에는 10줄 + [더 보기](받은 거래를 펼친다)
 const DEALS_FIRST_SHOWN = 10;
 const DealTable = ({ deals, dealType }) => {
   const [expanded, setExpanded] = useState(false);
   const shown = expanded ? deals : deals.slice(0, DEALS_FIRST_SHOWN);
   return (
-    <CommunityCard className="overflow-hidden">
-      <div className="px-6 pb-3 pt-5">
-        <h2 className="text-section font-bold text-ink">최근 거래</h2>
-      </div>
+    <section aria-label="최근 거래">
       <table className="w-full text-body">
         <thead>
-          <tr className="border-b border-line text-left text-chip text-ink-3">
-            <th className="px-6 py-2 font-medium">날짜, 전용, 층</th>
-            <th className="px-6 py-2 text-right font-medium">{AMOUNT_HEADER[dealType]}</th>
+          <tr className="text-left">
+            <th className="pb-2 pl-0 pr-4 pt-0 font-normal">
+              <span className="flex items-baseline gap-2">
+                <span className="text-section font-bold text-ink">최근 거래</span>
+                <span className="font-num text-body tabular-nums text-ink-3">{deals.length}건</span>
+              </span>
+            </th>
+            <th className="w-28 px-4 pb-2 pt-0 align-bottom text-right text-label font-normal text-ink-3">전용</th>
+            <th className="w-20 px-4 pb-2 pt-0 align-bottom text-right text-label font-normal text-ink-3">층</th>
+            <th className="w-56 pb-2 pl-4 pr-0 pt-0 align-bottom text-right text-label font-normal text-ink-3">{AMOUNT_HEADER[dealType]}</th>
           </tr>
         </thead>
         <tbody>
           {shown.map((deal) => (
-            <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
-              <td className="px-6 py-3">
-                <span className="block font-num tabular-nums text-ink">{slashDate(deal.contractDate)}</span>
-                <span className="block text-sub text-ink-3">
-                  <InfoParts
-                    parts={[
-                      <>
-                        전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡
-                      </>,
-                      <>
-                        <span className="font-num tabular-nums">{deal.floor}</span>층
-                      </>,
-                    ]}
-                  />
-                </span>
+            <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-t border-line">
+              <td className="py-3 pl-0 pr-4 font-num tabular-nums text-ink">{slashDate(deal.contractDate)}</td>
+              <td className="whitespace-nowrap px-4 py-3 text-right text-ink-2">
+                <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡
               </td>
-              <td className="whitespace-nowrap px-6 py-3 text-right font-num font-medium tabular-nums text-ink">
-                {dealType === 'MONTHLY' ? (
-                  <>
-                    <span className="block">보증금 {formatWon(deal.deposit)}</span>
-                    <span className="block">월 {formatWon(deal.monthlyRent)}</span>
-                  </>
-                ) : (
-                  formatDealAmount(deal, dealType)
-                )}
+              <td className="whitespace-nowrap px-4 py-3 text-right text-ink-2">
+                <span className="font-num tabular-nums">{deal.floor}</span>층
+              </td>
+              <td className="whitespace-nowrap py-3 pl-4 pr-0 text-right font-num font-medium tabular-nums text-ink">
+                {formatDealAmount(deal, dealType)}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {/* 더 보기: 다른 웹 목록과 같은 끝 처리(위 선 + 16px, 44px 보조 버튼) */}
       {!expanded && deals.length > DEALS_FIRST_SHOWN && (
-        <div className="border-t border-line p-4 text-center">
-          <Button variant="secondary" onClick={() => setExpanded(true)}>
+        <div className="border-t border-line pt-4 text-center">
+          <Button variant="secondary" size="h44" onClick={() => setExpanded(true)}>
             더 보기
           </Button>
         </div>
       )}
-    </CommunityCard>
+    </section>
   );
 };
 
@@ -288,7 +300,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
       {/* 다 모았거나(READY) 일부만 모았을 때(모은 달의 데이터, 틀릴 수 있는 숫자는 utils/communityMarketSummary 가 막는다) */}
       {showData && (
-        <div className="grid items-start gap-7 lg:grid-cols-home">
+        <>
           <div className="space-y-2">
             <PriceCard building={building} prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} />
             {source}
@@ -297,7 +309,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
           </div>
           {/* 거래 유형 · 면적대를 바꾸면 다시 10줄부터 */}
           <DealTable key={`${dealType}-${bandKey}`} deals={data.recentDeals} dealType={dealType} />
-        </div>
+        </>
       )}
     </>
   );
