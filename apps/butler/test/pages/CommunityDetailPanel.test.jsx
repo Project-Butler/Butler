@@ -240,10 +240,11 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     await userEvent.click(within(comments).getByRole('button', { name: '삭제' }));
     await waitFor(() => expect(api.deleteCommunityComment).toHaveBeenCalledTimes(1));
 
-    // 남의 글은 수정 · 삭제 대신 신고(패널 아래 구분선 아래)
+    // 남의 글은 수정 · 삭제 대신 신고(패널 맨 아래 글자 버튼)
     const report = within(panel).getByRole('button', { name: '신고' });
-    expect(report.parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
+    expect(report).toHaveClass('mx-auto', 'min-h-11');
     expect(within(panel).queryByRole('button', { name: '수정' })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: '글 삭제' })).not.toBeInTheDocument();
     await userEvent.click(report);
     expect(screen.getByRole('dialog', { name: '신고' })).toBeInTheDocument();
   });
@@ -265,12 +266,20 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     expect(within(postPanel()).getByText(MY_POST.body)).toBeInTheDocument();
   });
 
-  it('내 글 [삭제]: 패널이 닫히고 목록을 다시 받는다 — 글 주소로 들어왔으면 목록 주소로 바뀐다', async () => {
+  it('내 글: 패널 폭 [수정] · 글 삭제는 패널 안 확인 줄, 지우면 패널이 닫히고 목록을 다시 받는다 — 글 주소로 들어왔으면 목록 주소로 바뀐다', async () => {
     api.deleteCommunityPost.mockResolvedValue(null);
     renderAt('/community/posts/post-2');
     const panel = await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER);
     await within(panel).findByText(MY_POST.body);
+    expect(within(panel).getByRole('button', { name: '수정' })).toHaveClass('h-11', 'w-full');
+    await userEvent.click(within(panel).getByRole('button', { name: '글 삭제' }));
+    // 브라우저 확인창 대신 패널 안 확인 줄 — [취소]면 그대로, [삭제]면 지운다
+    expect(within(panel).getByText('이 글을 삭제할까요? 삭제하면 되돌릴 수 없어요.')).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: '취소' }));
+    expect(api.deleteCommunityPost).not.toHaveBeenCalled();
+    await userEvent.click(within(panel).getByRole('button', { name: '글 삭제' }));
     await userEvent.click(within(panel).getByRole('button', { name: '삭제' }));
+    expect(window.confirm).not.toHaveBeenCalled();
 
     await waitFor(() => expect(location()).toBe('/landlord/community/board'));
     expect(api.deleteCommunityPost.mock.calls[0][0]).toBe('post-2');
@@ -327,7 +336,7 @@ describe('투표 — 목록 오른쪽 투표 상세 패널', () => {
     expect(within(panel).getByText('2099/01/01 23:59')).toBeInTheDocument();
     expect(within(panel).getByText('잠실동 임대인만 참여할 수 있는 투표입니다.')).toBeInTheDocument();
     expect(within(panel).getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.')).toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: '투표 삭제' })).not.toBeInTheDocument();
 
     const vote = within(panel).getByRole('button', { name: '투표하기' });
     expect(vote).toBeDisabled();
@@ -355,14 +364,15 @@ describe('투표 — 목록 오른쪽 투표 상세 패널', () => {
     expect(within(panel).queryByRole('button', { name: '투표하기' })).not.toBeInTheDocument();
   });
 
-  it('내 투표 · 참여 0: [삭제]는 패널 아래 구분선 아래, 지우면 패널이 닫히고 목록 주소로', async () => {
+  it('내 투표 · 참여 0: 투표 삭제는 패널 안 확인 줄, 지우면 패널이 닫히고 목록 주소로', async () => {
     api.getCommunityPoll.mockResolvedValue({ ...POLL, isMine: true, voteCount: 0 });
     api.deleteCommunityPoll.mockResolvedValue(null);
     renderAt('/community/polls/poll-1');
     const panel = await screen.findByRole('complementary', { name: '투표 상세' }, FIRST_RENDER);
-    const remove = await within(panel).findByRole('button', { name: '삭제' });
-    expect(remove.parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
-    await userEvent.click(remove);
+    await userEvent.click(await within(panel).findByRole('button', { name: '투표 삭제' }));
+    expect(within(panel).getByText('이 투표를 삭제할까요? 삭제하면 되돌릴 수 없어요.')).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole('button', { name: '삭제' }));
+    expect(window.confirm).not.toHaveBeenCalled();
 
     await waitFor(() => expect(location()).toBe('/landlord/community/polls'));
     expect(api.deleteCommunityPoll.mock.calls[0][0]).toBe('poll-1');

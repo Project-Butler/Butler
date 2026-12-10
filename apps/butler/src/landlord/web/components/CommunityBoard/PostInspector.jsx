@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { Flag, MessageSquareText } from 'lucide-react';
+import { Flag, MessageSquareText, Pencil } from 'lucide-react';
 import { Button, PageSkeleton, TextField } from '@butler/ui';
 import { usePostDetailState } from '../../pages/CommunityPostDetailPage';
 import { getBlockedMessage, getCategoryLabel } from '../../utils/communityBoardLabels';
@@ -7,7 +7,7 @@ import { formatKstDateTime } from '../../utils/communityFormat';
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
-import { DetailPanel, PanelInfoRow, TextButton } from '../CommunityLayout/DetailPanel';
+import { DetailPanel, PanelDeleteRow, PanelInfoRow, TextButton } from '../CommunityLayout/DetailPanel';
 import { LockedCard } from '../CommunityLayout/LockedCard';
 import { VerificationBadge } from '../CommunityLayout/VerificationBadge';
 import { AuthorName } from '../CommunityNickname/AuthorName';
@@ -17,7 +17,7 @@ const PANEL_LABEL = '글 상세';
 const MAX_COMMENT_LENGTH = 1000; // CommunityComment.body VarChar(1000)
 
 // 고른 글 한 편. 위에서부터 제목(+ 닫기) → 정보 줄(분류 · 작성자 · 작성일 · 댓글 수) → 선 아래 본문 → 댓글(목록 + 맨 아래 입력칸)
-// → 패널 아래 구분선 아래 작은 글자 버튼(내 글: 수정 · 삭제 / 남의 글: 신고).
+// → 맨 아래 버튼(내 글: 패널 폭 [수정] + 글자 버튼 "글 삭제" / 남의 글: 글자 버튼 "신고").
 // 자격이 없어도 내 글·댓글 삭제는 된다(수정 · 댓글 등록 · 신고는 안 됨).
 // 인증 전 미리보기(locked)면 서버가 본문 · 댓글을 주지 않는다 — 본문 자리에 잠금 안내, 신고 · 댓글 없음(정보 줄은 그대로).
 const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDeleted }) => {
@@ -37,7 +37,7 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
     actionError,
     submitComment,
     deleteComment,
-    deletePost,
+    deletePostConfirmed,
   } = usePostDetailState({ postId, frame, building, onBack: onDeleted });
 
   const title = data ? <h2 className="break-words pt-0.5 text-section font-bold text-ink">{data.title}</h2> : null;
@@ -128,22 +128,28 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
             </section>
           )}
 
+          {/* 버튼은 패널 폭 전체(유지보수 요청 · 하우스 로그 패널과 같은 순서): 수정(주요) → 삭제(글자 버튼, 패널 안에서 한 번 더 묻는다).
+              남의 글은 신고(글자 버튼) */}
           {(data.isMine || !data.locked) && (
-            <div className="mt-5 flex gap-4 border-t border-line pt-3">
+            <div className="mt-5 space-y-2">
               {data.isMine ? (
                 <>
-                  <TextButton onClick={() => onEdit(data.id)} disabled={!canWrite}>
+                  <Button size="h44" className="w-full" onClick={() => onEdit(data.id)} disabled={!canWrite}>
+                    <Pencil size={15} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
                     수정
-                  </TextButton>
-                  <TextButton onClick={deletePost} disabled={removePost.isPending}>
-                    삭제
-                  </TextButton>
+                  </Button>
+                  <PanelDeleteRow label="글 삭제" question="이 글을 삭제할까요? 삭제하면 되돌릴 수 없어요." busy={removePost.isPending} onConfirm={deletePostConfirmed} />
                 </>
               ) : (
-                <TextButton onClick={() => setIsReportOpen(true)} disabled={!canWrite || isReported}>
+                <button
+                  type="button"
+                  onClick={() => setIsReportOpen(true)}
+                  disabled={!canWrite || isReported}
+                  className="mx-auto flex min-h-11 items-center gap-1.5 px-3 text-body font-semibold text-ink-3 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:text-ink-3"
+                >
                   <Flag size={16} strokeWidth={2} aria-hidden="true" />
                   신고
-                </TextButton>
+                </button>
               )}
             </div>
           )}

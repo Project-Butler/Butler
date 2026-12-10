@@ -51,8 +51,8 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     }
   };
 
-  const deletePost = async () => {
-    if (!window.confirm('이 글을 삭제할까요?')) return;
+  // 묻지 않고 지운다 — 웹 패널은 패널 안 확인 줄에서 확인받은 뒤 부른다
+  const deletePostConfirmed = async () => {
     setActionError('');
     try {
       await removePost.mutateAsync(postId);
@@ -60,6 +60,12 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     } catch (error) {
       setActionError(getErrorMessage(error));
     }
+  };
+
+  // 앱 글 상세: 브라우저 확인창으로 묻고 지운다
+  const deletePost = async () => {
+    if (!window.confirm('이 글을 삭제할까요?')) return;
+    await deletePostConfirmed();
   };
 
   return {
@@ -79,5 +85,6 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     submitComment,
     deleteComment,
     deletePost,
+    deletePostConfirmed,
   };
 };

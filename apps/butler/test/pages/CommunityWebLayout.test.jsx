@@ -253,7 +253,7 @@ describe('글 주소 — 왼쪽 게시판 목록 · 오른쪽 글 상세 패널'
     expect(within(panel).getByText('자유')).toBeInTheDocument();
     expect(within(panel).getByText('송파 집주인')).toBeInTheDocument();
     expect(within(panel).getByText('2026/11/04 10:00')).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: '신고' }).parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
+    expect(within(panel).getByRole('button', { name: '신고' })).toHaveClass('min-h-11');
     expect(screen.getByRole('region', { name: '게시글 목록' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록으로' })).not.toBeInTheDocument();
   });
@@ -325,14 +325,20 @@ describe('투표 상세 오른쪽 패널', () => {
     createdAt: '2026-11-04T01:00:00.000Z',
   };
 
-  it('내 투표 · 참여 0이면 [삭제]는 패널 안 아래(구분선 아래 줄)', async () => {
+  it('내 투표 · 참여 0이면 패널 맨 아래 "투표 삭제" 글자 버튼 → 패널 안 확인 줄([취소]면 닫힌다)', async () => {
     api.getCommunityPoll.mockResolvedValue(POLL);
     renderAt('/community/polls/poll-1');
-    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+    const remove = await screen.findByRole('button', { name: '투표 삭제' }, FIRST_RENDER);
     const panel = remove.closest('.bg-surface-2');
     expect(panel).not.toBeNull();
     expect(panel).toHaveTextContent('임대인만 참여할 수 있는 투표입니다.');
-    expect(remove.parentElement).toHaveClass('border-t', 'border-line');
+    await userEvent.click(remove);
+    const question = within(panel).getByText('이 투표를 삭제할까요? 삭제하면 되돌릴 수 없어요.');
+    expect(question.parentElement).toHaveClass('rounded-input', 'bg-surface');
+    expect(within(panel).getByRole('button', { name: '삭제' })).toHaveClass('h-11');
+    await userEvent.click(within(panel).getByRole('button', { name: '취소' }));
+    expect(within(panel).queryByText('이 투표를 삭제할까요? 삭제하면 되돌릴 수 없어요.')).not.toBeInTheDocument();
+    expect(api.deleteCommunityPoll).not.toHaveBeenCalled();
   });
 
   it('[투표하기]는 패널 폭 전체 44px 주 버튼', async () => {
@@ -357,7 +363,7 @@ describe('투표 상세 오른쪽 패널', () => {
     api.getCommunityPoll.mockResolvedValue({ ...POLL, voteCount: 1 });
     renderAt('/community/polls/poll-1');
     await screen.findByText('임대인만 참여할 수 있는 투표입니다.', { exact: false }, FIRST_RENDER);
-    expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '투표 삭제' })).not.toBeInTheDocument();
   });
 });
 

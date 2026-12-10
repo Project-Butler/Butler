@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { Button } from '@butler/ui';
 
 // 웹 목록 오른쪽 상세 패널의 틀(하우스 로그 · 유지보수 요청의 오른쪽 패널과 같은 모양).
 // 회색 면 한 장, 화면을 내려도 위에 붙어 있다(sticky).
@@ -52,7 +53,7 @@ export const PanelInfoRow = ({ label, children }) => (
   </div>
 );
 
-// 패널 아래 구분선 아래 작은 글자 버튼(수정 · 삭제 · 신고). 글자가 꺾이지 않게 nowrap.
+// 작은 글자 버튼(댓글 삭제). 글자가 꺾이지 않게 nowrap.
 export const TextButton = ({ children, ...props }) => (
   <button
     type="button"
@@ -62,3 +63,34 @@ export const TextButton = ({ children, ...props }) => (
     {children}
   </button>
 );
+
+// 패널 맨 아래 삭제(유지보수 요청 패널의 "요청 취소"와 같은 모양): 가운데 글자 버튼 → 누르면 패널 안 확인 줄에서 한 번 더 묻는다.
+// label: 글자 버튼 · question: 확인 줄 문구 · busy: 지우는 중 · onConfirm: 확인 줄의 [삭제]
+export const PanelDeleteRow = ({ label, question, busy = false, onConfirm }) => {
+  const [isConfirming, setIsConfirming] = useState(false);
+  if (!isConfirming) {
+    return (
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setIsConfirming(true)}
+        className="mx-auto block min-h-11 px-3 text-body font-semibold text-ink-3 hover:text-ink disabled:opacity-50"
+      >
+        {label}
+      </button>
+    );
+  }
+  return (
+    <div className="w-full space-y-2 rounded-input bg-surface p-3">
+      <p className="text-sub text-ink-2">{question}</p>
+      <div className="flex justify-end gap-2">
+        <Button variant="secondary" size="h44" disabled={busy} onClick={() => setIsConfirming(false)}>
+          취소
+        </Button>
+        <Button size="h44" disabled={busy} onClick={onConfirm}>
+          {busy ? '삭제하는 중' : '삭제'}
+        </Button>
+      </div>
+    </div>
+  );
+};
