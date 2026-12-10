@@ -13,7 +13,7 @@ const MAX_NICKNAME_LENGTH = 12; // 서버 nicknameRules.js NICKNAME_MAX_LENGTH
 const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
 // 닉네임 정하기 대화상자. 신고 대화상자와 같은 틀 — 어두운 덮개 + 가운데 카드(max-w-md),
-// Esc · 바깥 클릭으로 닫기, 포커스 가둠(열면 입력 칸, 닫으면 열기 전 자리로).
+// Esc · 바깥 클릭으로 닫기, 포커스 가둠(열면 입력 칸 — 웹은 창 자체, 닫으면 열기 전 자리로).
 // 덮개 · 창은 CommunityDialogFrame(웹은 가운데 카드 — document.body 에 portal, 앱은 아래 시트). 안의 문구는 웹 · 앱 같다.
 // 규칙(2~12자 · 한글 · 영문 · 숫자 · 금지 낱말 · 30일)은 서버가 본다 — 화면은 서버 오류 문구를 칸 아래 한 줄로 보여 준다.
 // profile: { nickname, nextChangeAt, previewLabel } (없으면 아직 못 불러온 것) · onSaved: 저장한 뒤(하던 일로 돌아가기) · onClose: 닫기
@@ -27,13 +27,16 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
   const sheet = useCommunityDialogSheet();
   const close = useCallback(() => sheet.close(onClose), [sheet, onClose]);
 
+  // 포커스 가둠 · Esc 는 앱 시트일 때만 여기서 한다. 웹은 공용 Modal 이 맡는다(열면 창 자체에 포커스, #456).
   useEffect(() => {
+    if (!isApp) return undefined;
     const opener = document.activeElement;
     dialogRef.current?.querySelector(FOCUSABLE)?.focus();
     return () => opener?.focus?.();
-  }, []);
+  }, [isApp]);
 
   useEffect(() => {
+    if (!isApp) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         close();
@@ -54,7 +57,7 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [close]);
+  }, [close, isApp]);
 
   const trimmed = value.trim();
   const current = profile?.nickname ?? null;
@@ -87,7 +90,7 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
       closeDisabled={save.isPending}
     >
       <div className="flex items-center justify-between gap-4">
-        <h2 id="community-nickname-title" className="text-section font-semibold text-ink">
+        <h2 id="community-nickname-title" className={`${isApp ? 'text-section' : 'text-card'} font-semibold text-ink`}>
           커뮤니티 닉네임
         </h2>
         <button
