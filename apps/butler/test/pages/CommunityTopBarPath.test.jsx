@@ -1,6 +1,6 @@
 // 임대인 웹 위 막대 경로(breadcrumb)의 커뮤니티 화면 이름.
 // 실패 조건: 커뮤니티 하위 주소가 [커뮤니티 › 화면 이름]으로 나오지 않음 · 커뮤니티 주소끼리 묶음이 갈라짐(탭 이동 때 화면을 다시 만듦) ·
-// 첫 화면(/community · /community/briefing) · 건물 고르기가 '커뮤니티'만이 아님 · 커뮤니티 밖 화면의 key · 묶음 · 경로 표시가 바뀜.
+// 첫 화면(/community) · 건물 고르기가 '커뮤니티'만이 아님 · 커뮤니티 밖 화면의 key · 묶음 · 경로 표시가 바뀜.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -30,6 +30,7 @@ afterEach(() => {
 });
 
 const COMMUNITY_VIEWS = [
+  ['/landlord/community/briefing', 'communityBriefing'],
   ['/landlord/community/news', 'communityNews'],
   ['/landlord/community/market', 'communityMarket'],
   ['/landlord/community/board', 'communityBoard'],
@@ -77,15 +78,15 @@ const OTHER_VIEWS = [
 ];
 
 describe('커뮤니티 경로 key · 묶음', () => {
-  it('커뮤니티 하위 주소 9개는 각자의 key 이고 묶음은 모두 community', () => {
+  it('커뮤니티 하위 주소 10개는 각자의 key 이고 묶음은 모두 community', () => {
     for (const [pathname, key] of COMMUNITY_VIEWS) {
       expect(resolveViewKey(pathname), pathname).toBe(key);
       expect(resolvePageGroup(pathname), pathname).toBe('community');
     }
   });
 
-  it('첫 화면 · 브리핑 · 건물 고르기는 community', () => {
-    for (const pathname of ['/landlord/community', '/landlord/community/briefing', '/landlord/community/buildings']) {
+  it('첫 화면 · 건물 고르기는 community', () => {
+    for (const pathname of ['/landlord/community', '/landlord/community/buildings']) {
       expect(resolveViewKey(pathname), pathname).toBe('community');
       expect(resolvePageGroup(pathname), pathname).toBe('community');
     }
@@ -130,7 +131,7 @@ describe('위 막대 경로(breadcrumb)', () => {
     ['/landlord/community/posts/post-1', ['커뮤니티', '글 상세']],
     ['/landlord/community/polls/new', ['커뮤니티', '투표 만들기']],
     ['/landlord/community/polls/poll-1', ['커뮤니티', '투표 상세']],
-    ['/landlord/community/briefing', ['커뮤니티']],
+    ['/landlord/community/briefing', ['커뮤니티', '브리핑']],
     ['/landlord/community/buildings', ['커뮤니티']],
     ['/landlord/logs', ['하우스 로그', '기록 목록']],
   ])('%s → %j', async (pathname, expected) => {

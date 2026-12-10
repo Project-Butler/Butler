@@ -40,6 +40,27 @@ describe('시세 차트 축', () => {
       expect(label.getAttribute('class')).not.toContain('stroke-surface');
     }
   });
+  it('글자 크기 설정(--font-scale)만큼 세로축 글자 자리를 넓힌다 — 기본(1)은 그대로 44, 아주 크게(1.25)는 55', () => {
+    const months = ['2026-08', '2026-09', '2026-10'];
+    const series = [{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', values: [10 * EOK, 20 * EOK, 30 * EOK] }];
+    const gridStart = (container) => Math.min(...[...container.querySelectorAll('line.stroke-line')].map((line) => Number(line.getAttribute('x1'))));
+    const tickX = (container) => Number(container.querySelector('[data-tick="y"]').getAttribute('x'));
+    const root = document.documentElement;
+    try {
+      const plain = render(<PriceChart months={months} series={series} />);
+      expect([gridStart(plain.container), tickX(plain.container)]).toEqual([44, 38]);
+      plain.unmount();
+      for (const [scale, gutter] of [['1.1', 44 * 1.1], ['1.25', 55]]) {
+        root.style.setProperty('--font-scale', scale);
+        const scaled = render(<PriceChart months={months} series={series} />);
+        expect(gridStart(scaled.container)).toBeCloseTo(gutter);
+        expect(tickX(scaled.container)).toBeCloseTo(gutter - 6);
+        scaled.unmount();
+      }
+    } finally {
+      root.style.removeProperty('--font-scale');
+    }
+  });
 });
 
 describe('시세 차트 — 못 모은 달', () => {

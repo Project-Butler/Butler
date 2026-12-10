@@ -44,6 +44,7 @@ export const ROUTE_TABLE = [
   { key: 'disputeSearch', path: '/disputes/search' },
   { key: 'disputeTopic', path: '/disputes/topics/:topicKey' },
   { key: 'disputeReference', path: '/disputes/references/:referenceId' },
+  { key: 'communityBriefing', path: '/community/briefing' },
   { key: 'communityNews', path: '/community/news' },
   { key: 'communityMarket', path: '/community/market' },
   { key: 'communityBoard', path: '/community/board' },
@@ -164,6 +165,7 @@ const BUILDERS = {
   // 사례 상세에서 넘어온 질문(draft)은 setup의 notice처럼 history state로만 넘긴다.
   disputeChat: ({ draft }) => ({ pathname: '/disputes/chat', state: draft ? { draft } : undefined }),
   // 커뮤니티 안의 이동은 중첩 <Routes>가 맡는다. 아래는 경로 표의 key와 주소를 맞춰 두기 위한 것이다.
+  communityBriefing: () => ({ pathname: '/community/briefing' }),
   communityNews: () => ({ pathname: '/community/news' }),
   communityMarket: () => ({ pathname: '/community/market' }),
   communityBoard: () => ({ pathname: '/community/board' }),
@@ -201,6 +203,7 @@ const PAGE_GROUP_BY_VIEW = {
   disputeTopic: 'disputes',
   disputeReference: 'disputes',
   // 커뮤니티는 한 화면 안에서 탭·글·투표를 바꾸므로 주소가 달라도 한 묶음.
+  communityBriefing: 'community',
   communityNews: 'community',
   communityMarket: 'community',
   communityBoard: 'community',

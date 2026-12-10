@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useDeleteCommunityComment } from '../hooks/useDeleteCommunityComment';
-import { useDeleteCommunityPost } from '../hooks/useDeleteCommunityPost';
-import { useGetCommunityPost } from '../hooks/useGetCommunityPost';
-import { usePostCommunityComment } from '../hooks/usePostCommunityComment';
+import { useDeleteCommunityComment } from './useDeleteCommunityComment';
+import { useDeleteCommunityPost } from './useDeleteCommunityPost';
+import { useGetCommunityPost } from './useGetCommunityPost';
+import { usePostCommunityComment } from './usePostCommunityComment';
 import { getErrorMessage } from '../utils/getErrorMessage';
 
 // 글 상세의 데이터 · 댓글 쓰기/지우기 · 글 지우기 · 신고 상태.
@@ -41,7 +41,7 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     frame.nickname.ensure(sendComment, { afterSave: null });
   };
 
-  // 묻지 않고 지운다 — 웹 패널은 댓글 아래 확인 줄에서 확인받은 뒤 부른다. 지웠으면 true
+  // 묻지 않고 지운다 — 확인은 화면이 받는다(웹 패널은 댓글 아래 확인 줄, 앱은 아래 시트). 지웠으면 true
   const deleteCommentConfirmed = async (commentId) => {
     setActionError('');
     try {
@@ -53,13 +53,7 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     }
   };
 
-  // 앱 글 상세: 브라우저 확인창으로 묻고 지운다
-  const deleteComment = async (commentId) => {
-    if (!window.confirm('이 댓글을 삭제할까요?')) return;
-    await deleteCommentConfirmed(commentId);
-  };
-
-  // 묻지 않고 지운다 — 웹 패널은 패널 안 확인 줄에서 확인받은 뒤 부른다
+  // 묻지 않고 지운다 — 확인은 화면이 받는다(웹 패널은 패널 안 확인 줄, 앱은 아래 시트). 지우면 onBack
   const deletePostConfirmed = async () => {
     setActionError('');
     try {
@@ -68,12 +62,6 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     } catch (error) {
       setActionError(getErrorMessage(error));
     }
-  };
-
-  // 앱 글 상세: 브라우저 확인창으로 묻고 지운다
-  const deletePost = async () => {
-    if (!window.confirm('이 글을 삭제할까요?')) return;
-    await deletePostConfirmed();
   };
 
   return {
@@ -91,9 +79,7 @@ export const usePostDetailState = ({ postId, frame, building, onBack }) => {
     setIsReported,
     actionError,
     submitComment,
-    deleteComment,
     deleteCommentConfirmed,
-    deletePost,
     deletePostConfirmed,
   };
 };

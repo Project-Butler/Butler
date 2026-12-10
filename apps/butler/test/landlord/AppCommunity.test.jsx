@@ -870,8 +870,19 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     renderAt(path);
   };
   const areaGroup = () => screen.findByRole('radiogroup', { name: '면적대' }, FIRST_RENDER);
-  const chipTexts = (group) => within(group).getAllByRole('radio').map((radio) => radio.textContent);
-  const checkedText = (group) => within(group).getByRole('radio', { checked: true }).textContent;
+  // 칩에 보이는 글자(화면 읽기용 ", 내 호실"은 뺀다)
+  const visibleText = (element) => {
+    const copy = element.cloneNode(true);
+    copy.querySelectorAll('.sr-only').forEach((node) => node.remove());
+    return copy.textContent;
+  };
+  const chipTexts = (group) => within(group).getAllByRole('radio').map(visibleText);
+  const checkedText = (group) => visibleText(within(group).getByRole('radio', { checked: true }));
+  // 내 호실 면적대 표시: 집 아이콘(읽지 않음) + 화면 읽기용 ", 내 호실" — PC 면적대 칩과 같다
+  const expectOwnedMark = (radio) => {
+    expect(radio.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+    expect(radio).toHaveAccessibleName(/, 내 호실$/);
+  };
   const saleCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params).filter((params) => params.dealType === 'SALE');
 
   it('칩 3개(파크리오 모양) — 거래가 없는 85~105 는 빠지고, 내 호실 구간(점)이 기본', async () => {
@@ -879,7 +890,7 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     const group = await areaGroup();
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('60~85㎡');
-    expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expectOwnedMark(within(group).getByRole('radio', { checked: true }));
     expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
   });
 
@@ -909,7 +920,7 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
     const group = await areaGroup();
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('85~105㎡');
-    expect(within(group).getByRole('radio', { checked: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
+    expectOwnedMark(within(group).getByRole('radio', { checked: true }));
   });
 
   it.each([
@@ -1112,5 +1123,113 @@ describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안�
     await within(market).findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
     await finish();
     await waitFor(() => expect(market.querySelector('[data-area-mix]')?.textContent).toBe(NOTE));
+  });
+});
+
+describe('앱 커뮤니티: 내 글 · 댓글 · 투표 삭제는 아래 시트로 묻는다(브라우저 확인창 없음)', () => {
+  let confirm;
+  beforeEach(() => {
+    confirm = vi.spyOn(window, 'confirm');
+  });
+  afterEach(() => {
+    // 어느 삭제도 브라우저 확인창을 띄우지 않는다
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+  const sheet = (name) => screen.findByRole('dialog', { name });
+
+  it('글: [삭제] → 시트 "글 삭제"(질문 · 되돌릴 수 없음) → [취소]면 그대로, [삭제]면 지우고 게시판 목록으로(목록은 새로 받는다)', async () => {
+    api.getCommunityPost.mockResolvedValue({ ...POST_DETAIL, isMine: true });
+    api.deleteCommunityPost.mockResolvedValue(null);
+    renderAt('/landlord/community/posts/post-1');
+    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+
+    await userEvent.click(remove);
+    let dialog = await sheet('글 삭제');
+    expect(dialog).toHaveTextContent('이 글을 삭제할까요?');
+    expect(dialog).toHaveTextContent('삭제하면 되돌릴 수 없어요.');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '글 삭제' })).not.toBeInTheDocument());
+    expect(api.deleteCommunityPost).not.toHaveBeenCalled();
+    expect(where()).toBe('/landlord/community/posts/post-1');
+
+    await userEvent.click(remove);
+    dialog = await sheet('글 삭제');
+    await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(where()).toBe('/landlord/community/board'));
+    expect(api.deleteCommunityPost.mock.calls[0][0]).toBe('post-1');
+    expect(await screen.findByRole('button', { name: /게시글 2/ })).toBeInTheDocument();
+    expect(api.getCommunityPostList).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('댓글: 내 댓글 [삭제] → 시트 "댓글 삭제" → [취소]면 그대로, [삭제]면 지우고 시트가 닫힌다(글 상세에 남는다)', async () => {
+    const comment = { id: 'comment-1', body: '저도 같은 공지를 봤어요.', authorNickname: '석촌호수뷰', authorLabel: '잠실한빛아파트 103동 임대인', isMine: true, createdAt: '2026-11-05T02:00:00.000Z' };
+    api.getCommunityPost.mockResolvedValue({ ...POST_DETAIL, comments: [comment], commentCount: 1 });
+    api.deleteCommunityComment.mockResolvedValue(null);
+    renderAt('/landlord/community/posts/post-1');
+    const row = (await screen.findByText(comment.body, {}, FIRST_RENDER)).closest('li');
+    const remove = within(row).getByRole('button', { name: '삭제' });
+
+    await userEvent.click(remove);
+    let dialog = await sheet('댓글 삭제');
+    expect(dialog).toHaveTextContent('이 댓글을 삭제할까요?');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '댓글 삭제' })).not.toBeInTheDocument());
+    expect(api.deleteCommunityComment).not.toHaveBeenCalled();
+
+    await userEvent.click(remove);
+    dialog = await sheet('댓글 삭제');
+    await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '댓글 삭제' })).not.toBeInTheDocument());
+    expect(JSON.stringify(api.deleteCommunityComment.mock.calls[0])).toContain('comment-1');
+    expect(where()).toBe('/landlord/community/posts/post-1');
+  });
+
+  it('투표: 내 투표(참여 0) [삭제] → 시트 "투표 삭제" → [취소]면 그대로, [삭제]면 지우고 투표 목록으로', async () => {
+    api.getCommunityPoll.mockResolvedValue(pollDetail({ isMine: true, voteCount: 0 }));
+    api.deleteCommunityPoll.mockResolvedValue(null);
+    renderAt('/landlord/community/polls/poll-1');
+    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+
+    await userEvent.click(remove);
+    let dialog = await sheet('투표 삭제');
+    expect(dialog).toHaveTextContent('이 투표를 삭제할까요?');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '투표 삭제' })).not.toBeInTheDocument());
+    expect(api.deleteCommunityPoll).not.toHaveBeenCalled();
+    expect(where()).toBe('/landlord/community/polls/poll-1');
+
+    await userEvent.click(remove);
+    dialog = await sheet('투표 삭제');
+    await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(where()).toBe('/landlord/community/polls'));
+    expect(api.deleteCommunityPoll.mock.calls[0][0]).toBe('poll-1');
+  });
+});
+
+describe('앱 커뮤니티: 화면 이동 때 맨 위로', () => {
+  it('목록 → 글 상세는 화면 이동이라 맨 위로(웹 패널과 다르다), 앱 안 이동 기록으로 뒤로 가면 목록 위치 그대로', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    try {
+      renderAt('/landlord/community/board');
+      const row = await screen.findByRole('button', { name: /게시글 2/ }, FIRST_RENDER);
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+      scrollTo.mockClear();
+
+      await userEvent.click(row);
+      await waitFor(() => expect(where()).toBe('/landlord/community/posts/post-2'));
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+      scrollTo.mockClear();
+
+      // 앱 안에서 들어온 상세(브라우저 기록 idx > 0)면 뒤로 가기 바가 브라우저 뒤로가기를 한다 — 이미 본 목록 주소로 돌아온다
+      window.history.replaceState({ idx: 1 }, '');
+      await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: '뒤로 가기' }));
+      await waitFor(() => expect(where()).toBe('/landlord/community/board'));
+      await screen.findByRole('button', { name: /게시글 2/ });
+      expect(scrollTo).not.toHaveBeenCalled();
+    } finally {
+      scrollTo.mockRestore();
+    }
   });
 });
