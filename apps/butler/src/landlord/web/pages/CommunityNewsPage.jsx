@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ExternalLink, Newspaper } from 'lucide-react';
 import { Button, PageSkeleton } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
@@ -21,6 +22,8 @@ import { putComplexNewsFirst } from '../utils/communityNews';
 //   왼쪽 "우리 지역" — 카드 없이 흰 바탕 목록. 머리 줄 "우리 지역 {시·군·구} n건 │ 출처 · 날짜", 줄마다 위쪽 1px line,
 //   "더 보기"는 위 선 + 44px 보조 버튼. 시·도 채움 묶음은 하우스 로그 달 머리처럼 글자 머리 + 같은 줄.
 //   오른쪽 "전국 정책" — 회색 패널(rounded-card bg-surface-2 px-6 py-5). 좁은 칸이라 제목 두 줄 + 출처 · 날짜 줄(NewsListItem).
+//   패널은 처음 5건만 보여 왼쪽 목록보다 짧게 둔다. 더 보기를 누르면 길어지므로 sticky 는 붙이지 않는다 — 붙이면 패널이
+//   화면보다 길어졌을 때 새로 펼친 아래쪽이 왼쪽 목록 끝까지 내려가야 보인다(안쪽 스크롤도 두지 않는다).
 //
 // 왼쪽 "우리 지역": 맨 위에 우리 단지 기사(단지 이름이 제목에 들어간 기사) 최신순 최대 3건, 줄마다 "● 우리 단지"(점 + 글자).
 // 그 아래 시·군·구 묶음(더 보기 누적) — 위에 올린 기사와 원문 주소가 같은 기사는 뺀다. 단지 기사가 없거나 못 불러오면
@@ -31,6 +34,8 @@ import { putComplexNewsFirst } from '../utils/communityNews';
 const LOCAL_COMPLEX_NEWS_SIZE = 3;
 // 웹에서 칸마다 처음 보이는(그리고 "더 보기"마다 붙는) 기사 수 — 20건씩이면 두 칸이 화면 세 장 넘게 길어진다. 앱은 기본(20) 그대로
 const WEB_NEWS_PAGE_SIZE = 10;
+// 오른쪽 패널에 처음 보이는(그리고 "더 보기"마다 늘어나는) 기사 수 — 좁은 칸은 한 건이 두 줄 제목이라 10건이면 왼쪽 목록보다 길어진다
+const PANEL_STEP = 5;
 
 // 왼쪽 목록과 머리 줄이 같이 쓰는 칸 폭: 제목(남는 폭) · 출처 · 날짜 · 바깥 링크 아이콘
 const SOURCE_COL = 'w-36 flex-none';
@@ -66,14 +71,19 @@ const NewsRows = ({ items, label }) => (
 );
 
 // 더 보기: 다른 웹 목록과 같은 끝 처리(위 선 + 16px, 44px 보조 버튼)
-const MoreButton = ({ list }) =>
-  list.hasNextPage && (
+const MoreButton = ({ show, onClick, disabled }) =>
+  show && (
     <div className="border-t border-line pt-4 text-center">
-      <Button variant="secondary" size="h44" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+      <Button variant="secondary" size="h44" onClick={onClick} disabled={disabled}>
         더 보기
       </Button>
     </div>
   );
+
+// 서버 페이지를 그대로 붙이는 더 보기(왼쪽 목록)
+const ListMoreButton = ({ list }) => (
+  <MoreButton show={list.hasNextPage} onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} />
+);
 
 // "우리 지역" 칸의 데이터 · 규칙(단지 기사 맨 위 · 중복 빼기 · 시·도 채움 · 기다렸다 함께 그리기 · 빈 상태).
 // 앱 뉴스(app CommunityAppNewsPage)도 같은 것을 쓴다 — 규칙이 PC 와 같게.
@@ -123,7 +133,7 @@ const LocalNewsList = ({ building, sigunguName }) => {
           ) : (
             <p className="border-t border-line py-10 text-center text-body text-ink-3">최근 기사가 없습니다.</p>
           )}
-          <MoreButton list={list} />
+          <ListMoreButton list={list} />
           {sidoItems.length > 0 && (
             <section aria-label={`${meta.region.sidoLabel} 전체`}>
               {/* 묶음 머리는 하우스 로그 달 머리와 같은 글자 머리 */}
@@ -137,10 +147,17 @@ const LocalNewsList = ({ building, sigunguName }) => {
   );
 };
 
-// 오른쪽 "전국 정책" 회색 패널. 좁은 칸이라 기사 줄은 제목 두 줄 + 출처 · 날짜(NewsListItem)
+// 오른쪽 "전국 정책" 회색 패널. 좁은 칸이라 기사 줄은 제목 두 줄 + 출처 · 날짜(NewsListItem).
+// 받기는 왼쪽과 같은 10건씩, 보이기는 5건씩 — 더 보기는 받아 둔 것을 먼저 펼치고, 다 보였으면 다음 페이지를 받는다.
 const NationwideNewsPanel = ({ building }) => {
   const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'NATIONWIDE', size: WEB_NEWS_PAGE_SIZE });
+  const [visibleCount, setVisibleCount] = useState(PANEL_STEP);
   const items = list.data?.pages.flatMap((page) => page.data) ?? [];
+  const hasHidden = items.length > visibleCount;
+  const showMore = () => {
+    if (!hasHidden) list.fetchNextPage();
+    setVisibleCount((count) => count + PANEL_STEP);
+  };
   return (
     <CommunityCard as="section" aria-label="전국 정책" className="px-6 py-5">
       <h2 className="pb-3 text-section font-bold text-ink">전국 정책</h2>
@@ -150,11 +167,11 @@ const NationwideNewsPanel = ({ building }) => {
         (items.length > 0 ? (
           <>
             <ul aria-label="전국 정책 기사">
-              {items.map((item) => (
+              {items.slice(0, visibleCount).map((item) => (
                 <NewsListItem key={item.id} item={item} />
               ))}
             </ul>
-            <MoreButton list={list} />
+            <MoreButton show={hasHidden || list.hasNextPage} onClick={showMore} disabled={list.isFetchingNextPage} />
           </>
         ) : (
           <p className="border-t border-line py-10 text-center text-body text-ink-3">수집된 기사가 없습니다.</p>
@@ -169,7 +186,8 @@ export const CommunityNewsPage = ({ frame, building }) => {
     <CommunityFrame frame={frame} section="news">
       <div className="grid items-start gap-7 lg:grid-cols-home">
         <LocalNewsList building={building} sigunguName={sigungu} />
-        <NationwideNewsPanel building={building} />
+        {/* 건물을 바꾸면 펼친 수를 처음(5건)으로 */}
+        <NationwideNewsPanel key={building.complexId} building={building} />
       </div>
     </CommunityFrame>
   );
