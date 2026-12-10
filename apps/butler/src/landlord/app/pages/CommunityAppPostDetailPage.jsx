@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Flag } from 'lucide-react';
 import { Button, TextField } from '@butler/ui';
 import { CategoryChip } from '../../web/components/CommunityBoard/CategoryChip';
@@ -12,6 +13,7 @@ import { formatKstDateTime } from '../../web/utils/communityFormat';
 import { getErrorMessage } from '../../web/utils/getErrorMessage';
 import { AppNote } from '../components/CommunityApp/AppCard';
 import { AppTextButton } from '../components/CommunityApp/AppControls';
+import { AppDeleteSheet } from '../components/CommunityApp/AppDeleteSheet';
 import { AppLockedNotice } from '../components/CommunityApp/AppLockedNotice';
 import { CommunityAppSubFrame } from '../components/CommunityApp/CommunityAppFrame';
 
@@ -38,9 +40,11 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
     setIsReported,
     actionError,
     submitComment,
-    deleteComment,
-    deletePost,
+    deleteCommentConfirmed,
+    deletePostConfirmed,
   } = usePostDetailState({ postId, frame, building, onBack });
+  // 삭제 확인 시트: null · { kind: 'post' } · { kind: 'comment', commentId }
+  const [deleting, setDeleting] = useState(null);
 
   return (
     <CommunityAppSubFrame frame={frame} blockedReason={data?.writeBlockedReason ?? null}>
@@ -75,7 +79,7 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
                         <AppTextButton onClick={() => onEdit(data)} disabled={!canWrite}>
                           수정
                         </AppTextButton>
-                        <AppTextButton onClick={deletePost} disabled={removePost.isPending}>
+                        <AppTextButton onClick={() => setDeleting({ kind: 'post' })} disabled={removePost.isPending}>
                           삭제
                         </AppTextButton>
                       </>
@@ -116,7 +120,7 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
                         </span>
                         {comment.isMine && (
                           <span className="-my-2.5 flex-none">
-                            <AppTextButton onClick={() => deleteComment(comment.id)} disabled={removeComment.isPending}>
+                            <AppTextButton onClick={() => setDeleting({ kind: 'comment', commentId: comment.id })} disabled={removeComment.isPending}>
                               삭제
                             </AppTextButton>
                           </span>
@@ -145,6 +149,17 @@ export const CommunityAppPostDetailPage = ({ postId, frame, building, onBack, on
             </section>
           )}
         </>
+      )}
+
+      {deleting && (
+        <AppDeleteSheet
+          label={deleting.kind === 'post' ? '글 삭제' : '댓글 삭제'}
+          question={deleting.kind === 'post' ? '이 글을 삭제할까요?' : '이 댓글을 삭제할까요?'}
+          busy={deleting.kind === 'post' ? removePost.isPending : removeComment.isPending}
+          error={actionError}
+          onConfirm={() => (deleting.kind === 'post' ? deletePostConfirmed() : deleteCommentConfirmed(deleting.commentId))}
+          onClose={() => setDeleting(null)}
+        />
       )}
 
       {isReportOpen && (

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Button } from '@butler/ui';
 import { LoadingStatus } from '../../web/components/CommunityLayout/LoadingStatus';
 import { AuthorName } from '../../web/components/CommunityNickname/AuthorName';
@@ -12,6 +13,7 @@ import { formatKstDateTime } from '../../web/utils/communityFormat';
 import { getErrorMessage } from '../../web/utils/getErrorMessage';
 import { AppNote } from '../components/CommunityApp/AppCard';
 import { AppTextButton } from '../components/CommunityApp/AppControls';
+import { AppDeleteSheet } from '../components/CommunityApp/AppDeleteSheet';
 import { AppLockedNotice } from '../components/CommunityApp/AppLockedNotice';
 import { CommunityAppSubFrame } from '../components/CommunityApp/CommunityAppFrame';
 
@@ -21,10 +23,11 @@ import { CommunityAppSubFrame } from '../components/CommunityApp/CommunityAppFra
 // 주제별 흰 카드(질문 · 선택지 카드 → 참여 안내 카드), 테두리 없음. [투표하기]는 선택지 바로 아래(하단 고정으로
 // 옮기지 않음 — 마감 · 잠금이면 버튼이 없고, 선택지와 떨어지면 무엇에 투표하는지 흐려진다). 범위 · D-day 칩은 상세라 칩 그대로
 export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
-  const { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, eligibilityTarget, chosen } = usePollDetailState({
+  const { poll, data, vote, removePoll, setSelected, selected, submit, deletePollConfirmed, eligibilityTarget, chosen } = usePollDetailState({
     pollId,
     onBack,
   });
+  const [isDeleting, setIsDeleting] = useState(false);
   const num = (value) => <span className="font-num font-medium tabular-nums">{value}</span>;
 
   return (
@@ -108,13 +111,23 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
 
           {data.isMine && data.voteCount === 0 && (
             <div className="flex justify-end">
-              <AppTextButton onClick={deletePoll} disabled={removePoll.isPending}>
+              <AppTextButton onClick={() => setIsDeleting(true)} disabled={removePoll.isPending}>
                 삭제
               </AppTextButton>
             </div>
           )}
           {removePoll.isError && <NoticeBox>{getErrorMessage(removePoll.error)}</NoticeBox>}
         </>
+      )}
+      {isDeleting && (
+        <AppDeleteSheet
+          label="투표 삭제"
+          question="이 투표를 삭제할까요?"
+          busy={removePoll.isPending}
+          error={removePoll.isError ? getErrorMessage(removePoll.error) : ''}
+          onConfirm={deletePollConfirmed}
+          onClose={() => setIsDeleting(false)}
+        />
       )}
     </CommunityAppSubFrame>
   );

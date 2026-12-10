@@ -1126,32 +1126,89 @@ describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안�
   });
 });
 
-describe('앱 커뮤니티: 내 글 삭제 · 화면 이동 때 맨 위로', () => {
-  it('글 상세 [삭제] — 확인을 거절하면 그대로, 확인하면 지우고 게시판 목록으로(목록은 새로 받는다)', async () => {
+describe('앱 커뮤니티: 내 글 · 댓글 · 투표 삭제는 아래 시트로 묻는다(브라우저 확인창 없음)', () => {
+  let confirm;
+  beforeEach(() => {
+    confirm = vi.spyOn(window, 'confirm');
+  });
+  afterEach(() => {
+    // 어느 삭제도 브라우저 확인창을 띄우지 않는다
+    expect(confirm).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+  const sheet = (name) => screen.findByRole('dialog', { name });
+
+  it('글: [삭제] → 시트 "글 삭제"(질문 · 되돌릴 수 없음) → [취소]면 그대로, [삭제]면 지우고 게시판 목록으로(목록은 새로 받는다)', async () => {
     api.getCommunityPost.mockResolvedValue({ ...POST_DETAIL, isMine: true });
     api.deleteCommunityPost.mockResolvedValue(null);
-    const confirm = vi.spyOn(window, 'confirm');
-    try {
-      renderAt('/landlord/community/posts/post-1');
-      const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+    renderAt('/landlord/community/posts/post-1');
+    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
 
-      confirm.mockReturnValueOnce(false);
-      await userEvent.click(remove);
-      expect(confirm).toHaveBeenCalledWith('이 글을 삭제할까요?');
-      expect(api.deleteCommunityPost).not.toHaveBeenCalled();
-      expect(where()).toBe('/landlord/community/posts/post-1');
+    await userEvent.click(remove);
+    let dialog = await sheet('글 삭제');
+    expect(dialog).toHaveTextContent('이 글을 삭제할까요?');
+    expect(dialog).toHaveTextContent('삭제하면 되돌릴 수 없어요.');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '글 삭제' })).not.toBeInTheDocument());
+    expect(api.deleteCommunityPost).not.toHaveBeenCalled();
+    expect(where()).toBe('/landlord/community/posts/post-1');
 
-      confirm.mockReturnValueOnce(true);
-      await userEvent.click(remove);
-      await waitFor(() => expect(where()).toBe('/landlord/community/board'));
-      expect(api.deleteCommunityPost.mock.calls[0][0]).toBe('post-1');
-      expect(await screen.findByRole('button', { name: /게시글 2/ })).toBeInTheDocument();
-      expect(api.getCommunityPostList).toHaveBeenCalled();
-    } finally {
-      confirm.mockRestore();
-    }
+    await userEvent.click(remove);
+    dialog = await sheet('글 삭제');
+    await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(where()).toBe('/landlord/community/board'));
+    expect(api.deleteCommunityPost.mock.calls[0][0]).toBe('post-1');
+    expect(await screen.findByRole('button', { name: /게시글 2/ })).toBeInTheDocument();
+    expect(api.getCommunityPostList).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('댓글: 내 댓글 [삭제] → 시트 "댓글 삭제" → [취소]면 그대로, [삭제]면 지우고 시트가 닫힌다(글 상세에 남는다)', async () => {
+    const comment = { id: 'comment-1', body: '저도 같은 공지를 봤어요.', authorNickname: '석촌호수뷰', authorLabel: '잠실한빛아파트 103동 임대인', isMine: true, createdAt: '2026-11-05T02:00:00.000Z' };
+    api.getCommunityPost.mockResolvedValue({ ...POST_DETAIL, comments: [comment], commentCount: 1 });
+    api.deleteCommunityComment.mockResolvedValue(null);
+    renderAt('/landlord/community/posts/post-1');
+    const row = (await screen.findByText(comment.body, {}, FIRST_RENDER)).closest('li');
+    const remove = within(row).getByRole('button', { name: '삭제' });
+
+    await userEvent.click(remove);
+    let dialog = await sheet('댓글 삭제');
+    expect(dialog).toHaveTextContent('이 댓글을 삭제할까요?');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '댓글 삭제' })).not.toBeInTheDocument());
+    expect(api.deleteCommunityComment).not.toHaveBeenCalled();
+
+    await userEvent.click(remove);
+    dialog = await sheet('댓글 삭제');
+    await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '댓글 삭제' })).not.toBeInTheDocument());
+    expect(JSON.stringify(api.deleteCommunityComment.mock.calls[0])).toContain('comment-1');
+    expect(where()).toBe('/landlord/community/posts/post-1');
+  });
+
+  it('투표: 내 투표(참여 0) [삭제] → 시트 "투표 삭제" → [취소]면 그대로, [삭제]면 지우고 투표 목록으로', async () => {
+    api.getCommunityPoll.mockResolvedValue(pollDetail({ isMine: true, voteCount: 0 }));
+    api.deleteCommunityPoll.mockResolvedValue(null);
+    renderAt('/landlord/community/polls/poll-1');
+    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+
+    await userEvent.click(remove);
+    let dialog = await sheet('투표 삭제');
+    expect(dialog).toHaveTextContent('이 투표를 삭제할까요?');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: '투표 삭제' })).not.toBeInTheDocument());
+    expect(api.deleteCommunityPoll).not.toHaveBeenCalled();
+    expect(where()).toBe('/landlord/community/polls/poll-1');
+
+    await userEvent.click(remove);
+    dialog = await sheet('투표 삭제');
+    await userEvent.click(within(dialog).getByRole('button', { name: '삭제' }));
+    await waitFor(() => expect(where()).toBe('/landlord/community/polls'));
+    expect(api.deleteCommunityPoll.mock.calls[0][0]).toBe('poll-1');
+  });
+});
+
+describe('앱 커뮤니티: 화면 이동 때 맨 위로', () => {
   it('목록 → 글 상세는 화면 이동이라 맨 위로(웹 패널과 다르다), 앱 안 이동 기록으로 뒤로 가면 목록 위치 그대로', async () => {
     const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
     try {
