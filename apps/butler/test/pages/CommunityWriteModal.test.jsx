@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -438,8 +438,15 @@ describe('앱(isApp)은 전체 화면 쓰기 페이지 그대로', () => {
     expect(screen.queryByRole('complementary', { name: '등록 전 확인' })).not.toBeInTheDocument();
   });
 
-  it('앱 글쓰기 내용 칸 모양은 그대로(웹 팝업 바탕 · 포커스를 붙이지 않는다)', async () => {
+  it('앱 글쓰기 · 투표 만들기 여러 줄 칸은 앱의 다른 여러 줄 칸과 같은 바탕(흰 바탕 · 막히면 회색), 웹 팝업 포커스 고리는 없다', async () => {
     renderAt('/community/posts/new', appPage);
-    expect(await screen.findByRole('textbox', { name: /내용/ }, FIRST_RENDER)).not.toHaveClass('bg-surface');
+    const body = await screen.findByRole('textbox', { name: /내용/ }, FIRST_RENDER);
+    expect(body).toHaveClass('bg-surface', 'disabled:bg-surface-2', 'focus:border-accent');
+    expect(body).not.toHaveClass('focus:ring-1');
+    cleanup();
+    renderAt('/community/polls/new', appPage);
+    const description = await screen.findByRole('textbox', { name: /설명/ }, FIRST_RENDER);
+    expect(description).toHaveClass('bg-surface', 'disabled:bg-surface-2', 'focus:border-accent');
+    expect(description).not.toHaveClass('focus:ring-1');
   });
 });
