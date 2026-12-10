@@ -1,7 +1,7 @@
 import { useGetMarketPrices } from '../../hooks/useGetMarketPrices';
 import { usePostMarketPriceCollection } from '../../hooks/usePostMarketPriceCollection';
 import { partialCoverage, partialDealsEmptyText } from '../../utils/communityMarketCollecting';
-import { toSlashDate } from '../../utils/communityFormat';
+import { slashDate } from '../../../../shared/displayDate';
 import { formatWon } from '../../utils/communityMarketSummary';
 import { InfoParts } from '../CommunityLayout/InfoParts';
 import { BriefingCollectingNote } from './BriefingCollectingNote';
@@ -50,7 +50,7 @@ export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
               className="flex items-center justify-between gap-3 border-t border-line px-6 py-3"
             >
               <span className="font-num text-sub tabular-nums text-ink-2">
-                <InfoParts parts={[toSlashDate(deal.contractDate.slice(5)), `${Math.floor(deal.exclusiveArea)}㎡`, `${deal.floor}층`]} />
+                <InfoParts parts={[slashDate(deal.contractDate.slice(5)), `${Math.floor(deal.exclusiveArea)}㎡`, `${deal.floor}층`]} />
               </span>
               <span className="whitespace-nowrap font-num text-body font-medium tabular-nums text-ink">{formatWon(deal.price)}</span>
             </li>

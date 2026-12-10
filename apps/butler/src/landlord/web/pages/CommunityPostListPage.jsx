@@ -12,7 +12,7 @@ import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { AuthorName } from '../components/CommunityNickname/AuthorName';
-import { formatKstShortDateText, splitRegionName } from '../utils/communityFormat';
+import { formatKstShortDate, splitRegionName } from '../utils/communityFormat';
 
 // "전체"는 분류를 보내지 않는다(서버가 category 없이도 받는다).
 const CATEGORY_ALL = 'ALL';
@@ -132,7 +132,7 @@ export const CommunityPostListPage = ({ frame, building }) => {
                     <td className="max-w-0 px-4 py-3">
                       <AuthorName nickname={post.authorNickname} label={post.authorLabel} />
                     </td>
-                    <td className="px-4 py-3 font-num tabular-nums text-ink-3">{formatKstShortDateText(post.createdAt)}</td>
+                    <td className="px-4 py-3 font-num tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</td>
                   </tr>
                 ))}
               </tbody>

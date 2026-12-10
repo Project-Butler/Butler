@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { useCommunityDateText } from '../../hooks/useCommunityDateText';
+import { slashDate } from '../../../../shared/displayDate';
 import { COLLECT_FAILED_LAST_ATTEMPT_LABEL } from '../../utils/communityMarketCollecting';
 import { InfoParts } from '../CommunityLayout/InfoParts';
 
@@ -15,13 +15,12 @@ const Piece = ({ children }) => <span className="inline-block break-keep">{child
 // 일부 모음이면 "최근 13개월 중 8개월을 모았어요 · 매일 새벽 이어서 모아요"(숫자는 숫자 글꼴),
 // 받기 실패면 "매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026-11-25"(날짜는 숫자 글꼴), 아직 시도 전이면 설명 그대로
 export const CollectingDescription = ({ notice }) => {
-  const dateText = useCommunityDateText();
   const pieces = [
     notice.progressParts && <CollectedMonthsText parts={notice.progressParts} />,
     notice.description,
     notice.lastAttemptDate && (
       <>
-        {COLLECT_FAILED_LAST_ATTEMPT_LABEL} <span className="font-num tabular-nums">{dateText(notice.lastAttemptDate)}</span>
+        {COLLECT_FAILED_LAST_ATTEMPT_LABEL} <span className="font-num tabular-nums">{slashDate(notice.lastAttemptDate)}</span>
       </>
     ),
   ].filter(Boolean);

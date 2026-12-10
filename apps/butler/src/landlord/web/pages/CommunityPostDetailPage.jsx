@@ -15,7 +15,7 @@ import { LockedCard } from '../components/CommunityLayout/LockedCard';
 import { VerificationBadge } from '../components/CommunityLayout/VerificationBadge';
 import { AuthorName } from '../components/CommunityNickname/AuthorName';
 import { getBlockedMessage, getCategoryLabel } from '../utils/communityBoardLabels';
-import { formatKstDateTimeText } from '../utils/communityFormat';
+import { formatKstDateTime } from '../utils/communityFormat';
 
 const MAX_COMMENT_LENGTH = 1000; // CommunityComment.body VarChar(1000)
 
@@ -166,7 +166,7 @@ export const CommunityPostDetailPage = ({ postId, frame, building, onBack, onEdi
                         <div className="mb-1 flex items-center gap-2.5">
                           <AuthorName nickname={comment.authorNickname} label={comment.authorLabel} />
                           <span className="flex-none whitespace-nowrap font-num text-sub font-medium tabular-nums text-ink-3">
-                            {formatKstDateTimeText(comment.createdAt)}
+                            {formatKstDateTime(comment.createdAt)}
                           </span>
                           {comment.isMine && (
                             <span className="ml-auto">
@@ -212,7 +212,7 @@ export const CommunityPostDetailPage = ({ postId, frame, building, onBack, onEdi
                 <VerificationBadge />
               </dd>
               <dt className="text-label text-ink-3">작성일</dt>
-              <dd className="font-num font-medium tabular-nums text-ink-2">{formatKstDateTimeText(data.createdAt)}</dd>
+              <dd className="font-num font-medium tabular-nums text-ink-2">{formatKstDateTime(data.createdAt)}</dd>
               {!data.locked && (
                 <>
                   <dt className="text-label text-ink-3">댓글</dt>

@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react';
-import { formatKstDateText } from '../../utils/communityFormat';
+import { formatKstDate } from '../../utils/communityFormat';
 import { InfoParts } from '../CommunityLayout/InfoParts';
 import { StatusDot } from '../CommunityLayout/StatusDot';
 
@@ -15,7 +15,7 @@ export const NewsListItem = ({ item, isComplex = false }) => (
           {item.title}
         </h3>
         <span className="block text-sub text-ink-3">
-          <InfoParts parts={[item.publisher, <span key="date" className="font-num font-medium tabular-nums">{formatKstDateText(item.publishedAt)}</span>]} />
+          <InfoParts parts={[item.publisher, <span key="date" className="font-num font-medium tabular-nums">{formatKstDate(item.publishedAt)}</span>]} />
         </span>
       </span>
       <ExternalLink size={16} strokeWidth={2} aria-hidden="true" className="mt-0.5 flex-none text-ink-3" />

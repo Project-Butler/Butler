@@ -2,7 +2,7 @@ import { ExternalLink } from 'lucide-react';
 import { useGetCommunityComplexNewsList } from '../../hooks/useGetCommunityComplexNewsList';
 import { useGetCommunityNewsList } from '../../hooks/useGetCommunityNewsList';
 import { useGetCommunityNewsSidoList } from '../../hooks/useGetCommunityNewsSidoList';
-import { formatKstShortDateText } from '../../utils/communityFormat';
+import { formatKstShortDate } from '../../utils/communityFormat';
 import { InfoParts } from '../CommunityLayout/InfoParts';
 import { StatusDot } from '../CommunityLayout/StatusDot';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
@@ -64,7 +64,7 @@ export const BriefingNews = ({ building, sigunguName, onMore, className = '' }) 
               <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">{item.title}</span>
               <span className="flex-none whitespace-nowrap text-sub text-ink-3">
                 <InfoParts
-                  parts={[item.publisher, <span key="date" className="font-num tabular-nums">{formatKstShortDateText(item.publishedAt)}</span>]}
+                  parts={[item.publisher, <span key="date" className="font-num tabular-nums">{formatKstShortDate(item.publishedAt)}</span>]}
                   className="flex-nowrap"
                 />
               </span>

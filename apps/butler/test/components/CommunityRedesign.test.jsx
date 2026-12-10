@@ -84,7 +84,7 @@ describe('건물 바꾸기 줄', () => {
 });
 
 describe('웹 · 앱이 같이 쓰는 조각의 날짜 · 구분', () => {
-  it('출처 줄: 웹은 간격 + 슬래시 날짜, 앱은 " · " + 하이픈 그대로', () => {
+  it('출처 줄: 웹은 간격, 앱은 " · " 로 잇고 날짜는 둘 다 슬래시', () => {
     const { container, rerender } = render(<MarketSource source="국토교통부 실거래가" asOf="2026-11-17" />);
     expect(container.querySelector('p')).toHaveTextContent(/^출처: 국토교통부 실거래가 기준 2026\/11\/17$/);
     expect(container.querySelector('p').textContent).not.toContain('·');
@@ -93,6 +93,6 @@ describe('웹 · 앱이 같이 쓰는 조각의 날짜 · 구분', () => {
         <MarketSource source="국토교통부 실거래가" asOf="2026-11-17" />
       </CommunitySurfaceProvider>,
     );
-    expect(container.querySelector('p')).toHaveTextContent(/^출처: 국토교통부 실거래가 · 기준 2026-11-17$/);
+    expect(container.querySelector('p')).toHaveTextContent(/^출처: 국토교통부 실거래가 · 기준 2026\/11\/17$/);
   });
 });

@@ -11,7 +11,7 @@ import { CommunityCard } from '../components/CommunityLayout/CommunityCard';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { InfoParts } from '../components/CommunityLayout/InfoParts';
-import { toSlashDate } from '../utils/communityFormat';
+import { slashDate } from '../../../shared/displayDate';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { CollectingDescription } from '../components/CommunityMarket/CollectingDescription';
 import { MarketSource } from '../components/CommunityMarket/MarketSource';
@@ -113,7 +113,7 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
       <div className="flex items-center justify-between gap-3">
         <span className="text-label font-semibold text-ink-2">{getDealTypeLabel(dealType)} 시세</span>
         {/* 계산에 쓴 마지막 달(지난달) */}
-        <span className="font-num text-sub font-medium tabular-nums text-ink-3">{toSlashDate(summary.endMonth)}</span>
+        <span className="font-num text-sub font-medium tabular-nums text-ink-3">{slashDate(summary.endMonth)}</span>
       </div>
       {/* 핵심 숫자는 accent */}
       {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
@@ -161,7 +161,7 @@ const DealTable = ({ deals, dealType }) => {
           {shown.map((deal) => (
             <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
               <td className="px-6 py-3">
-                <span className="block font-num tabular-nums text-ink">{toSlashDate(deal.contractDate)}</span>
+                <span className="block font-num tabular-nums text-ink">{slashDate(deal.contractDate)}</span>
                 <span className="block text-sub text-ink-3">
                   <InfoParts
                     parts={[

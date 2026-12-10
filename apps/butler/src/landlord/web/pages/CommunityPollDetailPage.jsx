@@ -14,7 +14,7 @@ import { ScopeChip } from '../components/CommunityPoll/ScopeChip';
 import { PollDisclaimer } from '../components/CommunityPoll/PollDisclaimer';
 import { PollResults } from '../components/CommunityPoll/PollResults';
 import { AuthorName } from '../components/CommunityNickname/AuthorName';
-import { formatKstDateTimeText } from '../utils/communityFormat';
+import { formatKstDateTime } from '../utils/communityFormat';
 import { InfoParts } from '../components/CommunityLayout/InfoParts';
 
 // 선택지 한 줄: 원형 라디오 + 문구, 고르면 accent-soft 바탕 + accent 테두리. 높이 48 이상(긴 선택지는 줄을 바꾼다)
@@ -170,7 +170,7 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
                 </p>
               )}
               <p className="text-sub text-ink-2">
-                <span className="font-num font-medium tabular-nums">{formatKstDateTimeText(data.closesAt)}</span> 마감
+                <span className="font-num font-medium tabular-nums">{formatKstDateTime(data.closesAt)}</span> 마감
               </p>
               <div className="border-t border-line pt-3">
                 <PollDisclaimer />

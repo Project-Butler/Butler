@@ -5,7 +5,7 @@ import { CommunityDialogFrame, useCommunityDialogSheet } from '../CommunityLayou
 import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { usePutCommunityProfile } from '../../hooks/usePutCommunityProfile';
 import { getErrorMessage } from '../../utils/getErrorMessage';
-import { formatKstDate, formatKstDateText } from '../../utils/communityFormat';
+import { formatKstDate } from '../../utils/communityFormat';
 import { InfoParts } from '../CommunityLayout/InfoParts';
 import { AuthorName } from './AuthorName';
 
@@ -59,8 +59,7 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
   const trimmed = value.trim();
   const current = profile?.nickname ?? null;
   // 바꾼 지 30일이 안 됐으면 서버가 다음 가능일을 준다 — 지금 닉네임은 그대로 두고 저장만 막는다
-  // 웹은 슬래시 날짜, 앱은 지금 그대로
-  const lockedUntil = current && profile?.nextChangeAt ? (isApp ? formatKstDate : formatKstDateText)(profile.nextChangeAt) : null;
+  const lockedUntil = current && profile?.nextChangeAt ? formatKstDate(profile.nextChangeAt) : null;
   const canSave = trimmed.length > 0 && trimmed !== current && !lockedUntil && !save.isPending;
 
   const submit = async (event) => {
