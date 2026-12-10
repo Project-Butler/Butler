@@ -7,7 +7,7 @@ import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 // 웹은 정보 조각을 span 으로 나눠 그린다(InfoParts) — 조각이 나뉜 글자를 가장 안쪽 요소의 전체 글자로 찾는다
 const partsText = (text) => (_, el) => el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
 
-// 투표권 = 범위 안 인증 호실 수(PC 명세 v3 6절): 참여 전 표 수 안내 · 참여 뒤 "참여함 · N표" · 결과 "참여 n명 · 총 m표".
+// 투표권 = 범위 안 인증 호실 수: 참여 전 표 수 안내 · 참여 뒤 "참여함 · N표" · 결과 "참여 n명 · 총 m표".
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),
   getCommunityPoll: vi.fn(),

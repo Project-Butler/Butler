@@ -9,7 +9,7 @@ import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNo
 import { BriefingSection } from './BriefingSection';
 
 export const BRIEFING_NEWS_SIZE = 5;
-// 우리 단지 기사는 먼저 최대 2건(PC 명세 v3 2.5절). 규칙 요약은 서버 newsRules.js 맨 아래 "화면에 보이기"
+// 우리 단지 기사는 먼저 최대 2건. 규칙 요약은 서버 newsRules.js 맨 아래 "화면에 보이기"
 export const BRIEFING_COMPLEX_NEWS_SIZE = 2;
 
 // 브리핑 — 최근 뉴스: 모두 5건. 우리 단지 기사를 먼저 최대 2건(줄 앞 "● 우리 단지"), 나머지를 뉴스 탭 "우리 지역" 규칙
@@ -59,7 +59,7 @@ export const BriefingNews = ({ building, sigunguName, onMore, className = '' }) 
               rel="noopener noreferrer"
               className="flex items-center gap-3 px-6 py-3 hover:bg-surface"
             >
-              {/* 목록 줄 안이라 칩 대신 점 + 글자(design.md §8) */}
+              {/* 목록 줄 안이라 칩 대신 점 + 글자 */}
               {item.isComplex && <StatusDot tone="accent">우리 단지</StatusDot>}
               <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">{item.title}</span>
               <span className="flex-none whitespace-nowrap text-sub text-ink-3">

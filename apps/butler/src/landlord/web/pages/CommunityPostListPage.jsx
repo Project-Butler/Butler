@@ -59,9 +59,9 @@ export const usePostListState = ({ frame, building }) => {
 // 게시판 목록 화면.
 // 법정동 단위 — 다른 단지 글이 섞여 보이는 것이 의도다. 분류·내 글 필터는 주소의 쿼리(?category=&mine=true)에 두어
 // 새로고침·뒤로가기에도 남는다. 목록은 "더 보기"로 이어 붙인다.
-// 배치(W-목록, 다른 웹 목록과 같게 — #427): 첫 줄 분류 칩(공용 FilterChip, 넘치면 가로 스크롤) · 내 글 · 오른쪽 끝 [글쓰기]
+// 배치(다른 웹 목록과 같게): 첫 줄 분류 칩(공용 FilterChip, 넘치면 가로 스크롤) · 내 글 · 오른쪽 끝 [글쓰기]
 // → 카드 없이 흰 바탕 위 표. 표 머리는 회색 띠 대신 유지보수 요청 목록과 같은 머리 줄: 왼쪽 "{법정동} 게시글 n건", 오른쪽은 칸 이름.
-// 분류는 줄 안이라 칩 대신 글자(design.md §8 — 줄 안 칩 금지). 줄 사이 line, hover surface-2.
+// 분류는 줄 안이라 칩 대신 글자(줄 안에는 색 칩을 두지 않는다). 줄 사이 line, hover surface-2.
 export const CommunityPostListPage = ({ frame, building }) => {
   const { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName, openPost, openWrite } = usePostListState({ frame, building });
 
@@ -90,7 +90,7 @@ export const CommunityPostListPage = ({ frame, building }) => {
           <div>
             <table className="w-full text-body">
               <thead>
-                {/* 머리 줄(유지보수 요청 목록 #426 과 같은 모양): 왼쪽 범위 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름 */}
+                {/* 머리 줄(유지보수 요청 목록과 같은 모양): 왼쪽 범위 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름 */}
                 <tr className="border-b border-line text-left">
                   <th colSpan={2} className="px-4 pb-2 pt-0 font-normal">
                     <span className="flex items-baseline gap-2">

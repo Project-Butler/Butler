@@ -1,4 +1,4 @@
-// 뉴스 공급자 — 구글 뉴스 RSS 검색 크롤링(팀 결정). 커뮤니티에서 외부를 부르는 곳은 이 파일 하나뿐이고
+// 뉴스 공급자 — 구글 뉴스 RSS 검색 크롤링. 커뮤니티에서 외부를 부르는 곳은 이 파일 하나뿐이고
 // 실거래가 등 다른 외부 API 는 부르지 않는다. 다른 사이트는 긁지 않는다. 다른 파일은 fetchNews() 모양만 안다.
 //
 //   fetchNews({ scope: 'SIGUNGU', sigunguQueryName: '송파', dongQueryNames: ['잠실'] }, { deadline }) → { articles, skippedQueries }

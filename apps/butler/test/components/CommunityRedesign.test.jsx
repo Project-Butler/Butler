@@ -7,7 +7,7 @@ import { CommunitySurfaceProvider } from '../../src/landlord/web/components/Comm
 import { VerificationBadge } from '../../src/landlord/web/components/CommunityLayout/VerificationBadge';
 import { PollCard } from '../../src/landlord/web/components/CommunityPoll/PollCard';
 
-// 12/1 디자인 개편(웹 B안 · 앱 C안, #331) — 커뮤니티 웹 · 앱이 같이 쓰는 조각의 모양 규칙(.claude/design.md §2-2 · §7 · §8)
+// 커뮤니티 웹 · 앱이 같이 쓰는 조각의 모양 규칙
 
 describe('인증 칩', () => {
   it('인증 완료는 남색(seal) + 체크 아이콘 — 초록이 아니다', () => {

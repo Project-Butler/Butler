@@ -10,11 +10,11 @@ import { NewsListItem } from '../components/CommunityNews/NewsListItem';
 import { splitRegionName } from '../utils/communityFormat';
 import { putComplexNewsFirst } from '../utils/communityNews';
 
-// 뉴스 화면. 모든 단지가 같은 모양 — "우리 지역" · "전국 정책" 두 칸(PC 명세 4절). 모바일의 하위 탭(우리 지역 / 전국 정책)을
+// 뉴스 화면. 모든 단지가 같은 모양 — "우리 지역" · "전국 정책" 두 칸. 모바일의 하위 탭(우리 지역 / 전국 정책)을
 // 없애고 나란히 둔다. 기사는 newsProvider.js(구글 뉴스 RSS)가 모아 제목 낱말로 거른 것(규칙은 서버 newsRules.js).
 // 수집 주기 문구는 두지 않는다 — cron 일정이 등록되면 넣는다.
 //
-// 두 칸은 흰 바탕 위 회색 카드(W-콘텐츠, 12/1 결정 D7) — 머리 제목 18/700 + 보조 14 ink-3, 기사 줄마다 위쪽 1px line.
+// 두 칸은 흰 바탕 위 회색 카드 — 머리 제목 18/700 + 보조 14 ink-3, 기사 줄마다 위쪽 1px line.
 //
 // 왼쪽 "우리 지역": 맨 위에 우리 단지 기사(단지 이름이 제목에 들어간 기사) 최신순 최대 3건, 줄마다 "● 우리 단지"(점 + 글자).
 // 그 아래 시·군·구 묶음(더 보기 누적) — 위에 올린 기사와 원문 주소가 같은 기사는 뺀다. 단지 기사가 없거나 못 불러오면
@@ -23,7 +23,7 @@ import { putComplexNewsFirst } from '../utils/communityNews';
 
 // 우리 지역 맨 위에 올리는 우리 단지 기사 수 — 단지 기사가 많은 재건축 단지에서도 동네 기사가 밀려나지 않게
 const LOCAL_COMPLEX_NEWS_SIZE = 3;
-// 웹에서 칸마다 처음 보이는(그리고 "더 보기"마다 붙는) 기사 수 — 20건씩이면 두 칸이 화면 세 장 넘게 길어졌다(12/10 점검, #433). 앱은 기본(20) 그대로
+// 웹에서 칸마다 처음 보이는(그리고 "더 보기"마다 붙는) 기사 수 — 20건씩이면 두 칸이 화면 세 장 넘게 길어진다. 앱은 기본(20) 그대로
 const WEB_NEWS_PAGE_SIZE = 10;
 
 const NewsList = ({ items, label }) => (

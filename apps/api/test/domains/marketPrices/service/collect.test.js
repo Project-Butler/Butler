@@ -95,7 +95,7 @@ describe('수집 할 일 고르기', () => {
 
 describe('수집 순서 — 대기 작업(사용자가 시세 화면을 연 곳)이 있는 시군구 먼저 (#267)', () => {
   const label = (t) => `${t.sigunguCode} ${t.yearMonth} ${t.kind} ${t.reason}`;
-  // 11/27 배포 노원구 모양: 11350 은 8개월 모음(다시 모으기 대상) · 5개월은 이틀 전 실패(30), 11710 · 26350 은 한 번도 안 함
+  // 배포에서 본 노원구 모양: 11350 은 8개월 모음(다시 모으기 대상) · 5개월은 이틀 전 실패(30), 11710 · 26350 은 한 번도 안 함
   const nowonCollections = () => {
     const rows = [];
     months.forEach((month, index) => {
@@ -111,7 +111,7 @@ describe('수집 순서 — 대기 작업(사용자가 시세 화면을 연 곳)
 
   test('대기 작업 있는 구의 채우기가 맨 앞 → 나머지 채우기 → 다시 모으기, 같은 묶음 안은 오래전에 시도한 것부터', () => {
     const tasks = plan(['11350']);
-    // 대기 작업이 없으면 한 번도 안 한 11710 · 26350 (시도 시각 0)이 이틀 전 실패한 11350 보다 앞이다 — 그래서 11/27 새벽에 차례가 안 왔다
+    // 대기 작업이 없으면 한 번도 안 한 11710 · 26350 (시도 시각 0)이 이틀 전 실패한 11350 보다 앞이다 — 그래서 노원구가 새벽 실행에서 차례를 못 받았다
     assert.equal(plan().findIndex((t) => t.sigunguCode === '11350' && t.reason === 'BACKFILL'), 52);
     const groups = tasks.map((t) => (t.waiting ? 'WAITING_BACKFILL' : t.reason));
     assert.deepEqual([...new Set(groups)], ['WAITING_BACKFILL', 'BACKFILL', 'REFRESH']);

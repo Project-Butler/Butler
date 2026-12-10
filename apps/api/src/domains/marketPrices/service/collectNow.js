@@ -1,5 +1,5 @@
-// 새 지역 바로 모으기(POST /api/v1/market-prices/complexes/:complexId/collect, 12/8) — 규칙 · 이유는 marketPriceRules.js "새 지역 바로 모으기".
-// **요청 경로에서 원천(국토부)을 부르는 유일한 곳**(CLAUDE.md 3절 5번 예외). 시세 조회(GET, service/prices.js)는 지금처럼 표만 읽는다.
+// 새 지역 바로 모으기(POST /api/v1/market-prices/complexes/:complexId/collect) — 규칙 · 이유는 marketPriceRules.js "새 지역 바로 모으기".
+// **요청 경로에서 원천(국토부)을 부르는 유일한 곳**. 시세 조회(GET, service/prices.js)는 지금처럼 표만 읽는다.
 // 한 번에:
 //   1. 자격 — 그 단지의 시군구에 활성 소유가 있는 회원만(아니면 403)
 //   2. 시도 기록 — 시군구 잠금 안에서 "보관 기간에 모은 달 없음 · 10분 안 시도 없음" 을 보고 작업(Job) 한 줄을 쓴다. 아니면 받지 않고 SKIPPED

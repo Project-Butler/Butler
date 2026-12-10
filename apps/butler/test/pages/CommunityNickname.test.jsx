@@ -215,7 +215,7 @@ describe('닉네임', () => {
 
     await userEvent.click(within(rows[0]).getByRole('button', { name: POST.title }));
     expect(await screen.findByRole('heading', { name: POST.title })).toBeInTheDocument();
-    // 작성자는 오른쪽 글 정보 카드에(#433 두 칸 상세)
+    // 작성자는 오른쪽 글 정보 카드에(두 칸 상세)
     const info = screen.getByRole('complementary', { name: '글 정보' });
     expect(within(info).getByText('송파 집주인')).toBeInTheDocument();
     expect(within(info).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();

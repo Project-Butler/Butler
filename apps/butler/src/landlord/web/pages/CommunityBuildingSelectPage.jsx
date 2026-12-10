@@ -8,7 +8,7 @@ import { EmptyState } from '../components/CommunityLayout/EmptyState';
 // - 등록한 호실이 0개: 머리 · 탭 줄 없이 빈 상태 + [호실 등록하기](A팀 호실 등록 화면). 인증 전 건물도 커뮤니티에 들어오므로
 //   "인증 건물 0개" 가 아니라 "등록 호실 0개" 가 기준이다. 남색은 권리자 인증에만 쓰므로 기본 버튼
 // - 주소로 직접 들어온 경우: 건물 카드 2열(웹 회색 · 앱 흰 카드, 미인증 · 만료 건물에는 배지) + 아래 묶음 안내 한 줄. 고르면 /community
-//   건물 그림(BuildingArt)은 넣지 않는다 — 이 목록 순서가 A팀 단지 목록 순서와 달라 같은 단지의 색이 화면마다 어긋날 수 있다(design.md §3-3)
+//   건물 그림(BuildingArt)은 넣지 않는다 — 이 목록 순서가 A팀 단지 목록 순서와 달라 같은 단지의 색이 화면마다 어긋날 수 있다
 export const CommunityBuildingSelectPage = ({ buildings, currentComplexId, onSelect, onRegister }) => {
   if (buildings.length === 0) {
     return (
@@ -25,7 +25,7 @@ export const CommunityBuildingSelectPage = ({ buildings, currentComplexId, onSel
   const unitTotal = buildings.reduce((sum, building) => sum + building.unitCount, 0);
   return (
     <div className="w-full space-y-6 pb-10">
-      {/* 상단 바가 "커뮤니티"라 큰 제목(PageHeader) 대신 섹션 제목 크기로(#404 · #433) */}
+      {/* 상단 바가 "커뮤니티"라 큰 제목(PageHeader) 대신 섹션 제목 크기로 */}
       <h1 className="text-section font-bold text-ink">건물 선택</h1>
       <nav aria-label="보유 건물" className="grid gap-4 lg:grid-cols-2">
         {buildings.map((building) => (

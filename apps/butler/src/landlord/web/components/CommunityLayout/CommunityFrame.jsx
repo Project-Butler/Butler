@@ -9,18 +9,18 @@ import { SectionTabs } from './SectionTabs';
 import { VerificationBadge } from './VerificationBadge';
 
 // 커뮤니티 PC 페이지 틀. LandlordLayout 안의 보통 PC 페이지라 상단 바(이동 경로 "커뮤니티") · 알림 종은 A팀 틀이 한다.
-// 다른 웹 화면(내 부동산 · 계약 · 유지보수 · 하우스 로그, #389 · #391 · #404 · #410 · #427)처럼 큰 제목 없이 첫 줄부터 내용이다(12/10 #433):
+// 다른 웹 화면(내 부동산 · 계약 · 유지보수 · 하우스 로그)처럼 큰 제목 없이 첫 줄부터 내용이다:
 //   첫 줄 = 왼쪽 건물 드롭다운(유지보수 · 하우스 로그의 "전체 호실" 자리) + 탭, 오른쪽 끝 닉네임 · 인증 상태. 줄 아래 line.
-//   큰 제목(건물명 h1) · 주소 줄 · 탭 아래 범위 줄("○○ 기준")은 두지 않는다 — 상단 바와 겹쳐 여백만 만들었다(12/5 교수님).
+//   큰 제목(건물명 h1) · 주소 줄 · 탭 아래 범위 줄("○○ 기준")은 두지 않는다 — 상단 바와 겹쳐 여백만 만든다.
 //   폭은 다른 웹 화면처럼 전체(w-full) — 1920 에서 오른쪽이 비지 않게.
-//   제목은 화면 읽기 프로그램용으로만 남긴다(sr-only h1 — 분쟁 화면 #404 와 같다).
+//   제목은 화면 읽기 프로그램용으로만 남긴다(sr-only h1 — 분쟁 화면과 같다).
 //
 // frame: CommunityPage 가 만든 { building, buildings, onSelectBuilding, preview, verify, nickname }
 //   nickname: 닉네임 대화상자(components/CommunityNickname/useNicknameGate) — 머리 오른쪽 닉네임 버튼이 열고, 대화상자는 이 틀이 그린다
 //   preview.reason: 이 동네 미리보기 상태(utils/communityPreview.js) · verify: 권리자 인증 화면으로(갈 호실을 모르면 없음)
 // section: 선택된 탭
 // blockedReason: 응답이 알려 준 보는 사람 자격(writeBlockedReason). 응답 전이면 미리보기 상태로 대신한다.
-// 인증 상태 배지는 미인증 · 인증 만료일 때만 — 인증을 마쳤으면 숨긴다(12/10 결정). 미리보기 중이면 머리 아래 인증 안내 한 줄(PreviewNotice).
+// 인증 상태 배지는 미인증 · 인증 만료일 때만 — 인증을 마쳤으면 숨긴다. 미리보기 중이면 머리 아래 인증 안내 한 줄(PreviewNotice).
 // onBack 이 있으면 하위 화면 — 머리 아래 작은 "← 목록으로"(분쟁 하위 화면의 "← 뒤로"와 같은 모양).
 // 내용 조각(글 카드 · 투표 카드 · 차트 …)은 이 틀과 떼어 둔다 — 앱 화면이 같은 조각을 쓴다.
 //

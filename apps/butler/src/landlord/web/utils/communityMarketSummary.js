@@ -1,23 +1,23 @@
-// 시세 화면 계산 — 시세 응답(api-contract "시세" 모양)에서 대표 숫자 · 증감률 · 차트 값을 뽑는다. 순수 함수.
+// 시세 화면 계산 — 시세 응답에서 대표 숫자 · 증감률 · 차트 값을 뽑는다. 순수 함수.
 // 데이터는 시세 API(국토교통부 실거래가, GET /market-prices/complexes/:complexId)의 응답이다.
 //
-// ┌ 면적대 칩 — 그 단지가 가진 면적대만(#274) ─────────────────────────────────────────────────────────────────────┐
+// ┌ 면적대 칩 — 그 단지가 가진 면적대만 ───────────────────────────────────────────────────────────────────────────┐
 // │ 규칙은 pickAreaBands 하나 — 웹 시세 · 웹 브리핑 · 앱 시세 · 앱 브리핑이 같이 쓴다(areaBandsOf(building))                  │
 // │ 보이는 칩   그 단지 실거래에 나온 구간(my-buildings dealAreas — 보관 13개월, 매매 · 전세 · 월세 합침) + 내 호실 구간(unitAreas) │
 // │ 정보 없음   dealAreas 가 비면(수집 전 · 연결 전 · 0건) 4개 모두 — 예전 그대로                                             │
 // │ 기본 선택   내 호실 구간(호실이 많은 쪽, 같으면 큰 쪽) → 없으면 60~85 가 보일 때 60–85 → 아니면 보이는 칩 중 첫째              │
 // │ 사라지면    고른 칩이 보이는 칩에서 빠지면(건물 목록을 다시 받아서) 기본 선택으로(resolveAreaBand)                           │
 // │ 하나만     칩 대신 글자 "전용 60㎡ 이하"(singleAreaBandText) — 고를 것이 없는 칩 묶음은 누를 수 있는 조작처럼 보인다           │
-// │ 왜: 그 단지에 없는 크기의 칩을 누르면 "… 거래가 없습니다" 가 나와 거래가 뜸한 것처럼 읽혔다(11/28 중계그린 — 60㎡ 이하만).  │
+// │ 왜: 그 단지에 없는 크기의 칩을 누르면 "… 거래가 없습니다" 가 나와 거래가 뜸한 것처럼 읽혔다.                               │
 // │     유형을 합쳐 세는 것은 거래 유형을 바꿔도 칩이 바뀌지 않게. 구간 경계는 여기(AREA_BANDS) 한 곳 — 서버는 면적만 준다       │
 // │ 평형 여럿   고른 구간 안 평형(전용면적 정수 내림, dealAreas 만 — 내 호실 면적은 넣지 않음)이 둘 이상이면 대표 숫자 설명 줄   │
-// │ (#341)     바로 아래 "이 면적대에는 전용 35 · 59㎡가 함께 있어요"(areaMixNoteParts). 대표 숫자가 없으면(빈 상태 · 모으는 중)  │
+// │            바로 아래 "이 면적대에는 전용 35 · 59㎡가 함께 있어요"(areaMixNoteParts). 대표 숫자가 없으면(빈 상태 · 모으는 중)  │
 // │            붙이지 않는다. 평균에 무엇이 들어갔는지는 말하지 않는다 — dealAreas 는 13개월 · 모든 유형이라 3개월 매매와 다를 수 │
-// │            있다. 왜: 구간 평균이 평형을 섞는다(파크리오 60㎡ 이하 = 35㎡ 14.28억 + 59㎡ 26.92억 → 19.02억, 12/2 로컬).       │
-// │            실제 평형 드롭다운은 하지 않기로 했다(12/2) — 이 한 줄로 대신                                               │
+// │            있다. 왜: 구간 평균이 평형을 섞는다(파크리오 60㎡ 이하 = 35㎡ 14.28억 + 59㎡ 26.92억 → 19.02억).                  │
+// │            평형 드롭다운은 두지 않는다 — 이 한 줄로 대신                                                               │
 // └──────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 //
-// ┌ 일부만 모았을 때(#267 2차) ─────────────────────────────────────────────────────────────────────────────┐
+// ┌ 일부만 모았을 때 ───────────────────────────────────────────────────────────────────────────────────────┐
 // │ 원칙: 모은 달의 사실(거래 · 월별 평균)은 다 보이고, 빠진 달이 들어가면 틀리는 숫자만 조건이 맞을 때 보인다          │
 // │ 못 모은 달 = monthly 에서 collected 가 false 인 달(일부 모음 응답에만 있다 — READY 는 칸이 없고 모두 모은 달)          │
 // │ 최근 3개월 평균   그 3개월(지난달까지)이 모두 모은 달일 때만. 아니면 큰 숫자 없이 "최근 3개월 평균은 모으는 중"      │
@@ -36,7 +36,7 @@ export const DEAL_TYPES = [
 ];
 export const getDealTypeLabel = (dealType) => DEAL_TYPES.find((type) => type.value === dealType)?.label ?? dealType;
 
-// 전용면적 구간(칩 문구). 면적이 경계값이면 아래 구간(60㎡ 는 "60㎡ 이하") — 내 호실 표시용. areaMin · areaMax 는 규격 쿼리 값.
+// 전용면적 구간(칩 문구). 면적이 경계값이면 아래 구간(60㎡ 는 "60㎡ 이하") — 내 호실 표시용. areaMin · areaMax 는 시세 API 쿼리 값.
 // 서버도 같은 경계로 거른다(areaMin < 전용면적 ≤ areaMax, 시세 규칙 파일 areaRange) — 한 거래는 한 칸에만 나온다.
 export const AREA_BANDS = [
   { key: 'le60', label: '60㎡ 이하', areaMax: 60, contains: (area) => area <= 60 },
@@ -83,7 +83,7 @@ export const bandUnitTypes = (dealAreas = [], band) =>
   [...new Set(dealAreas.filter((area) => band.contains(area)).map((area) => Math.floor(area)))].sort((a, b) => a - b);
 
 // 대표 숫자 설명 줄 아래 한 줄의 조각 — 평형이 둘 이상이면 ['이 면적대에는 전용 ', 35, ' · ', 59, '㎡가 '], 아니면 null.
-// 화면은 뒤에 AREA_MIX_TAIL("함께 있어요")을 줄바꿈 없는 한 덩어리로 붙인다 — 좁은 폭에서 "있어요"만 다음 줄로 떨어지지 않게(12/2 앱 360).
+// 화면은 뒤에 AREA_MIX_TAIL("함께 있어요")을 줄바꿈 없는 한 덩어리로 붙인다 — 좁은 폭에서 "있어요"만 다음 줄로 떨어지지 않게(앱 360 폭).
 // 숫자 목록은 필요하면 꺾인다. 숫자 조각은 화면이 숫자 글꼴로 감싼다(CollectedMonthsText). 웹 시세 · 웹 브리핑 · 앱 시세 · 앱 브리핑이 같은 함수 · 같은 문구
 export const AREA_MIX_TAIL = '함께 있어요';
 export const areaMixNoteParts = (building, band) => {
@@ -111,7 +111,7 @@ const shiftMonth = (yearMonth, delta) => {
 
 // ===== 이번 달 빼기 =====
 // 왜: 실거래 신고 기한이 계약 후 30일이라 이번 달(한국 날짜)은 거래가 반쪽만 들어와 있다 — 차트 · 큰 숫자 · 증감은 지난달까지로 계산하고,
-// 이번 달 거래는 "최근 거래" 목록에만 보인다. 서버 응답(monthly)은 규격 기본 기간(이번 달 포함 12개월) 그대로 두고 화면에서 거른다
+// 이번 달 거래는 "최근 거래" 목록에만 보인다. 서버 응답(monthly)은 기본 기간(이번 달 포함 12개월) 그대로 두고 화면에서 거른다
 export const RECENT_MONTHS = 3;
 const kstYearMonth = (now) => new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 7);
 export const lastCompleteMonth = (now = new Date()) => shiftMonth(kstYearMonth(now), -1);
@@ -129,7 +129,7 @@ export const chartMonths = (coveredFromYearMonth, now = new Date(), count = 12) 
 };
 
 
-// ===== 모은 달인지(#267 2차) =====
+// ===== 모은 달인지 =====
 // 그 달을 모았는지 — monthly 에 collected false 로 있는 달만 못 모은 달(READY 는 칸이 없고, 거래 없는 달은 줄이 없다 → 모은 달)
 export const isCollectedMonth = (monthly, yearMonth) => monthly.find((row) => row.yearMonth === yearMonth)?.collected !== false;
 // endMonth 까지 거꾸로 count 개월이 모두 모은 달인지
@@ -196,7 +196,7 @@ export const recentSummary = ({ prices, jeonse = null, dealType, band, now = new
     const rent = average(prices, 'avgMonthlyRent');
     if (deposit !== null && rent !== null) headline = `보증금 ${formatWon(deposit)} / 월 ${formatWon(rent)}`;
   }
-  // captionParts: 같은 설명 줄의 조각 — 웹은 가운데 점 없이 간격으로 그린다(components/CommunityLayout/InfoParts, #433). 앱은 caption 그대로
+  // captionParts: 같은 설명 줄의 조각 — 웹은 가운데 점 없이 간격으로 그린다(components/CommunityLayout/InfoParts). 앱은 caption 그대로
   const captionParts = headline
     ? [`최근 ${RECENT_MONTHS}개월 평균`, band.label, ...extras]
     : [`최근 ${RECENT_MONTHS}개월 ${getDealTypeLabel(dealType)} 거래 없음`, band.label];

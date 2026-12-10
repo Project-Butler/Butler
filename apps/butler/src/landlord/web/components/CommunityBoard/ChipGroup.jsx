@@ -1,6 +1,6 @@
 // 하나만 고르는 알약 칩 줄 — 폼 안의 고르기(글쓰기 분류 · 투표 범위 · 신고 사유). 목록 위 거르기 칩은 공용 FilterChip 을 쓴다.
-// 모양은 공용 FilterChip 과 같게(design.md §7-8: 테두리 없는 알약 13/500, 고르면 초록 면 + 흰 글자, 꺼진 칩은 회색).
-// 공용 FilterChip 은 누를 때마다 켜고 끄는 aria-pressed 라, 값이 하나 꼭 정해지는 폼 칸은 radio 로 둔다 — 공용 요청 목록(계획서 8절 b)
+// 모양은 공용 FilterChip 과 같게(테두리 없는 알약 13/500, 고르면 초록 면 + 흰 글자, 꺼진 칩은 회색).
+// 공용 FilterChip 은 누를 때마다 켜고 끄는 aria-pressed 라, 값이 하나 꼭 정해지는 폼 칸은 radio 로 둔다
 export const ChipGroup = ({ label, options, value, onChange, disabled = false, wrap = false }) => (
   <div role="radiogroup" aria-label={label} className={`flex min-w-0 gap-1.5 ${wrap ? 'flex-wrap' : 'overflow-x-auto [scrollbar-width:none]'}`}>
     {options.map((option) => {

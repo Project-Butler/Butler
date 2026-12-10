@@ -156,7 +156,7 @@ describe('실거래가 받기', () => {
       [async () => respond('<html>bad gateway</html>', { status: 502 }), 'HTTP_502'],
       [async () => { throw new TypeError(`fetch failed for https://apis.data.go.kr/?serviceKey=${FAKE_KEY}`); }, 'NETWORK'],
       [async () => { throw timeoutError(); }, 'TIMEOUT'], // 헤더가 8초 안에 안 옴
-      [async () => bodyTimeout(), 'TIMEOUT'], // 본문이 8초 안에 안 끝남 — 11/18 에는 이것이 "23" 으로 새어 나갔다
+      [async () => bodyTimeout(), 'TIMEOUT'], // 본문이 8초 안에 안 끝남 — 전에는 이것이 "23" 으로 새어 나갔다
       [async () => respond('x'.repeat(MAX_RESPONSE_BYTES + 1)), 'TOO_LARGE'],
     ];
     for (const [fetchImpl, code] of cases) {

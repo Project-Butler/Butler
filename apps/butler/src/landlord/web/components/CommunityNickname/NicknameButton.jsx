@@ -4,7 +4,7 @@ import { UserRound } from 'lucide-react';
 export const nicknameButtonText = (nickname) => (nickname ? `닉네임 · ${nickname}` : '닉네임 정하기');
 
 // 웹 머리 줄 오른쪽 끝의 작은 글자 버튼: 사람 아이콘 + 내 닉네임, 없으면 "닉네임 정하기".
-// "닉네임 · {닉네임}" 처럼 가운데 점으로 잇지 않는다(12/8 "AI 특유의 점") — 무엇인지는 아이콘과 읽기 이름으로.
+// "닉네임 · {닉네임}" 처럼 가운데 점으로 잇지 않는다 — 무엇인지는 아이콘과 읽기 이름으로.
 export const NicknameButton = ({ nickname, onClick }) => (
   <button
     type="button"

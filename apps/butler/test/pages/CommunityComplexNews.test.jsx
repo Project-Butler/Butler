@@ -96,7 +96,7 @@ describe('우리 단지 뉴스', () => {
       expect.stringContaining('송파3 기사'),
       expect.stringContaining('송파4 기사'),
     ]);
-    // 머리 범위는 시·군·구만 — 단지 이름은 머리 줄 드롭다운에만(#433)
+    // 머리 범위는 시·군·구만 — 단지 이름은 머리 줄 드롭다운에만
     expect(card.querySelector('h2').nextElementSibling).toHaveTextContent(/^송파구$/);
     expect(api.getCommunityComplexNewsList).toHaveBeenCalledWith(expect.objectContaining({ complexId: BUILDING.complexId, size: 2 }));
   });
@@ -192,7 +192,7 @@ describe('우리 단지 뉴스', () => {
       expect.stringMatching(/^우리 단지단지1 기사/),
       ...[1, 2, 3, 4, 5, 6].map((i) => expect.stringMatching(new RegExp(`^송파${i} 기사`))),
     ]);
-    // 웹 뉴스 탭은 10건씩(#433 — 앱은 20건 그대로)
+    // 웹 뉴스 탭은 10건씩(앱은 20건 그대로)
     expect(api.getCommunityNewsList).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'SIGUNGU', page: 2, size: 10 }));
     expect(api.getCommunityComplexNewsList).toHaveBeenCalledTimes(1);
   });

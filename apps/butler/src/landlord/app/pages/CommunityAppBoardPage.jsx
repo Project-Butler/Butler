@@ -11,7 +11,7 @@ import { CommunityAppFrame } from '../components/CommunityApp/CommunityAppFrame'
 // 앱 게시판 — PC 게시판 목록(CommunityPostListPage)의 휴대폰 배치. 데이터 · 필터(주소 ?category=&mine=true) · 열기 · 글쓰기(닉네임 먼저)는
 // PC 와 같은 훅(usePostListState). 표 대신 목록 한 줄(제목 맨 위 · 분류 · 닉네임 · 날짜 · [댓글 수]), [글쓰기]는 떠 있는 버튼.
 // 빈 상태는 카드 안 한 줄(PC 빈 상태와 같은 두 문장).
-// 회색 바탕 위는 분류 칩 줄 · 내 글 토글뿐, 글을 쓸 수 없는 이유(막힘 문구)는 목록 카드 맨 위 한 줄(design.md §6-4 — 바탕 위에 글자를 두지 않는다)
+// 회색 바탕 위는 분류 칩 줄 · 내 글 토글뿐, 글을 쓸 수 없는 이유(막힘 문구)는 목록 카드 맨 위 한 줄(바탕 위에 글자를 두지 않는다)
 export const CommunityAppBoardPage = ({ frame, building }) => {
   const { category, mine, setFilter, list, posts, canWrite, blockedReason, dongName, openPost, openWrite } = usePostListState({ frame, building });
 

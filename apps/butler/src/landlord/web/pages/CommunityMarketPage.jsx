@@ -32,11 +32,11 @@ import {
 import { collectingNotice, hasNoPartialDeals, partialCoverage, partialMarketEmptyText } from '../utils/communityMarketCollecting';
 
 // 시세 화면.
-// 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가, 연동 규격 2장 모양). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
+// 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
 // 거래 유형은 주소(?dealType=JEONSE|MONTHLY, 매매는 안 씀)에 두어 새로고침 · 건물 바꾸기에도 남고,
 // 면적대는 건물마다 기본 선택으로 다시 시작한다(건물마다 보이는 칩 · 내 면적대가 다르다 — 규칙은 utils/communityMarketSummary "면적대 칩").
-// 배치(W-콘텐츠): 도구 줄(거래 유형 | 면적대 — 둘 다 공용 FilterChip 칩, 12/10 #433 에서 세그먼트를 칩으로) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
-// (흰 바탕 위 회색 카드, 웹 홈과 같은 1.95 : 1 — grid-cols-home). 평형 드롭다운(B안)은 개편 뒤 별도 이슈(12/1 결정 D8).
+// 배치: 도구 줄(거래 유형 | 면적대 — 둘 다 공용 FilterChip 칩) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
+// (흰 바탕 위 회색 카드, 웹 홈과 같은 1.95 : 1 — grid-cols-home).
 
 // 한 거래의 금액 표기: 매매 가격 / 전세 보증금 / 월세 "보증금 1억 / 월 280만"
 export const formatDealAmount = (deal, dealType) => {
@@ -46,7 +46,7 @@ export const formatDealAmount = (deal, dealType) => {
 };
 export const AMOUNT_HEADER = { SALE: '금액', JEONSE: '보증금', MONTHLY: '보증금 / 월세' };
 
-// 면적대 칩 줄 — 공용 FilterChip(design.md §7-8: 고르면 초록 면 + 흰 글자, 넘치면 가로 스크롤). 하나는 늘 골라져 있다
+// 면적대 칩 줄 — 공용 FilterChip(고르면 초록 면 + 흰 글자, 넘치면 가로 스크롤). 하나는 늘 골라져 있다
 // (고른 칩을 다시 눌러도 그대로). 내 호실이 있는 면적대는 칩 앞 작은 점(고른 칩 위에서는 흰 점)
 const AreaChipGroup = ({ bands, owned, value, onChange }) => (
   <div role="group" aria-label="면적대" className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
@@ -85,8 +85,8 @@ const AreaChips = ({ bands, owned, value, onChange }) =>
 
 // 대표 숫자 카드: 최근 3개월 평균(지난달까지) + 증감률 + 무엇의 평균인지 한 줄 + 차트(지난달까지).
 // 이번 달은 신고가 덜 들어와 빼고, 이번 달 거래는 오른쪽 "최근 거래" 표에만 보인다(utils/communityMarketSummary "이번 달 빼기").
-// 매매는 디자인대로 전세 선과 전세 평균을 함께(전세 조회를 하나 더 한다), 전세 · 월세는 그 유형만.
-// 일부만 모았으면(#267 2차) 못 모은 달은 차트에서 비우고("수집 중" 띠 · 범례), 최근 3개월이 다 모이지 않았으면 큰 숫자 대신 "모으는 중"
+// 매매는 전세 선과 전세 평균을 함께(전세 조회를 하나 더 한다), 전세 · 월세는 그 유형만.
+// 일부만 모았으면 못 모은 달은 차트에서 비우고("수집 중" 띠 · 범례), 최근 3개월이 다 모이지 않았으면 큰 숫자 대신 "모으는 중"
 export const priceSeries = ({ prices, jeonse, dealType, months }) => {
   const series = [
     {
@@ -115,7 +115,7 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
         {/* 계산에 쓴 마지막 달(지난달) */}
         <span className="font-num text-sub font-medium tabular-nums text-ink-3">{toSlashDate(summary.endMonth)}</span>
       </div>
-      {/* 핵심 숫자는 accent(design.md §3-1 "큰 값") */}
+      {/* 핵심 숫자는 accent */}
       {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
       <div className="flex items-baseline gap-2">
         {/* 증감은 색이 아니라 ▲▼ 와 비교 대상으로(utils/communityMarketSummary formatChange) */}
@@ -124,7 +124,7 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
           <InfoParts parts={summary.captionParts} />
         </span>
       </div>
-      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341) — 대표 숫자가 있을 때만 */}
+      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄 — 대표 숫자가 있을 때만 */}
       {summary.headline && <AreaMixNote building={building} band={band} />}
       <div className="mt-4">
         <PriceChart months={months} series={series} />
@@ -140,7 +140,7 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
 };
 
 // 최근 거래(오른쪽 회색 카드). 머리 행은 회색 카드 위라 회색 띠 없이 글자(ink-3) + 아래 line, 줄 사이 line.
-// 처음에는 10줄 + [더 보기](받은 거래 — 서버 최대 20건 — 를 펼친다). 20줄이 왼쪽 차트 카드보다 훨씬 길게 내려가 좌우가 어긋났다(#433)
+// 처음에는 10줄 + [더 보기](받은 거래 — 서버 최대 20건 — 를 펼친다). 20줄이면 왼쪽 차트 카드보다 훨씬 길게 내려가 좌우가 어긋난다
 const DEALS_FIRST_SHOWN = 10;
 const DealTable = ({ deals, dealType }) => {
   const [expanded, setExpanded] = useState(false);
@@ -216,10 +216,10 @@ export const useMarketBodyState = ({ building, dealType }) => {
   const jeonse = useGetMarketPrices({ ...query, dealType: 'JEONSE', enabled: dealType === 'SALE' });
 
   const data = prices.data;
-  // 처음 보는 지역(하나도 못 모음)이면 그 자리에서 바로 모은다(12/8) — 모으는 동안 collectingNow, 끝나면 다시 조회
+  // 처음 보는 지역(하나도 못 모음)이면 그 자리에서 바로 모은다 — 모으는 동안 collectingNow, 끝나면 다시 조회
   const collectingNow = usePostMarketPriceCollection({ complexId: building.complexId, prices: data });
   const isCollecting = data?.collectionStatus === 'COLLECTING';
-  // 일부만 모았으면(#267 2차) 안내 대신 모은 달의 데이터를 보인다 — 안내(collecting)는 모은 달 데이터가 없을 때만
+  // 일부만 모았으면 안내 대신 모은 달의 데이터를 보인다 — 안내(collecting)는 모은 달 데이터가 없을 때만
   const partial = isCollecting ? partialCoverage(data) : null;
   const collecting = isCollecting && !partial ? collectingNotice(data, { collectingNow }) : null;
   // 빈 상태: 다 모았는데 거래 없음 / 일부 모음인데 모은 달에 거래 없음(범위를 밝힌 문구 — emptyTitle)
@@ -264,7 +264,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
       {prices.isPending && <LoadingStatus />}
       {prices.isError && <NoticeBox>{getErrorMessage(prices.error)}</NoticeBox>}
-      {/* 아직 모으지 못한 시군구(처음 보는 단지). 처음 열면 그 자리에서 바로 모으고(12/8 — "지금 실거래를 모으는 중이에요", 읽어 주게 status),
+      {/* 아직 모으지 못한 시군구(처음 보는 단지). 처음 열면 그 자리에서 바로 모으고("지금 실거래를 모으는 중이에요", 읽어 주게 status),
           다 못 채운 달은 정기 실행이 매일 새벽 채운다 — 빈 상태(거래 없음)와 다른 문구.
           일부 모음이면 "모으는 중 · 최근 13개월 중 n개월을 모았어요 · {다음 수집}에 이어서", 하나도 못 모았는데 받기가 실패한 달이 있으면
           "아직 못 불러옴 · {다음 수집}에 다시 시도 · 마지막 시도 날짜"(문구 · 이유는 utils/communityMarketCollecting) */}
@@ -278,7 +278,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
       {/* 출처 줄(활용신청서의 출처 표시). 모은 날(asOf)이 있을 때만 — 하나도 못 모았으면 없다. 차트 카드 바로 아래(스크롤 없이 보이게) */}
       {isEmpty && source}
 
-      {/* 다 모았거나(READY) 일부만 모았을 때(#267 2차 — 모은 달의 데이터, 틀릴 수 있는 숫자는 utils/communityMarketSummary 가 막는다) */}
+      {/* 다 모았거나(READY) 일부만 모았을 때(모은 달의 데이터, 틀릴 수 있는 숫자는 utils/communityMarketSummary 가 막는다) */}
       {showData && (
         <div className="grid items-start gap-7 lg:grid-cols-home">
           <div className="space-y-2">

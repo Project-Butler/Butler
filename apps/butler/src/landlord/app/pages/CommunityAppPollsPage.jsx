@@ -12,7 +12,7 @@ import { CommunityAppFrame } from '../components/CommunityApp/CommunityAppFrame'
 
 // 앱 투표 목록 — PC 투표 목록(CommunityPollListPage)의 휴대폰 배치. 데이터 · 필터(?scope=&status=) · 열기 · 만들기(닉네임 먼저)는
 // PC 와 같은 훅(usePollListState). PC 의 카드 두 칸 → 목록 한 줄(제목 맨 위 · 범위 · D-day · 참여 · 참여함), [투표 만들기]는 떠 있는 버튼.
-// 면책 문구는 늘 보인다 — 앱은 바탕 위에 글자를 두지 않아(design.md §6-4) 목록 카드 맨 위에 막힘 문구와 함께 둔다.
+// 면책 문구는 늘 보인다 — 앱은 바탕 위에 글자를 두지 않아 목록 카드 맨 위에 막힘 문구와 함께 둔다.
 export const CommunityAppPollsPage = ({ frame, building }) => {
   const { scope, status, setFilter, list, polls, dongName, canWrite, blockedReason, scopeOptions, openCreate, openPoll } = usePollListState({
     frame,

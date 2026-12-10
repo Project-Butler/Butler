@@ -41,7 +41,7 @@ const LocalNewsCard = ({ building, sigunguName }) => {
           <AppMoreButton list={list} />
           {sidoItems.length > 0 && (
             <section className="border-t border-line">
-              {/* 묶음 이름은 띠 없이 글자만(design.md §4-1 "월 구분 14/600 ink-2"와 같은 모양) */}
+              {/* 묶음 이름은 띠 없이 글자만(14/600 ink-2) */}
               <h3 className="px-4 pb-1 pt-3 text-body font-semibold text-ink-2">{meta.region.sidoLabel} 전체</h3>
               <NewsRows items={sidoItems} label={`${meta.region.sidoLabel} 전체 기사`} />
             </section>

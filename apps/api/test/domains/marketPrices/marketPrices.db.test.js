@@ -37,7 +37,7 @@ const tradeItems = TRADE_ITEMS.map(toNowon);
 const otherBuilding = toNowon(RENT_ITEMS[1]).replace('<roadnmbonbun>00345</roadnmbonbun>', '<roadnmbonbun>00347</roadnmbonbun>');
 const rentItems = [...RENT_ITEMS.map(toNowon), otherBuilding];
 const deal = (kind, xml) => normalizeItem(kind, parseRtmsXml(wrapResponse([xml])).items[0]);
-// COLLECTING 의 collectionProgress 에서 다음 수집 시각(12/8)을 떼어 본다 — 응답하는 순간의 시계로 계산하므로 칸 모양만 확인하고 나머지를 비교한다
+// COLLECTING 의 collectionProgress 에서 다음 수집 시각을 떼어 본다 — 응답하는 순간의 시계로 계산하므로 칸 모양만 확인하고 나머지를 비교한다
 const withoutNext = (progress) => {
   const { nextCollectionAt, ...rest } = progress;
   assert.match(nextCollectionAt, /^\d{4}-\d{2}-\d{2}T17:00:00\.000Z$/); // 한국 시간 02:00
@@ -69,7 +69,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
   let landlord;
   let tenant;
   let complexes;
-  // 수집 기준 시각 — 2026-10 이 이번 달 + 지난달(다시 모으기 대상, 12/8 전에는 최근 3개월) 안이도록 고정
+  // 수집 기준 시각 — 2026-10 이 이번 달 + 지난달(다시 모으기 대상) 안이도록 고정
   const NOW = Date.parse('2026-11-17T03:00:00Z');
 
   const api = (user, pathname) =>
@@ -207,7 +207,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
     const restore = async () => {
       for (const row of saved) await prisma.marketCollection.update({ where: { id: row.id }, data: { collectedAt: row.collectedAt, status: row.status, attemptedAt: row.attemptedAt, lastErrorCode: row.lastErrorCode } });
     };
-    // 응답은 모은 시계(NOW)와 같은 시계로 — 실제 시계로 부르면 달이 바뀐 뒤(12월부터) 보관 기간이 한 달 밀려 기대가 틀어졌다(12/8 바로잡음)
+    // 응답은 모은 시계(NOW)와 같은 시계로 — 실제 시계로 부르면 달이 바뀐 뒤(12월부터) 보관 기간이 한 달 밀려 기대가 틀어졌다
     const regionJeonse = () =>
       findRegionMarketPrices(tenant, DONG, { dealType: 'JEONSE', fromYearMonth: '2025-12', toYearMonth: '2026-11' }, { now: new Date(NOW) });
     const expectedAsOf = (excluded) => {
@@ -410,7 +410,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
     };
     const slept = [];
     const summary = await collectMarketPrices({ sigunguCodes: [SGG], fetchImpl, now: () => NOW + REFRESH_MIN_AGE_MS, sleep: async (ms) => slept.push(ms) });
-    assert.equal(summary.planned, 4); // 이번 달 + 지난달 × 2(12/8)
+    assert.equal(summary.planned, 4); // 이번 달 + 지난달 × 2
     assert.equal(summary.done, 3);
     assert.equal(summary.failed, 1);
     assert.match(summary.failures[0], /2026-10 TRADE TIMEOUT$/);
@@ -530,7 +530,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       process.env.DATA_GO_KR_SERVICE_KEY = 'TEST-ONLY-fake-key'; // 가짜 fetch 만 부른다
       try {
         const complex = await road17Complex();
-        // 느린 공급자: 한 번 부르는 데 30초(가짜라 8초에 끊기지 않는다), 한 묶음이 두 쪽(30초에는 요청 하나 몫이 남아 둘째 쪽도 부른다 — #272)
+        // 느린 공급자: 한 번 부르는 데 30초(가짜라 8초에 끊기지 않는다), 한 묶음이 두 쪽(30초에는 요청 하나 몫이 남아 둘째 쪽도 부른다)
         // → 첫 묶음만으로 60초 — 53초(45 + 8)를 넘긴다
         let clock = START;
         const fetchImpl = async () => {
@@ -817,7 +817,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
       assert.deepEqual(full.failures, [`${sgg} ${months[0]} TRADE 30`]);
       const failed = await regionPrices(dong, 'SALE');
       assert.equal(failed.data.collectionStatus, 'COLLECTING');
-      // 키 오류(30)라 키 모양이 붙는다(#233) — FAKE_KEY 그대로(20자, 공백 · 따옴표 · % 없음, 16진수 아님)
+      // 키 오류(30)라 키 모양이 붙는다 — FAKE_KEY 그대로(20자, 공백 · 따옴표 · % 없음, 16진수 아님)
       const noMark = { hadWhitespace: false, hadQuotes: false, hadPercent: false };
       assert.deepEqual(withoutNext(failed.data.collectionProgress), {
         requiredMonths: 13, collectedMonths: 12, failedMonths: 1, notTriedMonths: 0, lastAttemptedAt: await lastAttemptOf(sgg, 'TRADE'), lastFailedAt: await lastFailureOf(sgg, 'TRADE'), lastErrorCode: '30',
@@ -867,7 +867,7 @@ describe('시세(실거래가)', { skip: dbTestSkip }, () => {
         const { data, text } = await regionPrices(dong, dealType);
         assert.equal(data.collectionStatus, 'COLLECTING');
         const { lastAttemptedAt, lastFailedAt, ...counts } = withoutNext(data.collectionProgress);
-        // NO_KEY 라 키 모양이 붙는다 — 키가 없으니 길이 0 · 모두 false(#233)
+        // NO_KEY 라 키 모양이 붙는다 — 키가 없으니 길이 0 · 모두 false
         assert.deepEqual(counts, {
           requiredMonths: 13, collectedMonths: 0, failedMonths: 13, notTriedMonths: 0, lastErrorCode: 'NO_KEY',
           keyShape: { rawLength: 0, cleanedLength: 0, hadWhitespace: false, hadQuotes: false, hadPercent: false, cleanedIsHex: false },

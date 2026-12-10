@@ -12,7 +12,7 @@ import { AuthorName } from './AuthorName';
 const MAX_NICKNAME_LENGTH = 12; // 서버 nicknameRules.js NICKNAME_MAX_LENGTH
 const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-// 닉네임 정하기 대화상자(PC 명세 10절). 신고 대화상자와 같은 틀 — 어두운 덮개 + 가운데 카드(max-w-md),
+// 닉네임 정하기 대화상자. 신고 대화상자와 같은 틀 — 어두운 덮개 + 가운데 카드(max-w-md),
 // Esc · 바깥 클릭으로 닫기, 포커스 가둠(열면 입력 칸, 닫으면 열기 전 자리로).
 // 덮개 · 창은 CommunityDialogFrame(웹은 가운데 카드 — document.body 에 portal, 앱은 아래 시트). 안의 문구는 웹 · 앱 같다.
 // 규칙(2~12자 · 한글 · 영문 · 숫자 · 금지 낱말 · 30일)은 서버가 본다 — 화면은 서버 오류 문구를 칸 아래 한 줄로 보여 준다.

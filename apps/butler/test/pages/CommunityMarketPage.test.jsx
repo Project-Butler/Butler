@@ -39,7 +39,7 @@ const BUILDING = {
   verificationStatus: 'VERIFIED',
   verifyPropertyId: null,
 };
-// 시세 API 응답(연동 규격 2장 시세 모양, 금액은 원) — 숫자는 11/17 실제 수집한 신천동 거래 규모로 지었다
+// 시세 API 응답(금액은 원) — 숫자는 실제 신천동 거래 규모로 지었다
 const ready = ({ dealType, areaMin = 60, areaMax = 85 }) => {
   const sale = dealType === 'SALE';
   const monthlyRent = dealType === 'MONTHLY';
@@ -58,7 +58,7 @@ const ready = ({ dealType, areaMin = 60, areaMax = 85 }) => {
 };
 const collecting = { ...ready({ dealType: 'SALE' }), coveredFromYearMonth: null, asOf: null, collectionStatus: 'COLLECTING', jobId: 'job-1', monthly: [], recentDeals: [] };
 // 모으기 진행(서버가 COLLECTING 에만 준다) — 처음 모으는 중(실패 없음) · 받기 실패(UTC 11/24 17:00 = 한국 11/25 02:00 마지막 시도)
-// 일부 모음(실패 없음 · 11/27 배포 노원구처럼 실패한 달도 있음)도 더함(#267)
+// 일부 모음(실패 없음 · 실패한 달도 있음)도 더함
 const progress = (values) => ({
   requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null, ...values,
 });
@@ -96,7 +96,7 @@ beforeEach(() => {
   api.getMyBuildings.mockResolvedValue([BUILDING]);
   api.getCommunityProfile.mockResolvedValue({ nickname: '석촌호수뷰', nextChangeAt: null, previewLabel: '파크리오 201동 임대인' });
   api.getComplexMarketPrices.mockImplementation(async (params) => ready(params));
-  // 하나도 못 모은 단지를 열면 바로 모으기(12/8)를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
+  // 하나도 못 모은 단지를 열면 바로 모으기를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
   api.postComplexMarketPriceCollection.mockResolvedValue({ sigunguCode: '11710', status: 'SKIPPED', reason: 'ALREADY_COLLECTING', planned: 0, done: 0, calls: 0, failedCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z', elapsedMs: 3 });
 });
 
@@ -418,7 +418,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
   });
 });
 
-// #274 — 칩 = 그 단지 실거래 구간(my-buildings dealAreas) + 내 호실 구간, 정보 없으면 4개, 하나면 글자. 면적은 로컬 실제 단지의 전용면적
+// 칩 = 그 단지 실거래 구간(my-buildings dealAreas) + 내 호실 구간, 정보 없으면 4개, 하나면 글자. 면적은 실제 단지의 전용면적
 describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
@@ -426,7 +426,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, ...building }]);
     return renderMarket();
   };
-  // 웹 면적대 칩은 공용 FilterChip(눌림 버튼) 줄 — 12/1 개편(D4)에서 radio 칩에서 바뀌었다. 확인하는 것(보이는 칩 · 고른 칩)은 그대로
+  // 웹 면적대 칩은 공용 FilterChip(눌림 버튼) 줄
   const areaGroup = () => screen.findByRole('group', { name: '면적대' }, FIRST_RENDER);
   const chipTexts = (group) => within(group).getAllByRole('button').map((chip) => chip.textContent);
   const checkedText = (group) => within(group).getByRole('button', { pressed: true }).textContent;
@@ -438,7 +438,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('60~85㎡');
     expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
-    // 칩 앞 점의 뜻은 도구 줄이 아니라 출처 줄 아래 범례로(#433)
+    // 칩 앞 점의 뜻은 도구 줄이 아니라 출처 줄 아래 범례로
     expect(await screen.findByText('내 호실이 있는 면적대')).toBeInTheDocument();
   });
 
@@ -508,8 +508,8 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   });
 });
 
-// #341 — 고른 면적대 안에 평형(전용면적 정수 내림, my-buildings dealAreas)이 둘 이상이면 대표 숫자 설명 줄 바로 아래 한 줄.
-// 평균에 무엇이 들어갔는지는 말하지 않는다. 면적은 로컬 파크리오의 전용면적(12/2)
+// 고른 면적대 안에 평형(전용면적 정수 내림, my-buildings dealAreas)이 둘 이상이면 대표 숫자 설명 줄 바로 아래 한 줄.
+// 평균에 무엇이 들어갔는지는 말하지 않는다. 면적은 파크리오의 전용면적
 describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const NOTE = '이 면적대에는 전용 35, 59㎡가 함께 있어요';
@@ -659,9 +659,9 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
   });
 });
 
-// 12/8 2차 — 바로 모으기가 끝나면 시세뿐 아니라 내 건물 목록(my-buildings dealAreas)도 다시 받는다. 면적대 칩(하나면 글자) · 섞인 평형 안내(#341)가
-// dealAreas 로 정해져서, 시세만 다시 받으면 수집 전의 "거래 정보 없음 → 칩 4개 · 안내 없음" 이 새로고침 전까지 남았다(12/8 노원구 중계그린 캡처).
-// 면적은 12/8 로컬 중계그린 거래의 평형(전용 39 · 44 · 49 · 59㎡ — 모두 60㎡ 이하)
+// 바로 모으기가 끝나면 시세뿐 아니라 내 건물 목록(my-buildings dealAreas)도 다시 받는다. 면적대 칩(하나면 글자) · 섞인 평형 안내가
+// dealAreas 로 정해져서, 시세만 다시 받으면 수집 전의 "거래 정보 없음 → 칩 4개 · 안내 없음" 이 새로고침 전까지 남는다.
+// 면적은 중계그린 거래의 평형(전용 39 · 44 · 49 · 59㎡ — 모두 60㎡ 이하)
 describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (12/8 2차)', () => {
   const NEXT = '2026-12-08T17:00:00.000Z';
   const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39];

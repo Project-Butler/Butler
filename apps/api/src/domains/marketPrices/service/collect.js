@@ -1,15 +1,15 @@
-// 실거래가 수집(정기 실행 GET /api/cron/market-prices) — 시세 계획서 5절. 규칙 값은 marketPriceRules.js.
+// 실거래가 수집(정기 실행 GET /api/cron/market-prices). 규칙 값은 marketPriceRules.js.
 // 한 번 실행에서(우선순위 순): ① 처음 보는 묶음(한 번도 못 모은 달)의 13개월 채우기 — 대기 작업(사용자가 시세 화면을 연 곳)이 있는 시군구 먼저
-// ② 이번 달 + 지난달 다시 모으기(12/8 — 전에는 최근 3개월). 대기 작업 구를 앞에 세우는 것은 시간 한도의 절반까지(규칙 파일 "모으는 순서").
+// ② 이번 달 + 지난달 다시 모으기. 대기 작업 구를 앞에 세우는 것은 시간 한도의 절반까지(규칙 파일 "모으는 순서").
 // 묶음 = (시군구, 계약월, 매매/전월세). 묶음마다 그 행을 지우고 새로 넣는다(한 트랜잭션 — 해제된 거래가 빠지게). 트랜잭션 맨 앞에서 그 묶음 잠금을 잡는다
-// (12/8 — 새 지역 바로 모으기(service/collectNow.js)와 같은 묶음을 동시에 저장해도 두 벌이 남지 않게, 규칙 파일 "묶음 잠금").
-// 전에 모은 묶음은 받은 내용이 저장된 내용과 같으면 지우고 넣지 않고 "시도함 · 변경 없음" 만 적는다(12/8 — 규칙 파일 "내용 비교로 다시 쓰기 생략", unchanged).
+// (새 지역 바로 모으기(service/collectNow.js)와 같은 묶음을 동시에 저장해도 두 벌이 남지 않게, 규칙 파일 "묶음 잠금").
+// 전에 모은 묶음은 받은 내용이 저장된 내용과 같으면 지우고 넣지 않고 "시도함 · 변경 없음" 만 적는다(규칙 파일 "내용 비교로 다시 쓰기 생략", unchanged).
 // 시간이 모자라면 오래 안 시도한 묶음부터 하고 남은 것은 다음 번.
 // 저장된 거래 다시 잇기(원천을 다시 부르지 않고 나중에 등록된 단지 · 바뀐 규칙으로 잇기)는 실행을 시작하자마자 먼저(8초 상한) —
-// 수집은 시간 한도를 넘길 수 있어 끝에 두면 건너뛰어진다(#270). 끝의 다시 잇기는 시간이 남을 때만 하는 덤.
+// 수집은 시간 한도를 넘길 수 있어 끝에 두면 건너뛰어진다. 끝의 다시 잇기는 시간이 남을 때만 하는 덤.
 // 원천은 하나씩 부르고(CONCURRENCY), 시간 초과 · 23 은 실행 한도 안에서 한 번 더 부른다(rtmsProvider.fetchRtmsMonth).
-// 한 묶음의 둘째 쪽부터도 요청 하나 몫이 남았을 때만 부르고, 모자라면 그 묶음은 아무것도 쓰지 않고 미룬다(deferred — 실패 아님, #272).
-// 대기 작업은 그 시군구를 다 채운 묶음을 저장한 자리에서 끝낸다(실행이 끊겨도 PENDING 이 남지 않게, #272). 맨 끝의 끝내기는 덤.
+// 한 묶음의 둘째 쪽부터도 요청 하나 몫이 남았을 때만 부르고, 모자라면 그 묶음은 아무것도 쓰지 않고 미룬다(deferred — 실패 아님).
+// 대기 작업은 그 시군구를 다 채운 묶음을 저장한 자리에서 끝낸다(실행이 끊겨도 PENDING 이 남지 않게). 맨 끝의 끝내기는 덤.
 
 import { prisma } from '../../../platform/prismaClient.js';
 import { listAllOwnedLegalDongCodes } from '../../community/platformBridge.js';
@@ -102,7 +102,7 @@ export const createTaskQueue = (tasks, { now, waitingUntil }) => {
 };
 
 // 시군구 하나의 잇기 색인 — 그 시군구 단지(이름 포함) · 법정동 · 앞서 도로명 · 지번으로 이어진 거래의 aptSeq ·
-// 저장된 거래 이름(같은 법정동의 번호 단지 세기 — 도로명 키가 같고 지번이 다를 때 이름 확인, #270)
+// 저장된 거래 이름(같은 법정동의 번호 단지 세기 — 도로명 키가 같고 지번이 다를 때 이름 확인)
 export const loadLinkIndex = async (sigunguCode) => {
   const [complexes, regions, hints, dealNames] = await Promise.all([
     prisma.complex.findMany({
@@ -230,7 +230,7 @@ export const relinkSigungu = async (sigunguCode, index) => {
       relinked += result.count;
     }
   };
-  // aptName · legalDongCode 는 도로명 키가 같고 지번이 다를 때 이름 확인용(#270 — 수집할 때 잇기와 같은 판정)
+  // aptName · legalDongCode 는 도로명 키가 같고 지번이 다를 때 이름 확인용(수집할 때 잇기와 같은 판정)
   const select = { id: true, roadKey: true, lotKey: true, aptSeq: true, aptName: true, legalDongCode: true };
   if (roadKeys.length || lotKeys.length) {
     await apply(
@@ -250,7 +250,7 @@ export const rebuildSigunguLinks = async (sigunguCode) => {
   return { unlinked, relinked };
 };
 
-// ===== 다시 잇기 먼저(#270, 규칙 파일 RELINK_FIRST_BUDGET_MS) =====
+// ===== 다시 잇기 먼저(규칙 파일 RELINK_FIRST_BUDGET_MS) =====
 // 수집은 시간 한도를 넘길 수 있어 끝에 두면 건너뛰어진다. 다시 잇기는 DB 만 써서 가벼우니 실행을 시작하자마자 먼저 한다.
 
 // 다시 이을 시군구 순서(순수 함수) — 안 이어진 거래가 있는 시군구만, 대기 작업이 있는 시군구(사용자가 연 곳)부터, 그다음 나머지(대상 순서 그대로)
@@ -324,7 +324,7 @@ export const collectMarketPrices = async ({ fetchImpl, now = Date.now, budgetMs 
 
   // 보관 기간(months × 매매 · 전월세)을 다 채운 시군구
   const filledSigungus = (codes) => listFilledSigungus(codes, months);
-  // 대기 작업이 걸린 시군구는 묶음을 저장할 때마다 다 채웠는지 보고, 다 채웠으면 그 자리에서 대기 작업을 끝낸다(#272 — 끊겨도 PENDING 이 남지 않게)
+  // 대기 작업이 걸린 시군구는 묶음을 저장할 때마다 다 채웠는지 보고, 다 채웠으면 그 자리에서 대기 작업을 끝낸다(끊겨도 PENDING 이 남지 않게)
   const waitingOpen = new Set(pending.filter((code) => targets.includes(code)));
   const completeIfFilled = async (sigunguCode) => {
     if (!waitingOpen.has(sigunguCode) || (await filledSigungus([sigunguCode])).length === 0) return;

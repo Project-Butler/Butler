@@ -1,10 +1,10 @@
 import { ChevronRight } from 'lucide-react';
 import { CommunityCard } from '../CommunityLayout/CommunityCard';
 
-// 브리핑 섹션 한 칸 — 웹 회색 카드(design.md §7-2 · 웹 홈 오른쪽 카드와 같은 머리). 섹션마다 따로 불러오고 따로 비거나 실패한다.
+// 브리핑 섹션 한 칸 — 웹 회색 카드(웹 홈 오른쪽 카드와 같은 머리). 섹션마다 따로 불러오고 따로 비거나 실패한다.
 // 머리: 제목 18/700 + 바로 옆 범위(14 ink-3), 오른쪽 끝 "모두 보기 ›"(14/700 accent). 줄 목록은 카드 끝까지 닿고 줄마다 위쪽 1px line.
-// title: 섹션 이름 · scope: 범위(잠실동, 송파구 …) — 여러 개면 배열로 주면 가운데 점 없이 간격으로 나눈다(12/8 "AI 특유의 점")
-// onMore: 해당 탭으로 · aside: 머리 오른쪽에 더 둘 것. 단지 이름은 머리 줄 드롭다운에 있어 카드마다 다시 쓰지 않는다(#433)
+// title: 섹션 이름 · scope: 범위(잠실동, 송파구 …) — 여러 개면 배열로 주면 가운데 점 없이 간격으로 나눈다
+// onMore: 해당 탭으로 · aside: 머리 오른쪽에 더 둘 것. 단지 이름은 머리 줄 드롭다운에 있어 카드마다 다시 쓰지 않는다
 export const BriefingSection = ({ title, scope, onMore, aside, className = '', children }) => (
   <CommunityCard as="section" aria-label={title} className={`flex flex-col overflow-hidden ${className}`}>
     <div className="flex items-baseline gap-2 px-6 pb-3 pt-5">

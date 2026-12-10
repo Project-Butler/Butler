@@ -103,7 +103,7 @@ export const CommunityPollListPage = ({ frame, building }) => {
             )}
           </>
         ))}
-      {/* 면책 문구(상시) — 도구 줄 아래 한 줄을 차지하지 않게 목록 아래로(#410 · #413 "설명은 아래로") */}
+      {/* 면책 문구(상시) — 도구 줄 아래 한 줄을 차지하지 않게 목록 아래로 */}
       {list.isSuccess && <PollDisclaimer />}
     </CommunityFrame>
   );

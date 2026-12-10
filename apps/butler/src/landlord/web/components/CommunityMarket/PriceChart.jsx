@@ -1,12 +1,12 @@
 import { useCommunityDateText } from '../../hooks/useCommunityDateText';
-// 시세 추이 차트(시세 화면 디자인 모양 — 가는 가로선 + 꺾은선 + 점 + 축 글자). 색은 토큰 클래스로(design.md §7-6: 선 accent · 비교 선 ink-3 · 바닥선 dash).
+// 시세 추이 차트(가는 가로선 + 꺾은선 + 점 + 축 글자). 색은 토큰 클래스로(선 accent · 비교 선 ink-3 · 바닥선 dash).
 // 축 · 띠 글자는 글자 클래스 text-chip(12 — 차트 값 · 축), 숫자는 font-num tabular-nums.
 // series: [{ label, strokeClass, fillClass, values, missing? }] — values 는 months 와 같은 길이, 거래 없는 달 · 못 모은 달은 null.
 // missing(선택, 같은 길이)은 못 모은 달 true(일부 모음 — utils/communityMarketSummary chartSeries).
 // 거래가 있는 달에는 점, 이웃한 달끼리는 실선, 거래 없는 달을 건너 앞뒤 거래 달을 이을 때는 점선(빈 달에는 점을 찍지 않는다).
-// 못 모은 달은 선을 끊고 비운다 — 그 달을 건너는 점선도 긋지 않는다(거래 없는 달과 구분, #267 2차). 첫 줄(대표 유형)의 못 모은 달에는
+// 못 모은 달은 선을 끊고 비운다 — 그 달을 건너는 점선도 긋지 않는다(거래 없는 달과 구분). 첫 줄(대표 유형)의 못 모은 달에는
 // 흰 면 + 점선 테두리 띠와 "매매 수집 중" 글자(series[0].missingLabel — 띠가 글자보다 좁으면 글자 없이, 범례 MissingLegend 가 알린다).
-// 띠를 흰 면 + 점선(dash)으로 둔 것은 웹 회색 카드(surface-2) 위에서도, 앱 흰 카드(surface) 위에서도 보이게 하려고(12/1 개편 — 전에는 surface-2 면).
+// 띠를 흰 면 + 점선(dash)으로 둔 것은 웹 회색 카드(surface-2) 위에서도, 앱 흰 카드(surface) 위에서도 보이게 하려고.
 // 비교 선(둘째 줄부터)은 자기 missing 으로 끊기만 하고 띠를 따로 그리지 않는다 — 매매 띠 안을 지나는 전세 선은 모은 전세 데이터다.
 // 세로축: 눈금 2~3개(억 단위 — 월세 금액처럼 1억보다 작으면 만 단위)를 그래프 영역 바깥 왼쪽 여백에(선 · 점과 겹치지 않게).
 // 가로축: 마지막 달에서 거꾸로 3개월마다.
@@ -131,7 +131,7 @@ export const PriceChart = ({ months, series, width = 640, height = 240 }) => {
       {ticks.map((value) => (
         <line key={value} x1={left} y1={toY(value)} x2={right} y2={toY(value)} className="stroke-line" strokeWidth="1" />
       ))}
-      {/* 바닥선(design.md §7-6 "차트 바닥선 dash") */}
+      {/* 바닥선(dash) */}
       <line data-baseline x1={left} y1={bottom} x2={right} y2={bottom} className="stroke-dash" strokeWidth="1.5" />
       {[...series].reverse().map((line, lineIndex) => {
         const points = pointsOf(line.values);

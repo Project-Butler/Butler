@@ -6,6 +6,6 @@ export const POLL_STATUSES = [
   { value: 'CLOSED', label: '마감' },
 ];
 
-// 웹은 범위 칩과 같은 공용 FilterChip 칩(12/10 #433 — 테두리 상자 세그먼트를 쓰지 않는다, 12/1 D4 를 바꿈).
+// 웹은 범위 칩과 같은 공용 FilterChip 칩(테두리 상자 세그먼트를 쓰지 않는다).
 // 선택이 초록 면 하나로 같아져 옆 범위 칩과 고른 모양이 섞이지 않는다.
 export const StatusSegment = ({ value, onChange }) => <FilterChips label="투표 상태" options={POLL_STATUSES} value={value} onChange={onChange} />;

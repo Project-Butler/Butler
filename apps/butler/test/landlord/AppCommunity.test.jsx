@@ -1,5 +1,5 @@
 // 임대인 앱 커뮤니티(하단 탭 '커뮤니티'). 앱은 PC 커뮤니티의 모바일 버전 — 같은 문구 · 같은 데이터, 휴대폰에 맞는 배치(app/pages/CommunityApp*Page).
-// 실패 조건: 앱에서 /community 가 '준비 중' · 상단 바가 다른 탭과 다름(로고가 아님 — 12/1 개편 D6, 단지 이름은 흰 요약 카드) · PC 머리(건물 바꾸기 드롭다운) · 탭 줄 · "← 목록으로"가 앱에 남음 ·
+// 실패 조건: 앱에서 /community 가 '준비 중' · 상단 바가 다른 탭과 다름(로고가 아님 — 단지 이름은 흰 요약 카드) · PC 머리(건물 바꾸기 드롭다운) · 탭 줄 · "← 목록으로"가 앱에 남음 ·
 // 칩 줄 목록/주소가 PC 탭과 다름 · 하위 화면에 뒤로 가기 바가 없거나 주소로 바로 들어온 화면의 뒤로가 앱 밖으로 나감 · 미리보기 안내가 없음 ·
 // 마감 전 투표에 득표가 보임 · [글쓰기]가 떠 있지 않음 · 게시판이 표로 나옴 · 좁은 폭에서 목록 제목이 사라질 수 있는 배치(한 줄 말줄임 ·
 // 옆 칸과 폭 다툼 · 창 폭 클래스) · 건물 바꾸기 · 신고 · 닉네임이 가운데 대화상자로 뜨거나 문구가 PC 와 다름 ·
@@ -148,7 +148,7 @@ beforeEach(() => {
   api.getCommunityNewsList.mockResolvedValue(page([]));
   api.getCommunityComplexNewsList.mockResolvedValue(page([]));
   api.getComplexMarketPrices.mockResolvedValue(MARKET_COLLECTING);
-  // 하나도 못 모은 단지를 열면 바로 모으기(12/8)를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
+  // 하나도 못 모은 단지를 열면 바로 모으기를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
   api.postComplexMarketPriceCollection.mockResolvedValue({ sigunguCode: '11710', status: 'SKIPPED', reason: 'ALREADY_COLLECTING', planned: 0, done: 0, calls: 0, failedCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z', elapsedMs: 3 });
   api.getNotificationUnreadCount.mockResolvedValue({ count: 0 });
 });
@@ -160,7 +160,7 @@ describe('앱 커뮤니티: 들어오기 · 머리 · 칩 줄', () => {
     expect(await screen.findByRole('heading', { level: 1, name: /잠실한빛아파트/ }, FIRST_RENDER)).toBeInTheDocument();
     expect(where()).toBe('/landlord/community/briefing');
     expect(container.querySelector('[data-shell="landlord-app"]')).not.toBeNull();
-    // 홈형 상단 바(검색 · 알림 · 내 계정) — 뒤로 가기 없음, 왼쪽은 다른 탭 첫 화면과 같은 로고 · Butler(12/1 개편 D6).
+    // 홈형 상단 바(검색 · 알림 · 내 계정) — 뒤로 가기 없음, 왼쪽은 다른 탭 첫 화면과 같은 로고 · Butler.
     // 단지 이름(h1)은 상단 바가 아니라 내용 맨 위 흰 요약 카드에
     const banner = screen.getByRole('banner');
     expect(within(banner).getByRole('button', { name: '내 계정' })).toBeInTheDocument();
@@ -248,7 +248,7 @@ describe('앱 커뮤니티: 하위 화면 · 뒤로 가기', () => {
 });
 
 describe('앱 커뮤니티: PC 와 같은 상태 · 규칙', () => {
-  // 배지 문구는 12/1 개편에서 "인증 전" → "미인증"(design.md §2-2 화면 표기 — PC 와 같은 부품)
+  // 배지 문구는 "미인증"(PC 와 같은 부품)
   it('미인증(미리보기) — PC 와 같은 안내 한 줄 + [권리자 인증하기](앱의 권리자 인증 화면으로), 배지 "미인증"', async () => {
     api.getMyBuildings.mockResolvedValue([building({ verificationStatus: 'UNVERIFIED', verifyPropertyId: 'property-9' })]);
     renderAt('/landlord/community/briefing');
@@ -338,7 +338,7 @@ describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 �
     requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null, ...values,
   });
   const collecting = (values) => ({ ...MARKET_COLLECTING, collectionProgress: progress(values) });
-  // 11/27 배포 노원구 모양 — 8개월 모음 · 5개월은 키 교체 전 실패(30)
+  // 일부 모음 + 실패 — 8개월 모음 · 5개월은 실패(30)
   const PARTIAL = collecting({
     collectedMonths: 8, failedMonths: 5, notTriedMonths: 0, lastAttemptedAt: '2026-11-26T17:32:00.000Z', lastFailedAt: '2026-11-24T17:32:00.000Z', lastErrorCode: '30',
   });
@@ -843,8 +843,8 @@ describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데�
   });
 });
 
-// #274 — 앱도 PC 와 같은 규칙(같은 훅 useMarketBodyState · 같은 함수 pickAreaBands): 칩 = 그 단지 실거래 구간 + 내 호실 구간,
-// 정보 없으면 4개, 하나면 글자, 브리핑은 기본 선택 구간으로. 면적은 로컬 실제 단지의 전용면적
+// 앱도 PC 와 같은 규칙(같은 훅 useMarketBodyState · 같은 함수 pickAreaBands): 칩 = 그 단지 실거래 구간 + 내 호실 구간,
+// 정보 없으면 4개, 하나면 글자, 브리핑은 기본 선택 구간으로. 면적은 실제 단지의 전용면적
 describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 — PC 와 같은 규칙 (#274)', () => {
   const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
@@ -938,7 +938,7 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
   });
 });
 
-// #341 — 앱 시세 카드 · 앱 브리핑 시세 카드도 PC 와 같은 부품 · 같은 문구(앱 글자 크기 text-m-label — 13)
+// 앱 시세 카드 · 앱 브리핑 시세 카드도 PC 와 같은 부품 · 같은 문구(앱 글자 크기 text-m-label — 13)
 describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 와 같은 문구 (#341)', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const NOTE = '이 면적대에는 전용 35 · 59㎡가 함께 있어요';
@@ -1038,9 +1038,9 @@ describe('앱 커뮤니티: 새 지역 바로 모으기 · 다음 수집 시각(
   });
 });
 
-// 12/8 2차 — 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받는다(PC 와 같은 훅). 칩 4개 → 글자 "전용 60㎡ 이하", 섞인 평형 안내가 새로고침 없이
+// 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받는다(PC 와 같은 훅). 칩 4개 → 글자 "전용 60㎡ 이하", 섞인 평형 안내가 새로고침 없이
 describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안내도 새로 — PC 와 같은 훅 (12/8 2차)', () => {
-  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 12/8 로컬 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
+  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
   const NOTE = '이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요';
   const row = (yearMonth, dealCount, avgPrice) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
   const READY = {

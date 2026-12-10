@@ -2,7 +2,7 @@ import { Check } from 'lucide-react';
 import { VerificationBadge } from '../CommunityLayout/VerificationBadge';
 
 // 건물 선택 화면의 건물 한 줄(카드 한 장 = 줄 하나). 선택된 건물은 체크 + accent 글자 — 회색 카드 위라 바탕 색은 바꾸지 않는다
-// (초록 면은 버튼에만, design.md §8).
+// (초록 면은 버튼에만).
 // 임대인 인원 수(memberCount)는 이 화면에만 보인다(머리말에 두면 모수가 작을 때 "아무도 없다"가 늘 보이고 작성자가 추려질 수 있다).
 export const BuildingOption = ({ building, isSelected, onSelect }) => (
   <button

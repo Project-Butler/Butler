@@ -15,7 +15,7 @@ import { CommunityAppFrame } from '../components/CommunityApp/CommunityAppFrame'
 // 앱 시세 — PC 시세 화면(CommunityMarketPage)의 휴대폰 배치. 데이터 · 면적대 선택 · 상태(모으는 중 · 빈 상태) · 거래 유형 주소(?dealType=)는
 // PC 와 같은 훅(useMarketBodyState · useMarketDealType), 숫자 · 문구는 같은 계산(utils/communityMarketSummary).
 // PC 의 두 칸(차트 카드 | 최근 거래 표) → 한 줄씩: 대표 숫자 카드(맨 아래 출처 줄) → 최근 거래 목록. 표의 열 이름은 카드 둘째 줄에 같은 글자로.
-// 회색 바탕 위는 거래 유형 · 면적대 칩 줄(과 그 범례 "내 호실이 있는 면적대입니다")뿐이고, 숫자 · 출처 · 안내는 모두 흰 카드 안(design.md §6-4).
+// 회색 바탕 위는 거래 유형 · 면적대 칩 줄(과 그 범례 "내 호실이 있는 면적대입니다")뿐이고, 숫자 · 출처 · 안내는 모두 흰 카드 안.
 
 // 면적대 칩 — 그 단지가 가진 면적대만(bands, PC 와 같은 훅). 하나만 남으면 칩 대신 글자("전용 60㎡ 이하") — utils/communityMarketSummary "면적대 칩"
 const AreaChips = ({ bands, owned, value, onChange }) =>
@@ -32,7 +32,7 @@ const AreaChips = ({ bands, owned, value, onChange }) =>
   );
 
 // 대표 숫자 카드: "{유형} 시세" · 계산에 쓴 마지막 달 / 큰 숫자 / 증감 · 설명 / 차트(매매면 전세 선도) / 범례 — PC PriceCard 와 같은 내용
-// 일부만 모았을 때(#267 2차)도 PC 와 같다 — 차트 줄 · 못 모은 달은 priceSeries(PC 와 같은 함수), 큰 숫자 · 증감 조건은 recentSummary
+// 일부만 모았을 때도 PC 와 같다 — 차트 줄 · 못 모은 달은 priceSeries(PC 와 같은 함수), 큰 숫자 · 증감 조건은 recentSummary
 // footer: 카드 맨 아래 출처 줄 · "N개월 기준"(바탕 위에 두지 않는다)
 const SummaryCard = ({ building, prices, jeonse, dealType, band, footer }) => {
   const summary = recentSummary({ prices, jeonse, dealType, band });
@@ -44,13 +44,13 @@ const SummaryCard = ({ building, prices, jeonse, dealType, band, footer }) => {
         <span className="text-m-label font-semibold text-ink-2">{getDealTypeLabel(dealType)} 시세</span>
         <span className="font-num text-num-sub font-medium tabular-nums text-ink-3">{summary.endMonth}</span>
       </div>
-      {/* 핵심 숫자는 accent(design.md §4-1 큰 숫자 28 accent) */}
+      {/* 핵심 숫자는 28 accent */}
       {summary.headline && <p className="font-num text-num-kpi font-bold tabular-nums text-accent">{summary.headline}</p>}
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
         {summary.changeText && <span className="font-num text-num-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
         <span className="font-num text-m-sub tabular-nums text-ink-3">{summary.caption}</span>
       </p>
-      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341, PC 와 같은 부품 · 문구) — 대표 숫자가 있을 때만 */}
+      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(PC 와 같은 부품 · 문구) — 대표 숫자가 있을 때만 */}
       {summary.headline && <AreaMixNote building={building} band={band} className="text-m-label" />}
       <div className="pt-2">
         <PriceChart months={months} series={series} width={316} height={150} />
@@ -89,7 +89,7 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
         <div className="overflow-hidden rounded-panel bg-surface">
           {prices.isPending && <BriefingLoading className="px-4 py-3.5" />}
           {prices.isError && <AppNote tone="error">{getErrorMessage(prices.error)}</AppNote>}
-          {/* 하나도 못 모은 시군구(일부 모음이면 아래 데이터) — 바로 모으는 중(12/8) · 받기 실패 · 시도 전 PC 와 같은 문구(utils/communityMarketCollecting) */}
+          {/* 하나도 못 모은 시군구(일부 모음이면 아래 데이터) — 바로 모으는 중 · 받기 실패 · 시도 전 PC 와 같은 문구(utils/communityMarketCollecting) */}
           {collecting && (
             <AppNote>
               <span className="block font-semibold text-ink-2">{collecting.title}</span>

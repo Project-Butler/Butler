@@ -4,7 +4,7 @@ import { InfoParts } from '../CommunityLayout/InfoParts';
 import { StatusDot } from '../CommunityLayout/StatusDot';
 
 // 뉴스 화면의 기사 한 줄: 제목(두 줄까지) / 출처 · 날짜 + 바깥 링크 아이콘. 줄 전체가 링크라 누르면 원문을 새 창으로 연다.
-// 줄마다 위쪽 1px line(첫 줄도 — 카드 머리와 나눈다, design.md §5-3 목록 한 줄).
+// 줄마다 위쪽 1px line(첫 줄도 — 카드 머리와 나눈다).
 // isComplex: 우리 단지 기사면 제목 앞에 "● 우리 단지"(목록 줄이라 칩 대신 점 + 글자 — 브리핑 최근 뉴스와 같은 모양). 주지 않으면 지금 모습 그대로.
 export const NewsListItem = ({ item, isComplex = false }) => (
   <li className="border-t border-line">

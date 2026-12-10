@@ -1,5 +1,5 @@
 import { InfoParts } from '../CommunityLayout/InfoParts';
-// 마감된 투표의 결과(표 수 기준, 11/05 "보유 수로"): 위에 "참여 n명 · 총 m표", 선택지마다 "m표 · P%" + 막대.
+// 마감된 투표의 결과(표 수 기준): 위에 "참여 n명 · 총 m표", 선택지마다 "m표 · P%" + 막대.
 // 가장 많은 표는 진한 초록. 내가 고른 선택지에 "내 선택 · N표".
 export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null, myWeight = 0 }) => {
   const top = Math.max(...options.map((option) => option.weightTotal));

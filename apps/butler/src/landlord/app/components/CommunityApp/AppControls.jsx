@@ -3,12 +3,12 @@ import { Button } from '@butler/ui';
 // 앱 커뮤니티 조작 부품 — PC 부품(ChipGroup · FilterChip · SegmentedControl · MineToggle · 글쓰기 버튼 · 글자 버튼)과 같은 문구 · 같은 역할(role),
 // 휴대폰에서 누르기 좋게 누르는 영역 44px(min-h-11) · 앱 글자 크기(text-m-*)만 다르다. 창 폭에 따라 바뀌는 클래스(sm:/lg:)는 쓰지 않는다.
 
-// 앱 셸(공용 MobileShell main)의 좌우 여백 px-5(20)에 맞춘 값. 셸은 그대로 둔다(design.md §5-2 — 시안은 16이지만 셸 PR 에서 함께 옮긴다).
+// 앱 셸(공용 MobileShell main)의 좌우 여백 px-5(20)에 맞춘 값. 셸은 그대로 둔다.
 // 셸 여백이 바뀌면 이 두 줄만 고친다: SHELL_PAD_X = 셸과 같은 안쪽 여백, SHELL_BLEED_X = 칩 줄처럼 화면 끝까지 닿는 줄(바깥으로 빼고 안쪽을 다시 채움)
 export const SHELL_PAD_X = 'px-5';
 export const SHELL_BLEED_X = '-mx-5 px-5';
 
-// 앱 칩 한 개의 모양(design.md §7-8, 12/1 결정 D5 — 공용 FilterChip 은 앱에서 보이는 높이가 44라 자체 칩, 모양만 같게):
+// 앱 칩 한 개의 모양(공용 FilterChip 은 앱에서 보이는 높이가 44라 자체 칩, 모양만 같게):
 // 테두리 없는 알약 13/500, 보이는 높이 32(안쪽 span) · 누르는 영역 44(바깥 button), 비선택은 회색 바탕 위 흰 알약 · 선택은 초록 면 + 흰 글자
 export const appChipClass = (isActive) =>
   `flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-m-label font-medium transition-colors ${
