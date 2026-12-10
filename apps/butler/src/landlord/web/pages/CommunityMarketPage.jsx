@@ -1,6 +1,8 @@
 import { useState } from 'react';
+import { ChartLine, House } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { FilterChip, SegmentedControl } from '@butler/ui';
+import { Button, FilterChip } from '@butler/ui';
+import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetMarketPrices } from '../hooks/useGetMarketPrices';
 import { usePostMarketPriceCollection } from '../hooks/usePostMarketPriceCollection';
@@ -8,6 +10,8 @@ import { getErrorMessage } from '../utils/getErrorMessage';
 import { CommunityCard } from '../components/CommunityLayout/CommunityCard';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
+import { InfoParts } from '../components/CommunityLayout/InfoParts';
+import { slashDate } from '../../../shared/displayDate';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { CollectingDescription } from '../components/CommunityMarket/CollectingDescription';
 import { MarketSource } from '../components/CommunityMarket/MarketSource';
@@ -26,14 +30,13 @@ import {
   singleAreaBandText,
 } from '../utils/communityMarketSummary';
 import { collectingNotice, hasNoPartialDeals, partialCoverage, partialMarketEmptyText } from '../utils/communityMarketCollecting';
-import { slashDate } from '../../../shared/displayDate';
 
 // 시세 화면.
-// 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가, 연동 규격 2장 모양). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
+// 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
 // 거래 유형은 주소(?dealType=JEONSE|MONTHLY, 매매는 안 씀)에 두어 새로고침 · 건물 바꾸기에도 남고,
 // 면적대는 건물마다 기본 선택으로 다시 시작한다(건물마다 보이는 칩 · 내 면적대가 다르다 — 규칙은 utils/communityMarketSummary "면적대 칩").
-// 배치(W-콘텐츠): 도구 줄(거래 유형 = 공용 SegmentedControl · 면적대 = 공용 FilterChip) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
-// (흰 바탕 위 회색 카드, 웹 홈과 같은 1.95 : 1 — grid-cols-home). 평형 드롭다운(B안)은 개편 뒤 별도 이슈(12/1 결정 D8).
+// 배치: 도구 줄(거래 유형 | 면적대 — 둘 다 공용 FilterChip 칩) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
+// (흰 바탕 위 회색 카드, 웹 홈과 같은 1.95 : 1 — grid-cols-home).
 
 // 한 거래의 금액 표기: 매매 가격 / 전세 보증금 / 월세 "보증금 1억 / 월 280만"
 export const formatDealAmount = (deal, dealType) => {
@@ -43,17 +46,24 @@ export const formatDealAmount = (deal, dealType) => {
 };
 export const AMOUNT_HEADER = { SALE: '금액', JEONSE: '보증금', MONTHLY: '보증금 / 월세' };
 
-// 면적대 칩 줄 — 공용 FilterChip(design.md §7-8: 고르면 초록 면 + 흰 글자, 넘치면 가로 스크롤). 하나는 늘 골라져 있다
-// (고른 칩을 다시 눌러도 그대로). 내 호실이 있는 면적대는 칩 앞 작은 점(고른 칩 위에서는 흰 점)
+// 내 호실이 있는 면적대 표시 — 작은 집 아이콘. 색은 놓인 글자 색을 따른다(고른 칩 위에서는 흰색).
+// 아이콘은 읽지 않고, 화면 읽기용 글자 ", 내 호실"을 면적대 이름 뒤에 둔다
+const OwnedMark = () => <House size={14} strokeWidth={2} className="flex-none" aria-hidden="true" />;
+const OwnedLabel = () => <span className="sr-only">, 내 호실</span>;
+
+// 면적대 칩 줄 — 공용 FilterChip(고르면 초록 면 + 흰 글자, 넘치면 가로 스크롤). 하나는 늘 골라져 있다
+// (고른 칩을 다시 눌러도 그대로). 내 호실이 있는 면적대는 칩 앞에 집 아이콘
 const AreaChipGroup = ({ bands, owned, value, onChange }) => (
   <div role="group" aria-label="면적대" className="flex min-w-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
     {bands.map((band) => {
       const isActive = band.key === value;
+      const isOwned = owned.has(band.key);
       return (
         <FilterChip key={band.key} selected={isActive} onClick={() => onChange(band.key)}>
-          <span className="inline-flex items-center gap-1.5">
-            {owned.has(band.key) && <i aria-label="내 호실" className={`block h-1 w-1 rounded-full ${isActive ? 'bg-surface' : 'bg-accent'}`} />}
+          <span className="inline-flex items-center gap-1">
+            {isOwned && <OwnedMark />}
             {band.label}
+            {isOwned && <OwnedLabel />}
           </span>
         </FilterChip>
       );
@@ -61,18 +71,30 @@ const AreaChipGroup = ({ bands, owned, value, onChange }) => (
   </div>
 );
 
+// 면적 칩 앞 집 아이콘(내 호실이 있는 면적대)의 범례 — 출처 줄 아래 작은 글자
+const OwnedLegend = () => (
+  <p className="flex items-center gap-1 text-sub text-ink-3">
+    <OwnedMark />
+    내 호실이 있는 면적대
+  </p>
+);
+
 // 면적대 칩 — 그 단지가 가진 면적대만(bands). 하나만 남으면 칩 대신 글자("전용 60㎡ 이하") — utils/communityMarketSummary "면적대 칩"
 const AreaChips = ({ bands, owned, value, onChange }) =>
   bands.length === 1 ? (
-    <span className="flex min-h-9 flex-none items-center whitespace-nowrap text-label font-semibold text-ink-2">{singleAreaBandText(bands[0])}</span>
+    <span className="flex min-h-9 flex-none items-center gap-1 whitespace-nowrap text-label font-semibold text-ink-2">
+      {owned.has(bands[0].key) && <OwnedMark />}
+      {singleAreaBandText(bands[0])}
+      {owned.has(bands[0].key) && <OwnedLabel />}
+    </span>
   ) : (
     <AreaChipGroup bands={bands} owned={owned} value={value} onChange={onChange} />
   );
 
 // 대표 숫자 카드: 최근 3개월 평균(지난달까지) + 증감률 + 무엇의 평균인지 한 줄 + 차트(지난달까지).
 // 이번 달은 신고가 덜 들어와 빼고, 이번 달 거래는 오른쪽 "최근 거래" 표에만 보인다(utils/communityMarketSummary "이번 달 빼기").
-// 매매는 디자인대로 전세 선과 전세 평균을 함께(전세 조회를 하나 더 한다), 전세 · 월세는 그 유형만.
-// 일부만 모았으면(#267 2차) 못 모은 달은 차트에서 비우고("수집 중" 띠 · 범례), 최근 3개월이 다 모이지 않았으면 큰 숫자 대신 "모으는 중"
+// 매매는 전세 선과 전세 평균을 함께(전세 조회를 하나 더 한다), 전세 · 월세는 그 유형만.
+// 일부만 모았으면 못 모은 달은 차트에서 비우고("수집 중" 띠 · 범례), 최근 3개월이 다 모이지 않았으면 큰 숫자 대신 "모으는 중"
 export const priceSeries = ({ prices, jeonse, dealType, months }) => {
   const series = [
     {
@@ -101,14 +123,16 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
         {/* 계산에 쓴 마지막 달(지난달) */}
         <span className="font-num text-sub font-medium tabular-nums text-ink-3">{slashDate(summary.endMonth)}</span>
       </div>
-      {/* 핵심 숫자는 accent(design.md §3-1 "큰 값") */}
+      {/* 핵심 숫자는 accent */}
       {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
       <div className="flex items-baseline gap-2">
         {/* 증감은 색이 아니라 ▲▼ 와 비교 대상으로(utils/communityMarketSummary formatChange) */}
         {summary.changeText && <span className="font-num text-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
-        <span className="font-num text-sub leading-tight tabular-nums text-ink-3">{summary.caption}</span>
+        <span className="font-num text-sub leading-tight tabular-nums text-ink-3">
+          <InfoParts parts={summary.captionParts} />
+        </span>
       </div>
-      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341) — 대표 숫자가 있을 때만 */}
+      {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄 — 대표 숫자가 있을 때만 */}
       {summary.headline && <AreaMixNote building={building} band={band} />}
       <div className="mt-4">
         <PriceChart months={months} series={series} />
@@ -123,45 +147,66 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
   );
 };
 
-// 최근 거래(오른쪽 회색 카드). 머리 행은 회색 카드 위라 회색 띠 없이 글자(ink-3) + 아래 line, 줄 사이 line
-const DealTable = ({ deals, dealType }) => (
-  <CommunityCard className="overflow-hidden">
-    <div className="px-6 pb-3 pt-5">
-      <h2 className="text-section font-bold text-ink">최근 거래</h2>
-    </div>
-    <table className="w-full text-body">
-      <thead>
-        <tr className="border-b border-line text-left text-chip text-ink-3">
-          <th className="px-6 py-2 font-medium">날짜 · 전용 · 층</th>
-          <th className="px-6 py-2 text-right font-medium">{AMOUNT_HEADER[dealType]}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {deals.map((deal) => (
-          <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
-            <td className="px-6 py-3">
-              <span className="block font-num tabular-nums text-ink">{slashDate(deal.contractDate)}</span>
-              <span className="block text-sub text-ink-3">
-                전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡ ·{' '}
-                <span className="font-num tabular-nums">{deal.floor}</span>층
-              </span>
-            </td>
-            <td className="whitespace-nowrap px-6 py-3 text-right font-num font-medium tabular-nums text-ink">
-              {dealType === 'MONTHLY' ? (
-                <>
-                  <span className="block">보증금 {formatWon(deal.deposit)}</span>
-                  <span className="block">월 {formatWon(deal.monthlyRent)}</span>
-                </>
-              ) : (
-                formatDealAmount(deal, dealType)
-              )}
-            </td>
+// 최근 거래(오른쪽 회색 카드). 머리 행은 회색 카드 위라 회색 띠 없이 글자(ink-3) + 아래 line, 줄 사이 line.
+// 처음에는 10줄 + [더 보기](받은 거래 — 서버 최대 20건 — 를 펼친다). 20줄이면 왼쪽 차트 카드보다 훨씬 길게 내려가 좌우가 어긋난다
+const DEALS_FIRST_SHOWN = 10;
+const DealTable = ({ deals, dealType }) => {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? deals : deals.slice(0, DEALS_FIRST_SHOWN);
+  return (
+    <CommunityCard className="overflow-hidden">
+      <div className="px-6 pb-3 pt-5">
+        <h2 className="text-section font-bold text-ink">최근 거래</h2>
+      </div>
+      <table className="w-full text-body">
+        <thead>
+          <tr className="border-b border-line text-left text-chip text-ink-3">
+            <th className="px-6 py-2 font-medium">날짜, 전용, 층</th>
+            <th className="px-6 py-2 text-right font-medium">{AMOUNT_HEADER[dealType]}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </CommunityCard>
-);
+        </thead>
+        <tbody>
+          {shown.map((deal) => (
+            <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
+              <td className="px-6 py-3">
+                <span className="block font-num tabular-nums text-ink">{slashDate(deal.contractDate)}</span>
+                <span className="block text-sub text-ink-3">
+                  <InfoParts
+                    parts={[
+                      <>
+                        전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡
+                      </>,
+                      <>
+                        <span className="font-num tabular-nums">{deal.floor}</span>층
+                      </>,
+                    ]}
+                  />
+                </span>
+              </td>
+              <td className="whitespace-nowrap px-6 py-3 text-right font-num font-medium tabular-nums text-ink">
+                {dealType === 'MONTHLY' ? (
+                  <>
+                    <span className="block">보증금 {formatWon(deal.deposit)}</span>
+                    <span className="block">월 {formatWon(deal.monthlyRent)}</span>
+                  </>
+                ) : (
+                  formatDealAmount(deal, dealType)
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!expanded && deals.length > DEALS_FIRST_SHOWN && (
+        <div className="border-t border-line p-4 text-center">
+          <Button variant="secondary" onClick={() => setExpanded(true)}>
+            더 보기
+          </Button>
+        </div>
+      )}
+    </CommunityCard>
+  );
+};
 
 // 시세 화면의 데이터 · 면적대 선택 · 상태(모으는 중 · 빈 상태). 앱 시세(app CommunityAppMarketPage)도 같은 것을 쓴다.
 export const useMarketBodyState = ({ building, dealType }) => {
@@ -179,10 +224,10 @@ export const useMarketBodyState = ({ building, dealType }) => {
   const jeonse = useGetMarketPrices({ ...query, dealType: 'JEONSE', enabled: dealType === 'SALE' });
 
   const data = prices.data;
-  // 처음 보는 지역(하나도 못 모음)이면 그 자리에서 바로 모은다(12/8) — 모으는 동안 collectingNow, 끝나면 다시 조회
+  // 처음 보는 지역(하나도 못 모음)이면 그 자리에서 바로 모은다 — 모으는 동안 collectingNow, 끝나면 다시 조회
   const collectingNow = usePostMarketPriceCollection({ complexId: building.complexId, prices: data });
   const isCollecting = data?.collectionStatus === 'COLLECTING';
-  // 일부만 모았으면(#267 2차) 안내 대신 모은 달의 데이터를 보인다 — 안내(collecting)는 모은 달 데이터가 없을 때만
+  // 일부만 모았으면 안내 대신 모은 달의 데이터를 보인다 — 안내(collecting)는 모은 달 데이터가 없을 때만
   const partial = isCollecting ? partialCoverage(data) : null;
   const collecting = isCollecting && !partial ? collectingNotice(data, { collectingNow }) : null;
   // 빈 상태: 다 모았는데 거래 없음 / 일부 모음인데 모은 달에 거래 없음(범위를 밝힌 문구 — emptyTitle)
@@ -217,37 +262,41 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
   return (
     <>
-      {/* 도구 줄: 거래 유형 · 면적 칩(그 단지가 가진 면적대만, 하나면 글자) · 안내(넘치면 줄바꿈) */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <SegmentedControl ariaLabel="거래 유형" options={DEAL_TYPES} value={dealType} onChange={onDealTypeChange} className="w-56 flex-none" />
-        <AreaChips bands={bands} owned={owned} value={bandKey} onChange={setBandKey} />
-        {owned.size > 0 && <span className="text-sub text-ink-3">내 호실이 있는 면적대입니다</span>}
+      {/* 도구 줄: 거래 유형 칩 | 면적 칩(그 단지가 가진 면적대만, 하나면 글자). 칩 묶음 사이는 세로 선(게시판 "내 글"과 같은 모양) */}
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterChips label="거래 유형" options={DEAL_TYPES} value={dealType} onChange={onDealTypeChange} />
+        <div className="flex min-w-0 border-l border-line pl-3">
+          <AreaChips bands={bands} owned={owned} value={bandKey} onChange={setBandKey} />
+        </div>
       </div>
 
       {prices.isPending && <LoadingStatus />}
       {prices.isError && <NoticeBox>{getErrorMessage(prices.error)}</NoticeBox>}
-      {/* 아직 모으지 못한 시군구(처음 보는 단지). 처음 열면 그 자리에서 바로 모으고(12/8 — "지금 실거래를 모으는 중이에요", 읽어 주게 status),
+      {/* 아직 모으지 못한 시군구(처음 보는 단지). 처음 열면 그 자리에서 바로 모으고("지금 실거래를 모으는 중이에요", 읽어 주게 status),
           다 못 채운 달은 정기 실행이 매일 새벽 채운다 — 빈 상태(거래 없음)와 다른 문구.
           일부 모음이면 "모으는 중 · 최근 13개월 중 n개월을 모았어요 · {다음 수집}에 이어서", 하나도 못 모았는데 받기가 실패한 달이 있으면
           "아직 못 불러옴 · {다음 수집}에 다시 시도 · 마지막 시도 날짜"(문구 · 이유는 utils/communityMarketCollecting) */}
       {collecting && (
         <div role={collecting.kind === 'NOW' ? 'status' : undefined}>
-          <EmptyState title={collecting.title} description={<CollectingDescription notice={collecting} />} />
+          <EmptyState icon={ChartLine} title={collecting.title} description={<CollectingDescription notice={collecting} />} />
         </div>
       )}
       {/* 다 모았는데 거래 없음 / 일부 모음인데 모은 달에 거래 없음(범위를 밝힌 문구) */}
-      {isEmpty && <EmptyState title={emptyTitle} />}
+      {isEmpty && <EmptyState icon={ChartLine} title={emptyTitle} />}
       {/* 출처 줄(활용신청서의 출처 표시). 모은 날(asOf)이 있을 때만 — 하나도 못 모았으면 없다. 차트 카드 바로 아래(스크롤 없이 보이게) */}
       {isEmpty && source}
 
-      {/* 다 모았거나(READY) 일부만 모았을 때(#267 2차 — 모은 달의 데이터, 틀릴 수 있는 숫자는 utils/communityMarketSummary 가 막는다) */}
+      {/* 다 모았거나(READY) 일부만 모았을 때(모은 달의 데이터, 틀릴 수 있는 숫자는 utils/communityMarketSummary 가 막는다) */}
       {showData && (
         <div className="grid items-start gap-7 lg:grid-cols-home">
           <div className="space-y-2">
             <PriceCard building={building} prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} />
             {source}
+            {/* 면적 칩 앞 집 아이콘의 뜻 — 도구 줄에 한 줄을 두지 않고 출처 줄 아래 범례로 */}
+            {owned.size > 0 && <OwnedLegend />}
           </div>
-          <DealTable deals={data.recentDeals} dealType={dealType} />
+          {/* 거래 유형 · 면적대를 바꾸면 다시 10줄부터 */}
+          <DealTable key={`${dealType}-${bandKey}`} deals={data.recentDeals} dealType={dealType} />
         </div>
       )}
     </>
@@ -258,7 +307,7 @@ export const CommunityMarketPage = ({ frame, building }) => {
   const [dealType, setDealType] = useMarketDealType();
 
   return (
-    <CommunityFrame frame={frame} section="market" scopeText={`${building.name} 기준`}>
+    <CommunityFrame frame={frame} section="market">
       <MarketBody key={building.complexId} building={building} dealType={dealType} onDealTypeChange={setDealType} />
     </CommunityFrame>
   );

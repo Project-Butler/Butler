@@ -1,9 +1,9 @@
-// 국토교통부 실거래가 API 받기 · 읽기. **외부 호출은 이 파일에서만**(CLAUDE.md 3절 5번, 시세 계획서 1절).
+// 국토교통부 실거래가 API 받기 · 읽기. **외부 호출은 이 파일에서만**.
 // 요청 경로(사용자가 시세를 볼 때)에서는 부르지 않는다 — 정기 실행(cron)과 로컬 확인 도구만 부른다.
-// 예외 하나(12/8): 새 지역 바로 모으기(service/collectNow.js — 보관 기간에 모은 달이 없는 시군구, 시군구마다 10분에 한 번). 규칙 · 이유는 marketPriceRules.js
+// 예외 하나: 새 지역 바로 모으기(service/collectNow.js — 보관 기간에 모은 달이 없는 시군구, 시군구마다 10분에 한 번). 규칙 · 이유는 marketPriceRules.js
 // 키(DATA_GO_KR_SERVICE_KEY)는 정리한 뒤(normalizeServiceKey) 요청 주소에만 넣고, 주소 · 키를 오류 메시지 · 로그에 남기지 않는다.
 // 밖으로 내보내는 것은 키 모양(serviceKeyShape — 길이 · 참/거짓)뿐이다.
-// XML 은 라이브러리 없이 읽는다(뉴스 RSS 와 같은 방식). 칸 이름은 활용 가이드 PDF(docs-b/rtms/) 기준.
+// XML 은 라이브러리 없이 읽는다(뉴스 RSS 와 같은 방식). 칸 이름은 국토교통부 활용 가이드 기준.
 
 import {
   MANWON,
@@ -33,7 +33,7 @@ export class RtmsError extends Error {
   }
 }
 
-// 미룸(#272, 규칙 파일 NEXT_PAGE_NEEDS_MS) — 둘째 쪽부터 부르기 전에 요청 하나 몫이 안 남았을 때. 실패가 아니다(code 가 없다):
+// 미룸(규칙 파일 NEXT_PAGE_NEEDS_MS) — 둘째 쪽부터 부르기 전에 요청 하나 몫이 안 남았을 때. 실패가 아니다(code 가 없다):
 // 부르는 쪽(service/collect.js)은 이 묶음에 아무것도 쓰지 않고 다음 실행으로 넘긴다. fetchRtmsMonth 가 던질 때 calls 가 붙는다
 export class RtmsDeferred extends Error {
   constructor({ kind, sigunguCode, yearMonth } = {}) {
@@ -64,7 +64,7 @@ const tagText = (xml, tag) => {
 };
 
 // <item> 하나의 칸들. 칸 이름은 **소문자로** 모은다 — 매매는 roadNmSggCd, 전월세는 roadnmsggcd 처럼 같은 칸의
-// 대소문자가 달라서(가이드 2절), 소문자 하나로 읽으면 두 API 를 같은 코드로 읽는다. 빈 칸(" ")은 '' 이 된다
+// 대소문자가 달라서, 소문자 하나로 읽으면 두 API 를 같은 코드로 읽는다. 빈 칸(" ")은 '' 이 된다
 const readItemFields = (itemXml) => {
   const fields = {};
   for (const match of itemXml.matchAll(/<([A-Za-z][\w]*)>([\s\S]*?)<\/\1>/g)) fields[match[1].toLowerCase()] = readText(match[2]);
@@ -204,7 +204,7 @@ const buildRequestUrl = ({ key, kind, sigunguCode, yearMonth, pageNo, numOfRows 
 };
 
 // 받기 · 본문 읽기 오류 → RtmsError. 8초 신호가 끊은 것(헤더든 본문이든)은 TIMEOUT, 그 밖의 연결 오류는 NETWORK.
-// 오류 메시지에 주소가 섞일 수 있어 이름만 남긴다. 11/18: 본문 읽기는 이 처리 밖에 있어서, 본문을 읽다 난 시간 초과가
+// 오류 메시지에 주소가 섞일 수 있어 이름만 남긴다. 전에는 본문 읽기가 이 처리 밖에 있어서, 본문을 읽다 난 시간 초과가
 // 그대로 새어 나가 DOMException 의 옛 코드 "23" 으로 적혔다(원천 결과 코드처럼 보였다)
 const transportError = (error, where) => new RtmsError(error?.name === 'TimeoutError' ? 'TIMEOUT' : 'NETWORK', error?.name ?? 'Error', where);
 
@@ -257,7 +257,7 @@ const fetchPageWithRetry = async (params, { fetchImpl, sleep, now, deadline }) =
 // 한 묶음(시군구 · 계약월 · 종류) 전부. totalCount 를 넘을 때까지 다음 페이지. 거래로 바꿔 돌려준다(해제 표시 포함 — 거르는 것은 부르는 쪽).
 // calls = 원천을 실제로 부른 횟수(다시 시도 포함). 실패하면 그 수를 오류의 calls 에 붙여 던진다.
 // sleep · now · deadline 은 다시 시도 · 다음 쪽용(테스트가 바꾼다). deadline 이 없으면 시간 한도 없이 한 번 더 하고 끝까지 넘긴다.
-// 둘째 쪽부터는 요청 하나 몫(NEXT_PAGE_NEEDS_MS)이 남았을 때만 부르고, 모자라면 RtmsDeferred 를 던진다(#272 — 받은 쪽은 버린다).
+// 둘째 쪽부터는 요청 하나 몫(NEXT_PAGE_NEEDS_MS)이 남았을 때만 부르고, 모자라면 RtmsDeferred 를 던진다(받은 쪽은 버린다).
 // 첫 쪽은 보지 않는다 — 부르는 쪽이 묶음을 시작할 때 같은 조건으로 본다
 export const fetchRtmsMonth = async (
   { kind, sigunguCode, yearMonth },

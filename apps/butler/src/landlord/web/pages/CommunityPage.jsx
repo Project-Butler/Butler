@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetCommunityPost } from '../hooks/useGetCommunityPost';
+import { useCommunityScrollReset } from '../hooks/useCommunityScrollReset';
 import { useGetMyBuildings } from '../hooks/useGetMyBuildings';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
@@ -112,7 +113,7 @@ const PostEditRoute = ({ building, frame }) => {
   const goBack = useGoBack(`${COMMUNITY_PATH}/posts/${postId}`);
   if (!post.data) {
     return (
-      <CommunityFrame frame={frame} section="board" onBack={goBack} narrow>
+      <CommunityFrame frame={frame} section="board" onBack={goBack}>
         {post.isError ? <NoticeBox>{getErrorMessage(post.error)}</NoticeBox> : <LoadingStatus />}
       </CommunityFrame>
     );
@@ -139,6 +140,12 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
   // 닉네임 대화상자 — 머리 버튼 · 글쓰기 · 투표 만들기 · 댓글 등록이 같이 쓴다(frame.nickname). 미리보기 표기는 지금 고른 건물 기준
   const nickname = useNicknameGate(buildings ? pickCurrentBuilding(buildings, storedComplexId)?.complexId : undefined);
 
+  const current = buildings ? pickCurrentBuilding(buildings, storedComplexId) : null;
+  // 이동 · 건물 변경 때 맨 위로(규칙은 훅에). anchor 는 웹 ReadyGate 의 숨은 칸 안인지 보는 표식
+  const anchorRef = useRef(null);
+  useCommunityScrollReset({ anchorRef, buildingId: current?.complexId });
+  const anchor = <span ref={anchorRef} hidden />;
+
   const selectBuilding = (complexId) => {
     saveCurrentComplexId(complexId);
     setStoredComplexId(complexId);
@@ -146,19 +153,26 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
 
   if (isPending || isError) {
     return (
-      <div className="w-full max-w-6xl space-y-6 pb-10">
+      <div className="w-full space-y-6 pb-10">
+        {anchor}
         {isPending ? <LoadingStatus /> : <NoticeBox>{getErrorMessage(error)}</NoticeBox>}
       </div>
     );
   }
 
-  const current = pickCurrentBuilding(buildings, storedComplexId);
   // 커뮤니티 밖(A팀 화면)으로 나가는 곳만 onNavigate — 호실 등록 · 권리자 인증
   const register = onNavigate ? () => onNavigate('propertyRegister') : undefined;
   const selectProps = { buildings, current, onSelect: selectBuilding, onRegister: register };
 
   // 등록한 호실이 없으면(인증 전 건물도 목록에 들어온다) 어느 주소로 와도 건물 선택(빈 상태)을 보여 준다.
-  if (!current) return <BuildingSelectRoute {...selectProps} />;
+  if (!current) {
+    return (
+      <>
+        {anchor}
+        <BuildingSelectRoute {...selectProps} />
+      </>
+    );
+  }
 
   // frame: 화면마다 CommunityFrame(머리 · 탭 줄)에 넘기는 것. preview: 이 동네 미리보기 상태, verify: 권리자 인증 화면으로
   const preview = getRegionPreview(buildings, current);
@@ -167,21 +181,24 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
   const frame = { building: current, buildings, onSelectBuilding: selectBuilding, preview, verify, nickname };
   const props = { building: current, frame };
   return (
-    <Routes>
-      <Route index element={<Navigate to={DEFAULT_TAB_PATH} replace />} />
-      <Route path="buildings" element={<BuildingSelectRoute {...selectProps} />} />
-      <Route path="briefing" element={<Pages.briefing {...props} />} />
-      <Route path="market" element={<Pages.market {...props} />} />
-      <Route path="news" element={<Pages.news {...props} />} />
-      <Route path="board" element={<Pages.board {...props} />} />
-      <Route path="polls" element={<Pages.polls {...props} />} />
-      <Route path="polls/new" element={<PollNewRoute {...props} />} />
-      <Route path="polls/:pollId" element={<PollDetailRoute {...props} Page={Pages.pollDetail} />} />
-      <Route path="posts/new" element={<PostNewRoute {...props} />} />
-      <Route path="posts/:postId" element={<PostDetailRoute {...props} Page={Pages.postDetail} />} />
-      <Route path="posts/:postId/edit" element={<PostEditRoute {...props} />} />
-      <Route path="*" element={<Navigate to={DEFAULT_TAB_PATH} replace />} />
-    </Routes>
+    <>
+      {anchor}
+      <Routes>
+        <Route index element={<Navigate to={DEFAULT_TAB_PATH} replace />} />
+        <Route path="buildings" element={<BuildingSelectRoute {...selectProps} />} />
+        <Route path="briefing" element={<Pages.briefing {...props} />} />
+        <Route path="market" element={<Pages.market {...props} />} />
+        <Route path="news" element={<Pages.news {...props} />} />
+        <Route path="board" element={<Pages.board {...props} />} />
+        <Route path="polls" element={<Pages.polls {...props} />} />
+        <Route path="polls/new" element={<PollNewRoute {...props} />} />
+        <Route path="polls/:pollId" element={<PollDetailRoute {...props} Page={Pages.pollDetail} />} />
+        <Route path="posts/new" element={<PostNewRoute {...props} />} />
+        <Route path="posts/:postId" element={<PostDetailRoute {...props} Page={Pages.postDetail} />} />
+        <Route path="posts/:postId/edit" element={<PostEditRoute {...props} />} />
+        <Route path="*" element={<Navigate to={DEFAULT_TAB_PATH} replace />} />
+      </Routes>
+    </>
   );
 };
 

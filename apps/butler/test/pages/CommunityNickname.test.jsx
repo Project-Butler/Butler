@@ -5,6 +5,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 
+// 웹은 정보 조각을 span 으로 나눠 그린다(InfoParts) — 조각이 나뉜 글자를 가장 안쪽 요소의 전체 글자로 찾는다
+const partsText = (text) => (_, el) => el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
+
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),
   getCommunityProfile: vi.fn(),
@@ -103,13 +106,13 @@ beforeEach(() => {
 });
 
 describe('닉네임', () => {
-  it('머리: 없으면 "닉네임 정하기" → 대화상자(설명 · 미리보기 · 규칙) → 저장하면 "닉네임 · …"', async () => {
+  it('머리: 없으면 "닉네임 정하기" → 대화상자(설명 · 미리보기 · 규칙) → 저장하면 머리에 그 닉네임', async () => {
     api.putCommunityProfile.mockResolvedValue(WITH_NICKNAME);
     renderAt('/community/board');
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 정하기' }, FIRST_RENDER));
 
     expect(within(dialog()).getByText('글과 댓글에 닉네임 (단지명 동 임대인) 으로 보입니다')).toBeInTheDocument();
-    expect(within(dialog()).getByText('2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요')).toBeInTheDocument();
+    expect(within(dialog()).getByText(partsText('한글, 영문, 숫자로 2~12자 30일에 한 번 바꿀 수 있어요'))).toBeInTheDocument();
     // 미리보기 줄: 입력 전에는 "닉네임 (…)", 입력하면 그 값
     expect(within(dialog()).getByText(`(${LABEL})`)).toBeInTheDocument();
     expect(within(dialog()).getByText('닉네임', { selector: 'span' })).toBeInTheDocument();
@@ -120,7 +123,7 @@ describe('닉네임', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: '저장' }));
     expect(api.putCommunityProfile.mock.calls[0][0]).toEqual({ nickname: '삼전동 부자', complexId: 'complex-1' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' })).toBeInTheDocument();
   });
 
   it('오류는 칸 아래 한 줄(이미 쓰는 닉네임 409) — 고쳐 쓰면 사라진다', async () => {
@@ -140,7 +143,7 @@ describe('닉네임', () => {
   it('바꾼 지 30일이 안 됐으면 다음 바꿀 수 있는 날을 보여 주고 저장을 막는다', async () => {
     api.getCommunityProfile.mockResolvedValue({ ...WITH_NICKNAME, nextChangeAt: '2026-12-05T03:00:00.000Z' });
     renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' }, FIRST_RENDER));
     expect(within(dialog()).getByText('2026/12/05부터 바꿀 수 있어요')).toBeInTheDocument();
     const input = within(dialog()).getByLabelText('닉네임');
     expect(input).toHaveValue('삼전동 부자');
@@ -183,7 +186,7 @@ describe('닉네임', () => {
     expect(comment).toHaveValue('저도 궁금해요');
     expect(api.postCommunityComment).not.toHaveBeenCalled();
 
-    await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' });
+    await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' });
     await userEvent.click(screen.getByRole('button', { name: '등록' }));
     await waitFor(() => expect(api.postCommunityComment).toHaveBeenCalledTimes(1));
     expect(api.postCommunityComment.mock.calls[0][0]).toEqual({ postId: 'post-1', complexId: 'complex-1', body: '저도 궁금해요' });
@@ -212,9 +215,10 @@ describe('닉네임', () => {
 
     await userEvent.click(within(rows[0]).getByRole('button', { name: POST.title }));
     expect(await screen.findByRole('heading', { name: POST.title })).toBeInTheDocument();
-    const article = screen.getByRole('article');
-    expect(within(article).getByText('송파 집주인')).toBeInTheDocument();
-    expect(within(article).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();
+    // 작성자는 오른쪽 글 정보 카드에(두 칸 상세)
+    const info = screen.getByRole('complementary', { name: '글 정보' });
+    expect(within(info).getByText('송파 집주인')).toBeInTheDocument();
+    expect(within(info).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();
     const comments = screen.getByRole('region', { name: /댓글/ });
     expect(within(comments).getByText('잠실한빛아파트 101동 임대인')).toBeInTheDocument();
   });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { FINGERPRINT_FIELDS, FINGERPRINT_SELECT, dealsFingerprint } from '../../../src/domains/marketPrices/dealFingerprint.js';
 
-// 12/8 C — "이번에 쓸 행"(collect.js 가 만든 값)과 "저장된 행"(DB 에서 읽은 값)이 같은 내용이면 같은 지문
+// "이번에 쓸 행"(collect.js 가 만든 값)과 "저장된 행"(DB 에서 읽은 값)이 같은 내용이면 같은 지문
 const row = (values) => ({
   dealType: 'SALE',
   legalDongCode: '1135010600',

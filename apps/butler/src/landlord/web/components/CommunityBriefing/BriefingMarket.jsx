@@ -6,6 +6,7 @@ import { AreaMixNote } from '../CommunityMarket/AreaMixNote';
 import { MarketSource } from '../CommunityMarket/MarketSource';
 import { PartialBasis } from '../CommunityMarket/PartialBasis';
 import { MissingLegend, PriceChart } from '../CommunityMarket/PriceChart';
+import { InfoParts } from '../CommunityLayout/InfoParts';
 import { BriefingCollectingNote } from './BriefingCollectingNote';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
@@ -18,11 +19,11 @@ import { BriefingSection } from './BriefingSection';
 export const briefingMarketEmptyText = (band) => `${band.label}에는 최근 매매 거래가 없습니다`;
 
 // 데이터 · 계산(대표 숫자 · 차트 값) — 앱 브리핑 시세 카드도 같은 것을 쓴다.
-// state: 'COLLECTING'(하나도 못 모음 — 안내) · 'EMPTY'(거래 없음) · 'DATA'(다 모았거나 일부 모음 — 대표 숫자 · 차트). 일부 모음이면 partial 이 있다(#267 2차)
+// state: 'COLLECTING'(하나도 못 모음 — 안내) · 'EMPTY'(거래 없음) · 'DATA'(다 모았거나 일부 모음 — 대표 숫자 · 차트). 일부 모음이면 partial 이 있다
 export const useBriefingMarket = ({ building, band }) => {
   const prices = useGetMarketPrices({ complexId: building.complexId, dealType: 'SALE', areaMin: band.areaMin, areaMax: band.areaMax });
   const data = prices.data;
-  // 처음 보는 지역이면 그 자리에서 바로 모은다(12/8). 최근 거래 칸도 같은 훅 — 한 번만 부르고 둘 다 "지금 모으는 중"
+  // 처음 보는 지역이면 그 자리에서 바로 모은다. 최근 거래 칸도 같은 훅 — 한 번만 부르고 둘 다 "지금 모으는 중"
   const collectingNow = usePostMarketPriceCollection({ complexId: building.complexId, prices: data });
   const partial = data ? partialCoverage(data) : null;
   const summary = data ? recentSummary({ prices: data, dealType: 'SALE', band }) : null;
@@ -55,13 +56,15 @@ export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
     // 다 모았거나 일부 모음 — 일부 모음이면 큰 숫자 · 증감은 조건이 맞을 때만(recentSummary), 차트는 못 모은 달을 비우고, 맨 아래 "N개월 기준"
     body = (
       <div className="space-y-1 px-6 pb-5">
-        {/* 핵심 숫자는 accent(design.md §3-1 "큰 값") */}
+        {/* 핵심 숫자는 accent */}
         {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           {summary.changeText && <span className="font-num text-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
-          <span className="font-num text-sub leading-tight tabular-nums text-ink-3">{summary.caption}</span>
+          <span className="font-num text-sub leading-tight tabular-nums text-ink-3">
+            <InfoParts parts={summary.captionParts} />
+          </span>
         </div>
-        {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341) — 대표 숫자가 있을 때만 */}
+        {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄 — 대표 숫자가 있을 때만 */}
         {summary.headline && <AreaMixNote building={building} band={band} />}
         <div className="pt-2">
           <PriceChart months={months} height={160} series={series} />
@@ -76,7 +79,7 @@ export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
   return (
     <BriefingSection
       title="시세"
-      scope={`${building.name} · 매매 · ${band.label}`}
+      scope={['매매', band.label]}
       onMore={onMore}
       className={className}
     >

@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react';
 
-// 앱 커뮤니티 카드 한 장 — 회색 바탕(ground) 위 흰 카드 · 모서리 20 · 테두리 · 그림자 없음(design.md §7-2 앱 흰 카드, 공용 Card tone="app" 과 같은 모양 —
-// section · aria-label 이 필요해 같은 클래스를 쓴다, 공용 요청 목록 d).
+// 앱 커뮤니티 카드 한 장 — 회색 바탕(ground) 위 흰 카드 · 모서리 20 · 테두리 · 그림자 없음(공용 Card tone="app" 과 같은 모양 —
+// section · aria-label 이 필요해 같은 클래스를 쓴다).
 // 머리: 제목 18/700(줄어들지 않음) · 그 아래 범위(13 ink-3, 길면 줄을 바꾼다 — 자르지 않음) · 오른쪽 "모두 보기 ›"(14 ink-3 + slot 꺾쇠, 누르는 곳 44px).
 // 내용은 목록 한 줄(AppListRows) 또는 한 줄 안내(AppNote) — 카드 안에 카드를 넣지 않는다.
 // title · scope · onMore 의 문구와 "{제목} 모두 보기" 이름은 PC 브리핑 칸(BriefingSection)과 같다.

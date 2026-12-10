@@ -165,7 +165,7 @@ describe('인증 전 미리보기', () => {
     expect(screen.queryByRole('button', { name: '투표하기' })).not.toBeInTheDocument();
   });
 
-  // 배지 문구는 12/1 개편에서 "인증 전" → "미인증"(design.md §2-2 화면 표기)
+  // 배지 문구는 "미인증"
   it('게시판 목록: 머리 배지 "미인증" · 안내 줄 · 글쓰기 비활성과 이유', async () => {
     api.getMyBuildings.mockResolvedValue([UNVERIFIED]);
     api.getCommunityPostList.mockResolvedValue(listPage([LOCKED_POST]));

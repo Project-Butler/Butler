@@ -17,7 +17,7 @@ import { CommunityAppSubFrame } from '../components/CommunityApp/CommunityAppFra
 // 앱 투표 상세 — PC 투표 상세(CommunityPollDetailPage)의 휴대폰 배치. 데이터 · 고르기 · 참여 · 지우기는 PC 와 같은 훅(usePollDetailState),
 // 선택지 줄 · 결과 · 면책 문구도 PC 부품 그대로. 배치만: PC 의 두 칸(질문 | 오른쪽 자격 안내 카드) → 한 줄씩, 자격 안내 카드는 질문 아래.
 // 마감 전에는 서버가 득표를 주지 않는다(결과는 마감 뒤에만) — PC 와 같은 규칙. [투표하기]는 폭 전체.
-// A-상세(design.md §6-4): 주제별 흰 카드(질문 · 선택지 카드 → 참여 안내 카드), 테두리 없음. [투표하기]는 선택지 바로 아래(하단 고정으로
+// 주제별 흰 카드(질문 · 선택지 카드 → 참여 안내 카드), 테두리 없음. [투표하기]는 선택지 바로 아래(하단 고정으로
 // 옮기지 않음 — 마감 · 잠금이면 버튼이 없고, 선택지와 떨어지면 무엇에 투표하는지 흐려진다). 범위 · D-day 칩은 상세라 칩 그대로
 export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
   const { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, eligibilityTarget, chosen } = usePollDetailState({

@@ -56,7 +56,7 @@ describe('정기 실행 결과 로그 한 줄', () => {
     assert.deepEqual(logged.failures, []);
   });
 
-  // #233 — 키 오류로 실패한 묶음이 있을 때만 키 모양(길이 · 참/거짓). 가짜 16진수 키 — 실제 키가 아니다
+  // 키 오류로 실패한 묶음이 있을 때만 키 모양(길이 · 참/거짓). 가짜 16진수 키 — 실제 키가 아니다
   const HEX = '0123456789abcdef'.repeat(4);
   const parse = (line) => JSON.parse(line.slice('[market-prices] cron '.length));
 

@@ -36,7 +36,7 @@ import { requireAnyRegionOwner, requireRegionMember, requireRegionOwner } from '
 
 const router = Router();
 
-// 임대인 커뮤니티(api-contract.md 9장). 경로마다 자격을 따로 건다.
+// 임대인 커뮤니티. 경로마다 자격을 따로 건다.
 // - 읽기(글 · 투표 목록 · 상세, 뉴스): authGuard + requireRegionOwner — 그 법정동에 호실을 등록한 임대인(인증 여부 무관, 미리보기).
 //   본문 · 댓글 · 투표 선택지 · 결과는 인증이 유효할 때만 서비스가 응답에 넣는다(locked)
 // - 쓰기: roleGuard(['LANDLORD']) + requireRegionMember — 그 법정동에 인증이 유효한 임대인

@@ -23,7 +23,7 @@ export const getRegionMarketPrices = async (req, res, next) => {
   }
 };
 
-// 바로 모으기 결과 한 줄(console.info, 12/8) — 정기 실행 로그와 같은 이유(배포 로그에서 원천 실패 코드를 보려고). 받지 않은 SKIPPED 는 남기지 않는다.
+// 바로 모으기 결과 한 줄(console.info) — 정기 실행 로그와 같은 이유(배포 로그에서 원천 실패 코드를 보려고). 받지 않은 SKIPPED 는 남기지 않는다.
 // 칸은 우리가 만든 값(시군구 5자리 · 상태 · 건수 · 시간)과 safeErrorCode 를 거친 코드뿐 — 요청 주소 · 키 · 사용자는 없다
 const COLLECT_NOW_LOGGED_FIELDS = ['sigunguCode', 'status', 'planned', 'done', 'calls', 'failedCode', 'elapsedMs'];
 export const formatCollectNowLog = (result) =>
@@ -41,14 +41,14 @@ export const postComplexMarketPriceCollection = async (req, res, next) => {
 };
 
 // 정기 실행 결과 한 줄(console.info). 왜: 정기 실행의 응답은 Vercel cron 이 받고 버려서 사람이 못 본다 — 받기가 실패해도 200 으로 끝나므로
-// 배포 로그에서 원인(failures 의 코드)을 보려면 로그에 남겨야 한다(11/25). 칸은 요약 중 이것만.
+// 배포 로그에서 원인(failures 의 코드)을 보려면 로그에 남겨야 한다. 칸은 요약 중 이것만.
 // failures 는 "시군구 계약월 종류 코드"(예: "11710 2026-10 RENT TIMEOUT", collect.js) — 시군구 5자리 · 달 · TRADE/RENT 는 우리가 만든 값이고
 // 코드는 규칙 파일 safeErrorCode 를 거친 영문 · 숫자 · 밑줄뿐이라 요청 주소 · 키가 들어갈 자리가 없다. 수집이 통째로 실패(던짐)하면 errorHandler 가 남긴다
-// 키 오류(30 · NO_KEY)로 실패한 묶음이 있으면 시세 응답과 같은 keyShape(길이 · 참/거짓만 — rtmsProvider serviceKeyShape)를 끝에 붙인다(11/26, #233).
+// 키 오류(30 · NO_KEY)로 실패한 묶음이 있으면 시세 응답과 같은 keyShape(길이 · 참/거짓만 — rtmsProvider serviceKeyShape)를 끝에 붙인다.
 // 로그를 남기는 순간의 환경 변수로 계산한다. rawKey 는 테스트용
-// relinkFirst = 실행을 시작하자마자 한 다시 잇기 결과 { sigungus(시군구 수), relinked(이어진 거래 수), elapsedMs, capped(8초 상한에 걸렸나) }(#270)
-// deferred = 다음 쪽을 부를 시간이 모자라 아무것도 쓰지 않고 다음 실행으로 미룬 묶음 수(실패 아님 — failures 에 없다, #272)
-// unchanged = 받았지만 저장된 내용과 같아 지우고 넣지 않은 묶음 수(done 에 든다 — 12/8 내용 비교). done - unchanged 가 실제로 다시 쓴 묶음
+// relinkFirst = 실행을 시작하자마자 한 다시 잇기 결과 { sigungus(시군구 수), relinked(이어진 거래 수), elapsedMs, capped(8초 상한에 걸렸나) }
+// deferred = 다음 쪽을 부를 시간이 모자라 아무것도 쓰지 않고 다음 실행으로 미룬 묶음 수(실패 아님 — failures 에 없다)
+// unchanged = 받았지만 저장된 내용과 같아 지우고 넣지 않은 묶음 수(done 에 든다 — 내용 비교). done - unchanged 가 실제로 다시 쓴 묶음
 const LOGGED_FIELDS = ['targets', 'planned', 'backfill', 'done', 'unchanged', 'failed', 'deferred', 'failures', 'calls', 'elapsedMs', 'relinkFirst'];
 export const formatCollectionLog = (summary, rawKey = process.env.DATA_GO_KR_SERVICE_KEY) => {
   const failures = (summary.failures ?? []).slice(0, 10);

@@ -104,7 +104,7 @@ describe('신고 대화상자', () => {
     expect(overlay).toHaveClass('fixed', 'inset-0');
     expect(overlay.parentElement).toBe(document.body);
     // 글 제목이 든 화면 틀 안에는 대화상자가 없다
-    const frame = screen.getByRole('heading', { name: POST.title }).closest('.max-w-6xl');
+    const frame = screen.getByRole('heading', { name: POST.title }).closest('[data-testid="community-frame"]');
     expect(frame).not.toBeNull();
     expect(frame.contains(dialog)).toBe(false);
   });

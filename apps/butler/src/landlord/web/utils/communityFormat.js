@@ -11,7 +11,7 @@ export const formatKstDate = (isoString) => slashDate(toKstDateKey(isoString)); 
 export const formatKstShortDate = (isoString) => slashDate(toKstDateKey(isoString).slice(5)); // 10/20 (목록 표의 작성일, design.md §7-3)
 export const formatKstDateTime = (isoString) => slashDate(toKst(isoString).slice(0, 16)); // 2026/10/20 14:32
 
-// 마감까지 남은 날(한국 날짜 기준). 오늘 마감이면 0. 투표 D-day 칩이 쓴다(design.md §7-3 "D-day 로").
+// 마감까지 남은 날(한국 날짜 기준). 오늘 마감이면 0. 투표 D-day 칩이 쓴다.
 export const daysUntilKst = (isoString, now = new Date()) => {
   const toDay = (date) => Date.parse(toKstDateKey(date.toISOString()));
   return Math.round((toDay(new Date(isoString)) - toDay(now)) / 86400000);

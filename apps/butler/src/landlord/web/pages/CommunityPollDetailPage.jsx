@@ -15,6 +15,7 @@ import { PollDisclaimer } from '../components/CommunityPoll/PollDisclaimer';
 import { PollResults } from '../components/CommunityPoll/PollResults';
 import { AuthorName } from '../components/CommunityNickname/AuthorName';
 import { formatKstDateTime } from '../utils/communityFormat';
+import { InfoParts } from '../components/CommunityLayout/InfoParts';
 
 // 선택지 한 줄: 원형 라디오 + 문구, 고르면 accent-soft 바탕 + accent 테두리. 높이 48 이상(긴 선택지는 줄을 바꾼다)
 export const OptionRadio = ({ option, checked, disabled, onChange }) => (
@@ -44,10 +45,10 @@ export const OptionRadio = ({ option, checked, disabled, onChange }) => (
   </label>
 );
 
-// 투표 상세 · 참여 화면(W-상세 — 웹 홈과 같은 2열 1.95 : 1).
+// 투표 상세 · 참여 화면(웹 홈과 같은 2열 1.95 : 1).
 // 왼쪽(카드 없이 흰 바탕)에 질문 · 선택지 · [투표하기] 또는 결과(마감 뒤 표 수 · 비율 막대), 오른쪽 회색 카드에 자격 안내
 // (참여 범위 · 내 표 수 · 마감 시각 · 면책 문구)와 그 아래 삭제(본인 · 참여 0명일 때만).
-// 투표권 = 범위 안 인증 호실 수(PC 명세 v3 6절): 한 사람 한 번, 가진 표를 한 선택지에 모두.
+// 투표권 = 범위 안 인증 호실 수: 한 사람 한 번, 가진 표를 한 선택지에 모두.
 // 마감 전에는 서버가 득표를 주지 않는다. 참여했으면 내 선택을 보여 주고 버튼은 "참여함 · N표"로 잠근다.
 // 인증 전 미리보기(locked)면 서버가 선택지 · 내 참여 · 결과를 주지 않는다 — 질문 · 범위 · 마감 · 참여 인원 아래에 잠금 카드.
 // 투표 상세의 데이터 · 고르기 · 참여 · 지우기. 앱 투표 상세(app CommunityAppPollDetailPage)도 같은 것을 쓴다 — 동작이 PC 와 같게.
@@ -145,9 +146,7 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
                   )}
                   <Button onClick={submit} disabled={!data.canVote || !selected || vote.isPending}>
                     {data.hasVoted ? (
-                      <>
-                        참여함 · <span className="font-num tabular-nums">{data.myWeight}</span>표
-                      </>
+                      <InfoParts parts={['참여함', <><span className="font-num tabular-nums">{data.myWeight}</span>표</>]} className="gap-x-1.5" />
                     ) : (
                       '투표하기'
                     )}

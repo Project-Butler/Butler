@@ -1,4 +1,4 @@
-// 새 지역 바로 모으기(12/8) — 순수 함수 · 로그 한 줄. DB 가 필요한 동작(자격 · 10분 · 동시 요청 · 실패 시 데이터 유지)은 marketPrices.db.test.js
+// 새 지역 바로 모으기 — 순수 함수 · 로그 한 줄. DB 가 필요한 동작(자격 · 10분 · 동시 요청 · 실패 시 데이터 유지)은 marketPrices.db.test.js
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { formatCollectNowLog } from '../../../../src/domains/marketPrices/controller.js';

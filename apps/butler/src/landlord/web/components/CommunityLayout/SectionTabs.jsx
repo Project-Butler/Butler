@@ -10,12 +10,12 @@ export const COMMUNITY_SECTIONS = [
   { key: 'polls', label: '투표' },
 ];
 
-// 탭 줄: 왼쪽 정렬, 글자만큼의 폭, 선택 탭은 아래 2px accent 선 + ink 600. 줄 전체 아래 line.
+// 탭: 글자만큼의 폭, 선택 탭은 아래 2px accent 선 + ink 600. 줄 아래 line 은 머리 줄(CommunityFrame)이 긋는다 — 탭은 그 선 위에 앉는다(-mb-px).
 // 하위 화면(글 상세·글쓰기·투표 상세·투표 만들기)에서도 그 탭을 선택된 채로 보여 준다.
 export const SectionTabs = ({ activeSection }) => {
   const navigate = useNavigate();
   return (
-    <nav aria-label="커뮤니티 메뉴" className="flex border-b border-line">
+    <nav aria-label="커뮤니티 메뉴" className="-mb-px flex self-end">
       {COMMUNITY_SECTIONS.map((section) => {
         const isActive = section.key === activeSection;
         return (
@@ -24,7 +24,7 @@ export const SectionTabs = ({ activeSection }) => {
             type="button"
             aria-current={isActive ? 'page' : undefined}
             onClick={() => navigate(`${COMMUNITY_PATH}/${section.key}`)}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-body transition-colors ${
+            className={`whitespace-nowrap border-b-2 px-4 py-3 text-body transition-colors ${
               isActive ? 'border-accent font-semibold text-ink' : 'border-transparent font-medium text-ink-3 hover:text-ink'
             }`}
           >

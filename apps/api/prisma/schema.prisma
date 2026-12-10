@@ -1192,7 +1192,7 @@ model DisputeChatMessage {
 
 // ===== B팀: 임대인 커뮤니티 (community) =====
 // 법정동 단위 게시판·투표·뉴스. 경로 /community · 테이블 community_* · 에러 COMMUNITY_*
-// (api-contract.md 9장 "임대인 커뮤니티"). 실거래 데이터는 플랫폼 시세 API로만 — 자체 적재 테이블 없음.
+// 실거래 데이터는 플랫폼 시세 API로만 — 자체 적재 테이블 없음.
 // RLS·전국 기사 부분 유니크 인덱스·CHECK 제약 2개는 Prisma 로 표현할 수 없어 마이그레이션 SQL 에 직접 넣었다
 // (migrations/*_add_community/migration.sql 끝).
 
@@ -1203,7 +1203,7 @@ model DisputeChatMessage {
 //
 // 그래서 userId · legalDongCode · complexId 는 전부 관계 없는 스칼라로 둔다.
 // 존재 검증과 표시용 정보는 플랫폼 조회 기능으로 해결한다
-// (getUserSummary, GET /regions/:legalDongCode 등 — api-contract.md 9장 허용 목록).
+// (getUserSummary, GET /regions/:legalDongCode 등).
 // FK 가 없으므로 참조 무결성은 애플리케이션이 책임진다.
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -1257,7 +1257,7 @@ enum CommunityNewsScope {
   NATIONWIDE // 전국 정책 — scopeCode 는 null
   SIGUNGU // 시·군·구 — scopeCode 는 법정동코드 앞 5자리
   SIDO // 시·도 — scopeCode 는 법정동코드 앞 2자리. 시·군·구 기사가 모자랄 때 채우는 묶음
-  COMPLEX // 우리 단지 — scopeCode 는 complexId(uuid). 단지 이름이 제목에 들어간 기사(11/05)
+  COMPLEX // 우리 단지 — scopeCode 는 complexId(uuid). 단지 이름이 제목에 들어간 기사
 
   @@map("community_news_scope")
 }
@@ -1438,7 +1438,7 @@ model CommunityPollVote {
 
   voterId String @map("voter_id") @db.Uuid
 
-  // 표 수 — 참여 순간 범위 안 인증 호실 수(11/05 "보유 수로"). 그 뒤 호실을 팔거나 인증이 만료돼도 바뀌지 않는다.
+  // 표 수 — 참여 순간 범위 안 인증 호실 수. 그 뒤 호실을 팔거나 인증이 만료돼도 바뀌지 않는다.
   // 기존 행은 1. CHECK(weight >= 1)는 마이그레이션 SQL 에 직접.
   weight Int @default(1)
 
@@ -1480,7 +1480,7 @@ model CommunityNewsItem {
   @@map("community_news_items")
 }
 
-// 뉴스 수집 순번 — 범위마다 마지막으로 수집을 시도한 시각(11/05, 단지 뉴스).
+// 뉴스 수집 순번 — 범위마다 마지막으로 수집을 시도한 시각.
 // 한 번 수집에 단지를 다 돌지 못하면 오래 안 모은(또는 한 번도 안 모은) 단지부터 돈다. 시도하면 저장 건수와 관계없이 시각을 적어
 // 차례가 돌아가게 한다 — 굶는 단지가 없다. 지금은 COMPLEX 만 쓴다.
 model CommunityNewsCursor {
@@ -1493,7 +1493,7 @@ model CommunityNewsCursor {
   @@map("community_news_cursors")
 }
 
-// 커뮤니티 닉네임(11/05, 계획서 12-3) — 사용자 한 명에 한 줄. 규칙은 domains/community/nicknameRules.js.
+// 커뮤니티 닉네임 — 사용자 한 명에 한 줄. 규칙은 domains/community/nicknameRules.js.
 // User 와 relation 을 걸지 않는다(User 에 back-relation 을 더하면 Core 블록을 고치게 된다 — 스칼라 id).
 // 글 · 댓글 · 투표에는 닉네임을 굳히지 않는다 — 읽을 때 이 표에서 붙인다(바꾸면 옛 글도 새 닉네임).
 model CommunityProfile {
@@ -1509,7 +1509,7 @@ model CommunityProfile {
   @@map("community_profiles")
 }
 
-// ===== 시세(실거래가) — B팀, docs-b/MARKET_PRICE_PLAN.md(11/16) =====
+// ===== 시세(실거래가) — B팀 =====
 // 국토교통부 실거래가를 정기 실행으로 미리 모아 두고, 요청 경로에서는 이 표만 읽는다. 규칙은 domains/marketPrices/marketPriceRules.js.
 // Complex 와 relation 을 걸지 않는다(Core 블록 그대로 — 스칼라 id).
 
