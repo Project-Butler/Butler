@@ -419,22 +419,23 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('60~85㎡');
     expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
-    expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
+    // 칩 앞 점의 뜻은 도구 줄이 아니라 출처 줄 아래 범례로(#433)
+    expect(await screen.findByText('내 호실이 있는 면적대')).toBeInTheDocument();
   });
 
   it('하나만 남음(중계그린 모양) — 칩 대신 글자 "전용 60㎡ 이하", 그 구간으로 부르고 내 호실 안내는 없다', async () => {
     openWith({ name: '중계그린아파트', unitAreas: [], dealAreas: JUNGGYE });
     expect(await screen.findByText('전용 60㎡ 이하', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: '면적대' })).not.toBeInTheDocument();
-    expect(screen.queryByText('내 호실이 있는 면적대입니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('내 호실이 있는 면적대')).not.toBeInTheDocument();
     await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
 
-  it('하나만 남았는데 내 호실 구간이면 글자 + "내 호실이 있는 면적대입니다" 그대로', async () => {
+  it('하나만 남았는데 내 호실 구간이면 글자 + 점 + 아래 범례 "내 호실이 있는 면적대"', async () => {
     openWith({ name: '중계그린아파트', unitAreas: [49.85], dealAreas: JUNGGYE });
     expect(await screen.findByText('전용 60㎡ 이하', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
+    expect(await screen.findByText('내 호실이 있는 면적대')).toBeInTheDocument();
   });
 
   it('거래 정보 없음(수집 전 · 연결 전 · 0건 — 빈 목록) — 지금처럼 4개, 60~85 로 시작', async () => {
@@ -710,7 +711,7 @@ describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (
     await finish(result());
     expect(await screen.findByText('전용 60㎡ 이하')).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: '면적대' })).not.toBeInTheDocument();
-    expect(screen.getByText('내 호실이 있는 면적대입니다')).toBeInTheDocument();
+    expect(screen.getByText('내 호실이 있는 면적대')).toBeInTheDocument();
     expect(api.getMyBuildings.mock.calls.length).toBeGreaterThan(buildingCalls);
     expect(screen.queryByText('지금 실거래를 모으는 중이에요')).not.toBeInTheDocument();
     expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);

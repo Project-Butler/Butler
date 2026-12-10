@@ -56,8 +56,8 @@ export const usePollListState = ({ frame, building }) => {
 };
 
 // 투표 목록 화면.
-// 도구 줄: 범위 칩(전체 · 우리 단지 · 법정동 — 공용 FilterChip) + 진행중/마감(공용 SegmentedControl) + [투표 만들기],
-// 아래 면책 문구(상시), 흰 바탕 위 회색 카드 두 칸(카드 안은 칩 대신 글자 · 점 + 글자 — PollCard).
+// 도구 줄: 범위 칩(전체 · 우리 단지 · 법정동) | 진행중/마감 칩(둘 다 공용 FilterChip) + 오른쪽 끝 [투표 만들기],
+// 흰 바탕 위 회색 카드 두 칸(카드 안은 칩 대신 글자 · 점 + 글자 — PollCard), 맨 아래 면책 문구(상시).
 // 필터는 주소 쿼리(?scope=COMPLEX|REGION&status=CLOSED)에 둔다. "우리 단지"는 현재 건물의 단지다.
 // 만들기 버튼은 법정동 자격이 있을 때만(목록 meta canWrite).
 export const CommunityPollListPage = ({ frame, building }) => {
@@ -68,23 +68,17 @@ export const CommunityPollListPage = ({ frame, building }) => {
 
   return (
     <CommunityFrame frame={frame} section="polls" blockedReason={blockedReason}>
-      <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <FilterChips label="투표 범위" options={scopeOptions} value={scope} onChange={(value) => setFilter({ scope: value })} />
-          <StatusSegment className="w-44" value={status} onChange={(value) => setFilter({ status: value })} />
-          {list.isSuccess && !canWrite && (
-            <span className="ml-auto text-sub text-ink-3">{getBlockedMessage(blockedReason, 'poll')}</span>
-          )}
-          <Button
-            className={list.isSuccess && !canWrite ? '' : 'ml-auto'}
-            onClick={openCreate}
-            disabled={!list.isSuccess || !canWrite}
-          >
-            <Plus size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
-            투표 만들기
-          </Button>
+      {/* 도구 줄: 범위 칩 | 상태 칩 · 오른쪽 끝 [투표 만들기]. 칩 묶음 사이는 세로 선(게시판 "내 글"과 같은 모양) */}
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterChips label="투표 범위" options={scopeOptions} value={scope} onChange={(value) => setFilter({ scope: value })} />
+        <div className="flex-none border-l border-line pl-3">
+          <StatusSegment value={status} onChange={(value) => setFilter({ status: value })} />
         </div>
-        <PollDisclaimer />
+        {list.isSuccess && !canWrite && <span className="ml-auto text-sub text-ink-3">{getBlockedMessage(blockedReason, 'poll')}</span>}
+        <Button className={list.isSuccess && !canWrite ? '' : 'ml-auto'} onClick={openCreate} disabled={!list.isSuccess || !canWrite}>
+          <Plus size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />
+          투표 만들기
+        </Button>
       </div>
 
       {list.isPending && <LoadingStatus />}
@@ -109,6 +103,8 @@ export const CommunityPollListPage = ({ frame, building }) => {
             )}
           </>
         ))}
+      {/* 면책 문구(상시) — 도구 줄 아래 한 줄을 차지하지 않게 목록 아래로(#410 · #413 "설명은 아래로") */}
+      {list.isSuccess && <PollDisclaimer />}
     </CommunityFrame>
   );
 };

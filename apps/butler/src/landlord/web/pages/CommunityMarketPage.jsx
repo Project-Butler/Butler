@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { FilterChip, SegmentedControl } from '@butler/ui';
+import { FilterChip } from '@butler/ui';
+import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetMarketPrices } from '../hooks/useGetMarketPrices';
 import { usePostMarketPriceCollection } from '../hooks/usePostMarketPriceCollection';
@@ -31,7 +32,7 @@ import { collectingNotice, hasNoPartialDeals, partialCoverage, partialMarketEmpt
 // 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가, 연동 규격 2장 모양). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
 // 거래 유형은 주소(?dealType=JEONSE|MONTHLY, 매매는 안 씀)에 두어 새로고침 · 건물 바꾸기에도 남고,
 // 면적대는 건물마다 기본 선택으로 다시 시작한다(건물마다 보이는 칩 · 내 면적대가 다르다 — 규칙은 utils/communityMarketSummary "면적대 칩").
-// 배치(W-콘텐츠): 도구 줄(거래 유형 = 공용 SegmentedControl · 면적대 = 공용 FilterChip) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
+// 배치(W-콘텐츠): 도구 줄(거래 유형 | 면적대 — 둘 다 공용 FilterChip 칩, 12/10 #433 에서 세그먼트를 칩으로) → 왼쪽 시세 카드 · 오른쪽 최근 거래 카드
 // (흰 바탕 위 회색 카드, 웹 홈과 같은 1.95 : 1 — grid-cols-home). 평형 드롭다운(B안)은 개편 뒤 별도 이슈(12/1 결정 D8).
 
 // 한 거래의 금액 표기: 매매 가격 / 전세 보증금 / 월세 "보증금 1억 / 월 280만"
@@ -60,10 +61,21 @@ const AreaChipGroup = ({ bands, owned, value, onChange }) => (
   </div>
 );
 
+// 면적 칩 앞 점(내 호실이 있는 면적대)의 범례 — 출처 줄 아래 작은 글자
+const OwnedLegend = () => (
+  <p className="flex items-center gap-1.5 text-sub text-ink-3">
+    <i aria-hidden="true" className="block h-1 w-1 rounded-full bg-accent" />
+    내 호실이 있는 면적대
+  </p>
+);
+
 // 면적대 칩 — 그 단지가 가진 면적대만(bands). 하나만 남으면 칩 대신 글자("전용 60㎡ 이하") — utils/communityMarketSummary "면적대 칩"
 const AreaChips = ({ bands, owned, value, onChange }) =>
   bands.length === 1 ? (
-    <span className="flex min-h-9 flex-none items-center whitespace-nowrap text-label font-semibold text-ink-2">{singleAreaBandText(bands[0])}</span>
+    <span className="flex min-h-9 flex-none items-center gap-1.5 whitespace-nowrap text-label font-semibold text-ink-2">
+      {owned.has(bands[0].key) && <i aria-label="내 호실" className="block h-1 w-1 rounded-full bg-accent" />}
+      {singleAreaBandText(bands[0])}
+    </span>
   ) : (
     <AreaChipGroup bands={bands} owned={owned} value={value} onChange={onChange} />
   );
@@ -216,11 +228,12 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
 
   return (
     <>
-      {/* 도구 줄: 거래 유형 · 면적 칩(그 단지가 가진 면적대만, 하나면 글자) · 안내(넘치면 줄바꿈) */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <SegmentedControl ariaLabel="거래 유형" options={DEAL_TYPES} value={dealType} onChange={onDealTypeChange} className="w-56 flex-none" />
-        <AreaChips bands={bands} owned={owned} value={bandKey} onChange={setBandKey} />
-        {owned.size > 0 && <span className="text-sub text-ink-3">내 호실이 있는 면적대입니다</span>}
+      {/* 도구 줄: 거래 유형 칩 | 면적 칩(그 단지가 가진 면적대만, 하나면 글자). 칩 묶음 사이는 세로 선(게시판 "내 글"과 같은 모양) */}
+      <div className="flex flex-wrap items-center gap-3">
+        <FilterChips label="거래 유형" options={DEAL_TYPES} value={dealType} onChange={onDealTypeChange} />
+        <div className="flex min-w-0 border-l border-line pl-3">
+          <AreaChips bands={bands} owned={owned} value={bandKey} onChange={setBandKey} />
+        </div>
       </div>
 
       {prices.isPending && <LoadingStatus />}
@@ -245,6 +258,8 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
           <div className="space-y-2">
             <PriceCard building={building} prices={data} jeonse={dealType === 'SALE' ? jeonse.data : null} dealType={dealType} band={band} />
             {source}
+            {/* 면적 칩 앞 점의 뜻 — 도구 줄에 한 줄을 두지 않고 출처 줄 아래 범례로 */}
+            {owned.size > 0 && <OwnedLegend />}
           </div>
           <DealTable deals={data.recentDeals} dealType={dealType} />
         </div>
