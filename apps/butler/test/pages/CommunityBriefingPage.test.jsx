@@ -140,6 +140,9 @@ describe('브리핑', () => {
   it('다섯 섹션이 각자 내용을 보인다(게시글 5 · 뉴스는 시·군·구가 모자라 시·도로 채워 5 · 투표는 진행 중 먼저 3)', async () => {
     renderAt('/community/briefing');
     for (const name of ['시세', '최근 거래', '최근 게시글', '최근 뉴스', '최근 투표']) expect(await section(name)).toBeInTheDocument();
+    // 같은 줄 두 칸은 같은 높이(grid 기본 stretch — items-start 를 두지 않는다), 남는 자리는 카드 본문(flex-1) 아래로
+    for (const name of ['시세', '최근 게시글']) expect((await section(name)).parentElement).not.toHaveClass('items-start');
+    expect((await section('최근 게시글')).lastElementChild).toHaveClass('flex-1');
 
     const posts = await section('최근 게시글');
     expect(await within(posts).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
