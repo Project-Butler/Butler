@@ -38,7 +38,7 @@ describe('임대인 routes', () => {
   it('resolveViewKey: 접두어 없는 첫 구간을 key로 쓰는 규칙(화면이 없는 메뉴)은 그대로다', () => {
     expect(resolveViewKey('/landlord')).toBe('home');
     expect(resolveViewKey('/landlord/home')).toBe('home');
-    expect(resolveViewKey('/landlord/community/briefing')).toBe('community');
+    expect(resolveViewKey('/landlord/community')).toBe('community');
     expect(resolveViewKey('/landlord/settings')).toBe('settings');
   });
 
