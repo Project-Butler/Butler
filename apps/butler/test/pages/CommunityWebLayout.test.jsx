@@ -185,6 +185,20 @@ describe('게시판 목록', () => {
     await userEvent.click(within(screen.getByRole('group', { name: '게시판 분류' })).getByRole('button', { name: '전체' }));
     expect(within(screen.getByRole('button', { name: new RegExp(POST.title) })).getByText('자유')).toBeInTheDocument();
   });
+
+  it('0건이어도 머리 줄("{법정동} 게시글 0건" + 칸 이름)을 남긴다', async () => {
+    api.getCommunityPostList.mockResolvedValue(listPage([]));
+    renderAt('/community/board');
+    expect(await screen.findByText('아직 글이 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.getByTestId('post-list-head')).toHaveTextContent('잠실동 게시글0건작성자작성일');
+  });
+
+  it('필터(분류 · 내 글) 결과가 0건이면 하우스 로그처럼 "조건에 맞는 글이 없어요"', async () => {
+    api.getCommunityPostList.mockResolvedValue(listPage([]));
+    renderAt('/community/board?mine=true');
+    expect(await screen.findByText('조건에 맞는 글이 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.queryByText('아직 글이 없어요')).not.toBeInTheDocument();
+  });
 });
 
 describe('투표 목록', () => {
@@ -193,7 +207,7 @@ describe('투표 목록', () => {
     const status = await screen.findByRole('group', { name: '투표 상태' }, FIRST_RENDER);
     expect(within(status).getByRole('button', { name: '진행중' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(status).queryByRole('radio')).not.toBeInTheDocument();
-    const empty = await screen.findByText('진행 중인 투표가 없습니다.');
+    const empty = await screen.findByText('진행 중인 투표가 없어요');
     expect(empty.closest('.bg-surface-2')).toBeNull();
     const disclaimer = screen.getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.');
     expect(empty.compareDocumentPosition(disclaimer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -216,9 +230,15 @@ describe('투표 목록', () => {
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
   });
 
+  it('범위 필터 결과가 0건이면 "조건에 맞는 투표가 없어요", 머리 줄은 남긴다', async () => {
+    renderAt('/community/polls?scope=COMPLEX');
+    expect(await screen.findByText('조건에 맞는 투표가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.getByTestId('poll-list-head')).toHaveTextContent('진행 중인 투표0건참여내 참여마감');
+  });
+
   it('[투표 만들기]는 하우스 로그 [기록 추가]와 같은 44px 주 버튼', async () => {
     renderAt('/community/polls');
-    expect(await screen.findByText('진행 중인 투표가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('진행 중인 투표가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '투표 만들기' })).toHaveClass('h-11');
   });
 });

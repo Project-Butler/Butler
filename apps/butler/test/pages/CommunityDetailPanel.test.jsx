@@ -215,7 +215,7 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     renderAt('/community/posts/post-1?category=MARKET');
     const panel = await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER);
     expect(await within(panel).findByRole('heading', { name: POST.title })).toBeInTheDocument();
-    expect(screen.getByText('아직 글이 없습니다.')).toBeInTheDocument();
+    expect(screen.getByText('조건에 맞는 글이 없어요')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록으로' })).not.toBeInTheDocument();
   });
 
@@ -296,7 +296,7 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     await within(postPanel()).findByText(POST.body);
     await switchBuilding('해운대서강아파트');
 
-    expect(await screen.findByText('아직 글이 없습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('아직 글이 없어요')).toBeInTheDocument();
     expect(within(postPanel()).getByText('글을 고르세요')).toBeInTheDocument();
     expect(location()).toBe('/landlord/community/board');
   });
@@ -375,7 +375,7 @@ describe('투표 — 목록 오른쪽 투표 상세 패널', () => {
     await switchBuilding('해운대서강아파트');
 
     await waitFor(() => expect(location()).toBe('/landlord/community/polls'));
-    expect(await screen.findByText('진행 중인 투표가 없습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('진행 중인 투표가 없어요')).toBeInTheDocument();
     expect(within(pollPanel()).getByText('투표를 고르세요')).toBeInTheDocument();
     expect(screen.queryByText(POLL.title)).not.toBeInTheDocument();
   });

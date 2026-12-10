@@ -188,7 +188,7 @@ describe('커뮤니티 스크롤 초기화', () => {
   it('커뮤니티 안에서 다른 탭 → 뒤로 가기는 올리지 않는다(목록 위치 그대로)', async () => {
     await openBoard();
     await userEvent.click(within(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).getByRole('button', { name: '투표' }));
-    await screen.findByText('진행 중인 투표가 없습니다.');
+    await screen.findByText('진행 중인 투표가 없어요');
     scrollTo.mockClear();
 
     act(() => navigate(-1));

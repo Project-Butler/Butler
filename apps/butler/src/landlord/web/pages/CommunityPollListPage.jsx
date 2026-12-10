@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Vote } from 'lucide-react';
+import { Plus, SearchX, Vote } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY_PATH } from '../routes';
 import { Button } from '@butler/ui';
@@ -156,8 +156,8 @@ export const CommunityPollListPage = ({ frame, building, selectedPollId, isCreat
           {list.isSuccess && (
             <div>
               {/* 머리 줄(게시판 · 유지보수 요청 목록과 같은 모양): 왼쪽 고른 상태 이름 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름.
-                  머리 줄 아래 선은 첫 줄의 선 */}
-              <div className={`flex items-end gap-4 pb-2 ${polls.length === 0 ? 'hidden' : ''}`} data-testid="poll-list-head">
+                  0건이어도 남긴다. 머리 줄 아래 선은 첫 줄의 선 */}
+              <div className="flex items-end gap-4 pb-2" data-testid="poll-list-head">
                 <div className="flex min-w-0 flex-1 items-baseline gap-2">
                   <h2 className="text-section font-bold text-ink">{status === 'CLOSED' ? '마감된 투표' : '진행 중인 투표'}</h2>
                   {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
@@ -167,7 +167,11 @@ export const CommunityPollListPage = ({ frame, building, selectedPollId, isCreat
                 <span className={`${CLOSES_COLUMN} text-right text-label text-ink-3`}>마감</span>
               </div>
               {polls.length === 0 ? (
-                <EmptyState icon={Vote} title={status === 'CLOSED' ? '마감된 투표가 없습니다.' : '진행 중인 투표가 없습니다.'} />
+                scope !== SCOPE_ALL ? (
+                  <EmptyState icon={SearchX} title="조건에 맞는 투표가 없어요" description="범위나 진행 상태를 바꿔 보세요." />
+                ) : (
+                  <EmptyState icon={Vote} title={status === 'CLOSED' ? '마감된 투표가 없어요' : '진행 중인 투표가 없어요'} />
+                )
               ) : (
                 <>
                   <ul>

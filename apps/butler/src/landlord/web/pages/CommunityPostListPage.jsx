@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MessageSquareText, Pencil } from 'lucide-react';
+import { MessageSquareText, Pencil, SearchX } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY_PATH } from '../routes';
 import { Button } from '@butler/ui';
@@ -121,6 +121,7 @@ export const CommunityPostListPage = ({
   onPostDeleted,
 }) => {
   const { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName } = usePostListState({ frame, building });
+  const isFiltered = category !== CATEGORY_ALL || mine;
   const [selectedId, setSelectedId] = useState(selectedPostId ?? null);
   // syncedId: 마지막으로 맞춘 상세 주소의 글. 팝업 주소(글쓰기 · 수정)는 맞추지 않고, 팝업을 닫고 같은 상세 주소로 돌아와도
   // 그 사이 목록에서 고른 글을 그대로 둔다. 다른 글 주소(등록 뒤 새 글 등)로 바뀔 때만 그 글로 맞춘다.
@@ -161,8 +162,8 @@ export const CommunityPostListPage = ({
           {list.isSuccess && (
             <>
               {/* 머리 줄(유지보수 요청 · 하우스 로그 목록과 같은 모양): 왼쪽 "{법정동} 게시글 n건", 오른쪽은 줄과 같은 칸에 칸 이름.
-                  머리 줄 아래 선은 첫 줄의 선 */}
-              <div className={`flex items-end gap-4 pb-2 ${posts.length === 0 ? 'hidden' : ''}`} data-testid="post-list-head">
+                  0건이어도 남긴다. 머리 줄 아래 선은 첫 줄의 선 */}
+              <div className="flex items-end gap-4 pb-2" data-testid="post-list-head">
                 <div className="flex min-w-0 flex-1 items-baseline gap-2">
                   <h2 className="text-section font-bold text-ink">{dongName} 게시글</h2>
                   {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
@@ -171,7 +172,11 @@ export const CommunityPostListPage = ({
                 <span className={`${DATE_COLUMN} text-label text-ink-3`}>작성일</span>
               </div>
               {posts.length === 0 ? (
-                <EmptyState icon={MessageSquareText} title="아직 글이 없습니다." description="첫 글을 남겨 보세요." />
+                isFiltered ? (
+                  <EmptyState icon={SearchX} title="조건에 맞는 글이 없어요" description="분류나 내 글 보기를 바꿔 보세요." />
+                ) : (
+                  <EmptyState icon={MessageSquareText} title="아직 글이 없어요" description="첫 글을 남겨 보세요." />
+                )
               ) : (
                 <>
                   <ul>
