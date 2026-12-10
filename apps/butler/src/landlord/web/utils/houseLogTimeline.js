@@ -3,6 +3,7 @@
 // 계약·통지는 계약 쪽 데이터를 읽어서 보여 주기만 한다(H-23). 저장하거나 바꾸지 않는다.
 import { addDays, addYears, daysBetween, formatDday } from './contract';
 import { formatDateKST } from './format';
+import { slashDate } from '../../../shared/displayDate';
 import { ROOM_FILTER_NONE } from '../../../shared/room';
 
 // 지난 계약은 지금 계약 시작부터 최대 4년 앞까지, 이전 소유 띠는 내 소유 시작부터 최대 2년 앞까지(7장 가정).
@@ -237,26 +238,26 @@ export const toContractDots = ({ current, next, nextKind, past = [], notices = [
   const tenant = (contract) => (contract.tenantName ? `임차인 ${contract.tenantName}` : null);
   // 시작 전 취소 계약은 기간이 뒤집혀 점을 두지 않는다(지난 계약 칸 쪽 취소 점이 대신한다, 규칙 A-2).
   past.filter((contract) => !isCancelledBeforeStart(contract)).forEach((contract) => {
-    push(`start-${contract.id}`, contract.startDate, '지난 계약 시작', `${contract.startDate} ~ ${getContractEnd(contract)}${tenant(contract) ? ` · ${tenant(contract)}` : ''}`, contract, { isPast: true });
+    push(`start-${contract.id}`, contract.startDate, '지난 계약 시작', `${slashDate(contract.startDate)} ~ ${slashDate(getContractEnd(contract))}${tenant(contract) ? ` · ${tenant(contract)}` : ''}`, contract, { isPast: true });
     if (contract.terminatedOn) push(`end-${contract.id}`, contract.terminatedOn, '계약 해지', tenant(contract), contract, { isPast: true });
   });
   if (current) {
-    push(`start-${current.id}`, current.startDate, '계약 시작', `${current.startDate} ~ ${current.endDate}${tenant(current) ? ` · ${tenant(current)}` : ''}`, current);
+    push(`start-${current.id}`, current.startDate, '계약 시작', `${slashDate(current.startDate)} ~ ${slashDate(current.endDate)}${tenant(current) ? ` · ${tenant(current)}` : ''}`, current);
     if (current.terminatedOn) push(`end-${current.id}`, current.terminatedOn, '계약 해지', tenant(current), current);
   }
   // 통지 점은 지금 계약에 붙는다. 지금 계약이 없으면(만료 뒤 등) 그리지 않는다.
   if (current) notices.forEach((notice) => {
     const date = notice.deliveredOn ?? notice.sentOn;
-    push(`notice-${notice.id}`, date, NOTICE_TITLE[notice.kind] ?? '통지 기록', notice.deliveredOn ? `도달 ${notice.deliveredOn}` : `보낸 날 ${notice.sentOn} · 도달일 없음`, current);
+    push(`notice-${notice.id}`, date, NOTICE_TITLE[notice.kind] ?? '통지 기록', notice.deliveredOn ? `도달 ${slashDate(notice.deliveredOn)}` : `보낸 날 ${slashDate(notice.sentOn)} · 도달일 없음`, current);
   });
   if (next) {
     const isRenewal = nextKind === 'RENEWAL';
     const registeredOn = toDateOnly(next.createdAt);
-    if (registeredOn) push(`registered-${next.id}`, registeredOn, isRenewal ? '갱신 계약 등록' : '새 임차인 계약 등록', `${next.startDate}부터 · 시작 전`, next);
+    if (registeredOn) push(`registered-${next.id}`, registeredOn, isRenewal ? '갱신 계약 등록' : '새 임차인 계약 등록', `${slashDate(next.startDate)}부터 · 시작 전`, next);
     push(
       `start-${next.id}`,
       next.startDate,
-      `${isRenewal ? '갱신 계약 시작' : '새 임차인 계약 시작'} · ${next.endDate}까지`,
+      `${isRenewal ? '갱신 계약 시작' : '새 임차인 계약 시작'} · ${slashDate(next.endDate)}까지`,
       `${tenant(next) ?? ''}${tenant(next) ? ' · ' : ''}시작 전`,
       next,
     );
@@ -333,7 +334,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
         id: 'implicit-renewal-lapsed',
         tone: 'warn',
         icon: 'notice',
-        title: `계약 만료일(${lapsed.endDate})이 지났지만 갱신 거절 통지 도달 기록이 없어요`,
+        title: `계약 만료일(${slashDate(lapsed.endDate)})이 지났지만 갱신 거절 통지 도달 기록이 없어요`,
         description: '같은 조건으로 2년 갱신된 것으로 봐요 · 갱신 계약을 등록해 기간을 맞추세요.',
         action: { kind: 'RENEW', label: '갱신 계약 등록', contractId: lapsed.id },
       },
@@ -346,7 +347,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
         id: 'move-out',
         tone: 'mute',
         icon: 'moveOut',
-        title: `퇴거 점검 · ${current.endDate} 중도 해지${current.tenantName ? ` (${current.tenantName})` : ''}`,
+        title: `퇴거 점검 · ${slashDate(current.endDate)} 중도 해지${current.tenantName ? ` (${current.tenantName})` : ''}`,
         description: '집 상태 사진, 열쇠·출입카드 돌려받기, 공과금 정산 · 알림만',
         dday: daysBetween(today, current.endDate),
       },
@@ -356,7 +357,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
         id: 'move-in',
         tone: 'seal',
         icon: 'moveIn',
-        title: `입주 인수인계 · ${next.startDate}${next.tenantName ? ` (${next.tenantName})` : ''}`,
+        title: `입주 인수인계 · ${slashDate(next.startDate)}${next.tenantName ? ` (${next.tenantName})` : ''}`,
         description: '퇴거 사진과 같은 자리를 입주 사진으로 남겨 비교 · 새 임차인 앱 초대 · 알림만',
         dday: daysBetween(today, next.startDate),
       });
@@ -373,7 +374,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'renewed',
       tone: 'ok',
       icon: 'renewed',
-      title: `갱신 계약 등록됨 · ${next.startDate}부터 ${getContractYears(next)}년`,
+      title: `갱신 계약 등록됨 · ${slashDate(next.startDate)}부터 ${getContractYears(next)}년`,
       description: '갱신 거절 통지 할 일은 사라져요. 임차인이 앱에서 새 계약을 확인하면 끝이에요.',
       action: { kind: 'CONTRACT', label: '갱신 계약 보기', contractId: next.id },
     });
@@ -382,7 +383,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       tone: 'later',
       icon: 'window',
       // 통지 기간의 끝은 법정 마감(deadline). 권장 마감(safeDeadline, 하루 전)은 이름을 붙여 따로 쓴다 — 타임라인·앱 카드와 같은 표기(B6).
-      title: `다음 통지 기간 · ${window.windowStart} ~ ${window.deadline}`,
+      title: `다음 통지 기간 · ${slashDate(window.windowStart)} ~ ${slashDate(window.deadline)}`,
       description: '갱신 계약이 시작되면 그 계약 기준으로 다시 계산해요.',
     });
     return items;
@@ -396,7 +397,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       tone: 'ok',
       icon: 'renewed',
       title: '갱신 거절 통지 도달 기록이 있어요',
-      description: notice.latestNotice?.deliveredOn ? `도달 ${notice.latestNotice.deliveredOn} · 계약 쪽 기록이에요.` : '계약 쪽 기록이에요.',
+      description: notice.latestNotice?.deliveredOn ? `도달 ${slashDate(notice.latestNotice.deliveredOn)} · 계약 쪽 기록이에요.` : '계약 쪽 기록이에요.',
       action: { kind: 'CONTRACT', label: '계약 보기', contractId: current.id },
     });
   } else if (notice.phase === 'CLOSED') {
@@ -405,7 +406,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'implicit-renewal',
       tone: 'warn',
       icon: 'notice',
-      title: `통지 마감(${notice.deadline})이 지났어요`,
+      title: `통지 마감(${slashDate(notice.deadline)})이 지났어요`,
       description: '같은 조건 2년 갱신으로 봐요 · 갱신 계약을 등록해 기간을 맞추세요.',
       action: { kind: 'RENEW', label: '갱신 계약 등록', contractId: current.id },
     });
@@ -414,8 +415,8 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'notice-window',
       tone: 'later',
       icon: 'window',
-      title: `갱신 거절 통지 기간 · ${notice.windowStart} ~ ${notice.deadline}`,
-      description: `아직 멀었어요. 권장 마감은 ${notice.safeDeadline}(마감 하루 전)이에요.`,
+      title: `갱신 거절 통지 기간 · ${slashDate(notice.windowStart)} ~ ${slashDate(notice.deadline)}`,
+      description: `아직 멀었어요. 권장 마감은 ${slashDate(notice.safeDeadline)}(마감 하루 전)이에요.`,
     });
   } else {
     items.push({
@@ -423,8 +424,8 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       tone: isNewTenant || notice.phase !== 'CLOSING_SOON' ? 'warn' : 'crit',
       icon: 'notice',
       title: isNewTenant
-        ? `지금 임차인에게 갱신 거절 통지 · 권장 마감 ${notice.safeDeadline}`
-        : `갱신 거절 통지 권장 마감 · ${notice.safeDeadline}`,
+        ? `지금 임차인에게 갱신 거절 통지 · 권장 마감 ${slashDate(notice.safeDeadline)}`
+        : `갱신 거절 통지 권장 마감 · ${slashDate(notice.safeDeadline)}`,
       description: isNewTenant
         ? '새 임차인 계약을 등록해도, 지금 임차인에게 통지가 도달하지 않으면 지금 계약이 2년 갱신될 수 있어요. 통지를 기록해 두세요.'
         : `이 날까지 임차인에게 통지가 도달하지 않으면 같은 조건으로 2년 갱신된 것으로 봐요. ${notice.latestNotice ? '도달한 통지 기록이 아직 없어요.' : '아직 통지 기록이 없어요.'}`,
@@ -439,7 +440,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'move-out',
       tone: 'mute',
       icon: 'moveOut',
-      title: `퇴거 점검 · ${current.endDate}${current.tenantName ? ` (${current.tenantName})` : ''}`,
+      title: `퇴거 점검 · ${slashDate(current.endDate)}${current.tenantName ? ` (${current.tenantName})` : ''}`,
       description: '집 상태 사진, 열쇠·출입카드 돌려받기, 공과금 정산 · 알림만',
       dday: daysToEnd,
     });
@@ -447,7 +448,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
       id: 'move-in',
       tone: 'seal',
       icon: 'moveIn',
-      title: `입주 인수인계 · ${next.startDate}${next.tenantName ? ` (${next.tenantName})` : ''}`,
+      title: `입주 인수인계 · ${slashDate(next.startDate)}${next.tenantName ? ` (${next.tenantName})` : ''}`,
       description: '퇴거 사진과 같은 자리를 입주 사진으로 남겨 비교 · 새 임차인 앱 초대 · 알림만',
       dday: daysBetween(today, next.startDate),
     });
@@ -458,7 +459,7 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
     id: 'contract-end',
     tone: 'mute',
     icon: 'end',
-    title: `계약 만료 · ${current.endDate}`,
+    title: `계약 만료 · ${slashDate(current.endDate)}`,
     description: '갱신하면 [갱신 계약 등록], 끝내면 퇴거 준비를 해요.',
     dday: daysToEnd,
     action: { kind: 'CONTRACT', label: '계약 보기', contractId: current.id },
@@ -475,11 +476,11 @@ export const buildTodoItems = ({ current, next, nextKind, today, lapsed = null, 
 
 // 전체 호실 한 줄의 상태 칩·다음 일 문구(H-28).
 export const getHomeRowSummary = ({ current, nextKind, endedOn, isSold, isVerificationLost: verificationLost = false }, today) => {
-  if (endedOn) return { tone: 'default', badge: `${endedOn} ${isSold ? '매도' : '소유 끝남'}`, next: '읽기 전용' };
+  if (endedOn) return { tone: 'default', badge: `${slashDate(endedOn)} ${isSold ? '매도' : '소유 끝남'}`, next: '읽기 전용' };
   // 인증이 끊기면 서버가 계약을 숨긴다(#296). '계약 없음'과 구분한다(G2).
   if (verificationLost) return { tone: 'warning', badge: '권리자 인증 필요', next: '계약이 숨겨져 있어요' };
   if (!current) return { tone: 'default', badge: '계약 없음', next: '진행 중인 계약이 없어요' };
-  if (nextKind === 'RENEWAL') return { tone: 'success', badge: '갱신 확정', next: `갱신 계약 ${current.endDate} 뒤 시작` };
+  if (nextKind === 'RENEWAL') return { tone: 'success', badge: '갱신 확정', next: `갱신 계약 ${slashDate(current.endDate)} 뒤 시작` };
   const notice = current.renewalNotice;
   const daysToEnd = daysBetween(today, current.endDate);
   if (current.isEndingEarly) return { tone: 'warning', badge: `중도 해지 ${formatDday(daysToEnd)}`, next: nextKind === 'NEW_TENANT' ? '새 임차인 입주 예정' : '퇴거 준비' };
@@ -493,7 +494,7 @@ export const getHomeRowSummary = ({ current, nextKind, endedOn, isSold, isVerifi
     };
   }
   if (notice.phase === 'CLOSED') return { tone: 'warning', badge: `만료 ${formatDday(daysToEnd)}`, next: '통지 없이 마감 지남' };
-  return { tone: 'default', badge: '통지 기간 전', next: `통지 기간 ${notice.windowStart}부터` };
+  return { tone: 'default', badge: '통지 기간 전', next: `통지 기간 ${slashDate(notice.windowStart)}부터` };
 };
 
 // 전체 호실 줄 순서(H-28): ① 통지가 필요한 호실(마감 가까운 순) ② 계약 있는 호실(만료 가까운 순) ③ 계약 없는 호실 ④ 소유가 끝난 호실(최근 끝난 순).

@@ -1,5 +1,7 @@
 // 계약 표기 도우미(임차인 앱·공개 초대 화면이 같이 쓴다). 역할 폴더끼리 import할 수 없어 임대인 utils 와 따로 둔다.
 // 숫자·날짜는 쓰는 쪽에서 font-num tabular-nums 로 감싼다.
+import { slashDate } from './displayDate';
+
 const LEASE_TYPE_LABEL = { MONTHLY: '월세', JEONSE: '전세' };
 
 export const getLeaseTypeLabel = (leaseType) => LEASE_TYPE_LABEL[leaseType] ?? '';
@@ -21,10 +23,10 @@ export const formatManwon = (value) => {
     .join(' ')} 원`;
 };
 
-// '2026-12-01' → '2026.12.01'
-export const formatDotDate = (dateString) => (typeof dateString === 'string' ? dateString.slice(0, 10).replaceAll('-', '.') : '');
+// '2026-12-01' → '2026/12/01'
+export const formatSlashDate = (dateString) => (typeof dateString === 'string' ? slashDate(dateString.slice(0, 10)) : '');
 
-export const formatPeriod = (startDate, endDate) => `${formatDotDate(startDate)} ~ ${formatDotDate(endDate)}`;
+export const formatPeriod = (startDate, endDate) => `${formatSlashDate(startDate)} ~ ${formatSlashDate(endDate)}`;
 
 // 입금일 31 = 말일
 export const formatRentDay = (day) => (day == null ? null : day === 31 ? '매월 말일' : `매월 ${day}일`);

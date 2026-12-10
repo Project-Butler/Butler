@@ -23,11 +23,14 @@ const StepHeading = ({ title, description }) => (
 //  2단계 본인 정보: 생년월일 · 휴대폰 · 필수 약관 2개
 // Figma 에 있지만 API 가 없는 것(휴대폰 "인증번호 받기", [선택] 일정·알림 수신, 약관 상세 >)은 두지 않는다.
 // onBack: 1단계에서 뒤로 가기를 눌렀을 때(로그인 화면으로). 2단계의 뒤로 가기는 1단계로 돌아간다.
-export const MobileRegisterScreen = ({ onSubmit, onRequestEmailCode, onConfirmEmailCode, socialLoginHref, onBack, footer }) => {
+// role: 'LANDLORD'(기본) | 'TENANT'(초대로 가입하는 임차인). 임차인은 권리자 인증을 쓰지 않아 안내 문구가 다르고 생년월일이 선택이다.
+export const MobileRegisterScreen = ({ onSubmit, onRequestEmailCode, onConfirmEmailCode, socialLoginHref, onBack, footer, role = 'LANDLORD' }) => {
+  const isTenant = role === 'TENANT';
   const { values, setValue, fieldErrors, formError, isSubmitting, checkFields, submit, email } = useRegisterForm({
     onSubmit,
     onRequestEmailCode,
     onConfirmEmailCode,
+    birthDateOptional: isTenant,
   });
   const [step, setStep] = useState(1);
 
@@ -57,7 +60,7 @@ export const MobileRegisterScreen = ({ onSubmit, onRequestEmailCode, onConfirmEm
       {/* 단계마다 key 를 달리해 입력 칸을 새로 만든다(같은 자리의 칸을 재사용하면 이름 칸이 생년월일 칸으로 바뀌며 값·자동 완성이 섞인다) */}
       {step === 1 ? (
         <Fragment key="account">
-          <StepHeading title="계정 만들기" description="임대인 계정으로 가입합니다" />
+          <StepHeading title="계정 만들기" description={isTenant ? '임차인 계정으로 가입합니다' : '임대인 계정으로 가입합니다'} />
           <TextField
             mobile
             label="이름"
@@ -141,12 +144,12 @@ export const MobileRegisterScreen = ({ onSubmit, onRequestEmailCode, onConfirmEm
         </Fragment>
       ) : (
         <Fragment key="profile">
-          <StepHeading title="본인 정보" description="생년월일은 권리자 인증에 사용합니다" />
+          <StepHeading title="본인 정보" description={isTenant ? '생년월일은 선택 입력입니다' : '생년월일은 권리자 인증에 사용합니다'} />
           <TextField
             mobile
-            label="생년월일"
+            label={isTenant ? '생년월일 (선택)' : '생년월일'}
             type="date"
-            required
+            required={!isTenant}
             autoComplete="bday"
             min={`${BIRTH_YEAR_MIN}-01-01`}
             max={todayString()}
@@ -174,7 +177,9 @@ export const MobileRegisterScreen = ({ onSubmit, onRequestEmailCode, onConfirmEm
               <span className="mt-0.5 block text-chip text-ink-3">수집 항목: 이름, 이메일, 비밀번호(암호화 저장), 생년월일(암호화 저장), 휴대폰 번호(암호화 저장)</span>
             </AgreementRow>
           </div>
-          <p className="rounded-btn bg-surface-2 px-3.5 py-3 text-m-sub text-ink-2">주민등록번호는 받지 않습니다. 생년월일과 휴대폰 번호는 암호화해 보관합니다.</p>
+          {!isTenant && (
+            <p className="rounded-btn bg-surface-2 px-3.5 py-3 text-m-sub text-ink-2">주민등록번호는 받지 않습니다. 생년월일과 휴대폰 번호는 암호화해 보관합니다.</p>
+          )}
         </Fragment>
       )}
 

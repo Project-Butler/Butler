@@ -1,4 +1,5 @@
 // 임차인 초대(#109) 화면 값. 한도 숫자(MAX_SHARED_DOCUMENTS)는 A2c 팝업 문구 말고는 화면에 적지 않는다(결정 13).
+import { slashDate } from '../../../shared/displayDate';
 import { formatDateKST } from './format';
 import { toPhoneDigits } from './contract';
 
@@ -37,9 +38,9 @@ export const maskPhone = (value) => {
   return `${digits.slice(0, 3)}-${'*'.repeat(middle)}-${digits.slice(3 + middle)}`;
 };
 
-// ISO 시각 → KST 'YYYY.MM.DD' / 'MM.DD'
-export const formatDotDate = (isoString) => (isoString ? formatDateKST(isoString).replaceAll('-', '.') : null);
-export const formatMonthDay = (isoString) => (isoString ? formatDotDate(isoString).slice(5) : null);
+// ISO 시각 → KST 'YYYY/MM/DD' / 'MM/DD'
+export const formatSlashDate = (isoString) => (isoString ? slashDate(formatDateKST(isoString)) : null);
+export const formatMonthDay = (isoString) => (isoString ? formatSlashDate(isoString).slice(5) : null);
 
 // 고른 파일 켜고 끄기. 한도를 넘기는 선택은 받지 않고 exceeded로 알린다(A2c, 그 파일은 선택되지 않는다).
 export const toggleSharedDocument = (selectedIds, documentId, max = MAX_SHARED_DOCUMENTS) => {

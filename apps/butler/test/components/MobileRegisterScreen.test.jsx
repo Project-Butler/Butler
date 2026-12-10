@@ -184,6 +184,77 @@ describe('MobileRegisterScreen (M02)', () => {
     expect(screen.getByText('2 / 2')).toBeInTheDocument();
   });
 
+  describe('임차인 가입(role="TENANT", 초대 가입)', () => {
+    it('1단계 안내는 임차인 계정이고, 기본(임대인)은 그대로 임대인 계정이다', () => {
+      renderScreen({ role: 'TENANT' });
+      expect(screen.getByText('임차인 계정으로 가입합니다')).toBeInTheDocument();
+      expect(screen.queryByText('임대인 계정으로 가입합니다')).toBeNull();
+    });
+
+    it('임대인 가입 2단계는 권리자 인증 안내·주민등록번호 안내를 보여 주고 생년월일은 필수다', async () => {
+      const { onSubmit } = renderScreen();
+      await fillAccount();
+      await next();
+
+      expect(screen.getByText('생년월일은 권리자 인증에 사용합니다')).toBeInTheDocument();
+      expect(screen.getByText(/주민등록번호는 받지 않습니다/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/^생년월일\*/)).toBeInTheDocument();
+      await userEvent.type(screen.getByLabelText(/^휴대폰/), '010-1234-5678');
+      await userEvent.click(screen.getByLabelText(/이용약관 동의/));
+      await userEvent.click(screen.getByLabelText(/개인정보 수집·이용 동의/));
+      await userEvent.click(screen.getByRole('button', { name: '가입하기' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByText('생년월일을 입력해주세요.')).toBeInTheDocument();
+    });
+
+    it('2단계는 권리자 인증·주민등록번호 문구가 없고 생년월일은 (선택)으로 표시된다', async () => {
+      renderScreen({ role: 'TENANT' });
+      await fillAccount();
+      await next();
+
+      expect(screen.getByRole('heading', { name: '본인 정보' })).toBeInTheDocument();
+      expect(screen.queryByText(/권리자 인증/)).toBeNull();
+      expect(screen.queryByText(/주민등록번호/)).toBeNull();
+      const birthDate = screen.getByLabelText(/^생년월일/);
+      expect(screen.getByText('생년월일 (선택)')).toBeInTheDocument();
+      expect(birthDate).not.toHaveAttribute('aria-required');
+    });
+
+    it('생년월일 없이도 가입하고, 넣으면 그 값을 넘긴다', async () => {
+      const { onSubmit } = renderScreen({ role: 'TENANT' });
+      await fillAccount();
+      await next();
+      await userEvent.type(screen.getByLabelText(/^휴대폰/), '010-1234-5678');
+      await userEvent.click(screen.getByLabelText(/이용약관 동의/));
+      await userEvent.click(screen.getByLabelText(/개인정보 수집·이용 동의/));
+      await userEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit).toHaveBeenCalledWith({
+        name: '김집주',
+        email: 'new@gmail.com',
+        password: 'abcd1234',
+        phone: '010-1234-5678',
+        birthDate: '',
+        termsAgreed: true,
+        privacyAgreed: true,
+        emailVerificationToken: 'token-1',
+      });
+    });
+
+    it('휴대폰·약관은 임차인도 필수다', async () => {
+      const { onSubmit } = renderScreen({ role: 'TENANT' });
+      await fillAccount();
+      await next();
+      await userEvent.click(screen.getByRole('button', { name: '가입하기' }));
+
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByText('휴대폰 번호를 입력해주세요.')).toBeInTheDocument();
+      expect(screen.getByText('이용약관에 동의해야 가입할 수 있습니다.')).toBeInTheDocument();
+      expect(screen.queryByText('생년월일을 입력해주세요.')).toBeNull();
+    });
+  });
+
   it('소셜 가입 링크를 1단계에 보여 준다', () => {
     renderScreen({ socialLoginHref: (provider) => `/oauth/${provider}` });
     expect(screen.getByRole('link', { name: /카카오로 가입하기/ })).toHaveAttribute('href', '/oauth/kakao');

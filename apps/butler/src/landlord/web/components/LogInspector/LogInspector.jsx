@@ -12,6 +12,7 @@ import { useDeleteManagementLog } from '../../hooks/useDeleteManagementLog';
 import { useDocumentPreview } from '../../hooks/useDocumentPreview';
 import { useGetManagementLog } from '../../hooks/useGetManagementLog';
 import { formatWon } from '../../utils/contract';
+import { slashDate } from '../../../../shared/displayDate';
 
 export const LOG_TYPE_ICON = { REPAIR: Wrench, INSPECTION: Search, NOTE: StickyNote, TICKET_SUMMARY: ClipboardCheck };
 
@@ -108,7 +109,7 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
         <ManagementLogBadges log={log} />
       </div>
       <dl className="mt-4">
-        <InfoRow label="날짜">{log.occurredOn}</InfoRow>
+        <InfoRow label="날짜">{slashDate(log.occurredOn)}</InfoRow>
         <InfoRow label="방">{getRoomLabel(log.room) ?? '-'}</InfoRow>
         {log.cost != null && (
           <InfoRow label="비용">

@@ -6,6 +6,7 @@ import { PartialBasis } from '../CommunityMarket/PartialBasis';
 import { BriefingCollectingNote } from './BriefingCollectingNote';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
+import { slashDate } from '../../../../shared/displayDate';
 
 const MAX_DEALS = 5;
 export const BRIEFING_DEALS_EMPTY_TEXT = '최근 거래가 없습니다';
@@ -48,7 +49,7 @@ export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
               className="flex items-center justify-between gap-3 border-t border-line px-6 py-3"
             >
               <span className="font-num text-sub tabular-nums text-ink-2">
-                {deal.contractDate.slice(5)} · {Math.floor(deal.exclusiveArea)}㎡ · {deal.floor}층
+                {slashDate(deal.contractDate.slice(5))} · {Math.floor(deal.exclusiveArea)}㎡ · {deal.floor}층
               </span>
               <span className="whitespace-nowrap font-num text-body font-medium tabular-nums text-ink">{formatWon(deal.price)}</span>
             </li>

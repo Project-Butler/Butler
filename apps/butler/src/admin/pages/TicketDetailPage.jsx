@@ -11,6 +11,7 @@ import { getTicketCompletedOn } from '../../shared/ticketDates';
 import { getRoomLabel } from '../../shared/room';
 import { getTicketCategoryLabel } from '../../shared/ticketLabels';
 import { TicketStatusText } from '../../shared/TicketStatusText';
+import { slashDate } from '../../shared/displayDate';
 
 const InfoRow = ({ label, children }) => (
   <div className="flex gap-4 py-1.5">
@@ -122,7 +123,7 @@ export const TicketDetailPage = ({ onNavigate, onUnauthorized }) => {
                 </InfoRow>
                 <InfoRow label={ticket.status === 'DONE' ? '완료일' : '끝난 시각'}>
                   {ticket.status === 'DONE' ? (
-                    getTicketCompletedOn(ticket) && <span className="font-num">{getTicketCompletedOn(ticket)}</span>
+                    getTicketCompletedOn(ticket) && <span className="font-num">{slashDate(getTicketCompletedOn(ticket))}</span>
                   ) : (
                     ticket.closedAt && <span className="font-num">{formatDateTime(ticket.closedAt)}</span>
                   )}

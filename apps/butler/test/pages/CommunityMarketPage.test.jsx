@@ -100,7 +100,7 @@ beforeEach(() => {
 describe('시세 탭(국토교통부 실거래가)', () => {
   it('출처 줄 "출처: 국토교통부 실거래가 · 기준 {asOf}", 예시 배지 없음, 최근 거래 표와 매매 · 전세 두 번 부르기', async () => {
     renderMarket();
-    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17')).toBeInTheDocument();
+    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17')).toBeInTheDocument();
     expect(screen.queryByText(/예시 데이터/)).not.toBeInTheDocument();
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows).toHaveLength(3); // 머리 + 거래 2
@@ -112,7 +112,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
 
   it('월세로 바꾸면 dealType MONTHLY 로 다시 부르고 표에 보증금 · 월세', async () => {
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '월세' }));
     expect(await screen.findByText('보증금 / 월세')).toBeInTheDocument();
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'MONTHLY', areaMin: 60, areaMax: 85 });
@@ -123,7 +123,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
 
   it('면적대를 바꾸면 그 구간으로 다시 부른다(105㎡ 초과는 areaMax 없음)', async () => {
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: '105㎡ 초과' }));
     await screen.findAllByRole('row');
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'SALE', areaMin: 105, areaMax: undefined });
@@ -175,8 +175,8 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     api.getComplexMarketPrices.mockResolvedValue(collectingFailed);
     renderMarket();
     expect(await screen.findByText('시세를 아직 불러오지 못했어요', {}, FIRST_RENDER)).toBeInTheDocument();
-    const description = screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026-11-25');
-    expect(within(description).getByText('2026-11-25')).toHaveClass('font-num', 'tabular-nums');
+    const description = screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === '매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026/11/25');
+    expect(within(description).getByText('2026/11/25')).toHaveClass('font-num', 'tabular-nums');
     expect(screen.queryByText(/하루 안에/)).not.toBeInTheDocument();
     expect(screen.queryByText('이 단지의 실거래를 모으는 중이에요')).not.toBeInTheDocument();
     expect(screen.queryByText(/NO_KEY/)).not.toBeInTheDocument();
@@ -189,7 +189,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     renderMarket();
     expect(await screen.findByText('60~85㎡에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByText('이 단지의 실거래를 모으는 중이에요')).not.toBeInTheDocument();
-    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17')).toBeInTheDocument();
+    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17')).toBeInTheDocument();
   });
 });
 
@@ -219,7 +219,7 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
 
   it('거래 있는 달에만 점, 이웃한 달은 실선, 빈 달을 건너면 점선 — 이번 달(11월)은 그리지 않는다', async () => {
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     const chart = screen.getByRole('img', { name: /추이/ });
     const saleLine = chart.querySelector('[data-series="매매"]');
     expect([...saleLine.querySelectorAll('circle[data-month]')].map((dot) => dot.getAttribute('data-month'))).toEqual(['2026-05', '2026-07', '2026-08', '2026-10']);
@@ -229,7 +229,7 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
     // 차트 달은 모은 첫 달(2025-12)부터 지난달(2026-10)까지
     expect(chart).toHaveAttribute('aria-label', '최근 12개월 매매·전세 추이');
     // 가로축: 마지막 달에서 거꾸로 3개월마다 · 세로축: 눈금 2~3개(억)
-    expect([...chart.querySelectorAll('[data-tick="x"]')].map((text) => text.textContent)).toEqual(['26-01', '26-04', '26-07', '26-10']);
+    expect([...chart.querySelectorAll('[data-tick="x"]')].map((text) => text.textContent)).toEqual(['26/01', '26/04', '26/07', '26/10']);
     const yTicks = [...chart.querySelectorAll('[data-tick="y"]')].map((text) => text.textContent);
     expect(yTicks.length).toBeGreaterThanOrEqual(2);
     expect(yTicks.length).toBeLessThanOrEqual(3);
@@ -239,9 +239,9 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
 
   it('큰 숫자는 최근 3개월(8~10월) 평균(백만 원 반올림), 오른쪽 위는 지난달, 설명은 면적대 · 전세 평균, 증감은 ▲▼ 와 비교 대상, 출처 줄은 카드 바로 아래', async () => {
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     expect(screen.getByText('매매 시세')).toBeInTheDocument();
-    expect(screen.getByText('2026-10')).toBeInTheDocument();
+    expect(screen.getByText('2026/10')).toBeInTheDocument();
     expect(screen.getByText('23억 3,300만')).toBeInTheDocument(); // (22억 + 24억 × 2) ÷ 3 = 23억 3,333만 → 백만 원 반올림 — 이번 달 30억은 넣지 않음
     expect(screen.getByText('최근 3개월 평균 · 60~85㎡ · 전세 11억 5,000만')).toBeInTheDocument();
     // 증감: 최근 3개월 평균 23억 3,333만 ÷ 직전 3개월(5~7월) 평균 (20억 × 2 + 21억) ÷ 3 = 20억 3,333만
@@ -252,7 +252,7 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
     const source = screen.getByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));
     expect(source.previousElementSibling).toContainElement(screen.getByRole('img', { name: /추이/ }));
     // 이번 달 거래는 "최근 거래" 표에는 그대로
-    expect(within(screen.getByRole('table')).getAllByRole('row')[1]).toHaveTextContent('2026-11-05');
+    expect(within(screen.getByRole('table')).getAllByRole('row')[1]).toHaveTextContent('2026/11/05');
   });
 });
 
@@ -294,7 +294,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
   it('① 오래된 5개월이 빠짐(최근 6개월은 있음): 안내 대신 데이터 — 평균 · 증감은 다 모았을 때와 같고, 차트 앞쪽은 "수집 중", 출처 아래 "N개월 기준"', async () => {
     answer(partialSale(MONTHS.slice(0, 5)));
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     expect(screen.queryByText(/시세를 모으는 중이에요|불러오지 못했어요|하루 안에/)).not.toBeInTheDocument();
     expect(screen.getByText('23억 3,300만')).toBeInTheDocument();
     expect(screen.getByText('최근 3개월 평균 · 60~85㎡ · 전세 11억 5,000만')).toBeInTheDocument();
@@ -305,7 +305,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     expect(screen.getByText('매매 수집 중', { selector: 'span' })).toBeInTheDocument(); // 범례
     // 출처 줄 바로 다음에 "N개월 기준"(숫자는 숫자 글꼴)
     const basis = basisLine();
-    expect(basis.previousElementSibling).toHaveTextContent('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    expect(basis.previousElementSibling).toHaveTextContent('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     expect(within(basis).getByText('8')).toHaveClass('font-num', 'tabular-nums');
     // 최근 거래 표: 모은 달의 거래
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4); // 머리 + 3건
@@ -314,7 +314,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
   it('② 최근 달이 빠짐(7 ~ 11월): 큰 숫자 대신 "최근 3개월 평균은 모으는 중" · 증감 숨김 — 모은 다른 달로 대신 계산하지 않는다. 차트 뒤쪽은 "수집 중"', async () => {
     answer(partialSale(MONTHS.slice(8)));
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     expect(screen.getByText('최근 3개월 평균은 모으는 중 · 60~85㎡')).toBeInTheDocument();
     // 큰 숫자 자리가 없다(5월 20억 같은 다른 달로 대신 채우지 않는다) · 증감 없음
     expect(document.querySelector('.text-kpi')).toBeNull();
@@ -326,7 +326,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     // 최근 거래 표: 모은 달(5월)의 거래만
     const rows = within(screen.getByRole('table')).getAllByRole('row');
     expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent('2026-05-20');
+    expect(rows[1]).toHaveTextContent('2026/05/20');
   });
 
   it('③ 모은 달에 그 면적대 거래가 없으면 "최근 … 거래가 없습니다" 가 아니라 본 범위를 밝힌 빈 상태 + "N개월 기준"', async () => {
@@ -349,7 +349,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
   it('① 의 띠 글자는 "매매 수집 중"(지금 고른 거래), 띠는 한 겹', async () => {
     answer(partialSale(MONTHS.slice(0, 5)));
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     const chart = screen.getByRole('img', { name: /추이/ });
     expect(chart.querySelectorAll('[data-missing-band]')).toHaveLength(1);
     expect(chart.querySelector('[data-missing-label]')).toHaveTextContent('매매 수집 중');
@@ -378,7 +378,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     };
     api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => (dealType === 'JEONSE' ? jeonsePartial : sale));
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     const chart = screen.getByRole('img', { name: /추이/ });
     expect(chart).toHaveAttribute('aria-label', '최근 12개월 매매·전세 추이');
     expect(chart.querySelector('[data-missing-band]')).toBeNull();
@@ -393,7 +393,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
   it('다 모았으면(READY) "N개월 기준" · "수집 중" 없음 — 지금 화면 그대로', async () => {
     answer({ ...ready({ dealType: 'SALE' }), asOf: '2026-11-16' });
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-16');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/16');
     expect(screen.queryByText(/개월 기준|수집 중/)).not.toBeInTheDocument();
     expect(screen.getByRole('img', { name: /추이/ }).querySelector('[data-missing-band]')).toBeNull();
   });
@@ -427,7 +427,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(await screen.findByText('전용 60㎡ 이하', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: '면적대' })).not.toBeInTheDocument();
     expect(screen.queryByText('내 호실이 있는 면적대입니다')).not.toBeInTheDocument();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
 
@@ -450,7 +450,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
     expect(chipTexts(group)).toEqual(['60㎡ 이하', '60~85㎡', '85~105㎡', '105㎡ 초과']);
     expect(checkedText(group)).toBe('85~105㎡');
     expect(within(group).getByRole('button', { pressed: true }).querySelector('[aria-label="내 호실"]')).not.toBeNull();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', areaMin: 85, areaMax: 105 });
   });
 
@@ -461,13 +461,13 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
   ])('기본 선택 %s', async (_name, building, checked, area) => {
     openWith(building);
     expect(checkedText(await areaGroup())).toBe(checked);
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(lastSaleCall()).toEqual({ complexId: 'complex-park', dealType: 'SALE', ...area });
   });
 
   it('거래 유형을 바꿔도 칩은 그대로(매매 · 전세 · 월세 합쳐 센 구간)', async () => {
     openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     await userEvent.click(within(screen.getByRole('group', { name: '거래 유형' })).getByRole('button', { name: '월세' }));
     expect(await screen.findByText('보증금 / 월세')).toBeInTheDocument();
     expect(chipTexts(screen.getByRole('group', { name: '면적대' }))).toEqual(['60㎡ 이하', '60~85㎡', '105㎡ 초과']);
@@ -506,7 +506,7 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
 
   it('60㎡ 이하(35 · 59) — 설명 줄 바로 아래 한 줄(13 ink-3), 숫자는 숫자 글꼴', async () => {
     openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(note()).toHaveTextContent(NOTE);
     expect(note().textContent).toBe(NOTE);
     expect(note()).toHaveClass('text-label', 'text-ink-3');
@@ -521,7 +521,7 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
 
   it('60~85(평형 하나) — 안 보이고, 60㎡ 이하로 바꾸면 보이고, 다시 60~85 로 오면 사라진다', async () => {
     openWith({ unitAreas: [84.79], dealAreas: PARKRIO });
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(note()).toBeNull();
     await userEvent.click(within(screen.getByRole('group', { name: '면적대' })).getByRole('button', { name: '60㎡ 이하' }));
     await waitFor(() => expect(note()).toHaveTextContent(NOTE));
@@ -531,7 +531,7 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
 
   it('거래 정보가 없으면(dealAreas 빈 목록) 안 보인다 — 내 호실 면적은 세지 않는다', async () => {
     openWith({ unitAreas: [35.24, 59.98], dealAreas: [] });
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     expect(note()).toBeNull();
   });
 
@@ -588,7 +588,7 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
 
     collected = true;
     await act(async () => post.resolve(result()));
-    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17')).toBeInTheDocument();
+    expect(await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17')).toBeInTheDocument();
     expect(api.getComplexMarketPrices.mock.calls.length).toBeGreaterThan(before); // 다시 조회
     expect(screen.queryByText('지금 실거래를 모으는 중이에요')).not.toBeInTheDocument();
     expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
@@ -598,7 +598,7 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
     api.postComplexMarketPriceCollection.mockResolvedValue(result({ status: 'FAILED', done: 0, calls: 1, failedCode: '30' }));
     api.getComplexMarketPrices.mockImplementation(async () => (api.postComplexMarketPriceCollection.mock.calls.length > 0 ? failed : notTried));
     renderMarket();
-    expect(await descriptionLine('내일 새벽 2시에 다시 시도해요 · 마지막 시도 2026-12-08')).toBeInTheDocument();
+    expect(await descriptionLine('내일 새벽 2시에 다시 시도해요 · 마지막 시도 2026/12/08')).toBeInTheDocument();
     expect(screen.getByText('시세를 아직 불러오지 못했어요')).toBeInTheDocument();
     expect(screen.queryByText(/하루 안에|매일 새벽|지금 실거래를/)).not.toBeInTheDocument();
     expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
@@ -623,7 +623,7 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
 
   it('다 모았거나(READY) 일부라도 모았으면 부르지 않는다 — 일부 모음의 "N개월 기준" 줄도 "나머지는 내일 새벽 2시에 채워요"', async () => {
     renderMarket();
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     cleanup();
     const partial = withNext({
       ...ready({ dealType: 'SALE' }),
@@ -720,7 +720,7 @@ describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (
     const finish = firstVisit({ after: ready });
     await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
     await finish(result());
-    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026-11-17');
+    await sourceLine('출처: 국토교통부 실거래가 · 기준 2026/11/17');
     await waitFor(() => expect(note()).not.toBeNull());
     expect(note().textContent).toBe(NOTE);
     expect(note().previousElementSibling).toHaveTextContent('최근 3개월 평균 · 60㎡ 이하');
@@ -743,7 +743,7 @@ describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (
     await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
     const buildingCalls = api.getMyBuildings.mock.calls.length;
     await finish(result({ status: 'FAILED', done: 0, calls: 0, failedCode: 'NO_KEY' }));
-    expect(await descriptionLine('내일 새벽 2시에 다시 시도해요 · 마지막 시도 2026-12-08')).toBeInTheDocument();
+    expect(await descriptionLine('내일 새벽 2시에 다시 시도해요 · 마지막 시도 2026/12/08')).toBeInTheDocument();
     expect(screen.getByText('시세를 아직 불러오지 못했어요')).toBeInTheDocument();
     await expectFourChips();
     expect(note()).toBeNull();

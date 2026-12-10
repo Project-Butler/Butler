@@ -182,7 +182,7 @@ export const registerUser = async (
   // 비용이 큰 해시·암호화는 트랜잭션 밖에서 끝낸다.
   const passwordHash = await hashPassword(password);
   const encryptedPhone = phone ? encryptField(phone) : null;
-  const encryptedBirthDate = encryptField(birthDate);
+  const encryptedBirthDate = birthDate ? encryptField(birthDate) : null;
   const agreedAt = new Date();
   const ip = req.ip ?? null;
 

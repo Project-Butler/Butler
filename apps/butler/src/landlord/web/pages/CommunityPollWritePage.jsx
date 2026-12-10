@@ -8,7 +8,7 @@ import { toApiError, toFieldErrors } from '../../../shared/apiError';
 import { ChipGroup } from '../components/CommunityBoard/ChipGroup';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { FormSurface } from '../components/CommunityLayout/FormSurface';
-import { formatKstDate } from '../utils/communityFormat';
+import { toKstDateKey } from '../utils/communityFormat';
 
 const MAX_TITLE_LENGTH = 100; // CommunityPoll.title VarChar(100)
 const MAX_DESCRIPTION_LENGTH = 1000; // 서버 검증과 같은 값
@@ -17,7 +17,7 @@ const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 10;
 const MAX_POLL_DAYS = 90;
 
-const kstDateAfter = (days) => formatKstDate(new Date(Date.now() + days * 86400000).toISOString());
+const kstDateAfter = (days) => toKstDateKey(new Date(Date.now() + days * 86400000).toISOString());
 
 // 투표 만들기 화면. 전용 디자인이 없어 글쓰기 화면처럼 이미 있는 것을 조합했다:
 // 폼은 W-폼(카드 없이 흰 바탕 — 앱은 흰 카드, FormSurface. 제목 "투표 만들기" = 투표 목록의 버튼 이름), 범위는 폼 칩(우리 단지 / 법정동 — 고르지 않은 채로 시작),

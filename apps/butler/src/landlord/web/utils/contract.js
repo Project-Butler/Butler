@@ -1,6 +1,7 @@
 // 계약 화면 표기·입력 도우미(명세 4) 계약 관리 D-14·D-15·D-17, design.md §7).
 // 숫자·날짜는 쓰는 쪽에서 font-num tabular-nums로 감싼다.
 import { isEndedByOwnership } from '../../../shared/contractFormat';
+import { slashDate } from '../../../shared/displayDate';
 import { formatDateKST, formatNumber } from './format';
 
 export const LEASE_TYPE_OPTIONS = [
@@ -62,7 +63,7 @@ export const formatManwon = (value) => {
 export const formatContractAmount = ({ leaseType, deposit, monthlyRent }) =>
   leaseType === 'JEONSE' ? `전세 ${formatManwon(deposit)}` : `${formatManwon(deposit)} / ${formatManwon(monthlyRent)}`;
 
-export const formatPeriod = ({ startDate, endDate }) => `${startDate} ~ ${endDate}`;
+export const formatPeriod = ({ startDate, endDate }) => `${slashDate(startDate)} ~ ${slashDate(endDate)}`;
 
 // 월세 입금일(#76): 1~31, 31은 '말일'(그달에 없는 날은 그달 말일, 서버 rentPayment.js).
 export const RENT_PAYMENT_LAST_DAY = 31;

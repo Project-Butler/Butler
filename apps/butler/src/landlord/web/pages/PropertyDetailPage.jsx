@@ -45,6 +45,7 @@ import {
   UNIT_TYPE_OPTIONS,
 } from '../utils/unitListing';
 import { getVerificationBadge } from '../utils/verificationBadge';
+import { slashDate } from '../../../shared/displayDate';
 
 // 값이 없으면 '-'(optional이면 줄을 숨김). numeric이면 숫자 글꼴, seal이면 검증된 값을 뜻하는 남색 글자.
 const InfoRow = ({ label, value, numeric = false, seal = false, optional = false }) =>
@@ -256,10 +257,10 @@ const OwnershipSection = ({ propertyId, ownership, onSaved, onEnded, onUnauthori
             value={ownership.purchasePrice != null ? `${formatNumber(ownership.purchasePrice)}원` : null}
             numeric
           />
-          <InfoRow label="인증일" value={formatDateKST(ownership.verifiedAt)} numeric seal={isVerified} />
-          <InfoRow label="인증 만료일" value={formatDateKST(ownership.verificationExpiresAt)} numeric seal={isVerified} />
-          <InfoRow label="소유 시작" value={formatDateKST(ownership.startedAt)} numeric />
-          {!ownership.isActive && <InfoRow label="소유 종료" value={formatDateKST(ownership.endedAt)} numeric />}
+          <InfoRow label="인증일" value={slashDate(formatDateKST(ownership.verifiedAt))} numeric seal={isVerified} />
+          <InfoRow label="인증 만료일" value={slashDate(formatDateKST(ownership.verificationExpiresAt))} numeric seal={isVerified} />
+          <InfoRow label="소유 시작" value={slashDate(formatDateKST(ownership.startedAt))} numeric />
+          {!ownership.isActive && <InfoRow label="소유 종료" value={slashDate(formatDateKST(ownership.endedAt))} numeric />}
         </dl>
       )}
 
@@ -546,7 +547,7 @@ const LogSection = ({ propertyId, canAdd, onNavigate, onUnauthorized }) => {
                     <span className="truncate">{marks}</span>
                   </span>
                 </span>
-                <span className="text-right font-num text-label tabular-nums text-ink-3">{log.occurredOn.slice(5).replace('-', '.')}</span>
+                <span className="text-right font-num text-label tabular-nums text-ink-3">{slashDate(log.occurredOn.slice(5))}</span>
                 <span className="text-right font-num text-body font-semibold tabular-nums text-ink">{log.cost != null ? formatWon(log.cost) : ''}</span>
               </button>
             </li>

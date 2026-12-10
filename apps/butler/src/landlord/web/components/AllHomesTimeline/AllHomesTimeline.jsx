@@ -1,12 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { DOT_COLOR_CLASS, TICK_MIN_GAP_PX } from '../HouseLogTimeline/HouseLogTimeline';
 import { PastContractSegments } from '../PastContractSegments/PastContractSegments';
+import { slashDate } from '../../../../shared/displayDate';
 import { computeTicks, isInAxis, toPercent } from '../../utils/houseLogTimeline';
 
 const WINDOW_STYLE = {
   background: 'repeating-linear-gradient(135deg, rgb(var(--color-warn-soft)) 0 6px, rgb(var(--color-warn) / 0.28) 6px 12px)',
 };
-const shortDate = (date) => date.slice(2).replaceAll('-', '.');
+const shortDate = (date) => slashDate(date.slice(2));
 // 머리 눈금 자리(#426). 줄 폭(px)을 재서 정한다. 폭을 아직 모르면 1440 화면 폭(약 340px)으로 본다.
 const DEFAULT_HEAD_WIDTH = 340;
 const TODAY_TICK_GAP_PX = 50; // '오늘' 이름표와 눈금 글자 사이

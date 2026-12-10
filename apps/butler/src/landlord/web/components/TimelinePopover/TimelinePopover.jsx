@@ -5,6 +5,7 @@ import { PrivateChip } from '../ManagementLogBadges/ManagementLogBadges';
 import { RoomChip } from '../RoomChip/RoomChip';
 import { formatWon } from '../../utils/contract';
 import { getLogTypeLabel } from '../../utils/managementLog';
+import { slashDate } from '../../../../shared/displayDate';
 
 // 기록 유형 칩 색: 수리·수리 요청 완료는 초록, 점검·메모는 기본, 계약·통지는 남색(시안 색과 같음).
 const TYPE_TONE = { REPAIR: 'success', TICKET_SUMMARY: 'success' };
@@ -95,7 +96,7 @@ export const TimelinePopover = ({ group, percent, placement = 'center', anchorRe
 
   const isGroup = group.items.length > 1;
   const [only] = group.items;
-  const label = isGroup ? `${group.label ?? group.date} 기록 ${group.items.length}건` : `${group.date} ${only.kind === 'CONTRACT' ? only.title : only.log.title}`;
+  const label = isGroup ? `${slashDate(group.label ?? group.date)} 기록 ${group.items.length}건` : `${slashDate(group.date)} ${only.kind === 'CONTRACT' ? only.title : only.log.title}`;
 
   return (
     <div
@@ -107,7 +108,7 @@ export const TimelinePopover = ({ group, percent, placement = 'center', anchorRe
       className={`absolute top-10 z-30 w-[320px] rounded-card border border-dash bg-surface p-4 shadow-[0_12px_32px_rgba(21,32,28,0.16)] outline-none ${PLACEMENT_CLASS[placement]}`}
     >
       <div className="flex items-center gap-2">
-        <span className="font-num text-sub tabular-nums text-ink-3">{group.label ?? group.date}</span>
+        <span className="font-num text-sub tabular-nums text-ink-3">{slashDate(group.label ?? group.date)}</span>
         {isGroup ? (
           <span className="text-sub font-semibold text-ink-2">
             기록 <span className="font-num tabular-nums">{group.items.length}</span>건
@@ -134,7 +135,7 @@ export const TimelinePopover = ({ group, percent, placement = 'center', anchorRe
             <li key={item.key} className="flex items-center gap-2 rounded-input bg-surface-2 p-2.5">
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  {group.endDate && group.endDate !== group.date && <span className="shrink-0 font-num text-chip tabular-nums text-ink-3">{item.date.slice(5)}</span>}
+                  {group.endDate && group.endDate !== group.date && <span className="shrink-0 font-num text-chip tabular-nums text-ink-3">{slashDate(item.date.slice(5))}</span>}
                   <TypeChip item={item} />
                   {item.kind === 'LOG' && item.log.scope === 'PRIVATE' && <PrivateChip />}
                 </span>

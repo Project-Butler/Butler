@@ -24,8 +24,12 @@ const EMPTY_VALUES = {
 };
 
 // 서버(registerValidation.js)와 같은 규칙. 최종 판단은 서버가 하고, 여기서는 빠른 안내용이다.
-export const validateRegister = ({ name, email, password, passwordConfirm, phone, birthDate, termsAgreed, privacyAgreed }, isEmailVerified) => {
-  const errors = validateProfileFields({ name, phone, birthDate, termsAgreed, privacyAgreed });
+export const validateRegister = (
+  { name, email, password, passwordConfirm, phone, birthDate, termsAgreed, privacyAgreed },
+  isEmailVerified,
+  { birthDateOptional = false } = {},
+) => {
+  const errors = validateProfileFields({ name, phone, birthDate, termsAgreed, privacyAgreed }, { birthDateOptional });
 
   if (!email.trim()) errors.email = '이메일을 입력해주세요.';
   else if (!EMAIL_PATTERN.test(email.trim())) errors.email = '이메일 형식이 올바르지 않습니다.';
@@ -43,9 +47,10 @@ export const validateRegister = ({ name, email, password, passwordConfirm, phone
 // 회원가입 입력 상태·이메일 인증·검증·서버 오류 처리. 웹(RegisterScreen)과 앱(MobileRegisterScreen)이 같이 쓰고, 모양만 화면이 정한다.
 //  onRequestEmailCode(email): 인증번호를 보내고 { resendAfterSeconds }를 돌려준다.
 //  onConfirmEmailCode(email, code): 번호를 확인하고 { verificationToken }을 돌려준다.
+//  birthDateOptional: true 면 생년월일을 비워도 가입한다(초대로 가입하는 임차인).
 //  onSubmit({ name, email, password, phone, birthDate, termsAgreed, privacyAgreed, emailVerificationToken })
 // 세 함수가 던진 오류의 error.response.data.error(code, message, details)를 칸별 오류(fieldErrors)와 위쪽 안내(formError)로 나눈다.
-export const useRegisterForm = ({ onSubmit, onRequestEmailCode, onConfirmEmailCode }) => {
+export const useRegisterForm = ({ onSubmit, onRequestEmailCode, onConfirmEmailCode, birthDateOptional = false }) => {
   const [values, setValues] = useState(EMPTY_VALUES);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
@@ -174,7 +179,7 @@ export const useRegisterForm = ({ onSubmit, onRequestEmailCode, onConfirmEmailCo
 
   // 앱 1단계처럼 일부 칸만 검사할 때. 그 칸들의 오류만 바꾸고, 오류가 없으면 true.
   const checkFields = (fields) => {
-    const errors = validateRegister(values, emailStep === 'verified');
+    const errors = validateRegister(values, emailStep === 'verified', { birthDateOptional });
     const picked = Object.fromEntries(fields.map((field) => [field, errors[field]]));
     setFieldErrors((current) => ({ ...current, ...picked }));
     return fields.every((field) => !errors[field]);
@@ -184,7 +189,7 @@ export const useRegisterForm = ({ onSubmit, onRequestEmailCode, onConfirmEmailCo
   const submit = async () => {
     if (isSubmitting) return null;
 
-    const errors = validateRegister(values, emailStep === 'verified');
+    const errors = validateRegister(values, emailStep === 'verified', { birthDateOptional });
     setFieldErrors(errors);
     setFormError('');
     if (Object.keys(errors).length > 0) return errors;

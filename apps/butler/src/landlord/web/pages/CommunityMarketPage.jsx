@@ -26,6 +26,7 @@ import {
   singleAreaBandText,
 } from '../utils/communityMarketSummary';
 import { collectingNotice, hasNoPartialDeals, partialCoverage, partialMarketEmptyText } from '../utils/communityMarketCollecting';
+import { slashDate } from '../../../shared/displayDate';
 
 // 시세 화면.
 // 데이터는 useGetMarketPrices(시세 API — 국토교통부 실거래가, 연동 규격 2장 모양). 거래 유형 · 면적대를 바꾸면 그 조합으로 다시 가져온다.
@@ -98,7 +99,7 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
       <div className="flex items-center justify-between gap-3">
         <span className="text-label font-semibold text-ink-2">{getDealTypeLabel(dealType)} 시세</span>
         {/* 계산에 쓴 마지막 달(지난달) */}
-        <span className="font-num text-sub font-medium tabular-nums text-ink-3">{summary.endMonth}</span>
+        <span className="font-num text-sub font-medium tabular-nums text-ink-3">{slashDate(summary.endMonth)}</span>
       </div>
       {/* 핵심 숫자는 accent(design.md §3-1 "큰 값") */}
       {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
@@ -139,7 +140,7 @@ const DealTable = ({ deals, dealType }) => (
         {deals.map((deal) => (
           <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
             <td className="px-6 py-3">
-              <span className="block font-num tabular-nums text-ink">{deal.contractDate}</span>
+              <span className="block font-num tabular-nums text-ink">{slashDate(deal.contractDate)}</span>
               <span className="block text-sub text-ink-3">
                 전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡ ·{' '}
                 <span className="font-num tabular-nums">{deal.floor}</span>층

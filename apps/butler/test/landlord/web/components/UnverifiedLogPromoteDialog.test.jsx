@@ -61,9 +61,9 @@ describe("인증 뒤 질문", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      "2026-11-02 · 현관 도어락 교체 · 수리",
-      "2026-11-10 · 보일러 점검 · 점검",
-      "2026-11-12 · 관리사무소 연락처 · 메모",
+      "2026/11/02 · 현관 도어락 교체 · 수리",
+      "2026/11/10 · 보일러 점검 · 점검",
+      "2026/11/12 · 관리사무소 연락처 · 메모",
     ]);
     await userEvent.click(
       within(dialog).getByRole("button", { name: "호실 이력으로 남기기" }),

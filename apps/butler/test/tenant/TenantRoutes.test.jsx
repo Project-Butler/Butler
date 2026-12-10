@@ -198,7 +198,7 @@ describe('임차인 홈(E1)', () => {
     const card = await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
     expect(within(card).getByText('만료')).toBeInTheDocument();
     expect(within(card).queryByText('계약 중')).not.toBeInTheDocument();
-    expect(within(card).getByText('2026.11.30')).toBeInTheDocument();
+    expect(within(card).getByText('2026/11/30')).toBeInTheDocument();
     expect(within(card).getByText('임대인이 매도 처리했어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /요청하기/ })).not.toBeInTheDocument();
     unmount();
@@ -217,7 +217,7 @@ describe('임차인 홈(E1)', () => {
     renderAt('/tenant/home');
     const card = await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
     expect(within(card).getByText('계약 중')).toBeInTheDocument();
-    expect(within(card).getByText('2026.12.01 ~ 2028.11.30')).toBeInTheDocument();
+    expect(within(card).getByText('2026/12/01 ~ 2028/11/30')).toBeInTheDocument();
     expect(within(card).getByText(/12월 25일/)).toBeInTheDocument();
     expect(within(card).getByText('김임대')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: /계약서 보기/ }));
@@ -233,7 +233,7 @@ describe('임차인 계약서(E2)', () => {
     expect(await screen.findByText('집주인이 바뀌었어요. 이 계약은 기록으로만 남아요.')).toBeInTheDocument();
     const terms = screen.getByRole('region', { name: '계약 조건' });
     expect(within(terms).getByText('끝난 날')).toBeInTheDocument();
-    expect(within(terms).getByText('2026.11.30')).toBeInTheDocument();
+    expect(within(terms).getByText('2026/11/30')).toBeInTheDocument();
   });
 
   it('소유 관계가 살아 있는 계약은 안내가 없다', async () => {

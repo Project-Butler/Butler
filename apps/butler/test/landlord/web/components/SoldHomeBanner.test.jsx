@@ -22,7 +22,7 @@ describe('매도 호실 안내 띠', () => {
   it('매도 날짜와 넘어간 이력 안내, [목록에서 지우기]', () => {
     renderBanner();
     const banner = screen.getByRole('region', { name: '소유가 끝난 호실' });
-    expect(banner).toHaveTextContent('2026-10-31에 매도한 호실이에요');
+    expect(banner).toHaveTextContent('2026/10/31에 매도한 호실이에요');
     expect(banner).toHaveTextContent('내 화면에서 삭제');
   });
 

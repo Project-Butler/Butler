@@ -130,8 +130,8 @@ describe('웹 홈: 왼쪽 수리·점검 목록', () => {
 
     const rows = await list.findAllByRole('listitem');
     expect(rows.map((row) => within(row).getByRole('button').textContent)).toEqual([
-      '입주 1년 차 정기 점검 요청윗집에서 물이 새는 것 같음서초 한빛마을 101동 1203호내가 등록11.22 접수확인 필요',
-      '욕실 천장 누수윗집에서 물이 새는 것 같음서초 한빛마을 101동 1203호임차인 박서윤 요청11.21 접수확인 필요',
+      '입주 1년 차 정기 점검 요청윗집에서 물이 새는 것 같음서초 한빛마을 101동 1203호내가 등록11/22 접수확인 필요',
+      '욕실 천장 누수윗집에서 물이 새는 것 같음서초 한빛마을 101동 1203호임차인 박서윤 요청11/21 접수확인 필요',
     ]);
     expect(list.getByText('확인 필요 2')).toBeInTheDocument();
     await userEvent.click(within(rows[1]).getByRole('button'));
@@ -181,11 +181,11 @@ describe('웹 홈: 오른쪽 열(통지 → 계약 중 → 월세)', () => {
     const onNavigate = renderHome();
 
     expect(await screen.findByText('6건 · 600만')).toBeInTheDocument();
-    const dates = ['11.27', '11.20', '11.12', '11.8'];
+    const dates = ['11/27', '11/20', '11/12', '11/8'];
     for (const date of dates) expect(screen.getByText(date)).toBeInTheDocument();
     expect(screen.queryByText('11.3')).toBeNull();
     // 늦은 날짜가 위
-    expect(screen.getByText('11.27').compareDocumentPosition(screen.getByText('11.8')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText('11/27').compareDocumentPosition(screen.getByText('11/8')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     await userEvent.click(screen.getAllByRole('button', { name: '모두 보기' })[1]);
     expect(onNavigate).toHaveBeenCalledWith('contracts');
@@ -195,8 +195,8 @@ describe('웹 홈: 오른쪽 열(통지 → 계약 중 → 월세)', () => {
     withData();
     renderHome();
     expect(await screen.findByText('2건 · 215만')).toBeInTheDocument();
-    expect(screen.getByText('11.5').parentElement).toHaveTextContent('11.5서초 한빛마을 101동 1203호');
-    expect(screen.getByText('11.25').parentElement).toHaveTextContent('11.25서초 한빛마을 102동 503호');
+    expect(screen.getByText('11/5').parentElement).toHaveTextContent('11/5서초 한빛마을 101동 1203호');
+    expect(screen.getByText('11/25').parentElement).toHaveTextContent('11/25서초 한빛마을 102동 503호');
   });
 });
 

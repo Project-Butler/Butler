@@ -21,6 +21,7 @@ import { formatWon, getTodayKST } from '../utils/contract';
 import { buildTodoItems, getHomeRowSummary, groupDotsByDate, isOwnershipVerified, isVerificationLost, toContractDots, toRecordDots } from '../utils/houseLogTimeline';
 import { getLogTypeLabel, isFutureLog, TYPE_FILTER_OPTIONS } from '../utils/managementLog';
 import { getRoomLabel } from '../../../shared/room';
+import { slashDate } from '../../../shared/displayDate';
 
 const PAGE_SIZE = 20;
 // 호실 필터는 지금 소유한 호실과 소유가 끝난 호실 전부(목록 API 최대 크기)
@@ -42,7 +43,7 @@ export const toSearchParam = (query) => {
 };
 
 // 'YYYY-MM-DD' → { month: '2026년 11월', day: '11.24' }
-const toMonthDay = (date) => ({ month: `${date.slice(0, 4)}년 ${Number(date.slice(5, 7))}월`, day: date.slice(5, 10).replace('-', '.') });
+const toMonthDay = (date) => ({ month: `${date.slice(0, 4)}년 ${Number(date.slice(5, 7))}월`, day: slashDate(date.slice(5, 10)) });
 
 // 받은 순서(최근 날짜 순)를 지키며 달마다 묶는다.
 const groupByMonth = (logs) =>

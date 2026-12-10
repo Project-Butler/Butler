@@ -115,7 +115,7 @@ describe('한 호실 (H-22)', () => {
   it('거르기 → 왼쪽(타임라인 → 기록) · 오른쪽(할 일), 기록은 축 시작부터 100건씩 읽는다', async () => {
     renderPage({ propertyId: 'p1' });
     const timeline = await findTimeline();
-    await within(timeline).findByRole('button', { name: '2026-11-21 수리 주방 수전 교체' }, { timeout: 3000 });
+    await within(timeline).findByRole('button', { name: '2026/11/21 수리 주방 수전 교체' }, { timeout: 3000 });
     const filter = screen.getByRole('region', { name: '기록 찾기' });
     const todo = screen.getByRole('region', { name: '앞으로 할 일' });
     const records = screen.getByRole('region', { name: '기록' });
@@ -126,7 +126,7 @@ describe('한 호실 (H-22)', () => {
     expect(getManagementLogList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p1', from: '2025-03-01', size: 100, page: 1 }));
     expect(getContractList).toHaveBeenCalledWith(expect.objectContaining({ includeEndedOwnership: true }));
     expect(getRenewalNoticeList).toHaveBeenCalledWith('c1');
-    expect(within(todo).getByText('갱신 거절 통지 권장 마감 · 2026-12-27')).toBeInTheDocument();
+    expect(within(todo).getByText('갱신 거절 통지 권장 마감 · 2026/12/27')).toBeInTheDocument();
   });
 
   it('[통지 기록하기]·계약 점 [계약 보기]는 호실 상세 계약 칸으로 간다(H-38)', async () => {
@@ -136,7 +136,7 @@ describe('한 호실 (H-22)', () => {
     await userEvent.click(within(todo).getByRole('button', { name: /통지 기록하기/ }));
     expect(onNavigate).toHaveBeenCalledWith('propertyDetail', { propertyId: 'p1', contractId: 'c1' });
 
-    await userEvent.click(screen.getByRole('button', { name: '2025-03-01 계약·통지 계약 시작' }));
+    await userEvent.click(screen.getByRole('button', { name: '2025/03/01 계약·통지 계약 시작' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /계약 보기/ }));
     expect(onNavigate).toHaveBeenLastCalledWith('propertyDetail', { propertyId: 'p1', contractId: 'c1' });
   });
@@ -144,11 +144,11 @@ describe('한 호실 (H-22)', () => {
   it('유형 거르기는 기록 점만 줄이고 계약 점은 남긴다', async () => {
     renderPage({ propertyId: 'p1' });
     const timeline = await findTimeline();
-    await within(timeline).findByRole('button', { name: /2026-06-02 메모/ });
+    await within(timeline).findByRole('button', { name: /2026\/06\/02 메모/ });
     await userEvent.click(within(screen.getByRole('group', { name: '유형' })).getByRole('checkbox', { name: '수리' }));
-    expect(within(timeline).queryByRole('button', { name: /2026-06-02 메모/ })).not.toBeInTheDocument();
-    expect(within(timeline).getByRole('button', { name: '2026-11-21 수리 주방 수전 교체' })).toBeInTheDocument();
-    expect(within(timeline).getByRole('button', { name: '2025-03-01 계약·통지 계약 시작' })).toBeInTheDocument();
+    expect(within(timeline).queryByRole('button', { name: /2026\/06\/02 메모/ })).not.toBeInTheDocument();
+    expect(within(timeline).getByRole('button', { name: '2026/11/21 수리 주방 수전 교체' })).toBeInTheDocument();
+    expect(within(timeline).getByRole('button', { name: '2025/03/01 계약·통지 계약 시작' })).toBeInTheDocument();
   });
 
   it('계약이 없으면 회색 빈 상태, 할 일 카드는 숨기고 인증 전 호실은 [권리자 인증하기](H-39·C7)', async () => {
@@ -173,7 +173,7 @@ describe('한 호실 (H-22)', () => {
   it('작은 카드 [상세 보기]는 카드를 닫고 그 기록을 오른쪽 상세 패널에 연다', async () => {
     vi.mocked(getManagementLog).mockResolvedValue({ ...log(), isDeletable: true });
     renderPage({ propertyId: 'p1' });
-    await userEvent.click(await screen.findByRole('button', { name: '2026-11-21 수리 주방 수전 교체' }));
+    await userEvent.click(await screen.findByRole('button', { name: '2026/11/21 수리 주방 수전 교체' }));
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /상세 보기/ }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(getManagementLog).toHaveBeenCalledWith('log-1'));
@@ -196,7 +196,7 @@ describe('한 호실 (H-22)', () => {
     await within(timeline).findByTestId('owner-band');
     expect(getManagementLogList).toHaveBeenCalledWith(expect.objectContaining({ propertyId: 'p1', scope: 'PROPERTY_HISTORY', until: '2026-08-31' }));
     expect(timeline).toHaveTextContent('이전 소유 기간집 이력 2건');
-    await userEvent.click(within(timeline).getByRole('button', { name: '2025-03-18 수리 욕실 환풍기 교체' }));
+    await userEvent.click(within(timeline).getByRole('button', { name: '2025/03/18 수리 욕실 환풍기 교체' }));
     expect(within(screen.getByRole('dialog')).getByText('이전 소유자 기록 · 읽기 전용')).toBeInTheDocument();
   });
 
@@ -207,7 +207,7 @@ describe('한 호실 (H-22)', () => {
     vi.mocked(getManagementLogList).mockResolvedValue(page([log({ isHideOnly: true, isDeletable: true })]));
     renderPage({ propertyId: 'p1' });
     const banner = await screen.findByRole('region', { name: '소유가 끝난 호실' });
-    expect(within(banner).getByText('2026-10-31에 매도한 호실이에요')).toBeInTheDocument();
+    expect(within(banner).getByText('2026/10/31에 매도한 호실이에요')).toBeInTheDocument();
     expect(within(banner).getByRole('button', { name: /목록에서 지우기/ })).toBeInTheDocument();
     expect(await within(screen.getByRole('region', { name: '기록' })).findByText(/넘어간 이력/)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '앞으로 할 일' })).not.toBeInTheDocument();

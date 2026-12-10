@@ -4,6 +4,7 @@ import { Archive, Trash2 } from 'lucide-react';
 import { IconTile } from '../IconTile/IconTile';
 import { Modal } from '../Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
+import { slashDate } from '../../../../shared/displayDate';
 import { usePostOwnershipRemove } from '../../hooks/usePostOwnershipRemove';
 
 // 소유가 끝난 호실(매도 뒤 판 사람, H-41) 안내 띠 + [목록에서 지우기].
@@ -30,7 +31,7 @@ export const SoldHomeBanner = ({ ownershipId, endedOn, isSold, onRemoved, onUnau
       <IconTile icon={Archive} tone="mute" />
       <div className="min-w-0 flex-1">
         <p className="text-card-sm font-semibold text-ink">
-          {endedOn}에 {isSold ? '매도한' : '소유가 끝난'} 호실이에요
+          {slashDate(endedOn)}에 {isSold ? '매도한' : '소유가 끝난'} 호실이에요
         </p>
         <p className="mt-0.5 text-sub text-ink-2">
           넘어간 이력은 고칠 수 없고 <b>내 화면에서 삭제</b>만 돼요(새 임대인에게는 그대로). 이후에 남기는 기록·파일은 나만 봐요.

@@ -174,7 +174,7 @@ describe('계약 관리 (M07)', () => {
     expect(getContractTitle(contract())).toBe('계약 · 101동 101호');
     expect(toContractRows(contract())).toEqual([
       { label: '임차인', value: '김임차 · 초대 수락' },
-      { label: '계약 기간', value: '2024-10-28 ~ 2026-10-27', numeric: true },
+      { label: '계약 기간', value: '2024/10/28 ~ 2026/10/27', numeric: true },
       { label: '보증금', value: '50,000,000원', numeric: true },
       { label: '월세', value: '500,000원 · 매월 25일', numeric: true },
       { label: '형태', value: '월세 · 갱신 1회 남음' },

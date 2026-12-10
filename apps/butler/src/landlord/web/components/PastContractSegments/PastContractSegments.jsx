@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { slashDate } from '../../../../shared/displayDate';
 import { toPercent } from '../../utils/houseLogTimeline';
 
 // 공실 기간(회색 세로 줄무늬). 한 호실·전체 호실 타임라인이 같이 쓴다.
@@ -6,7 +7,7 @@ export const VACANCY_STYLE = {
   background: 'repeating-linear-gradient(90deg, rgb(var(--color-ink-3) / 0.1) 0 6px, transparent 6px 10px)',
 };
 
-const shortDate = (date) => date.slice(2).replaceAll('-', '.');
+const shortDate = (date) => slashDate(date.slice(2));
 // 소유가 끝나(매도 등) 잘린 계약은 만료가 아니라 '소유 끝남'.
 const endWord = (segment) => (segment.isTerminated ? '해지' : segment.isCutByOwnership ? '소유 끝남' : '만료');
 
@@ -57,7 +58,7 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
           >
             <button
               type="button"
-              aria-label={['지난 계약', contract.tenantName, `${contract.startDate} ~ ${segment.actualEnd}`, endWord(segment)].filter(Boolean).join(' ')}
+              aria-label={['지난 계약', contract.tenantName, `${slashDate(contract.startDate)} ~ ${slashDate(segment.actualEnd)}`, endWord(segment)].filter(Boolean).join(' ')}
               onClick={() => onSelect?.(contract.id)}
               onFocus={() => setOpenKey(segment.key)}
               onBlur={() => setOpenKey(null)}
@@ -100,7 +101,7 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
               >
                 <b className="block text-ink">{contract.tenantName ?? '임차인 미등록'}</b>
                 <span className="block font-num">
-                  {contract.startDate} ~ {segment.actualEnd}
+                  {slashDate(contract.startDate)} ~ {slashDate(segment.actualEnd)}
                   {segment.isTerminated ? ' 해지' : ''}
                 </span>
                 {segment.isTrimmed && <span className="block text-ink-3">다음 계약과 겹쳐 칸은 줄였어요 · 위 기간이 실제 기간이에요</span>}
@@ -115,7 +116,7 @@ export const PastContractSegments = ({ layout, axis, variant = 'single', onSelec
           key={item.key}
           role="img"
           aria-label={`${item.contract.tenantName ?? '임차인 미등록'} 계약 시작 전 취소`}
-          title={`${item.contract.tenantName ?? '임차인 미등록'} · 시작 예정 ${item.contract.startDate} · ${item.contract.terminatedOn} 취소`}
+          title={`${item.contract.tenantName ?? '임차인 미등록'} · 시작 예정 ${slashDate(item.contract.startDate)} · ${slashDate(item.contract.terminatedOn)} 취소`}
           className={`absolute top-1/2 rounded-full border-surface bg-ink opacity-60 ${style.dot}`}
           style={{ left: `${pct(item.date)}%` }}
           data-testid="cancelled-dot"

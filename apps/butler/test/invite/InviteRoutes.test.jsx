@@ -95,7 +95,7 @@ describe('로그인 전: B1 → B2 → B3', () => {
     expect(await screen.findByRole('heading', { name: /김임대 님이/ })).toBeInTheDocument();
     expect(screen.getByText('소유자 인증')).toBeInTheDocument();
     expect(screen.getByText('잠실엘스 101동 1203호')).toBeInTheDocument();
-    expect(screen.getByText('2026.12.01 ~ 2028.11.30')).toBeInTheDocument();
+    expect(screen.getByText('2026/12/01 ~ 2028/11/30')).toBeInTheDocument();
     expect(screen.getByText(/개가 함께 공유됐어요/)).toHaveTextContent('계약서 파일 4개가 함께 공유됐어요');
     expect(screen.getByText('초대 링크는 11월 18일까지 쓸 수 있어요.')).toBeInTheDocument();
     expect(screen.queryByText(/만 원/)).not.toBeInTheDocument();
@@ -109,7 +109,7 @@ describe('로그인 전: B1 → B2 → B3', () => {
     expect(document.head.querySelector('meta[name="referrer"]')).toBeNull();
   });
 
-  it('본인 확인 → 계약서(B3) → [처음이에요] 초대 가입 / [계정이 있어요] 로그인(from 유지)', async () => {
+  it('본인 확인 → 계약서(B3) → [가입하고 추가] 초대 가입 / [로그인] 로그인(from 유지)', async () => {
     api.postTenantInvitationVerify.mockResolvedValue({});
     renderAt('/invite/tok');
     await userEvent.click(await screen.findByRole('button', { name: '계약서 확인하기' }));
@@ -125,17 +125,17 @@ describe('로그인 전: B1 → B2 → B3', () => {
     expect(screen.getByText('120만 원 · 매월 25일')).toBeInTheDocument();
     expect(screen.getByText('임대차계약서_1203호.pdf')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '계정이 있어요 · 로그인' }));
+    await userEvent.click(screen.getByRole('button', { name: '로그인' }));
     expect(where()).toBe('/login');
     expect(screen.getByTestId('from')).toHaveTextContent('/invite/tok');
   });
 
-  it('[처음이에요 · 가입하고 추가] → /invite/:token/register', async () => {
+  it('[가입하고 추가] → /invite/:token/register', async () => {
     api.getTenantInvitationContract.mockResolvedValue(CONTRACT);
     renderAt('/invite/tok');
     // 확인 세션이 살아 있으면 B2 를 건너뛴다.
     await userEvent.click(await screen.findByRole('button', { name: '계약서 확인하기' }));
-    await userEvent.click(await screen.findByRole('button', { name: '처음이에요 · 가입하고 추가' }));
+    await userEvent.click(await screen.findByRole('button', { name: '가입하고 추가' }));
     expect(where()).toBe('/invite/tok/register');
   });
 

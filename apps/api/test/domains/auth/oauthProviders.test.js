@@ -194,6 +194,20 @@ describe('parseOAuthSignupBody', () => {
     });
   });
 
+  test('생년월일: 초대로 온 임차인(invited)은 비워도 통과하고 null이며, 임대인은 계속 필수다', () => {
+    for (const birthDate of [undefined, null, '']) {
+      const result = parseOAuthSignupBody({ ...valid, birthDate }, '홍길동', { invited: true });
+      assert.equal(result.role, 'TENANT', String(birthDate));
+      assert.equal(result.birthDate, null, String(birthDate));
+      assert.throws(() => parseOAuthSignupBody({ ...valid, birthDate }, '홍길동', { invited: false }), { code: 'VALIDATION_ERROR' });
+    }
+  });
+
+  test('생년월일: 임차인이 값을 보내면 형식을 검사한다', () => {
+    assert.equal(parseOAuthSignupBody({ ...valid, birthDate: '1990-01-31' }, '홍길동', { invited: true }).birthDate, '1990-01-31');
+    assert.throws(() => parseOAuthSignupBody({ ...valid, birthDate: '1990-02-30' }, '홍길동', { invited: true }), { code: 'VALIDATION_ERROR' });
+  });
+
   test('이메일·역할 같은 허용되지 않은 필드는 거절한다', () => {
     assert.throws(() => parseOAuthSignupBody({ ...valid, email: 'x@example.com' }, '홍길동'), { code: 'VALIDATION_ERROR' });
     assert.throws(() => parseOAuthSignupBody({ ...valid, role: 'ADMIN' }, '홍길동'), { code: 'VALIDATION_ERROR' });

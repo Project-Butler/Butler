@@ -40,15 +40,15 @@ describe('TicketInspector 날짜', () => {
   it('완료일은 서버 completedOn(closedAt 아님), 생긴 날을 보여 주고 하우스 로그로 갈 수 있다', async () => {
     vi.mocked(getTicket).mockResolvedValue(ticket());
     renderInspector();
-    expect((await screen.findByText('완료일')).nextElementSibling).toHaveTextContent('2026-12-01');
-    expect(screen.getByText('생긴 날').nextElementSibling).toHaveTextContent('2026-11-20');
+    expect((await screen.findByText('완료일')).nextElementSibling).toHaveTextContent('2026/12/01');
+    expect(screen.getByText('생긴 날').nextElementSibling).toHaveTextContent('2026/11/20');
     expect(screen.getByRole('button', { name: /하우스 로그에 남은 기록 보기/ })).toBeInTheDocument();
   });
 
   it('취소한 요청은 취소일(closedAt)만 보인다', async () => {
     vi.mocked(getTicket).mockResolvedValue(ticket({ status: 'CANCELED', completedOn: null, historyLogId: null, occurredOn: null }));
     renderInspector();
-    expect((await screen.findByText('취소일')).nextElementSibling).toHaveTextContent('2026-12-02');
+    expect((await screen.findByText('취소일')).nextElementSibling).toHaveTextContent('2026/12/02');
     expect(screen.queryByText('완료일')).not.toBeInTheDocument();
     expect(screen.queryByText('생긴 날')).not.toBeInTheDocument();
   });

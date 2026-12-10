@@ -6,6 +6,7 @@ import { useGetActivityList } from '../hooks/useGetActivityList';
 import { useGetLandlordSetup } from '../hooks/useGetLandlordSetup';
 import { formatActivity } from '../utils/activity';
 import { formatDateKST } from '../utils/format';
+import { slashDate } from '../../../shared/displayDate';
 
 const ACTIVITY_SIZE = 10;
 
@@ -100,7 +101,7 @@ export const SetupPage = ({ onNavigate, onUnauthorized }) => {
             <li key={activity.id} className="flex gap-3">
               <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
               <div className="min-w-0">
-                <p className="font-num text-chip text-ink-3">{formatDateKST(activity.createdAt)}</p>
+                <p className="font-num text-chip text-ink-3">{slashDate(formatDateKST(activity.createdAt))}</p>
                 <p className="text-body text-ink-2">{formatActivity(activity)}</p>
               </div>
             </li>

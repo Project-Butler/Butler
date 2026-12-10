@@ -62,6 +62,33 @@ describe('MobileOAuthSignupScreen', () => {
     expect(onSubmit).toHaveBeenCalledWith({ name: '카카오닉네임', phone: '010-1234-5678', birthDate: '1990-01-31', termsAgreed: true, privacyAgreed: true });
   });
 
+  it('임대인 가입은 생년월일 안내와 주민등록번호 안내를 보여 주고 생년월일이 필수다', async () => {
+    renderScreen();
+    await ready();
+
+    expect(screen.getByText('소유주 인증에 사용합니다')).toBeInTheDocument();
+    expect(screen.getByText(/주민등록번호는 받지 않습니다/)).toBeInTheDocument();
+    expect(screen.getByLabelText(/^생년월일\*/)).toBeInTheDocument();
+  });
+
+  it('임차인 가입(role="TENANT")은 소유주 인증·주민등록번호 문구가 없고 생년월일 없이도 가입한다', async () => {
+    const { onSubmit } = renderScreen({ role: 'TENANT' });
+    await ready();
+
+    expect(screen.queryByText(/소유주 인증/)).toBeNull();
+    expect(screen.queryByText(/주민등록번호/)).toBeNull();
+    expect(screen.getByText('생년월일 (선택)')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^생년월일/)).not.toHaveAttribute('aria-required');
+
+    await userEvent.type(screen.getByLabelText(/^휴대폰/), '010-1234-5678');
+    await userEvent.click(screen.getByLabelText(/이용약관 동의/));
+    await userEvent.click(screen.getByLabelText(/개인정보 수집·이용 동의/));
+    await userEvent.click(screen.getByRole('button', { name: '가입 완료' }));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit).toHaveBeenCalledWith({ name: '카카오닉네임', phone: '010-1234-5678', birthDate: '', termsAgreed: true, privacyAgreed: true });
+  });
+
   it('서버가 칸 오류(phone)를 주면 그 칸 아래에, 칸에 못 붙이는 오류(429)는 alert 로 보여 준다', async () => {
     const onSubmit = vi
       .fn()

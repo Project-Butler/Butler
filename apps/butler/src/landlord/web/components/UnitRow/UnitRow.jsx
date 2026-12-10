@@ -53,7 +53,7 @@ const ScheduleCell = ({ event, contract, today }) => {
   return (
     <span className="flex min-w-0 flex-col gap-1.5">
       <span className="truncate whitespace-nowrap font-num text-label tabular-nums text-ink-3">
-        <b className={`font-semibold ${isSoon ? 'text-warn-ink' : 'text-ink-2'}`}>{formatDday(days)}</b> · {event.kind === 'LOG' ? label : `${Number(month)}.${String(day).padStart(2, '0')} ${label}`}
+        <b className={`font-semibold ${isSoon ? 'text-warn-ink' : 'text-ink-2'}`}>{formatDday(days)}</b> · {event.kind === 'LOG' ? label : `${Number(month)}/${String(day).padStart(2, '0')} ${label}`}
       </span>
       {hasBar && event.kind === 'CONTRACT_END' && (
         <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-surface-2">

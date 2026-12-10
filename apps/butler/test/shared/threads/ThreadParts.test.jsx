@@ -29,8 +29,8 @@ describe('MessageList · MessageBubble', () => {
         messages={[msg('m1', { sentAt: '2026-11-25T09:02:00.000Z' }), msg('m2', { sender: { id: ME }, body: '확인했어요' })]}
       />,
     );
-    expect(screen.getByRole('region', { name: '2026-11-25 (수)' })).toBeInTheDocument();
-    const today = screen.getByRole('region', { name: '2026-11-26 (목)' });
+    expect(screen.getByRole('region', { name: '2026/11/25 (수)' })).toBeInTheDocument();
+    const today = screen.getByRole('region', { name: '2026/11/26 (목)' });
     const mine = within(today).getByText('확인했어요').closest('li');
     expect(mine.className).toMatch(/items-end/);
     // 디자인 개편(design.md §11): 내 말풍선은 accent + 흰 글자

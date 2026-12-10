@@ -22,6 +22,6 @@ describe('표시 값', () => {
   it('라벨과 날짜', () => {
     expect(getLogTypeLabel('TICKET_SUMMARY')).toBe('수리 요청 완료');
     expect(getLogScopeBadge('PROPERTY_HISTORY').label).toBe('호실 이력');
-    expect(formatLogDate('2026-10-12')).toBe('10.12');
+    expect(formatLogDate('2026-10-12')).toBe('10/12');
   });
 });

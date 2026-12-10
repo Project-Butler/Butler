@@ -15,6 +15,7 @@ import { useGetAdminUser } from '../hooks/useGetAdminUser';
 import { usePatchAdminUserStatus } from '../hooks/usePatchAdminUserStatus';
 import { getAdminContractBadge } from '../utils/contractStatus';
 import { formatDate, formatDateTime } from '../utils/formatDate';
+import { slashDate } from '../../shared/displayDate';
 
 const MAX_REASON_LENGTH = 500;
 
@@ -150,7 +151,7 @@ const ContractSummaryList = ({ contracts, endReason, onNavigate }) => {
             >
               <Badge tone={badge.tone}>{badge.label}</Badge>
               <span className="font-num">
-                {contract.startDate} ~ {contract.endDate}
+                {slashDate(contract.startDate)} ~ {slashDate(contract.endDate)}
               </span>
             </button>
           </li>

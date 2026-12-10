@@ -7,7 +7,8 @@ export const EXPIRED_MESSAGE = '소셜 로그인 시간이 지났습니다. 처�
 // 소셜 가입 추가정보의 불러오기·입력 상태·검증·서버 오류 처리. 웹(OAuthSignupScreen)과 앱(MobileOAuthSignupScreen)이 같이 쓰고, 모양만 화면이 정한다.
 //  loadInfo(): { provider, email, name }을 돌려준다. 로그인 시간이 지났으면 401로 던진다.
 //  onSubmit({ name, phone, birthDate, termsAgreed, privacyAgreed }): 가입을 마무리한다.
-export const useOAuthSignupForm = ({ loadInfo, onSubmit }) => {
+//  birthDateOptional: true 면 생년월일을 비워도 가입한다(초대로 가입하는 임차인).
+export const useOAuthSignupForm = ({ loadInfo, onSubmit, birthDateOptional = false }) => {
   const [info, setInfo] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [values, setValues] = useState({ name: '', birthDate: '', phone: '', termsAgreed: false, privacyAgreed: false });
@@ -44,7 +45,7 @@ export const useOAuthSignupForm = ({ loadInfo, onSubmit }) => {
   const submit = async () => {
     if (isSubmitting) return;
 
-    const errors = validateProfileFields(values);
+    const errors = validateProfileFields(values, { birthDateOptional });
     setFieldErrors(errors);
     setFormError('');
     if (Object.keys(errors).length > 0) return;

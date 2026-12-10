@@ -56,7 +56,7 @@ describe('전체 호실 줄(G2)', () => {
     const { laneOf } = renderAllHomes();
     const first = laneOf('가 호실');
     expect(within(first).getAllByTestId('past-segment')).toHaveLength(1);
-    expect(within(first).getByRole('button', { name: '지난 계약 이지난 2023-03-01 ~ 2025-02-28 만료' })).toBeInTheDocument();
+    expect(within(first).getByRole('button', { name: '지난 계약 이지난 2023/03/01 ~ 2025/02/28 만료' })).toBeInTheDocument();
     expect(within(first).getByTestId('lane-bar')).toBeInTheDocument();
     expect(within(first).queryByTestId('lane-empty')).not.toBeInTheDocument();
   });
@@ -87,7 +87,7 @@ describe('전체 호실 줄(G2)', () => {
     const { laneOf } = renderAllHomes();
     const lane = laneOf('라 호실');
     expect(within(lane).getAllByTestId('past-segment')).toHaveLength(1);
-    expect(within(lane).getByText('26.10.31 매도')).toBeInTheDocument();
+    expect(within(lane).getByText('26/10/31 매도')).toBeInTheDocument();
     expect(within(lane).queryByTestId('lane-bar')).not.toBeInTheDocument();
     expect(within(lane).queryByText('계약 없음')).not.toBeInTheDocument();
   });

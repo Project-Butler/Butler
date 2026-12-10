@@ -7,6 +7,7 @@ import { useGetContract } from '../../shared/useGetContract';
 import { getAdminContractBadge, getAdminEndedNotice } from '../utils/contractStatus';
 import { formatDateTime } from '../utils/formatDate';
 import { formatWon } from '../utils/formatMoney';
+import { slashDate } from '../../shared/displayDate';
 
 const InfoRow = ({ label, children }) => (
   <div className="flex gap-4 py-2">
@@ -85,7 +86,7 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
                 )}
                 <InfoRow label="기간">
                   <span className="whitespace-nowrap font-num">
-                    {contract.startDate ?? '-'} ~ {contract.endDate ?? '-'}
+                    {slashDate(contract.startDate) ?? '-'} ~ {slashDate(contract.endDate) ?? '-'}
                   </span>
                   {/* 공백을 두어 폭이 좁으면 D-day가 통째로 다음 줄로 내려가게 한다 */}
                   {contract.daysUntilEnd != null && !endedNotice && (
@@ -98,7 +99,7 @@ export const ContractDetailPage = ({ onNavigate, onUnauthorized }) => {
                 {contract.terminatedOn && (
                   <>
                     <InfoRow label="해지일">
-                      <span className="font-num">{contract.terminatedOn}</span>
+                      <span className="font-num">{slashDate(contract.terminatedOn)}</span>
                     </InfoRow>
                     <InfoRow label="해지 사유">{contract.terminationReason}</InfoRow>
                   </>

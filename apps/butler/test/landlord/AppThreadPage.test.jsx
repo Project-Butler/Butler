@@ -52,7 +52,7 @@ describe('임대인 앱 ThreadPage (공용 부품)', () => {
     expect(await screen.findByRole('heading', { name: '이세입 임차인' })).toBeInTheDocument();
     expect(screen.getByText('101동 1001호 계약')).toBeInTheDocument();
     expect(screen.getByText('보낸 메시지는 수정·삭제할 수 없어요.')).toBeInTheDocument();
-    const day = screen.getByRole('region', { name: '2026-11-26 (목)' });
+    const day = screen.getByRole('region', { name: '2026/11/26 (목)' });
     expect(within(day).getByText('본문 m1')).toBeInTheDocument();
     expect(within(day).getByText('확인했어요').closest('li').className).toMatch(/items-end/);
   });

@@ -11,8 +11,14 @@ const PROVIDER_LABEL = { GOOGLE: '구글', KAKAO: '카카오' };
 // 앱 소셜 가입 추가정보 화면. 웹 OAuthSignupScreen 과 같은 입력 항목·규칙·API 호출(useOAuthSignupForm)이고, 모양은 Figma M02(회원가입)의 폼을 따른다.
 // 이메일은 제공자가 알려 준 값으로 고정, 이름은 고칠 수 있다. 소셜 가입은 단계를 나누지 않고 한 화면이다(입력이 적어 "1 / 2"가 없다).
 // onBack: 뒤로 가기(로그인 화면으로).
-export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack }) => {
-  const { info, loadError, values, setValue, fieldErrors, formError, isSubmitting, submit } = useOAuthSignupForm({ loadInfo, onSubmit });
+// role: 'LANDLORD'(기본) | 'TENANT'(초대로 가입하는 임차인). 임차인은 소유주 인증을 쓰지 않아 생년월일이 선택이고 관련 안내가 없다.
+export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack, role = 'LANDLORD' }) => {
+  const isTenant = role === 'TENANT';
+  const { info, loadError, values, setValue, fieldErrors, formError, isSubmitting, submit } = useOAuthSignupForm({
+    loadInfo,
+    onSubmit,
+    birthDateOptional: isTenant,
+  });
   const topBar = { title: '회원가입', onBack };
 
   if (loadError || !info) {
@@ -65,11 +71,11 @@ export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack }) => {
       />
       <TextField
         mobile
-        label="생년월일"
+        label={isTenant ? '생년월일 (선택)' : '생년월일'}
         type="date"
-        required
+        required={!isTenant}
         autoComplete="bday"
-        hint="소유주 인증에 사용합니다"
+        hint={isTenant ? undefined : '소유주 인증에 사용합니다'}
         min={`${BIRTH_YEAR_MIN}-01-01`}
         max={todayString()}
         value={values.birthDate}
@@ -96,7 +102,9 @@ export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack }) => {
           <span className="mt-0.5 block text-chip text-ink-3">수집 항목: 이름, 이메일, 생년월일(암호화 저장), 휴대폰 번호(암호화 저장)</span>
         </AgreementRow>
       </div>
-      <p className="rounded-btn bg-surface-2 px-3.5 py-3 text-m-sub text-ink-2">주민등록번호는 받지 않습니다. 생년월일과 휴대폰 번호는 암호화해 보관합니다.</p>
+      {!isTenant && (
+        <p className="rounded-btn bg-surface-2 px-3.5 py-3 text-m-sub text-ink-2">주민등록번호는 받지 않습니다. 생년월일과 휴대폰 번호는 암호화해 보관합니다.</p>
+      )}
 
       {formError && (
         <p role="alert" className="rounded-input bg-crit-soft px-3 py-2 text-body text-crit-ink">

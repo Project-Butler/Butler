@@ -19,8 +19,9 @@ vi.mock('@butler/api-client', () => api);
 const store = vi.hoisted(() => ({ login: vi.fn() }));
 vi.mock('../../src/store/sessionStore', () => ({ useSessionStore: (select) => select({ login: store.login }) }));
 
-const Probe = ({ name, onSubmit, socialLoginHref, footer, onBack, initialError }) => (
+const Probe = ({ name, onSubmit, socialLoginHref, footer, onBack, initialError, role }) => (
   <section aria-label={name}>
+    <p data-testid="role">{role ?? ''}</p>
     {initialError && <p role="alert">{initialError}</p>}
     <p data-testid="social">{socialLoginHref ? socialLoginHref('kakao') : ''}</p>
     {footer}
@@ -104,6 +105,27 @@ describe('RegisterPage: 초대 가입', () => {
     expect(store.login).toHaveBeenCalledWith({ user: { id: 'u', role: 'TENANT' }, verifiedLegalDongCodes: [] });
   });
 
+  it('앱 가입 화면에 role=TENANT 를 넘긴다(임차인 문구·생년월일 선택용)', () => {
+    renderAt('/invite/tok/register', <RegisterPage surface="app" invitationToken="tok" />);
+    expect(screen.getByTestId('role')).toHaveTextContent('TENANT');
+  });
+
+  it('초대 없는 앱 가입은 role=LANDLORD 를 넘긴다', () => {
+    renderAt('/register', <RegisterPage surface="app" />);
+    expect(screen.getByTestId('role')).toHaveTextContent('LANDLORD');
+  });
+
+  it('웹 가입 화면에는 소셜 시작 주소를 주지 않고(가입 카드에 소셜 영역 없음), 앱 가입 화면에는 준다', () => {
+    renderAt('/register', <RegisterPage surface="web" />);
+    expect(screen.getByRole('region', { name: '웹 가입' })).toBeInTheDocument();
+    expect(screen.getByTestId('social')).toBeEmptyDOMElement();
+  });
+
+  it('앱 가입 화면은 소셜 시작 주소를 그대로 받는다', () => {
+    renderAt('/register', <RegisterPage surface="app" />);
+    expect(screen.getByTestId('social')).not.toBeEmptyDOMElement();
+  });
+
   it('보통 가입은 LANDLORD 이고 invitationToken 이 없다', async () => {
     renderAt('/register', <RegisterPage surface="app" />);
     await userEvent.click(screen.getByRole('button', { name: '제출' }));
@@ -127,6 +149,16 @@ describe('RegisterPage: 초대 가입', () => {
 });
 
 describe('OAuthSignupPage: 초대 소셜 가입', () => {
+  it('앱 소셜 가입 화면에 role=TENANT 를, 보통 소셜 가입에는 LANDLORD 를 넘긴다', () => {
+    renderAt('/invite/tok/register/oauth', <OAuthSignupPage surface="app" invitationToken="tok" />);
+    expect(screen.getByTestId('role')).toHaveTextContent('TENANT');
+  });
+
+  it('보통 소셜 가입(초대 없음)은 role=LANDLORD', () => {
+    renderAt('/register/oauth', <OAuthSignupPage surface="app" />);
+    expect(screen.getByTestId('role')).toHaveTextContent('LANDLORD');
+  });
+
   it('가입 API 는 그대로, 뒤로 가기는 초대 화면', async () => {
     renderAt('/invite/tok/register/oauth', <OAuthSignupPage surface="app" invitationToken="tok" />);
     await userEvent.click(screen.getByRole('button', { name: '제출' }));

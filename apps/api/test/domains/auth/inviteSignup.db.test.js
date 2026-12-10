@@ -215,6 +215,27 @@ describe('임차인 초대 가입', { skip: dbTestSkip }, () => {
     assert.ok(await prisma.notification.findFirst({ where: { userId: context.landlord.id, type: 'TENANT_INVITATION_ACCEPTED' } }));
   });
 
+  test('이메일 가입 + 초대: 임차인은 생년월일 없이도 가입되고 DB에는 null로 저장된다', async () => {
+    const context = await issueAndVerify();
+    const email = newEmail();
+    const { birthDate, ...withoutBirthDate } = await registerBody(email, { invitationToken: context.token });
+    const registered = await api('/auth/register', { method: 'POST', body: withoutBirthDate, cookies: [`bt_iv=${context.iv}`] });
+    assert.equal(registered.status, 201);
+    const user = await prisma.user.findUnique({ where: { email } });
+    assert.equal(user.role, 'TENANT');
+    assert.equal(user.birthDate, null);
+    await expectAccepted(context, user.id);
+  });
+
+  test('이메일 가입: 초대 없는 임대인은 생년월일이 없으면 400이고 사용자는 생기지 않는다', async () => {
+    const email = newEmail();
+    const { birthDate, ...withoutBirthDate } = await registerBody(email);
+    const registered = await api('/auth/register', { method: 'POST', body: withoutBirthDate });
+    assert.equal(registered.status, 400);
+    assert.ok(registered.body.error.details.some((detail) => detail.field === 'birthDate'));
+    assert.equal(await prisma.user.findUnique({ where: { email } }), null);
+  });
+
   test('이메일 가입 + 초대: 확인 세션이 없거나 다른 초대 것이면 403이고 사용자는 생기지 않는다', async () => {
     const context = await issueAndVerify();
     const other = await issueAndVerify();
@@ -351,6 +372,23 @@ describe('임차인 초대 가입', { skip: dbTestSkip }, () => {
     const user = await prisma.user.findUnique({ where: { email } });
     assert.equal(user.role, 'TENANT');
     assert.equal(await prisma.oAuthAccount.count({ where: { userId: user.id, provider: 'GOOGLE' } }), 1);
+    await expectAccepted(context, user.id);
+  });
+
+  test('OAuth 가입 완료: 임차인은 생년월일 없이도 가입되고 DB에는 null로 저장된다', async () => {
+    const context = await issueAndVerify();
+    const email = newEmail();
+    const { callback, sealed } = await startAndCallback(context, googleProfile(email));
+    const { birthDate, ...withoutBirthDate } = signupBody;
+    const signup = await api('/auth/oauth/signup', {
+      method: 'POST',
+      body: withoutBirthDate,
+      cookies: [`oauth_signup=${callback.cookies.oauth_signup}`, `bt_oi=${sealed}`, `bt_iv=${context.iv}`],
+    });
+    assert.equal(signup.status, 201);
+    const user = await prisma.user.findUnique({ where: { email } });
+    assert.equal(user.role, 'TENANT');
+    assert.equal(user.birthDate, null);
     await expectAccepted(context, user.id);
   });
 
