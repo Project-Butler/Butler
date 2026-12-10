@@ -140,6 +140,26 @@ test('생년월일: 형식 오류·없는 날짜·1900년 이전·미래·타입
   }
 });
 
+test('생년월일: 임차인(초대 가입)은 생략·빈 값이어도 통과하고 null로 정규화한다', () => {
+  for (const birthDate of [undefined, null, '', '   ']) {
+    const result = parseRegisterBody({ ...valid(), birthDate, invitationToken: 'abc' });
+    assert.equal(result.role, 'TENANT', String(birthDate));
+    assert.equal(result.birthDate, null, String(birthDate));
+  }
+});
+
+test('생년월일: 임차인도 값을 보냈으면 같은 규칙으로 검사하고 통과하면 그대로 돌려준다', () => {
+  assert.equal(parseRegisterBody({ ...valid(), birthDate: ' 1990-01-31 ', invitationToken: 'abc' }).birthDate, '1990-01-31');
+  for (const birthDate of ['1990-02-30', '19900131', '1899-12-31', 19900131]) {
+    assert.ok(failsOn({ ...valid(), birthDate, invitationToken: 'abc' }, 'birthDate'), String(birthDate));
+  }
+});
+
+test('생년월일: 임대인(초대 없음)은 계속 필수다', () => {
+  assert.ok(failsOn({ ...valid(), birthDate: undefined, role: 'LANDLORD' }, 'birthDate'));
+  assert.ok(failsOn({ ...valid(), birthDate: '', invitationToken: '  ' }, 'birthDate'));
+});
+
 test('약관: true가 아니면(생략·false·"true"·1) 모두 거부, 필드별로 알려준다', () => {
   for (const value of [undefined, false, 'true', 1, null]) {
     assert.ok(failsOn({ ...valid(), termsAgreed: value }, 'termsAgreed'));
