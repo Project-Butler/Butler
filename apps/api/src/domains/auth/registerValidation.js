@@ -116,10 +116,11 @@ const validatePhone = (value, details) => {
 const BIRTH_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const BIRTH_YEAR_MIN = 1900;
 
-// 필수. "YYYY-MM-DD"만 받는다. 존재하는 날짜인지(2월 30일 등)와 오늘 이후가 아닌지까지 본다.
-const validateBirthDate = (value, details) => {
+// 기본은 필수다(임대인은 권리자 인증에 쓴다). optional 이면(초대로 가입하는 임차인) 비워도 되고 null 로 돌려준다.
+// 값이 있으면 optional 이어도 같은 규칙으로 본다: "YYYY-MM-DD"만 받고, 존재하는 날짜인지(2월 30일 등)와 오늘 이후가 아닌지까지 본다.
+const validateBirthDate = (value, details, { optional = false } = {}) => {
   if (isBlank(value)) {
-    details.push({ field: 'birthDate', reason: '생년월일을 입력해주세요.' });
+    if (!optional) details.push({ field: 'birthDate', reason: '생년월일을 입력해주세요.' });
     return null;
   }
   const match = typeof value === 'string' ? BIRTH_DATE_PATTERN.exec(value.trim()) : null;
@@ -151,7 +152,10 @@ export const parseRegisterBody = (body) => {
   const password = validatePassword(body.password, email, details);
   const name = validateName(body.name, details);
   const phone = validatePhone(body.phone, details);
-  const birthDate = validateBirthDate(body.birthDate, details);
+  const { invitationToken } = body;
+  const invited = typeof invitationToken === 'string' && invitationToken.trim() !== '';
+  // 초대로 가입하는 임차인은 권리자 인증을 쓰지 않아 생년월일이 선택이다.
+  const birthDate = validateBirthDate(body.birthDate, details, { optional: invited });
   validateAgreement(body.termsAgreed, 'termsAgreed', '이용약관', details);
   validateAgreement(body.privacyAgreed, 'privacyAgreed', '개인정보 수집·이용', details);
   // POST /auth/email-verifications/confirm이 준 토큰. 이 이메일로 인증됐는지는 가입 트랜잭션에서 확인한다.
@@ -160,11 +164,9 @@ export const parseRegisterBody = (body) => {
     details.push({ field: 'emailVerificationToken', reason: '이메일 인증을 완료해주세요.' });
   }
 
-  const { invitationToken } = body;
   if (invitationToken !== undefined && invitationToken !== null && typeof invitationToken !== 'string') {
     details.push({ field: 'invitationToken', reason: '문자열이어야 합니다.' });
   }
-  const invited = typeof invitationToken === 'string' && invitationToken.trim() !== '';
   // 초대 가입이면 role은 서버가 TENANT로 정하므로 본문 role을 요구하지 않는다(보내도 무시, ADMIN만 아래에서 거절).
   const { role: bodyRole } = body;
   if (!invited && (typeof bodyRole !== 'string' || !['LANDLORD', 'TENANT', 'ADMIN'].includes(bodyRole))) {
@@ -205,7 +207,7 @@ export const parseOAuthSignupBody = (body, defaultName, { invited = false } = {}
   const details = [];
   const name = validateName(isBlank(body.name) ? defaultName : body.name, details);
   const phone = validatePhone(body.phone, details);
-  const birthDate = validateBirthDate(body.birthDate, details);
+  const birthDate = validateBirthDate(body.birthDate, details, { optional: invited });
   validateAgreement(body.termsAgreed, 'termsAgreed', '이용약관', details);
   validateAgreement(body.privacyAgreed, 'privacyAgreed', '개인정보 수집·이용', details);
   throwIfInvalid(details);

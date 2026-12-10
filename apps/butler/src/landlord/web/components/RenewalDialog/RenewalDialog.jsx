@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { Button } from '@butler/ui';
 import { formatDday } from '../../utils/contract';
 import { buildRenewalMessage } from '../../utils/ownershipVerification';
+import { slashDate } from '../../../../shared/displayDate';
 
 // 세션당 1회. 같은 탭에서 다른 계정으로 로그인하면 다시 띄운다. 저장소를 못 쓰면 이번 화면에서만 기억한다.
 const toStorageKey = (userId) => `butler.renewalPopupShown.${userId}`;
@@ -29,7 +30,7 @@ export const toRenewalNotifications = (notices, onNavigate) => ({
   items: notices.map((notice) => ({
     id: notice.id,
     title: notice.displayName,
-    description: notice.isExpired ? `인증 만료 · ${notice.expiresOn}` : `인증 만료 예정 · ${notice.expiresOn}`,
+    description: notice.isExpired ? `인증 만료 · ${slashDate(notice.expiresOn)}` : `인증 만료 예정 · ${slashDate(notice.expiresOn)}`,
     badge: notice.isExpired ? undefined : formatDday(notice.daysUntilExpiry),
     onClick: () => onNavigate('propertyVerify', { propertyId: notice.propertyId }),
   })),
@@ -74,7 +75,7 @@ export const RenewalDialog = ({ userId, notices, onNavigate }) => {
           {expired.map((notice) => (
             <li key={notice.id} className="flex items-center justify-between gap-3 text-body text-ink">
               <span className="min-w-0 truncate">{notice.displayName}</span>
-              <span className="shrink-0 font-num text-sub tabular-nums text-ink-3">{notice.expiresOn}</span>
+              <span className="shrink-0 font-num text-sub tabular-nums text-ink-3">{slashDate(notice.expiresOn)}</span>
             </li>
           ))}
         </ul>

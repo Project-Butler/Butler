@@ -164,6 +164,14 @@ describe('RegisterScreen (웹)', () => {
     expect(props.onRequestEmailCode).toHaveBeenCalledWith('owner@naver.com');
   });
 
+  it('가입 카드 아래에 소셜 가입(간편 가입·구글·카카오 링크)을 두지 않는다 — 로그인 화면의 간편 로그인으로 시작한다', () => {
+    renderScreen({ socialLoginHref: (provider) => `/oauth/${provider}` });
+
+    expect(screen.queryByText('간편 가입')).toBeNull();
+    expect(screen.queryByRole('link', { name: /가입하기/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /구글|카카오/ })).toBeNull();
+  });
+
   it('인증번호 요청이 끝나기 전에 입력칸을 먼저 보여 준다', async () => {
     renderScreen({ onRequestEmailCode: vi.fn(() => new Promise(() => {})) });
     await typeEmail('new@gmail.com');

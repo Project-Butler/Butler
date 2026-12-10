@@ -306,7 +306,7 @@ describe('앱 커뮤니티: PC 와 같은 상태 · 규칙', () => {
     expect(first).toHaveTextContent('게시글 1');
     expect(within(first).getByLabelText('댓글 1개')).toHaveTextContent('[1]');
     expect(first).toHaveTextContent('서강 (잠실서강아파트 201동 임대인)');
-    expect(first).toHaveTextContent('11-04');
+    expect(first).toHaveTextContent('11/04');
     const write = screen.getByRole('button', { name: '글쓰기' });
     expect(write.parentElement).toHaveClass('fixed');
     await userEvent.click(write);
@@ -359,9 +359,9 @@ describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 �
     expect(note.textContent).not.toMatch(/불러오지 못했어요|마지막 시도|하루 안에|30/);
   };
   const expectFailed = (note) => {
-    expect(note).toHaveTextContent('시세를 아직 불러오지 못했어요매일 새벽 다시 시도하고 있어요마지막 시도 2026-11-25');
-    expect(within(note).getByText('2026-11-25')).toHaveClass('font-num', 'tabular-nums');
-    expect(within(note).getByText('2026-11-25').parentElement).toHaveClass('whitespace-nowrap');
+    expect(note).toHaveTextContent('시세를 아직 불러오지 못했어요매일 새벽 다시 시도하고 있어요마지막 시도 2026/11/25');
+    expect(within(note).getByText('2026/11/25')).toHaveClass('font-num', 'tabular-nums');
+    expect(within(note).getByText('2026/11/25').parentElement).toHaveClass('whitespace-nowrap');
     expect(note.textContent).not.toMatch(/개월을 모았어요|하루 안에|30/);
   };
 
@@ -586,7 +586,7 @@ describe('앱 커뮤니티: 신고 · 닉네임은 아래 시트(문구는 PC �
     const metaRow = report.closest('[data-post-meta]');
     expect(metaRow).not.toBeNull();
     expect(metaRow).toHaveTextContent('인증 완료');
-    expect(metaRow).toHaveTextContent(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+    expect(metaRow).toHaveTextContent(/\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}/);
     expect(report).toHaveClass('min-h-11', 'min-w-11');
   });
 

@@ -1,4 +1,5 @@
 // 대화(소통) 표시 계산 — 임대인 앱·임대인 PC·임차인 앱이 같이 쓴다. 화면 밖에서 테스트할 수 있게 순수 함수로 둔다.
+import { slashDate } from '../displayDate';
 import { HIDDEN_MESSAGE_TEXT } from './threadRules';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -14,8 +15,8 @@ export const toMessageDayKey = (isoString) => {
   return `${kst.getUTCFullYear()}-${pad(kst.getUTCMonth() + 1)}-${pad(kst.getUTCDate())}`;
 };
 
-// '2026-10-19 (월)'
-export const formatMessageDay = (isoString) => `${toMessageDayKey(isoString)} (${WEEKDAYS[toKst(isoString).getUTCDay()]})`;
+// '2026/10/19 (월)'
+export const formatMessageDay = (isoString) => `${slashDate(toMessageDayKey(isoString))} (${WEEKDAYS[toKst(isoString).getUTCDay()]})`;
 
 // '14:05'
 export const formatMessageTime = (isoString) => {
@@ -55,13 +56,13 @@ export const sortThreadsForList = (threads) => [...threads.filter((thread) => !t
 // 안 읽은 메시지가 있는 대화 수
 export const countUnreadThreads = (threads) => threads.filter((thread) => thread.unreadCount > 0).length;
 
-// 목록 시각: 오늘이면 '14:05', 올해면 '11월 20일', 그 전이면 '2025.11.20' (한국 시간)
+// 목록 시각: 오늘이면 '14:05', 올해면 '11월 20일', 그 전이면 '2025/11/20' (한국 시간)
 export const formatThreadListTime = (isoString, now = new Date()) => {
   if (!isoString) return '';
   const kst = toKst(isoString);
   if (toMessageDayKey(isoString) === toMessageDayKey(now.toISOString())) return formatMessageTime(isoString);
   if (kst.getUTCFullYear() === toKst(now.toISOString()).getUTCFullYear()) return `${kst.getUTCMonth() + 1}월 ${kst.getUTCDate()}일`;
-  return `${kst.getUTCFullYear()}.${pad(kst.getUTCMonth() + 1)}.${pad(kst.getUTCDate())}`;
+  return `${kst.getUTCFullYear()}/${pad(kst.getUTCMonth() + 1)}/${pad(kst.getUTCDate())}`;
 };
 
 const describeAttachments = (attachments) => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildLocation } from '../../src/landlord/web/routes';
 import {
-  formatDotDate,
+  formatSlashDate,
   formatMonthDay,
   getInvitationChip,
   hasVerifyFailureAlert,
@@ -51,8 +51,8 @@ describe('공유 계약서 선택 한도(A2c)', () => {
 
 describe('getInvitationChip (A4)', () => {
   const latest = { expiresAt: '2026-11-18T05:00:00.000Z' };
-  it('대기는 만료일(KST MM.DD)과 링크 다시 만들기', () => {
-    expect(getInvitationChip('PENDING', latest)).toEqual({ kind: 'PENDING', tone: 'warning', label: '초대 대기 · 11.18 만료', action: 'reissue' });
+  it('대기는 만료일(KST MM/DD)과 링크 다시 만들기', () => {
+    expect(getInvitationChip('PENDING', latest)).toEqual({ kind: 'PENDING', tone: 'warning', label: '초대 대기 · 11/18 만료', action: 'reissue' });
     expect(getInvitationChip('PENDING', undefined).label).toBe('초대 대기');
   });
   it('만료는 새 링크 만들기', () => {
@@ -69,9 +69,9 @@ describe('getInvitationChip (A4)', () => {
 
 describe('초대 보조 값', () => {
   it('KST 날짜 표기', () => {
-    expect(formatDotDate('2026-11-17T16:00:00.000Z')).toBe('2026.11.18');
-    expect(formatMonthDay('2026-11-17T16:00:00.000Z')).toBe('11.18');
-    expect(formatDotDate(null)).toBeNull();
+    expect(formatSlashDate('2026-11-17T16:00:00.000Z')).toBe('2026/11/18');
+    expect(formatMonthDay('2026-11-17T16:00:00.000Z')).toBe('11/18');
+    expect(formatSlashDate(null)).toBeNull();
   });
   it('앱 계정 이름이 계약 이름과 다른지(공백 무시)', () => {
     expect(isAccountNameDifferent('이세빈', '이세입')).toBe(true);

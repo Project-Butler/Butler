@@ -153,7 +153,7 @@ describe('앱 계약 등록', () => {
     expect(screen.getByLabelText(/호실/)).toBeDisabled();
     expect(screen.getByLabelText(/호실/)).toHaveValue('p1');
     expect(screen.getByLabelText(/시작일/)).toHaveValue('2026-12-01');
-    expect(screen.getByRole('region', { name: '이전 계약' })).toHaveTextContent('2024-12-01 ~ 2026-11-30');
+    expect(screen.getByRole('region', { name: '이전 계약' })).toHaveTextContent('2024/12/01 ~ 2026/11/30');
 
     await user.click(submitButton());
     expect(api.postContract).toHaveBeenCalledWith(expect.objectContaining({ ownershipId: 'o1', previousContractId: 'c1', tenantName: '이임차', memo: null }));

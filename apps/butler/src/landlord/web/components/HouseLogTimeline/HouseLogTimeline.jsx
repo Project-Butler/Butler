@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, CalendarRange, Check } from 'lucide-react';
 import { PastContractSegments, VACANCY_STYLE } from '../PastContractSegments/PastContractSegments';
 import { TimelinePopover } from '../TimelinePopover/TimelinePopover';
 import { daysBetween, formatDday } from '../../utils/contract';
+import { slashDate } from '../../../../shared/displayDate';
 import { getLogTypeLabel } from '../../utils/managementLog';
 import {
   buildPastSegments,
@@ -45,9 +46,9 @@ const LegendBar = ({ className, style, children }) => (
 );
 
 const dotLabel = (group) => {
-  if (group.items.length > 1) return `${group.label ?? group.date} 기록 ${group.items.length}건`;
+  if (group.items.length > 1) return `${slashDate(group.label ?? group.date)} 기록 ${group.items.length}건`;
   const [item] = group.items;
-  return item.kind === 'CONTRACT' ? `${group.date} 계약·통지 ${item.title}` : `${group.date} ${getLogTypeLabel(item.logType)} ${item.log.title}`;
+  return item.kind === 'CONTRACT' ? `${slashDate(group.date)} 계약·통지 ${item.title}` : `${slashDate(group.date)} ${getLogTypeLabel(item.logType)} ${item.log.title}`;
 };
 
 // 축 위·아래 이름표. align: 'center'(기본) · 'start'(왼쪽 끝에서 오른쪽으로) · 'end'(오른쪽 끝에서 왼쪽으로)
@@ -175,15 +176,15 @@ export const HouseLogTimeline = ({
 
   let subtitle;
   if (endedOn) {
-    subtitle = `${endedOn} ${isSold ? '매도' : '소유 끝남'} · 읽기 전용${past.length > 0 ? ` · 지난 계약 ${past.length}건` : ''}`;
+    subtitle = `${slashDate(endedOn)} ${isSold ? '매도' : '소유 끝남'} · 읽기 전용${past.length > 0 ? ` · 지난 계약 ${past.length}건` : ''}`;
   } else if (!current) {
     subtitle = lapsedContract
-      ? `${propertyName ? `${propertyName} · ` : ''}계약 만료 ${lapsedContract.endDate}${past.length > 0 ? ` · 지난 계약 ${past.length}건` : ''}`
+      ? `${propertyName ? `${propertyName} · ` : ''}계약 만료 ${slashDate(lapsedContract.endDate)}${past.length > 0 ? ` · 지난 계약 ${past.length}건` : ''}`
       : `${propertyName ? `${propertyName} · ` : ''}진행 중인 계약 없음${past.length > 0 ? ` · 지난 계약 ${past.length}건` : ''}`;
   } else {
     const parts = [];
-    if (band) parts.push(`${band.end} 소유 시작`);
-    parts.push(`${past.length > 0 || band ? '지금 계약 ' : ''}${current.startDate} ~ ${current.endDate}${current.isEndingEarly ? ' 중도 해지' : ''}`);
+    if (band) parts.push(`${slashDate(band.end)} 소유 시작`);
+    parts.push(`${past.length > 0 || band ? '지금 계약 ' : ''}${slashDate(current.startDate)} ~ ${slashDate(current.endDate)}${current.isEndingEarly ? ' 중도 해지' : ''}`);
     if (current.startDate <= today)
       parts.push(current.isEndingEarly ? `해지일까지 ${getElapsedPercent(current, today)}% 지남` : `${getContractYears(current)}년 중 ${getElapsedPercent(current, today)}% 지남`);
     else parts.push('시작 전');
@@ -280,7 +281,7 @@ export const HouseLogTimeline = ({
             통지 기간
             <br />
             <b className="font-num">
-              {noticeWindow.windowStart.slice(5)} ~ {noticeWindow.deadline.slice(5)}
+              {slashDate(noticeWindow.windowStart.slice(5))} ~ {slashDate(noticeWindow.deadline.slice(5))}
             </b>
           </Flag>
         )}
@@ -289,12 +290,12 @@ export const HouseLogTimeline = ({
             <Flag percent={pct(noticeWindow.windowStart)} top={flagTop} className="text-warn-ink">
               통지 기간 시작
               <br />
-              <b className="font-num">{noticeWindow.windowStart.slice(5)}</b>
+              <b className="font-num">{slashDate(noticeWindow.windowStart.slice(5))}</b>
             </Flag>
             <Flag percent={pct(noticeWindow.deadline)} top={flagTop} align={pct(noticeWindow.deadline) > 100 - gap('noticeEnd') ? 'end' : 'start'} className="pl-2 text-crit-ink">
               통지 마감
               <br />
-              <b className="font-num">{noticeWindow.deadline.slice(5)}</b>
+              <b className="font-num">{slashDate(noticeWindow.deadline.slice(5))}</b>
             </Flag>
           </>
         )}
@@ -310,7 +311,7 @@ export const HouseLogTimeline = ({
             <Flag percent={pct(band.end)} top={flagTop} align="end" className="pr-2 text-ink">
               내 소유 시작
               <br />
-              <b className="font-num">{band.end}</b>
+              <b className="font-num">{slashDate(band.end)}</b>
             </Flag>
           </>
         )}
@@ -418,7 +419,7 @@ export const HouseLogTimeline = ({
                   todayLabelAlign === 'end' ? 'right-0' : todayLabelAlign === 'start' ? 'left-0' : 'left-1/2 -translate-x-1/2'
                 }`}
               >
-                {isTodayLabelShort ? '오늘' : `오늘 ${today.slice(5)}`}
+                {isTodayLabelShort ? '오늘' : `오늘 ${slashDate(today.slice(5))}`}
               </span>
             </div>
           ) : (
@@ -430,7 +431,7 @@ export const HouseLogTimeline = ({
               style={{ top: flagTop }}
               data-testid="today-outside"
             >
-              {today > axis.end ? `오늘 ${today.slice(5)} →` : `← 오늘 ${today.slice(5)}`}
+              {today > axis.end ? `오늘 ${slashDate(today.slice(5))} →` : `← 오늘 ${slashDate(today.slice(5))}`}
             </span>
           )}
         </div>
@@ -438,7 +439,7 @@ export const HouseLogTimeline = ({
         {/* 계약 없음 안내 */}
         {showEmpty && lapsedContract && (
           <div data-empty-pill className="absolute -top-12 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-warn/40 bg-surface py-1 pl-4 pr-1 text-body text-warn-ink">
-            계약 만료일({lapsedContract.endDate})이 지났어요 · 통지 기록이 없으면 같은 조건 2년 갱신으로 봐요
+            계약 만료일({slashDate(lapsedContract.endDate)})이 지났어요 · 통지 기록이 없으면 같은 조건 2년 갱신으로 봐요
             <button type="button" onClick={onRenewLapsed} className="inline-flex h-10 items-center gap-1 rounded-full px-3 font-semibold text-accent-strong hover:bg-accent-soft">
               갱신 계약 등록
               <ArrowRight size={15} aria-hidden="true" />

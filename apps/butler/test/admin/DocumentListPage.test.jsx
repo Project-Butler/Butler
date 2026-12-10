@@ -62,7 +62,7 @@ describe('관리자 문서 목록', () => {
     });
     const cells = within(row).getAllByRole('cell').map((cell) => cell.textContent);
     expect(cells).toEqual([
-      '임대차계약서.pdf', '계약서·특약', '2.3MB', '계약', '버틀러 단지 101동 1001호', '김임대임대인 · kim@butler.test', '2026-11-25 14:02',
+      '임대차계약서.pdf', '계약서·특약', '2.3MB', '계약', '버틀러 단지 101동 1001호', '김임대임대인 · kim@butler.test', '2026/11/25 14:02',
     ]);
     expect(screen.getByText('파일 내용은 이 화면에서 열 수 없어요.', { exact: false })).toBeInTheDocument();
   });

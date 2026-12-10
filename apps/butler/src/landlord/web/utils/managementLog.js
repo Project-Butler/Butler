@@ -1,4 +1,5 @@
 // 하우스 로그 화면 공통 값·표시 함수(계약 5장, docs/5. 부동산 관리 로그 개발/명세.md).
+import { slashDate } from '../../../shared/displayDate';
 import { getTodayKST } from './contract';
 
 export const SCOPE_LABEL = { PRIVATE: '나만 보기', PROPERTY_HISTORY: '호실 이력' };
@@ -29,5 +30,5 @@ export const getLogOriginLabel = ({ author, source }) => {
   return source?.feature === 'platform' && !source.resourceType ? '이전 소유자' : '자동 기록';
 };
 
-// '2026-10-12' → '10.12'
-export const formatLogDate = (occurredOn) => occurredOn.slice(5).replace('-', '.');
+// '2026-10-12' → '10/12'
+export const formatLogDate = (occurredOn) => slashDate(occurredOn.slice(5));

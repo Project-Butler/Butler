@@ -66,8 +66,8 @@ describe('formatThreadListTime (한국 시간)', () => {
   it('KST 자정을 넘긴 UTC 전날 밤은 오늘로 본다', () => {
     expect(formatThreadListTime('2026-11-25T16:30:00.000Z', now)).toBe('01:30');
   });
-  it('지난해면 "2025.11.20"', () => {
-    expect(formatThreadListTime('2025-11-20T01:00:00.000Z', now)).toBe('2025.11.20');
+  it('지난해면 "2025/11/20"', () => {
+    expect(formatThreadListTime('2025-11-20T01:00:00.000Z', now)).toBe('2025/11/20');
   });
   it('값이 없으면 빈 글', () => {
     expect(formatThreadListTime(null, now)).toBe('');

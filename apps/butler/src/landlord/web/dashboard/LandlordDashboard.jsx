@@ -1,6 +1,6 @@
 import { BuildingArt, Button, Card, PageSkeleton, TicketPictogram } from '@butler/ui';
 import { ChevronRight } from 'lucide-react';
-import { formatDotDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../components/HomeBoard/HomeBoard';
+import { formatSlashDate, formatHomeDate, formatMonthDay, NoticeProgress, RentChart } from '../components/HomeBoard/HomeBoard';
 import { useGetContractList } from '../hooks/useGetContractList';
 import { useGetPropertyList } from '../hooks/useGetPropertyList';
 import { useGetTicketList } from '../hooks/useGetTicketList';
@@ -106,7 +106,7 @@ const TicketRows = ({ board, ticketList, onNavigate }) => {
               <span className="block truncate text-body text-ink-2">{ticket.property?.displayName}</span>
               <span className="block truncate text-label text-ink-3">{getRequesterLabel(ticket)}</span>
             </span>
-            <span className="text-right font-num text-label tabular-nums text-ink-3">{formatDotDate(formatDateKST(ticket.createdAt))} 접수</span>
+            <span className="text-right font-num text-label tabular-nums text-ink-3">{formatSlashDate(formatDateKST(ticket.createdAt))} 접수</span>
             <span className="flex items-center gap-2 whitespace-nowrap text-label font-semibold text-ink">
               <i aria-hidden="true" className="h-2 w-2 rounded-full bg-warn" />
               확인 필요
@@ -200,7 +200,7 @@ const RentPanel = ({ rent, today, error, onNavigate, className = '' }) => (
         <ul className="mt-3 space-y-1">
           {[...rent.items].sort((a, b) => b.date.localeCompare(a.date)).slice(0, RENT_ROWS).map((item) => (
             <li key={item.contract.id} className="flex gap-3 text-label text-ink-2">
-              <b className="w-11 shrink-0 font-num font-bold tabular-nums text-ink">{formatDotDate(item.date)}</b>
+              <b className="w-11 shrink-0 font-num font-bold tabular-nums text-ink">{formatSlashDate(item.date)}</b>
               <span className="truncate">{item.contract.property.displayName}</span>
             </li>
           ))}

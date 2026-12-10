@@ -17,6 +17,7 @@ import {
   getTodayKST,
   isContractInProgress,
 } from '../utils/contract';
+import { slashDate } from '../../../shared/displayDate';
 
 const PAGE_SIZE = 20;
 // 요약 카드에 셀 진행 중 계약은 한 번에 받는다(목록 API 최대 크기). 임대인 호실은 평균 2~3, 많아야 5개다.
@@ -52,7 +53,7 @@ const EndCell = ({ contract, today }) => {
     <span className="flex min-w-0 flex-col gap-1.5">
       <span className="truncate whitespace-nowrap font-num text-label tabular-nums text-ink-3">
         {dday && <b className={`font-semibold ${isSoon ? 'text-warn-ink' : 'text-ink-2'}`}>{dday.label} · </b>}
-        {contract.endDate.replaceAll('-', '.')}
+        {slashDate(contract.endDate)}
       </span>
       {inProgress && (
         <span aria-hidden="true" className="block h-1 overflow-hidden rounded-full bg-surface-2">

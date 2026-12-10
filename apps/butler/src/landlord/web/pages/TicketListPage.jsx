@@ -15,6 +15,7 @@ import { useGetPropertyList } from '../hooks/useGetPropertyList';
 import { useGetTicketList } from '../hooks/useGetTicketList';
 import { usePatchTicket } from '../hooks/usePatchTicket';
 import { canProcessTicket, findTicketSegment, formatTicketDateTime, getRequesterLabel, TICKET_STATUS_SEGMENTS, toActivePropertyIds, toFilterParam } from '../utils/ticketView';
+import { slashDate } from '../../../shared/displayDate';
 
 const PAGE_SIZE = 20;
 const PROPERTY_PICKER_SIZE = 100;
@@ -45,7 +46,7 @@ const useGetTicketCounts = ({ propertyId, category, reloadKey }, { onUnauthorize
 };
 
 // 'YYYY-MM-DD HH:mm' → 'MM.DD'
-const toDotDay = (isoString) => formatTicketDateTime(isoString)?.slice(5, 10).replace('-', '.');
+const toSlashDay = (isoString) => slashDate(formatTicketDateTime(isoString)?.slice(5, 10));
 
 // 요청 줄과 표 머리가 같이 쓰는 칸(#426): 그림 · 제목 · 호실/요청자 · 접수일 · 상태 · 꺾쇠.
 // 상태 칸은 폭을 정해 둬야 머리 글자와 줄이 맞는다(홈 줄의 home-ticket은 상태 칸이 auto).
@@ -84,7 +85,7 @@ const TicketRow = ({ ticket, isSelected, onSelect }) => {
           </span>
           <span className="block truncate text-label text-ink-3">{getRequesterLabel(ticket)}</span>
         </span>
-        <span className="text-right font-num text-label tabular-nums text-ink-3">{toDotDay(ticket.createdAt)}</span>
+        <span className="text-right font-num text-label tabular-nums text-ink-3">{toSlashDay(ticket.createdAt)}</span>
         <TicketStatusText status={ticket.status} />
         <ChevronRight size={16} strokeWidth={1.8} aria-hidden="true" className="text-slot" />
       </button>

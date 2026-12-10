@@ -136,11 +136,11 @@ describe('묶음 나누기', () => {
 
 describe('표기', () => {
   it('계약 기간·팝업 계약 칸 문구', () => {
-    expect(formatContractPeriod('2025-03-02', '2027-02-28')).toBe('2025.03.02 ~ 2027.02.28');
+    expect(formatContractPeriod('2025-03-02', '2027-02-28')).toBe('2025/03/02 ~ 2027/02/28');
     const base = { tenantName: '이세입', startDate: '2025-03-02', endDate: '2027-02-28' };
-    expect(formatContractOption({ ...base, status: 'ACTIVE' })).toBe('이세입 · 2025.03.02 ~ 2027.02.28');
-    expect(formatContractOption({ ...base, status: 'EXPIRED' })).toBe('이세입 · 2025.03.02 ~ 2027.02.28 (만료)');
-    expect(formatContractOption({ ...base, status: 'TERMINATED' })).toBe('이세입 · 2025.03.02 ~ 2027.02.28 (해지)');
+    expect(formatContractOption({ ...base, status: 'ACTIVE' })).toBe('이세입 · 2025/03/02 ~ 2027/02/28');
+    expect(formatContractOption({ ...base, status: 'EXPIRED' })).toBe('이세입 · 2025/03/02 ~ 2027/02/28 (만료)');
+    expect(formatContractOption({ ...base, status: 'TERMINATED' })).toBe('이세입 · 2025/03/02 ~ 2027/02/28 (해지)');
   });
 
 

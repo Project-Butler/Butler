@@ -13,7 +13,7 @@ import { formatPeriod } from '../../utils/contract';
 import {
   CONTRACT_FILE_ACCEPT,
   CONTRACT_PHOTO_ACCEPT,
-  formatDotDate,
+  formatSlashDate,
   isContractPhoto,
   maskPhone,
   MAX_SHARED_DOCUMENTS,
@@ -329,7 +329,7 @@ const LinkStep = ({ invitation, tenantName }) => {
         <ul className="mt-1 list-disc space-y-0.5 pl-4">
           <li>
             링크는 <b className="font-num">{INVITE_VALID_DAYS}일</b> 동안 쓸 수 있어요
-            {invitation.expiresAt && <span className="font-num tabular-nums">({formatDotDate(invitation.expiresAt)}까지)</span>}.
+            {invitation.expiresAt && <span className="font-num tabular-nums">({formatSlashDate(invitation.expiresAt)}까지)</span>}.
           </li>
           <li>이 창을 닫으면 링크를 다시 볼 수 없어요. 잃어버리면 새로 만들면 돼요(이전 링크는 못 쓰게 돼요).</li>
           <li>임차인은 휴대폰 번호 뒤 4자리로 본인 확인을 한 뒤 계약서를 봐요.</li>

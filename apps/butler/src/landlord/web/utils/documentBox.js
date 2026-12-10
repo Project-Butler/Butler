@@ -1,5 +1,6 @@
 // 문서함(임대인 웹) 표기·판단 도우미. docs/10. 유지보수 요청·문서 개발/문서함 개발 계획.md 3-1·4-2·4-3.
 // 숫자·날짜는 쓰는 쪽에서 font-num tabular-nums로 감싼다.
+import { slashDate } from '../../../shared/displayDate';
 import { MAX_ATTACHMENT_BYTES } from '../../../shared/upload/attachment';
 import { formatUnitLabel } from './unitAddress';
 
@@ -58,7 +59,7 @@ export const getContractGroupBadge = (contract) =>
     : (CONTRACT_STATUS_BADGE[contract.status] ?? { tone: 'default', label: contract.status });
 
 // '2025-03-02' ~ '2027-02-28' → '2025.03.02 ~ 2027.02.28'
-export const formatContractPeriod = (startDate, endDate) => `${startDate.replaceAll('-', '.')} ~ ${endDate.replaceAll('-', '.')}`;
+export const formatContractPeriod = (startDate, endDate) => `${slashDate(startDate)} ~ ${slashDate(endDate)}`;
 
 // 팝업 계약 선택 칸 문구. 끝난 계약은 "(만료)"·"(해지)"를 붙인다.
 export const formatContractOption = (contract) => {

@@ -97,7 +97,7 @@ describe('TenantInviteModal (임차인 초대 팝업)', () => {
     expect(api.postTenantInvitation).toHaveBeenCalledWith('contract-1', { sharedDocumentIds: ['doc-1'] });
     expect(await screen.findByText('2/2 · 링크를 보내 주세요')).toBeInTheDocument();
     expect(onInvited).toHaveBeenCalled();
-    expect(screen.getByText(/2026\.11\.18까지/)).toBeInTheDocument();
+    expect(screen.getByText(/2026\/11\/18까지/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     expect(writeText).toHaveBeenCalledWith('https://butler.test/invite/abc');
     expect(await screen.findByText('복사했어요. 문자나 카카오톡에 붙여 넣어 이세입 님에게 보내세요.')).toBeInTheDocument();

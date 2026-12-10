@@ -6,6 +6,7 @@ import {
   formatMonthDay,
   formatMonthDayKST,
   formatPeriod,
+  formatSlashDate,
   formatRentDay,
   getTenantEndedNotice,
   getTenantStatusBadge,
@@ -24,7 +25,10 @@ describe('계약 표기', () => {
   });
 
   it('날짜', () => {
-    expect(formatPeriod('2026-12-01', '2028-11-30')).toBe('2026.12.01 ~ 2028.11.30');
+    expect(formatPeriod('2026-12-01', '2028-11-30')).toBe('2026/12/01 ~ 2028/11/30');
+    expect(formatSlashDate('2026-12-01')).toBe('2026/12/01');
+    expect(formatSlashDate('2026-12-01T09:00:00Z')).toBe('2026/12/01');
+    expect(formatSlashDate(null)).toBe('');
     expect(formatMonthDay('2026-12-25')).toBe('12월 25일');
     expect(formatMonthDayKST('2026-11-18T08:00:00Z')).toBe('11월 18일');
     expect(formatMonthDayKST('2026-11-18T16:00:00Z')).toBe('11월 19일');

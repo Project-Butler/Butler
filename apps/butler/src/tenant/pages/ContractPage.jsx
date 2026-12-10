@@ -2,7 +2,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingArt, Button, Card, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { getDocumentList, postDocumentDownloadUrl } from '@butler/api-client';
 import { ContractStatusText } from '../../shared/ContractStatusText';
-import { daysBetween, formatDotDate, formatManwon, formatPeriod, formatRentDay, getLeaseTypeLabel, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
+import { daysBetween, formatSlashDate, formatManwon, formatPeriod, formatRentDay, getLeaseTypeLabel, getTenantEndedNotice, getTodayKST, isEndedByOwnership } from '../../shared/contractFormat';
 import { NoticeBox } from '../../shared/NoticeBox';
 import { SharedDocuments } from '../../shared/documentViewer/SharedDocuments';
 import { useGetContract } from '../../shared/useGetContract';
@@ -62,13 +62,13 @@ const ContractConditions = ({ contract }) => {
         )}
         <Row label="기간">{formatPeriod(terms.startDate, terms.endDate)}</Row>
         {daysLeft != null && daysLeft >= 0 && <Row label="남은 기간">{daysLeft.toLocaleString('ko-KR')}일</Row>}
-        {isTerminated && <Row label="해지일">{formatDotDate(contract.terminatedOn)}</Row>}
+        {isTerminated && <Row label="해지일">{formatSlashDate(contract.terminatedOn)}</Row>}
         {isTerminated && contract.terminationReason && (
           <Row label="해지 사유" numeric={false}>
             {contract.terminationReason}
           </Row>
         )}
-        {ownershipEndedOn && <Row label="끝난 날">{formatDotDate(ownershipEndedOn)}</Row>}
+        {ownershipEndedOn && <Row label="끝난 날">{formatSlashDate(ownershipEndedOn)}</Row>}
         {terms.landlordName && (
           <Row label="임대인" numeric={false}>
             {terms.landlordName}

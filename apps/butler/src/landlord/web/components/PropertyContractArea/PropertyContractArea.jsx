@@ -28,6 +28,7 @@ import { IconTile } from '../IconTile/IconTile';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { TenantInviteModal } from '../TenantInviteModal/TenantInviteModal';
 import { daysBetween, formatDday, getTodayKST } from '../../../../shared/contractFormat';
+import { slashDate } from '../../../../shared/displayDate';
 import { useGetContract } from '../../../../shared/useGetContract';
 import { useGetContractList } from '../../hooks/useGetContractList';
 import { getPreviousOwnerContractMessage, useGetPreviousOwnerContractNotice } from '../../hooks/useGetPreviousOwnerContractNotice';
@@ -70,11 +71,11 @@ const PeriodBar = ({ contract }) => {
         <span className="absolute top-1/2 h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-accent bg-surface" style={{ left: `${elapsed}%` }} />
       </div>
       <div className="relative mt-2 flex justify-between font-num text-chip tabular-nums text-ink-3">
-        <span>{contract.startDate.replaceAll('-', '.')} 시작</span>
+        <span>{slashDate(contract.startDate)} 시작</span>
         <span className="absolute -translate-x-1/2 font-bold text-accent" style={{ left: `${elapsed}%` }}>
           오늘
         </span>
-        <span>{contract.endDate.replaceAll('-', '.')} 종료</span>
+        <span>{slashDate(contract.endDate)} 종료</span>
       </div>
     </div>
   );
@@ -162,7 +163,7 @@ const NextContractRow = ({ contract, current, defaultOpen, invitationsReloadKey,
   const startsIn = daysBetween(getTodayKST(), contract.startDate);
   const handover = contract.previousContractId
     ? formatContractAmount(contract)
-    : current && `퇴거 ${current.terminatedOn ?? current.endDate} → 입주 ${contract.startDate}`;
+    : current && `퇴거 ${slashDate(current.terminatedOn ?? current.endDate)} → 입주 ${slashDate(contract.startDate)}`;
 
   return (
     <section className="mt-4 border-t border-dashed border-dash pt-3" aria-labelledby="next-contract-title">
@@ -231,13 +232,13 @@ const PastPeriod = ({ contract, kind }) => {
   if (kind === 'TERMINATED') {
     return (
       <span className="text-right font-num tabular-nums text-ink-3">
-        {contract.startDate} ~ <span className="font-semibold text-crit">{contract.terminatedOn} 해지</span>
-        <span className="block text-chip line-through">{contract.endDate}</span>
+        {slashDate(contract.startDate)} ~ <span className="font-semibold text-crit">{slashDate(contract.terminatedOn)} 해지</span>
+        <span className="block text-chip line-through">{slashDate(contract.endDate)}</span>
       </span>
     );
   }
   if (kind === 'CANCELLED') {
-    return <span className="font-num tabular-nums text-ink-3">시작 예정 {contract.startDate} · {contract.terminatedOn} 취소</span>;
+    return <span className="font-num tabular-nums text-ink-3">시작 예정 {slashDate(contract.startDate)} · {slashDate(contract.terminatedOn)} 취소</span>;
   }
   return <span className="font-num tabular-nums text-ink-3">{formatPeriod(contract)}</span>;
 };
@@ -276,7 +277,7 @@ const PastContractRow = ({ contract, defaultOpen, onUnauthorized }) => {
                 <>
                   <dt className="text-ink-3">해지일 · 사유</dt>
                   <dd className="text-ink">
-                    <span className="font-num tabular-nums">{full.terminatedOn}</span> · {full.terminationReason || '-'}
+                    <span className="font-num tabular-nums">{slashDate(full.terminatedOn)}</span> · {full.terminationReason || '-'}
                   </dd>
                 </>
               )}
@@ -413,7 +414,7 @@ export const PropertyContractArea = ({
       {contract ? (
         <p className="mt-1.5 font-num text-kpi font-bold tabular-nums text-accent">
           {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '-'}
-          <span className="ml-1.5 text-body font-medium text-ink-3">{contract.endDate.replaceAll('-', '.')} 종료</span>
+          <span className="ml-1.5 text-body font-medium text-ink-3">{slashDate(contract.endDate)} 종료</span>
         </p>
       ) : (
         <p className="mt-1.5 text-body text-ink-3">비어 있는 호실이에요. 계약을 등록하면 금액·기간·입금일을 여기서 관리해요.</p>
@@ -527,8 +528,8 @@ export const PropertyContractArea = ({
                 </button>
               )}
             </Cell>
-            <Cell icon={CalendarDays} label="시작일">{contract.startDate}</Cell>
-            <Cell icon={CalendarClock} label="종료일">{contract.endDate}</Cell>
+            <Cell icon={CalendarDays} label="시작일">{slashDate(contract.startDate)}</Cell>
+            <Cell icon={CalendarClock} label="종료일">{slashDate(contract.endDate)}</Cell>
             <Cell icon={Clock} label={dday?.isMoveIn ? '입주까지' : '남은 기간'}>
               {dday ? (dday.isMoveIn ? dday.shortLabel : dday.label) : '-'}
             </Cell>

@@ -7,7 +7,7 @@ import { useGetContractList } from '../../web/hooks/useGetContractList';
 import { usePatchContract } from '../../web/hooks/usePatchContract';
 import { usePostTenantInvitation } from '../../web/hooks/usePostTenantInvitation';
 import { formatPhone, isValidPhone, toPhoneDigits } from '../../web/utils/contract';
-import { formatDotDate } from '../../web/utils/tenantInvite';
+import { formatSlashDate } from '../../web/utils/tenantInvite';
 import { BottomSheet, useBottomSheet } from '../components/BottomSheet/BottomSheet';
 import { useGoBack } from '../utils/navigation';
 import {
@@ -131,7 +131,7 @@ const InviteDoneView = ({ invitation, tenantName, sendResult, isSending, onSend,
     <ul className="flex list-disc flex-col gap-1 rounded-input bg-surface-2 py-3 pl-8 pr-4 text-m-sub text-ink-2">
       <li>
         링크는 7일 동안 쓸 수 있어요
-        {invitation.expiresAt && <span className="font-num tabular-nums"> ({formatDotDate(invitation.expiresAt)}까지)</span>}
+        {invitation.expiresAt && <span className="font-num tabular-nums"> ({formatSlashDate(invitation.expiresAt)}까지)</span>}
       </li>
       <li>이 화면을 나가면 링크를 다시 볼 수 없어요. 잃어버리면 새로 만들면 돼요(이전 링크는 못 쓰게 돼요)</li>
       <li>임차인은 휴대폰 번호 뒤 4자리로 본인 확인을 해요</li>

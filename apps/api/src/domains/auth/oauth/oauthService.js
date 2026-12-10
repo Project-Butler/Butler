@@ -112,7 +112,7 @@ export const resolveOAuthUser = async (provider, profile) => {
 // 수락이 실패하면 사용자·소셜 연결도 만들어지지 않는다.
 export const registerOAuthUser = async (req, res, ticket, { name, phone, birthDate, role }, { invitationId = null } = {}) => {
   const encryptedPhone = phone ? encryptField(phone) : null;
-  const encryptedBirthDate = encryptField(birthDate);
+  const encryptedBirthDate = birthDate ? encryptField(birthDate) : null;
   const agreedAt = new Date();
   const ip = req.ip ?? null;
 

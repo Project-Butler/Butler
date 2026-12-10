@@ -17,8 +17,8 @@ export const formatMonthDay = (date) => {
   return `${month}월 ${day}일`;
 };
 
-// '2026-12-27' → '12.27'
-export const formatDotDate = (date) => toMonthDay(date).join('.');
+// '2026-12-27' → '12/27'
+export const formatSlashDate = (date) => toMonthDay(date).join('/');
 
 const NOTICE_SIZE = {
   web: { track: 'h-2.5 bg-dash', knob: 'h-6 w-6', legend: 'text-chip' },
@@ -41,8 +41,8 @@ export const NoticeProgress = ({ notice, variant = 'web' }) => {
         <em className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-accent bg-surface ${size.knob}`} style={{ left }} />
       </div>
       <div className={`relative mt-2 flex justify-between font-num tabular-nums text-ink-3 ${size.legend}`}>
-        <span>{formatDotDate(notice.windowStart)} 시작</span>
-        <span>{formatDotDate(notice.safeDeadline)} 마감</span>
+        <span>{formatSlashDate(notice.windowStart)} 시작</span>
+        <span>{formatSlashDate(notice.safeDeadline)} 마감</span>
       </div>
     </div>
   );
