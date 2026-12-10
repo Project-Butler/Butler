@@ -126,11 +126,37 @@ export const EXCLUDED_PLACE_TERMS = new Set(['삼전', '방이']);
 export const COMPLEX_NAME_SUFFIXES = ['아파트'];
 export const COMPLEX_MIN_BASE_LENGTH = 3;
 
+// ===== 블로그(언론사 기사가 아닌 글) — 모을 때 넣지 않고, 이미 저장된 것은 목록을 내려줄 때 뺀다 =====
+// 왜: 구글 뉴스 검색에 블로그 글도 섞여 온다. 임대인에게 보여 줄 것은 언론사 기사다.
+// 판별(newsDedupe isBlogNews): 언론사 이름이 아래 이름과 같거나(띄어쓰기 · 대소문자 무시), 언론사 · 링크 · 출처 주소의 호스트가
+// 아래 주소이거나 그 하위 주소면 블로그. 목록 밖 블로그가 남을 수 있어 같은 기사 중 하나를 남길 때는 BLOG_HINT 로 한 번 더 미룬다
+export const BLOG_PUBLISHERS = [
+  'Naver Blog',
+  '네이버 블로그',
+  '블로그',
+  'Tistory',
+  '티스토리',
+  'brunch',
+  '브런치',
+  '브런치스토리',
+  'Daum 블로그',
+  '다음 블로그',
+  '네이버 포스트',
+  'velog',
+  '이글루스',
+];
+export const BLOG_HOSTS = ['blog.naver.com', 'post.naver.com', 'tistory.com', 'brunch.co.kr', 'blog.daum.net', 'velog.io', 'egloos.com'];
+// 왜: 이름 목록에 없는 블로그("○○ 블로그", "… : 네이버 블로그" 꼬리)도 같은 기사의 언론사 판이 있으면 그쪽을 남긴다(빼지는 않는다)
+export const BLOG_HINT = /blog|블로그/i;
+
 // ===== 화면에 보이기 =====
 // 우리 지역(시 · 군 · 구) 기사가 최근 30일 이 수보다 적으면 그 아래에 시 · 도 기사를 채운다 — 왜: 기사가 적은 동네도 칸이 비어 보이지 않게
 export const SIDO_FALLBACK_THRESHOLD = 5;
 // 채울 때 시 · 도 기사 수
 export const SIDO_FALLBACK_SIZE = 10;
+// 왜 3건: "우리 지역" 맨 위에 올리는 우리 단지 기사 수 — 재건축 단지처럼 단지 기사가 많아도 동네 기사가 밀려나지 않게.
+// 화면(웹 · 앱 "우리 지역")의 같은 값과 맞춘다. 서버는 이 수로 겹치는 시 · 군 · 구 기사를 빼고 합친 건수를 센다
+export const LOCAL_COMPLEX_TOP = 3;
 // "최근" 의 기준(일)
 export const RECENT_DAYS = 30;
 // (화면 쪽 규칙: 브리핑 최근 뉴스 5건 중 단지 기사를 먼저 최대 2건 — apps/butler/src/landlord/web/components/CommunityBriefing/BriefingNews.jsx)

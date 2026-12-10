@@ -51,7 +51,7 @@ describe('RSS 읽기', () => {
     assert.equal(parsePubDate('어제'), null);
   });
 
-  test('item → 제목·링크(구글 경유 그대로)·출처·발행 시각만. description 은 없다. 링크가 없으면 guid', () => {
+  test('item → 제목·링크(구글 경유 그대로)·출처·출처 주소·발행 시각만. description 은 없다. 링크가 없으면 guid', () => {
     const articles = parseRssItems(
       feed(
         item({ title: '송파구 전세 &amp; 월세 - 한빛일보', link: 'https://news.google.com/rss/articles/AAA?oc=5', source: '한빛일보' }),
@@ -65,7 +65,9 @@ describe('RSS 읽기', () => {
         ['송파구 전세 & 월세', 'https://news.google.com/rss/articles/AAA?oc=5', '한빛일보', '2026-10-26T03:00:00.000Z'],
       ],
     );
-    assert.ok(articles.every((article) => Object.keys(article).sort().join() === 'publishedAt,source,title,url'));
+    assert.ok(articles.every((article) => Object.keys(article).sort().join() === 'publishedAt,source,sourceUrl,title,url'));
+    // 출처 사이트 주소는 <source url> 에서(블로그 판별용 — 저장하지 않는다). <source> 가 없으면 null
+    assert.deepEqual(articles.map((article) => article.sourceUrl), [null, 'https://press.example']);
   });
 
   test('같은 링크는 한 건, 날짜·링크가 이상한 item 은 뺀다', () => {

@@ -1,4 +1,6 @@
-// 뉴스 목록의 같은 기사 가리기 · 언론사 표기.
+import { BLOG_HINT, BLOG_HOSTS, BLOG_PUBLISHERS } from './newsRules.js';
+
+// 뉴스 목록의 같은 기사 가리기 · 언론사 표기 · 블로그 가리기.
 // 구글 뉴스 링크는 검색어 · 수집 회차마다 달라서 링크(url_hash)만으로는 같은 기사가 여러 줄 쌓인다.
 // 보도자료 기사는 언론사만 다른 같은 제목으로도 들어온다. 그래서 제목을 다듬은 값이 같으면 같은 기사로 본다.
 
@@ -41,15 +43,45 @@ export const newsTitleKey = (title, publisher = null) => {
   return text.replace(QUOTES, '').replace(ELLIPSIS, ' ').replace(DOTS, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 };
 
+// ===== 블로그 =====
+
+const nameKey = (text) => String(text ?? '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+const BLOG_NAME_KEYS = new Set(BLOG_PUBLISHERS.map(nameKey));
+
+// 주소("https://blog.naver.com/x" · "www.tistory.com" · "m.blog.naver.com")의 호스트. 주소가 아니면 null
+const hostOf = (text) => {
+  const value = String(text ?? '').trim();
+  if (!value) return null;
+  try {
+    return new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return null;
+  }
+};
+const isBlogHost = (host) => Boolean(host) && BLOG_HOSTS.some((blogHost) => host === blogHost || host.endsWith(`.${blogHost}`));
+
+// 블로그 글인지(newsRules BLOG_PUBLISHERS · BLOG_HOSTS). publisher: 언론사 이름(주소일 수도), url: 기사 링크,
+// sourceUrl: RSS <source url> — 모을 때만 있다(저장하지 않는다). 저장된 링크는 구글 경유라 주소로는 거의 걸리지 않는다
+export const isBlogNews = ({ publisher, url, sourceUrl } = {}) => {
+  if (publisher && BLOG_NAME_KEYS.has(nameKey(publisher))) return true;
+  if (publisher && ADDRESS.test(publisher.trim()) && isBlogHost(hostOf(publisher))) return true;
+  return [url, sourceUrl].some((address) => /^https?:\/\//i.test(String(address ?? '').trim()) && isBlogHost(hostOf(address)));
+};
+
+// 블로그일 것 같은 줄(판별 목록 밖 포함) — 같은 기사 중 하나를 남길 때만 쓴다(빼지는 않는다)
+const looksLikeBlog = (item) => isBlogNews(item) || BLOG_HINT.test(item.publisher ?? '') || /\s:\s[^:]*블로그\s*$/.test(item.title ?? '');
+
+// 같은 기사 중 남길 줄의 순위: 언론사 기사(블로그 아님) 먼저, 그다음 언론사 이름을 아는 줄
+const keepRank = (item) => (looksLikeBlog(item) ? 0 : 2) + (isKnownPublisher(item.publisher) ? 1 : 0);
+
 // 최신순 목록에서 같은 제목을 하나만 남긴다. 자리는 그 제목이 처음 나온 자리, 남기는 줄은
-// 언론사 이름을 아는 줄 → 그중 목록에서 먼저 나온 줄. 순서가 같은 목록이면 결과도 늘 같다(페이지를 나눠도 겹치지 않음).
+// 언론사 기사(블로그 아님) → 언론사 이름을 아는 줄 → 그중 목록에서 먼저 나온 줄. 순서가 같은 목록이면 결과도 늘 같다(페이지를 나눠도 겹치지 않음).
 export const dedupeNewsItems = (items) => {
   const groups = new Map();
   for (const item of items) {
     const key = newsTitleKey(item.title, item.publisher);
     const kept = groups.get(key);
-    if (!kept) groups.set(key, item);
-    else if (!isKnownPublisher(kept.publisher) && isKnownPublisher(item.publisher)) groups.set(key, item);
+    if (!kept || keepRank(item) > keepRank(kept)) groups.set(key, item);
   }
   // Map 은 처음 넣은 순서를 지킨다 — 나중 줄로 바꿔 넣어도 자리는 처음 나온 제목의 자리
   return [...groups.values()];

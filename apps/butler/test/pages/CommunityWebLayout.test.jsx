@@ -296,7 +296,9 @@ describe('뉴스 — 왼쪽 목록 · 오른쪽 패널', () => {
     expect(within(local).getByTestId('news-list-head')).toHaveTextContent('우리 지역송파구24건출처날짜');
     const row = within(local).getByRole('link', { name: /구1 기사/ });
     expect(row).toHaveTextContent('한빛일보');
-    expect(row).toHaveTextContent('2026/11/04');
+    // 날짜는 다른 웹 목록과 같은 월/일
+    expect(row).toHaveTextContent('11/04');
+    expect(row).not.toHaveTextContent('2026/11/04');
     const more = within(local).getByRole('button', { name: '더 보기' });
     expect(more).toHaveClass('h-11');
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
@@ -304,6 +306,8 @@ describe('뉴스 — 왼쪽 목록 · 오른쪽 패널', () => {
     const nationwide = screen.getByRole('region', { name: '전국 정책' });
     expect(nationwide).toHaveClass('bg-surface-2');
     expect(await within(nationwide).findByText('정책1 기사')).toBeInTheDocument();
+    expect(within(nationwide).getByRole('link', { name: /정책1 기사/ })).toHaveTextContent('11/04');
+    expect(within(nationwide).getByRole('link', { name: /정책1 기사/ })).not.toHaveTextContent('2026/11/04');
   });
 });
 

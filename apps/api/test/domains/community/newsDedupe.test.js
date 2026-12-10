@@ -1,7 +1,7 @@
 // 뉴스 같은 기사 가리기 · 언론사 표기 — DB 없이.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { dedupeNewsItems, displayPublisher, isKnownPublisher, newsTitleKey } from '../../../src/domains/community/newsDedupe.js';
+import { dedupeNewsItems, displayPublisher, isBlogNews, isKnownPublisher, newsTitleKey } from '../../../src/domains/community/newsDedupe.js';
 
 describe('newsTitleKey — 같은 기사로 볼 제목 열쇠', () => {
   test('언론사만 다른 같은 제목은 같은 열쇠', () => {
@@ -75,6 +75,31 @@ describe('displayPublisher · isKnownPublisher — 언론사 표기', () => {
   });
 });
 
+describe('isBlogNews — 블로그 글(이름 · 주소)', () => {
+  test('언론사 이름이 판별 목록과 같으면(띄어쓰기 · 대소문자 무시) 블로그', () => {
+    for (const publisher of ['Naver Blog', 'naver  blog', '네이버 블로그', '네이버블로그', '블로그', '티스토리', 'Tistory', '브런치', 'brunch', '브런치스토리']) {
+      assert.equal(isBlogNews({ publisher }), true, publisher);
+    }
+    // 이름에 낱말이 들어 있을 뿐인 언론사 · 비슷한 서비스는 블로그가 아니다
+    for (const publisher of ['블로그뉴스', '네이버 프리미엄콘텐츠', '네이버페이 머니스토리', 'Daum', '한빛일보', null, '']) {
+      assert.equal(isBlogNews({ publisher }), false, String(publisher));
+    }
+  });
+
+  test('언론사 · 링크 · 출처 주소의 호스트가 블로그 주소(하위 주소 포함)면 블로그', () => {
+    assert.equal(isBlogNews({ publisher: 'https://blog.naver.com/someone' }), true);
+    assert.equal(isBlogNews({ publisher: 'www.tistory.com' }), true);
+    assert.equal(isBlogNews({ url: 'https://m.blog.naver.com/someone/1' }), true);
+    assert.equal(isBlogNews({ url: 'https://someone.tistory.com/12' }), true);
+    assert.equal(isBlogNews({ sourceUrl: 'https://brunch.co.kr' }), true);
+    // 구글 경유 링크 · 언론사 주소 · 이름이 비슷한 다른 호스트는 아니다
+    assert.equal(isBlogNews({ url: 'https://news.google.com/rss/articles/AAA', sourceUrl: 'https://www.hankyung.com' }), false);
+    assert.equal(isBlogNews({ publisher: 'https://www.ppss.kr/' }), false);
+    assert.equal(isBlogNews({ sourceUrl: 'https://notblog.naver.com.example' }), false);
+    assert.equal(isBlogNews({ sourceUrl: 'https://mytistory.com' }), false);
+  });
+});
+
 describe('dedupeNewsItems — 최신순 목록에서 같은 제목 하나만', () => {
   const row = (id, title, publisher) => ({ id, title, publisher });
 
@@ -93,13 +118,26 @@ describe('dedupeNewsItems — 최신순 목록에서 같은 제목 하나만', (
     assert.deepEqual(dedupeNewsItems(items).map((item) => item.id), ['x1']);
   });
 
-  test('블로그 판과 언론사 판은 한 줄 — 둘 다 이름을 알면 목록에서 먼저 나온 줄', () => {
+  test('블로그 판과 언론사 판은 한 줄 — 블로그가 먼저 나와도 언론사 판을 남긴다(자리는 처음 나온 자리)', () => {
     const rows = [
       { id: 'blog', title: '서울 아파트값 하락 전환…강남 내리고 노원·금천 올랐다 : 네이버 블로그', publisher: 'Naver Blog' },
       { id: 'press', title: '서울 아파트값 하락 전환…강남 내리고 노원·금천 올랐다', publisher: '딜사이트' },
       { id: 'other', title: '노원 전세 9억원 돌파', publisher: '데일리팝' },
     ];
-    assert.deepEqual(dedupeNewsItems(rows).map((row) => row.id), ['blog', 'other']);
+    assert.deepEqual(dedupeNewsItems(rows).map((row) => row.id), ['press', 'other']);
+  });
+
+  test('남길 줄 순위 — 언론사 기사 > 판별 목록 밖 블로그(이름 · 꼬리) , 같은 언론사 기사끼리는 이름을 아는 줄', () => {
+    const title = '노원 재건축 속도';
+    const rows = [
+      { id: 'hint-name', title, publisher: '김부동산 블로그' },
+      { id: 'hint-tail', title: `${title} : 부동산블로그`, publisher: '어느 사이트' },
+      { id: 'address', title, publisher: 'https://www.ppss.kr/' },
+      { id: 'press', title, publisher: '갑일보' },
+    ];
+    assert.deepEqual(dedupeNewsItems(rows).map((row) => row.id), ['press']);
+    // 언론사 판이 주소 출처뿐이어도 블로그보다 먼저
+    assert.deepEqual(dedupeNewsItems(rows.slice(0, 3)).map((row) => row.id), ['address']);
   });
 
   test('페이지 경계 — 줄인 목록을 자르면 페이지마다 꽉 차고 다음 페이지에 같은 기사가 없다', () => {
