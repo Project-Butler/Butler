@@ -73,8 +73,11 @@ export const BuildingListPage = ({ params = {}, isRegisterOpen = false, onOpenRe
     verified: rows.filter(({ property, ownership }) => (ownership?.verificationStatus ?? property.myRelation?.verificationStatus) === 'VERIFIED').length,
   };
 
+  // 부동산이 없으면 안내를 본문 세로 가운데에(#458): 묶음을 본문 높이로 늘리고 빈 상태가 남은 칸을 채운다.
+  const isEmpty = isReady && unitItems.length === 0;
+
   return (
-    <div className="buildings-page w-full space-y-5 pb-10">
+    <div className={`buildings-page w-full space-y-5 ${isEmpty ? 'flex min-h-[calc(100vh-7rem)] flex-col' : 'pb-10'}`}>
       <div className="flex items-center justify-between gap-3">
         <OwnershipTabs active="OWNER" counts={counts} onNavigate={onNavigate} />
         <RegisterButton onClick={goRegister} />
@@ -84,8 +87,9 @@ export const BuildingListPage = ({ params = {}, isRegisterOpen = false, onOpenRe
       {units.error && !isReady && <NoticeBox>{units.error.message}</NoticeBox>}
       {!units.error && !isReady && <PageSkeleton variant="list" rows={5} />}
 
-      {isReady && unitItems.length === 0 && (
+      {isEmpty && (
         <EmptyState
+          className="flex-1 justify-center"
           icon={Building2}
           title="등록한 부동산이 없습니다"
           description="주소와 동·호를 입력해 첫 부동산을 등록해 보세요."

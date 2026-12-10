@@ -109,7 +109,10 @@ describe('DocumentBoxPage (문서함)', () => {
   it('호실이 하나도 없으면 빈 상태와 [부동산 등록]', async () => {
     setupLists({ owners: [], formers: [] });
     const { onNavigate } = renderPage({ propertyId: undefined });
-    expect(await screen.findByText('등록한 부동산이 없어요')).toBeInTheDocument();
+    const title = await screen.findByText('등록한 부동산이 없어요');
+    // 안내는 본문 세로 가운데(#458): 묶음이 본문 높이만큼 늘고 빈 상태가 남은 칸을 채운다.
+    expect(title.parentElement).toHaveClass('flex-1', 'justify-center');
+    expect(title.parentElement.parentElement).toHaveClass('min-h-[calc(100vh-7rem)]', 'flex-col');
     await userEvent.click(screen.getByRole('button', { name: '부동산 등록' }));
     expect(onNavigate).toHaveBeenCalledWith('propertyRegister');
   });

@@ -198,7 +198,10 @@ describe('인증 전 미리보기', () => {
     api.getMyBuildings.mockResolvedValue([]);
     const onNavigate = renderAt('/community/board');
 
-    expect(await screen.findByText('아직 등록한 호실이 없어요')).toBeInTheDocument();
+    const title = await screen.findByText('아직 등록한 호실이 없어요');
+    // 웹은 안내를 본문 세로 가운데에(#458)
+    expect(title.parentElement).toHaveClass('flex-1', 'justify-center');
+    expect(title.parentElement.parentElement).toHaveClass('min-h-[calc(100vh-7rem)]', 'flex-col');
     await userEvent.click(screen.getByRole('button', { name: '호실 등록하기' }));
     expect(onNavigate).toHaveBeenCalledWith('propertyRegister');
   });
