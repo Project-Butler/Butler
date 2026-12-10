@@ -11,7 +11,7 @@ import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { StatusDot } from '../components/CommunityLayout/StatusDot';
 import { NewsListItem } from '../components/CommunityNews/NewsListItem';
-import { formatKstDate, splitRegionName } from '../utils/communityFormat';
+import { formatKstShortDate, splitRegionName } from '../utils/communityFormat';
 import { putComplexNewsFirst } from '../utils/communityNews';
 
 // 뉴스 화면. 모든 단지가 같은 모양 — "우리 지역" · "전국 정책" 두 칸. 모바일의 하위 탭(우리 지역 / 전국 정책)을
@@ -38,9 +38,10 @@ const WEB_NEWS_PAGE_SIZE = 10;
 // 오른쪽 패널에 처음 보이는(그리고 "더 보기"마다 늘어나는) 기사 수 — 좁은 칸은 한 건이 두 줄 제목이라 10건이면 왼쪽 목록보다 길어진다
 const PANEL_STEP = 5;
 
-// 왼쪽 목록과 머리 줄이 같이 쓰는 칸 폭: 제목(남는 폭) · 출처 · 날짜 · 바깥 링크 아이콘
+// 왼쪽 목록과 머리 줄이 같이 쓰는 칸 폭: 제목(남는 폭) · 출처 · 날짜 · 바깥 링크 아이콘.
+// 날짜는 월/일(하우스 로그 · 유지보수 요청 · 게시판 목록과 같은 표기 — 기사는 최근 30일 안이다)
 const SOURCE_COL = 'w-36 flex-none';
-const DATE_COL = 'w-24 flex-none text-right';
+const DATE_COL = 'w-16 flex-none text-right';
 
 // 왼쪽 기사 한 줄(유지보수 요청 · 하우스 로그 줄과 같은 모양): 제목(두 줄까지) · 출처 · 날짜 · 아이콘. 줄 전체가 원문 링크(새 창).
 // 줄 글자는 머리 줄과 같은 왼쪽 끝, hover 회색 면은 좌우 8px 넘친다(-mx-2 px-2). 우리 단지 기사는 제목 앞 "● 우리 단지".
@@ -57,7 +58,7 @@ const NewsRow = ({ item }) => (
         {item.title}
       </h3>
       <span className={`${SOURCE_COL} truncate text-label text-ink-3`}>{item.publisher}</span>
-      <span className={`${DATE_COL} font-num text-label tabular-nums text-ink-3`}>{formatKstDate(item.publishedAt)}</span>
+      <span className={`${DATE_COL} font-num text-label tabular-nums text-ink-3`}>{formatKstShortDate(item.publishedAt)}</span>
       <ExternalLink size={16} strokeWidth={1.8} aria-hidden="true" className="flex-none text-slot" />
     </a>
   </li>
