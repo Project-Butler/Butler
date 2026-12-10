@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Vote } from 'lucide-react';
 import { Button, PageSkeleton } from '@butler/ui';
 import { OptionRadio, usePollDetailState } from '../../pages/CommunityPollDetailPage';
@@ -23,7 +24,7 @@ const num = (value) => <span className="font-num font-medium tabular-nums">{valu
 // 범위는 회색 패널 위라 칩 대신 글자(회색 칩이 면과 같은 색이 된다).
 // 마감 전에는 서버가 득표를 주지 않는다. 참여했으면 내 선택을 보여 주고 버튼은 "참여함 · N표"로 잠근다.
 // 인증 전 미리보기(locked)면 서버가 선택지 · 내 참여 · 결과를 주지 않는다 — 선택지 자리에 잠금 안내.
-const PollDetail = ({ pollId, frame, onClose, onDeleted }) => {
+const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
   const { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, eligibilityTarget, chosen } = usePollDetailState({
     pollId,
     onBack: onDeleted,
@@ -32,7 +33,7 @@ const PollDetail = ({ pollId, frame, onClose, onDeleted }) => {
   const title = data ? <h2 className="break-words pt-0.5 text-section font-bold text-ink">{data.title}</h2> : null;
 
   return (
-    <DetailPanel label={PANEL_LABEL} head={title} onClose={onClose}>
+    <DetailPanel label={PANEL_LABEL} head={title} onClose={onClose} heightMemo={heightMemo} holdHeight={poll.isPending}>
       {poll.isPending && <PageSkeleton variant="text" rows={4} />}
       {poll.isError && <NoticeBox>{getErrorMessage(poll.error)}</NoticeBox>}
 
@@ -139,12 +140,14 @@ const PollDetail = ({ pollId, frame, onClose, onDeleted }) => {
 // pollId: 고른 투표(없으면 고르라는 빈 상태) · onClose: 패널 닫기(선택 해제) · onDeleted: 투표를 지운 뒤
 // 투표가 바뀌면 상태(고르던 선택지)를 새로 시작한다(key).
 export const PollInspector = ({ pollId, ...props }) => {
+  // 직전 패널 높이 — 다른 항목을 받는 동안 패널이 줄지 않게(DetailPanel)
+  const heightMemo = useRef(0);
   if (!pollId) {
     return (
-      <DetailPanel label={PANEL_LABEL}>
+      <DetailPanel label={PANEL_LABEL} heightMemo={heightMemo}>
         <EmptyState icon={Vote} title="투표를 고르세요" description="목록에서 투표를 누르면 선택지·결과를 여기서 봐요." />
       </DetailPanel>
     );
   }
-  return <PollDetail key={pollId} pollId={pollId} {...props} />;
+  return <PollDetail key={pollId} pollId={pollId} heightMemo={heightMemo} {...props} />;
 };

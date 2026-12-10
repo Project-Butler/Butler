@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { Flag, MessageSquareText } from 'lucide-react';
 import { Button, PageSkeleton, TextField } from '@butler/ui';
 import { usePostDetailState } from '../../pages/CommunityPostDetailPage';
@@ -19,7 +20,7 @@ const MAX_COMMENT_LENGTH = 1000; // CommunityComment.body VarChar(1000)
 // → 패널 아래 구분선 아래 작은 글자 버튼(내 글: 수정 · 삭제 / 남의 글: 신고).
 // 자격이 없어도 내 글·댓글 삭제는 된다(수정 · 댓글 등록 · 신고는 안 됨).
 // 인증 전 미리보기(locked)면 서버가 본문 · 댓글을 주지 않는다 — 본문 자리에 잠금 안내, 신고 · 댓글 없음(정보 줄은 그대로).
-const PostDetail = ({ postId, frame, building, onClose, onEdit, onDeleted }) => {
+const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDeleted }) => {
   const {
     post,
     data,
@@ -42,7 +43,7 @@ const PostDetail = ({ postId, frame, building, onClose, onEdit, onDeleted }) => 
   const title = data ? <h2 className="break-words pt-0.5 text-section font-bold text-ink">{data.title}</h2> : null;
 
   return (
-    <DetailPanel label={PANEL_LABEL} head={title} onClose={onClose}>
+    <DetailPanel label={PANEL_LABEL} head={title} onClose={onClose} heightMemo={heightMemo} holdHeight={post.isPending}>
       {post.isPending && <PageSkeleton variant="text" rows={4} />}
       {post.isError && <NoticeBox>{getErrorMessage(post.error)}</NoticeBox>}
 
@@ -167,12 +168,14 @@ const PostDetail = ({ postId, frame, building, onClose, onEdit, onDeleted }) => 
 // postId: 고른 글(없으면 고르라는 빈 상태) · onClose: 패널 닫기(선택 해제) · onEdit(postId): 글 수정으로 · onDeleted: 글을 지운 뒤
 // 글이 바뀌면 상태(쓰던 댓글 · 신고 접수 표시)를 새로 시작한다(key).
 export const PostInspector = ({ postId, ...props }) => {
+  // 직전 패널 높이 — 다른 항목을 받는 동안 패널이 줄지 않게(DetailPanel)
+  const heightMemo = useRef(0);
   if (!postId) {
     return (
-      <DetailPanel label={PANEL_LABEL}>
+      <DetailPanel label={PANEL_LABEL} heightMemo={heightMemo}>
         <EmptyState icon={MessageSquareText} title="글을 고르세요" description="목록에서 글을 누르면 본문·댓글을 여기서 봐요." />
       </DetailPanel>
     );
   }
-  return <PostDetail key={postId} postId={postId} {...props} />;
+  return <PostDetail key={postId} postId={postId} heightMemo={heightMemo} {...props} />;
 };
