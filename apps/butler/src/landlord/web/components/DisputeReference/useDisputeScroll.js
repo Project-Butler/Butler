@@ -23,6 +23,9 @@ const write = (name, key, value) => {
   }
 };
 
+const RESTORE_LIMIT_MS = 1000;
+const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown'];
+
 // ready: 돌아왔을 때 자리를 되돌릴 만큼 내용이 그려졌는지(데이터를 받는 화면은 받은 뒤 true).
 // 경로(pathname)가 바뀔 때만 움직인다 — 칩·검색어처럼 주소 뒤쪽(?q=…)만 바꾸는 것은 같은 화면이라 그대로 둔다.
 export const useDisputeScroll = ({ ready = true } = {}) => {
@@ -58,11 +61,29 @@ export const useDisputeScroll = ({ ready = true } = {}) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
+  // 돌아온 직후엔 늦게 그려지는 덩어리(사례 상세의 관련 자료 등) 때문에 화면이 잠깐 짧아 그 자리까지 못 내려간다(맨 아래였으면 90px 위에서 멈춤).
+  // 그래서 닿을 때까지 프레임마다 다시 맞춘다(최대 1초). 그 사이 사용자가 직접 움직이면 멈춘다.
   useEffect(() => {
     if (!ready || pendingRef.current === null) return;
     const y = pendingRef.current;
     pendingRef.current = null;
-    window.scrollTo?.(0, y);
+    const startedAt = performance.now();
+    let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      USER_SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, stop));
+    };
+    const tick = () => {
+      window.scrollTo?.(0, y);
+      if (Math.abs(window.scrollY - y) < 1 || performance.now() - startedAt > RESTORE_LIMIT_MS) {
+        stop();
+        return;
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    USER_SCROLL_EVENTS.forEach((type) => window.addEventListener(type, stop, { passive: true }));
+    tick();
+    return stop;
   }, [ready, location.pathname]);
 };
 
