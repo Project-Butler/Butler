@@ -28,7 +28,8 @@ import { CommunityPostWritePage } from './CommunityPostWritePage';
 //   /community/{briefing,news,market,board,polls}  탭 다섯 개(이 순서)
 //   /community/posts/new · /community/posts/:postId · /community/posts/:postId/edit
 //   /community/polls/new · /community/polls/:pollId
-//   웹은 글 · 투표 주소가 목록 화면 그대로(오른쪽 상세 패널에 그 글 · 투표가 열린다), 앱은 상세 화면으로 바꿔 끼운다.
+//   웹은 글 · 투표 · 쓰기 주소가 모두 목록 화면 그대로 — 글 · 투표는 오른쪽 상세 패널에, 쓰기는 목록 위 팝업으로 열린다.
+//   앱은 상세 화면(pages 의 상세)과 전체 화면 쓰기 페이지로 바꿔 끼운다.
 // 현재 건물은 경로에 넣지 않고 localStorage(utils/communityCurrentBuilding.js).
 // 화면은 LandlordLayout 안의 PC 페이지다 — 머리 · 탭 줄은 CommunityFrame.
 const DEFAULT_TAB_PATH = `${COMMUNITY_PATH}/briefing`;
@@ -42,6 +43,7 @@ const PollDetailRoute = ({ frame, Page }) => {
   return <Page key={pollId} pollId={pollId} frame={frame} onBack={goBack} />;
 };
 
+// 앱 투표 만들기(전체 화면 쓰기 페이지). 웹은 투표 목록 위 팝업(PollsRoute).
 const PollNewRoute = ({ building, frame }) => {
   const navigate = useNavigate();
   const goBack = useGoBack(`${COMMUNITY_PATH}/polls`);
@@ -89,11 +91,11 @@ const PostDetailRoute = ({ building, frame, Page }) => {
   );
 };
 
-// 웹 목록 화면에 넘길 frame — 글 · 투표 주소에서 건물을 바꾸면 목록 주소로 바꿔 끼운다
+// 웹 목록 화면에 넘길 frame — 목록 주소가 아닌 곳(글 · 투표 · 쓰기 주소)에서 건물을 바꾸면 목록 주소로 바꿔 끼운다
 // (앞 동네 글 · 투표 주소가 남아 새로 고침 때 다시 열리지 않게). 열린 상세는 화면을 건물마다 새로 시작해(key) 닫는다.
-const useListFrame = (frame, detailId, listPath) => {
+const useListFrame = (frame, isListPath, listPath) => {
   const navigate = useNavigate();
-  if (!detailId) return frame;
+  if (isListPath) return frame;
   return {
     ...frame,
     onSelectBuilding: (complexId) => {
@@ -103,24 +105,41 @@ const useListFrame = (frame, detailId, listPath) => {
   };
 };
 
-// 웹 게시판: 목록(/board)과 글 주소(/posts/:postId)가 같은 화면 — 왼쪽 표 · 오른쪽 글 상세 패널.
-// 두 주소가 같은 route 요소라 오가도 화면을 다시 만들지 않는다. 글 주소로 들어오면 그 글을 연 채로 시작한다.
-const BoardRoute = ({ building, frame }) => {
+// 웹 게시판: 목록(/board) · 글(/posts/:postId) · 글쓰기(/posts/new) · 글 수정(/posts/:postId/edit) 주소가 같은 화면 —
+// 왼쪽 표 · 오른쪽 글 상세 패널, 쓰기는 그 위 팝업. 네 주소가 같은 route 요소라 오가도 화면을 다시 만들지 않는다.
+// 글 · 수정 주소로 들어오면 그 글을 패널에 연 채로 시작한다. 쿼리(목록 필터 ?category= · ?mine=)는 주소를 옮겨도 그대로 둔다 —
+// 글쓰기 주소의 ?category= 는 팝업의 처음 분류도 된다.
+// modalMode: 'create' | 'edit' — 쓰기 주소일 때
+// 팝업 열기는 쓰기 주소로 push(state fromPage), 닫기는 화면에서 열었으면 뒤로(history.back), 주소로 바로 들어왔으면
+// 글쓰기 → 목록, 수정 → 그 글 주소로 바꿔 끼운다. 글쓰기를 저장하면 새 글 주소로 바꿔 끼워 패널에 연다(뒤로가기가 빈 팝업이 아니라 목록으로).
+// 수정을 저장하면 화면에서 열었을 때는 뒤로(연 주소로 돌아가 패널은 그 글 그대로 — 같은 주소가 기록에 두 번 쌓이지 않게),
+// 주소로 바로 들어왔을 때는 그 글 주소로 바꿔 끼운다. 패널 글은 저장 응답으로 상세 캐시가 바뀌어 새 내용이 된다.
+const BoardRoute = ({ building, frame, modalMode }) => {
   const { postId } = useParams();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const navigate = useNavigate();
   const listPath = `${COMMUNITY_PATH}/board${search}`;
-  const listFrame = useListFrame(frame, postId, listPath);
+  const postPath = (id) => `${COMMUNITY_PATH}/posts/${id}${search}`;
+  const listFrame = useListFrame(frame, !postId && !modalMode, listPath);
+  const category = new URLSearchParams(search).get('category') ?? undefined;
+  const modal = modalMode === 'create' ? { defaultCategory: category } : modalMode === 'edit' ? { postId } : null;
+  const closeModal = () => {
+    if (state?.fromPage) navigate(-1);
+    else navigate(modalMode === 'edit' ? postPath(postId) : listPath, { replace: true });
+  };
   return (
     <CommunityPostListPage
       key={building.complexId}
       frame={listFrame}
       building={building}
       selectedPostId={postId}
-      // 수정을 마치고(뒤로) 돌아오면 그 글이 열린 목록이 되게, 지금 주소를 그 글 주소로 바꿔 두고 수정으로 간다
-      onEditPost={(id) => {
-        navigate(`${COMMUNITY_PATH}/posts/${id}${search}`, { replace: true });
-        navigate(`${COMMUNITY_PATH}/posts/${id}/edit`);
+      modal={modal}
+      onOpenWrite={() => navigate(`${COMMUNITY_PATH}/posts/new${search}`, { state: { fromPage: true } })}
+      onEditPost={(id) => navigate(`${COMMUNITY_PATH}/posts/${id}/edit${search}`, { state: { fromPage: true } })}
+      onCloseModal={closeModal}
+      onSaved={(saved) => {
+        if (modalMode === 'edit' && state?.fromPage) navigate(-1);
+        else navigate(postPath(saved.id), { replace: true });
       }}
       // 지운 글 주소에 남지 않게(새로 고침 때 지운 글을 다시 열지 않게) 목록 주소로 바꿔 끼운다
       onPostDeleted={postId ? () => navigate(listPath, { replace: true }) : undefined}
@@ -128,24 +147,35 @@ const BoardRoute = ({ building, frame }) => {
   );
 };
 
-// 웹 투표: 목록(/polls)과 투표 주소(/polls/:pollId)가 같은 화면 — 왼쪽 표 · 오른쪽 투표 상세 패널(게시판과 같은 규칙).
-const PollsRoute = ({ building, frame }) => {
+// 웹 투표: 목록(/polls) · 투표(/polls/:pollId) · 투표 만들기(/polls/new) 주소가 같은 화면 — 왼쪽 표 · 오른쪽 투표 상세 패널,
+// 만들기는 그 위 팝업(게시판과 같은 규칙). 닫기는 화면에서 열었으면 뒤로, 주소로 바로 들어왔으면 목록으로 바꿔 끼운다.
+// isCreating: 투표 만들기 주소일 때
+const PollsRoute = ({ building, frame, isCreating = false }) => {
   const { pollId } = useParams();
-  const { search } = useLocation();
+  const { search, state } = useLocation();
   const navigate = useNavigate();
   const listPath = `${COMMUNITY_PATH}/polls${search}`;
-  const listFrame = useListFrame(frame, pollId, listPath);
+  const listFrame = useListFrame(frame, !pollId && !isCreating, listPath);
+  const closeCreate = () => {
+    if (state?.fromPage) navigate(-1);
+    else navigate(listPath, { replace: true });
+  };
   return (
     <CommunityPollListPage
       key={building.complexId}
       frame={listFrame}
       building={building}
       selectedPollId={pollId}
+      isCreateOpen={isCreating}
+      onOpenCreate={() => navigate(`${COMMUNITY_PATH}/polls/new${search}`, { state: { fromPage: true } })}
+      onCloseCreate={closeCreate}
+      onSaved={(saved) => navigate(`${COMMUNITY_PATH}/polls/${saved.id}${search}`, { replace: true })}
       onPollDeleted={pollId ? () => navigate(listPath, { replace: true }) : undefined}
     />
   );
 };
 
+// 앱 글쓰기 · 글 수정 · 투표 만들기는 전체 화면 쓰기 페이지(PostNewRoute · PostEditRoute · PollNewRoute).
 const PostNewRoute = ({ building, frame }) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -170,7 +200,7 @@ const PostEditRoute = ({ building, frame }) => {
   const goBack = useGoBack(`${COMMUNITY_PATH}/posts/${postId}`);
   if (!post.data) {
     return (
-      <CommunityFrame frame={frame} section="board" onBack={goBack}>
+      <CommunityFrame frame={frame} section="board">
         {post.isError ? <NoticeBox>{getErrorMessage(post.error)}</NoticeBox> : <LoadingStatus />}
       </CommunityFrame>
     );
@@ -253,6 +283,9 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
             <Route path="polls" element={<Pages.polls {...props} />} />
             <Route path="polls/:pollId" element={<PollDetailRoute {...props} Page={Pages.pollDetail} />} />
             <Route path="posts/:postId" element={<PostDetailRoute {...props} Page={Pages.postDetail} />} />
+            <Route path="polls/new" element={<PollNewRoute {...props} />} />
+            <Route path="posts/new" element={<PostNewRoute {...props} />} />
+            <Route path="posts/:postId/edit" element={<PostEditRoute {...props} />} />
           </>
         ) : (
           <>
@@ -260,11 +293,12 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
             <Route path="posts/:postId" element={<BoardRoute {...props} />} />
             <Route path="polls" element={<PollsRoute {...props} />} />
             <Route path="polls/:pollId" element={<PollsRoute {...props} />} />
+            <Route path="posts/new" element={<BoardRoute {...props} modalMode="create" />} />
+            <Route path="posts/:postId/edit" element={<BoardRoute {...props} modalMode="edit" />} />
+            <Route path="polls/new" element={<PollsRoute {...props} isCreating />} />
           </>
         )}
-        <Route path="polls/new" element={<PollNewRoute {...props} />} />
-        <Route path="posts/new" element={<PostNewRoute {...props} />} />
-        <Route path="posts/:postId/edit" element={<PostEditRoute {...props} />} />
+
         <Route path="*" element={<Navigate to={DEFAULT_TAB_PATH} replace />} />
       </Routes>
     </>

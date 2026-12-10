@@ -154,7 +154,7 @@ describe('커뮤니티 스크롤 초기화', () => {
     expect(scrollTo).toHaveBeenCalledTimes(3);
   });
 
-  it('웹 같은 목록 묶음 안(줄 고르기 · 글 주소 · 글쓰기)은 올리지 않는다', async () => {
+  it('웹 같은 목록 묶음 안(줄 고르기 · 글 주소 · 글쓰기 팝업 열고 닫기)은 올리지 않는다', async () => {
     await openBoard();
     // 줄 고르기는 주소가 바뀌지 않는다
     await userEvent.click(screen.getByRole('button', { name: POST.title }));
@@ -162,7 +162,9 @@ describe('커뮤니티 스크롤 초기화', () => {
     // 목록 → 글 주소 → 글쓰기(같은 게시판 묶음)
     act(() => navigate('/landlord/community/posts/post-1'));
     await userEvent.click(screen.getByRole('button', { name: '글쓰기' }));
-    await screen.findByRole('complementary', { name: '등록 전 확인' });
+    await screen.findByRole('dialog', { name: '글쓰기' });
+    await userEvent.click(screen.getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(scrollTo).not.toHaveBeenCalled();
   });
 

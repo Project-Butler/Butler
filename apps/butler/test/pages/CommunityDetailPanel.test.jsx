@@ -247,7 +247,7 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     expect(screen.getByRole('dialog', { name: '신고' })).toBeInTheDocument();
   });
 
-  it('내 글: [수정]은 글 수정 화면으로(돌아오면 그 글이 열린 목록)', async () => {
+  it('내 글: [수정]은 목록 위 수정 팝업(뒤 패널도 그 글), 닫으면 목록 + 그 글', async () => {
     renderAt('/community/board');
     await userEvent.click(await screen.findByRole('button', { name: MY_POST.title }, FIRST_RENDER));
     const panel = postPanel();
@@ -255,10 +255,13 @@ describe('게시판 — 목록 오른쪽 글 상세 패널', () => {
     expect(within(panel).queryByRole('button', { name: '신고' })).not.toBeInTheDocument();
     await userEvent.click(within(panel).getByRole('button', { name: '수정' }));
     expect(location()).toBe('/landlord/community/posts/post-2/edit');
+    expect(await screen.findByRole('dialog', { name: '글 수정' })).toBeInTheDocument();
+    expect(within(postPanel()).getByText(MY_POST.body)).toBeInTheDocument();
 
     act(() => navigate(-1));
-    expect(location()).toBe('/landlord/community/posts/post-2');
-    expect(await within(await screen.findByRole('complementary', { name: '글 상세' })).findByText(MY_POST.body)).toBeInTheDocument();
+    expect(location()).toBe('/landlord/community/board');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(within(postPanel()).getByText(MY_POST.body)).toBeInTheDocument();
   });
 
   it('내 글 [삭제]: 패널이 닫히고 목록을 다시 받는다 — 글 주소로 들어왔으면 목록 주소로 바뀐다', async () => {

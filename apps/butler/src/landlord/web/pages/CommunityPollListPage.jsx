@@ -13,6 +13,7 @@ import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { StatusDot } from '../components/CommunityLayout/StatusDot';
 import { DdayText } from '../components/CommunityPoll/DdayBadge';
 import { PollDisclaimer } from '../components/CommunityPoll/PollDisclaimer';
+import { PollCreateModal } from '../components/CommunityPoll/PollCreateModal';
 import { PollInspector } from '../components/CommunityPoll/PollInspector';
 import { scopeLabel } from '../components/CommunityPoll/ScopeChip';
 import { StatusSegment } from '../components/CommunityPoll/StatusSegment';
@@ -22,7 +23,8 @@ import { splitRegionName } from '../utils/communityFormat';
 const SCOPE_ALL = 'ALL';
 
 // 투표 목록의 데이터 · 필터 · 이동(열기 · 만들기). 앱 투표 목록(app CommunityAppPollsPage)도 같은 것을 쓴다 — 동작이 PC 와 같게.
-// openPoll 은 투표 상세 주소로 이동한다(앱 — 목록 → 상세가 화면 이동). 웹은 줄을 누르면 오른쪽 패널만 바꾼다(CommunityPollListPage).
+// openPoll · openCreate 는 투표 상세 · 투표 만들기 주소로 이동한다(앱 — 목록 → 상세 · 만들기가 화면 이동).
+// 웹은 줄을 누르면 오른쪽 패널만 바꾸고, 투표 만들기는 목록 위 팝업이다(CommunityPollListPage).
 export const usePollListState = ({ frame, building }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,19 +70,24 @@ export const usePollListState = ({ frame, building }) => {
 // 필터는 주소 쿼리(?scope=COMPLEX|REGION&status=CLOSED)에 둔다. "우리 단지"는 현재 건물의 단지다.
 // 만들기 버튼은 법정동 자격이 있을 때만(목록 meta canWrite).
 // 줄을 누르면 화면 안에서 오른쪽 패널만 바꾼다(주소는 그대로). 고른 투표가 지금 필터에 없어도 패널은 그 투표를 보여 준다.
-// selectedPollId: 투표 주소(/polls/:pollId)로 들어왔을 때 처음 열 투표 — 주소가 바뀌면 그 투표로 맞춘다
-// onPollDeleted: 투표를 지운 뒤(패널은 이 화면이 닫는다)
-export const CommunityPollListPage = ({ frame, building, selectedPollId, onPollDeleted }) => {
-  const { scope, status, setFilter, list, polls, dongName, canWrite, blockedReason, scopeOptions, openCreate } = usePollListState({
+// 투표 만들기는 목록 위 팝업(PollCreateModal) — 뒤 목록 · 패널은 그대로 보인다.
+// selectedPollId: 주소의 투표(/polls/:pollId) — 처음 열 투표이고, 주소가 바뀌면 그 투표로 맞춘다
+//   (만들기 팝업 주소로 가거나 팝업을 닫고 돌아올 때는 지금 고른 투표를 그대로 둔다 — 팝업 뒤 패널이 그대로)
+// isCreateOpen: 투표 만들기 팝업이 열렸는지 · onOpenCreate: 팝업 열기 · onCloseCreate: 팝업 닫기
+// onSaved(만든 투표): 등록 뒤 · onPollDeleted: 투표를 지운 뒤(패널은 이 화면이 닫는다)
+export const CommunityPollListPage = ({ frame, building, selectedPollId, isCreateOpen = false, onOpenCreate, onCloseCreate, onSaved, onPollDeleted }) => {
+  const { scope, status, setFilter, list, polls, dongName, canWrite, blockedReason, scopeOptions } = usePollListState({
     frame,
     building,
   });
   const [selectedId, setSelectedId] = useState(selectedPollId ?? null);
-  const [entryPollId, setEntryPollId] = useState(selectedPollId);
-  if (entryPollId !== selectedPollId) {
-    setEntryPollId(selectedPollId);
-    setSelectedId(selectedPollId ?? null);
+  const [entry, setEntry] = useState({ pollId: selectedPollId, hasModal: isCreateOpen });
+  if (entry.pollId !== selectedPollId || entry.hasModal !== isCreateOpen) {
+    setEntry({ pollId: selectedPollId, hasModal: isCreateOpen });
+    if (selectedPollId || (!entry.hasModal && !isCreateOpen)) setSelectedId(selectedPollId ?? null);
   }
+  // 닉네임이 없으면 닉네임 대화상자를 먼저 — 저장하면 투표 만들기 팝업이 열린다
+  const openCreate = () => frame.nickname.ensure(onOpenCreate);
 
   const total = list.data?.pages[0]?.meta.total;
 
@@ -181,6 +188,8 @@ export const CommunityPollListPage = ({ frame, building, selectedPollId, onPollD
             onPollDeleted?.();
           }}
         />
+        {/* 팝업은 고정 위치라 두 칸 틀 안에 두어도 칸을 차지하지 않는다(화면 틀의 space-y 간격도 받지 않는다) */}
+        {isCreateOpen && <PollCreateModal frame={frame} building={building} onClose={onCloseCreate} onSaved={onSaved} />}
       </div>
     </CommunityFrame>
   );

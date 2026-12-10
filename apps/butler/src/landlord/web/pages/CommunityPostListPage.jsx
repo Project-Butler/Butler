@@ -10,6 +10,7 @@ import { getBlockedMessage, getCategoryLabel, POST_CATEGORIES } from '../utils/c
 import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { MineToggle } from '../components/CommunityBoard/MineToggle';
 import { PostInspector } from '../components/CommunityBoard/PostInspector';
+import { PostWriteModal } from '../components/CommunityBoard/PostWriteModal';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
@@ -21,7 +22,8 @@ const CATEGORY_ALL = 'ALL';
 export const CATEGORY_FILTERS = [{ value: CATEGORY_ALL, label: '전체' }, ...POST_CATEGORIES];
 
 // 게시판 목록의 데이터 · 필터 · 이동(열기 · 글쓰기). 앱 게시판(app CommunityAppBoardPage)도 같은 것을 쓴다 — 동작이 PC 와 같게.
-// openPost 는 글 상세 주소로 이동한다(앱 — 목록 → 상세가 화면 이동). 웹은 줄을 누르면 오른쪽 패널만 바꾼다(CommunityPostListPage).
+// openPost · openWrite 는 글 상세 · 글쓰기 주소로 이동한다(앱 — 목록 → 상세 · 쓰기가 화면 이동).
+// 웹은 줄을 누르면 오른쪽 패널만 바꾸고, 글쓰기는 목록 위 팝업이다(CommunityPostListPage).
 export const usePostListState = ({ frame, building }) => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -66,16 +68,31 @@ export const usePostListState = ({ frame, building }) => {
 // → 왼쪽 칸에 카드 없이 흰 바탕 위 표. 표 머리는 회색 띠 대신 유지보수 요청 목록과 같은 머리 줄: 왼쪽 "{법정동} 게시글 n건", 오른쪽은 칸 이름.
 // 분류는 줄 안이라 칩 대신 글자(줄 안에는 색 칩을 두지 않는다). 줄 사이 line, hover surface-2, 고른 줄은 surface-2 면.
 // 줄을 누르면 화면 안에서 오른쪽 패널만 바꾼다(주소는 그대로). 고른 글이 지금 필터에 없어도 패널은 그 글을 보여 준다.
-// selectedPostId: 글 주소(/posts/:postId)로 들어왔을 때 처음 열 글 — 주소가 바뀌면 그 글로 맞춘다
-// onEditPost(postId): 글 수정으로 · onPostDeleted: 글을 지운 뒤(패널은 이 화면이 닫는다)
-export const CommunityPostListPage = ({ frame, building, selectedPostId, onEditPost, onPostDeleted }) => {
-  const { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName, openWrite } = usePostListState({ frame, building });
+// 글쓰기 · 글 수정은 목록 위 팝업(PostWriteModal) — 뒤 목록 · 패널은 그대로 보인다.
+// selectedPostId: 주소의 글(/posts/:postId · /posts/:postId/edit) — 처음 열 글이고, 주소가 바뀌면 그 글로 맞춘다
+//   (팝업 주소로 가거나 팝업을 닫고 돌아올 때는 지금 고른 글을 그대로 둔다 — 팝업 뒤 패널, 팝업을 닫은 뒤 패널이 그 글)
+// modal: 열린 쓰기 팝업({ postId } 수정 · { defaultCategory } 글쓰기 · 없으면 null) · onOpenWrite: 글쓰기 팝업 열기
+// onEditPost(postId): 수정 팝업 열기 · onCloseModal: 팝업 닫기 · onSaved(저장한 글): 등록 · 저장 뒤 · onPostDeleted: 글을 지운 뒤(패널은 이 화면이 닫는다)
+export const CommunityPostListPage = ({
+  frame,
+  building,
+  selectedPostId,
+  modal = null,
+  onOpenWrite,
+  onEditPost,
+  onCloseModal,
+  onSaved,
+  onPostDeleted,
+}) => {
+  const { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName } = usePostListState({ frame, building });
   const [selectedId, setSelectedId] = useState(selectedPostId ?? null);
-  const [entryPostId, setEntryPostId] = useState(selectedPostId);
-  if (entryPostId !== selectedPostId) {
-    setEntryPostId(selectedPostId);
-    setSelectedId(selectedPostId ?? null);
+  const [entry, setEntry] = useState({ postId: selectedPostId, hasModal: Boolean(modal) });
+  if (entry.postId !== selectedPostId || entry.hasModal !== Boolean(modal)) {
+    setEntry({ postId: selectedPostId, hasModal: Boolean(modal) });
+    if (selectedPostId || (!entry.hasModal && !modal)) setSelectedId(selectedPostId ?? null);
   }
+  // 닉네임이 없으면 닉네임 대화상자를 먼저 — 저장하면 글쓰기 팝업이 열린다
+  const openWrite = () => frame.nickname.ensure(onOpenWrite);
 
   return (
     <CommunityFrame frame={frame} section="board" blockedReason={blockedReason}>
@@ -175,6 +192,17 @@ export const CommunityPostListPage = ({ frame, building, selectedPostId, onEditP
             onPostDeleted?.();
           }}
         />
+        {/* 팝업은 고정 위치라 두 칸 틀 안에 두어도 칸을 차지하지 않는다(화면 틀의 space-y 간격도 받지 않는다) */}
+        {modal && (
+          <PostWriteModal
+            postId={modal.postId}
+            defaultCategory={modal.defaultCategory}
+            frame={frame}
+            building={building}
+            onClose={onCloseModal}
+            onSaved={onSaved}
+          />
+        )}
       </div>
     </CommunityFrame>
   );
