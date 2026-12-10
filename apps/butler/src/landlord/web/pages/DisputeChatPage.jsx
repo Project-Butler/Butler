@@ -45,10 +45,10 @@ export const DisputeChatPage = ({ isApp = false, initialDraft = '', listToggle =
   const lastQuestionIndex = messages.findLastIndex((message) => message.role === 'USER');
   const scrollMargin = isApp ? 'scroll-mt-16' : 'scroll-mt-1';
 
-  // 들어올 때와 다른 상담으로 바꿀 때 맨 위로. 메시지가 있으면 바로 아래 효과가 마지막 질문으로 다시 맞춘다(순서 중요).
+  // 앱: 들어올 때와 다른 상담으로 바꿀 때 맨 위로. 메시지가 있으면 바로 아래 효과가 마지막 질문으로 다시 맞춘다(순서 중요).
   useEffect(() => {
-    window.scrollTo?.(0, 0);
-  }, [selectedChatId]);
+    if (isApp) window.scrollTo?.(0, 0);
+  }, [selectedChatId, isApp]);
 
   // 대화 맨 끝으로 내리면 긴 답은 첫머리를 지나치고, 앱에서는 아래에 붙은 입력창이 끝부분을 가린다.
   // 그래서 질문과 답 첫머리가 함께 보이도록 마지막 질문을 위쪽에 맞춘다(scroll-mt-16: 앱 상단 바 h-14 + 8px. 더 띄우면 위 칸의 잘린 끝이 상단 바 밑에 비친다).

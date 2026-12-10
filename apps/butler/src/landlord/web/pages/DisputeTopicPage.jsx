@@ -31,12 +31,15 @@ export const DisputeTopicPage = () => {
   const toggleFaq = (faq) => setSearchParams(faq === selectedFaqKey ? {} : { faq }, { replace: true });
   const allFaqs = useGetDisputeFaqList({});
   const selectedFaq = selectedFaqKey ? allFaqs.data?.find((faq) => faq.key === selectedFaqKey) : undefined;
-  // 들어올 때 맨 위, 사례·판례를 보고 [뒤로] 돌아오면 보던 자리(앱은 펼친 단계도 TopicGuideApp이 기억한다).
-  const scrollAnchor = useDisputeScroll();
+  useEffect(() => {
+    if (!isApp) window.scrollTo?.(0, 0);
+  }, [topicKey, isApp]);
+  // 앱: 들어올 때 맨 위, 사례·판례를 보고 [뒤로] 돌아오면 보던 자리(펼친 단계도 TopicGuideApp이 기억한다).
+  useDisputeScroll();
 
   if (!topic || !briefing) {
     return (
-      <div ref={scrollAnchor} className="flex flex-col items-center gap-3 py-10 text-center">
+      <div className="flex flex-col items-center gap-3 py-10 text-center">
         <p className="text-card font-semibold text-ink">없는 상황이에요</p>
         <Button variant="secondary" onClick={() => onNavigate('disputes')} className="min-h-11">
           임대차 분쟁 센터로
@@ -105,7 +108,7 @@ export const DisputeTopicPage = () => {
   // 앱(C안): 한 줄 정리 카드 → '해결 단계' 카드(기본은 모두 접힘, TopicGuideApp) → AI 입구.
   if (isApp) {
     return (
-      <div ref={scrollAnchor} className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3">
         {header}
         <TopicGuideApp
           key={topicKey}
@@ -126,7 +129,7 @@ export const DisputeTopicPage = () => {
   }
 
   return (
-    <div ref={scrollAnchor} className={`flex flex-col ${isApp ? 'gap-3' : 'gap-6'}`}>
+    <div className={`flex flex-col ${isApp ? 'gap-3' : 'gap-6'}`}>
       {header}
       <TopicGuide
         key={topicKey}

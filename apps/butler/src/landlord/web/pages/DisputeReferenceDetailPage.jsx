@@ -111,8 +111,11 @@ export const DisputeReferenceDetailPage = () => {
   const detail = useGetDisputeReference(referenceId);
   const related = useGetDisputeRelatedReferences(referenceId);
 
-  // 관련 자료를 눌러 다른 사례로 넘어가면 맨 위부터, [뒤로] 돌아오면 본문이 그려진 뒤 보던 자리.
-  const scrollAnchor = useDisputeScroll({ ready: Boolean(detail.data) });
+  // 관련 자료를 눌러 다른 사례로 넘어가면 맨 위부터 보여 준다. 앱은 아래 useDisputeScroll이 맡는다([뒤로] 오면 본문이 그려진 뒤 보던 자리).
+  useEffect(() => {
+    if (!isApp) window.scrollTo?.(0, 0);
+  }, [referenceId, isApp]);
+  useDisputeScroll({ ready: Boolean(detail.data) });
 
   useEffect(() => {
     if (isUnauthorizedError(detail.error)) onUnauthorized?.();
@@ -124,7 +127,7 @@ export const DisputeReferenceDetailPage = () => {
   const applyToMe = () => askAi(toApplyQuestion(reference));
 
   return (
-    <div ref={scrollAnchor} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <DisputeHeader title="사례 상세" onBack={goBack} />
 
       {/* 앱은 실제 모양(요약 카드 → 사례 내용 카드)대로 뼈대를 둔다. 공용 detail 뼈대는 테두리 카드 + 2열 칸이라 앱 C안 카드와 달라 보인다. */}
