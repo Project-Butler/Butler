@@ -8,6 +8,9 @@ const ELLIPSIS = /…|\.{2,}/g;
 const LEADING_TAG = /^\s*(?:\[[^\]]*\]|【[^】]*】)\s*/;
 // 끝의 대괄호 꼬리("… [부동산 플러스]")와 잘려서 닫히지 않은 꼬리("… [부동")
 const TRAILING_TAG = /\s*(?:\[[^\]]*\]|【[^】]*】|\[[^\]]*|【[^】]*)\s*$/;
+// 끝의 짧은 " : ○○" 꼬리 — 블로그 판(" : 네이버 블로그", 언론사는 "Naver Blog" 라 이름으로 견줄 수 없다) · 섹션 이름(" : 부동산").
+// 10자 이하이고 ":" 가 없는 마지막 조각만, 한 번만 뗀다. 제목 가운데 ":" 와 긴 꼬리는 제목의 일부라 그대로 둔다
+const COLON_TAIL = /\s+:\s+[^:\s][^:]{0,9}$/;
 
 // 언론사 이름을 모를 때 RSS 가 이름 대신 주소("https://www.thedailyeconomy.kr/")를 준다.
 const ADDRESS = /^(?:https?:\/\/|www\.)/i;
@@ -25,11 +28,12 @@ export const displayPublisher = (publisher) => {
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 // 같은 기사인지 견주는 제목 열쇠. 머리말 · 꼬리 대괄호, 따옴표 종류, 말줄임, 가운데 점 종류, 연속 공백,
-// 끝의 " - 언론사" · " | 언론사"(그 기사의 언론사와 같을 때만)를 걷어내고 소문자로.
+// 끝의 " - 언론사" · " | 언론사"(그 기사의 언론사와 같을 때만), 끝의 짧은 " : ○○" 를 걷어내고 소문자로.
 export const newsTitleKey = (title, publisher = null) => {
   let text = String(title ?? '').normalize('NFKC').trim();
   const names = [publisher?.trim(), displayPublisher(publisher)].filter(Boolean);
   for (const name of names) text = text.replace(new RegExp(`\\s+[-|–—]\\s+${escapeRegExp(name)}$`), '');
+  text = text.replace(COLON_TAIL, '');
   for (let before = ''; before !== text; ) {
     before = text;
     text = text.replace(LEADING_TAG, '').replace(TRAILING_TAG, '');

@@ -24,6 +24,32 @@ describe('newsTitleKey — 같은 기사로 볼 제목 열쇠', () => {
     assert.notEqual(newsTitleKey('강남 - 서초 전세 비교', '부산일보'), newsTitleKey('강남'));
   });
 
+  test('끝의 짧은 " : ○○" 꼬리는 언론사와 상관없이 뗀다 — 블로그 판 · 섹션 이름', () => {
+    const title = '서울 아파트값 하락 전환…강남 내리고 노원·금천 올랐다';
+    // 블로그 판은 언론사가 "Naver Blog" 인데 꼬리는 "네이버 블로그"
+    assert.equal(newsTitleKey(`${title} : 네이버 블로그`, 'Naver Blog'), newsTitleKey(title, '딜사이트'));
+    assert.equal(newsTitleKey('LH, 2028년까지 서울 매입임대 2만528가구 공급 : 부동산', '재경일보'), newsTitleKey('LH, 2028년까지 서울 매입임대 2만528가구 공급', '한겨레'));
+    // 대괄호 머리말과 같이 와도
+    assert.equal(newsTitleKey('[2026 국감] 여야, 부동산 정책 공방 : 네이버 블로그', 'Naver Blog'), newsTitleKey('여야, 부동산 정책 공방', '블로그'));
+  });
+
+  test('제목 가운데 ":" · 긴 꼬리 · 마지막 한 조각 말고는 그대로 둔다', () => {
+    // 가운데 ":" — 뒤 조각이 길면 제목의 일부
+    const middle = '댓글 : 서울 아파트 3억 초반부터? 중계주공2단지 소액 경매 분석';
+    assert.equal(newsTitleKey(middle), middle.toLowerCase());
+    assert.notEqual(newsTitleKey('[실거래포커스] 잠실 : 트리마제 42평 월세 1500만원에 거래'), newsTitleKey('잠실'));
+    // 띄어 쓰지 않은 ":" 는 꼬리가 아니다
+    assert.notEqual(newsTitleKey('전세 매물 늘어:부동산'), newsTitleKey('전세 매물 늘어'));
+    // 한 번만 뗀다 — "A : B : C" 는 " : C" 만
+    assert.equal(newsTitleKey('전세 : 매물 : 부동산'), '전세 : 매물');
+  });
+
+  test('" - " · " | " 꼬리는 전과 같다 — 언론사와 다르면 짧아도 두고, 같으면 뗀다', () => {
+    assert.notEqual(newsTitleKey('전세 매물 늘어 - 부동산', '재경일보'), newsTitleKey('전세 매물 늘어'));
+    assert.notEqual(newsTitleKey('전세 매물 늘어 | 부동산', '재경일보'), newsTitleKey('전세 매물 늘어'));
+    assert.equal(newsTitleKey('전세 매물 늘어 - 재경일보', '재경일보'), newsTitleKey('전세 매물 늘어'));
+  });
+
   test('글자가 조금이라도 다르면 다른 기사(한계)', () => {
     assert.notEqual(newsTitleKey('전세 매물 증가'), newsTitleKey('전세 매물 급증'));
   });
@@ -65,6 +91,15 @@ describe('dedupeNewsItems — 최신순 목록에서 같은 제목 하나만', (
   test('모두 언론사를 알면 목록에서 먼저 나온 줄', () => {
     const items = [row('x1', '같은 제목', '갑일보'), row('x2', '같은 제목', '을일보')];
     assert.deepEqual(dedupeNewsItems(items).map((item) => item.id), ['x1']);
+  });
+
+  test('블로그 판과 언론사 판은 한 줄 — 둘 다 이름을 알면 목록에서 먼저 나온 줄', () => {
+    const rows = [
+      { id: 'blog', title: '서울 아파트값 하락 전환…강남 내리고 노원·금천 올랐다 : 네이버 블로그', publisher: 'Naver Blog' },
+      { id: 'press', title: '서울 아파트값 하락 전환…강남 내리고 노원·금천 올랐다', publisher: '딜사이트' },
+      { id: 'other', title: '노원 전세 9억원 돌파', publisher: '데일리팝' },
+    ];
+    assert.deepEqual(dedupeNewsItems(rows).map((row) => row.id), ['blog', 'other']);
   });
 
   test('페이지 경계 — 줄인 목록을 자르면 페이지마다 꽉 차고 다음 페이지에 같은 기사가 없다', () => {
