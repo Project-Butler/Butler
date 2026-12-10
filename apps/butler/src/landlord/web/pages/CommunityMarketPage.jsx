@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChartLine } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { FilterChip } from '@butler/ui';
+import { Button, FilterChip } from '@butler/ui';
 import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetMarketPrices } from '../hooks/useGetMarketPrices';
@@ -135,45 +135,58 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
   );
 };
 
-// 최근 거래(오른쪽 회색 카드). 머리 행은 회색 카드 위라 회색 띠 없이 글자(ink-3) + 아래 line, 줄 사이 line
-const DealTable = ({ deals, dealType }) => (
-  <CommunityCard className="overflow-hidden">
-    <div className="px-6 pb-3 pt-5">
-      <h2 className="text-section font-bold text-ink">최근 거래</h2>
-    </div>
-    <table className="w-full text-body">
-      <thead>
-        <tr className="border-b border-line text-left text-chip text-ink-3">
-          <th className="px-6 py-2 font-medium">날짜 · 전용 · 층</th>
-          <th className="px-6 py-2 text-right font-medium">{AMOUNT_HEADER[dealType]}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {deals.map((deal) => (
-          <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
-            <td className="px-6 py-3">
-              <span className="block font-num tabular-nums text-ink">{deal.contractDate}</span>
-              <span className="block text-sub text-ink-3">
-                전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡ ·{' '}
-                <span className="font-num tabular-nums">{deal.floor}</span>층
-              </span>
-            </td>
-            <td className="whitespace-nowrap px-6 py-3 text-right font-num font-medium tabular-nums text-ink">
-              {dealType === 'MONTHLY' ? (
-                <>
-                  <span className="block">보증금 {formatWon(deal.deposit)}</span>
-                  <span className="block">월 {formatWon(deal.monthlyRent)}</span>
-                </>
-              ) : (
-                formatDealAmount(deal, dealType)
-              )}
-            </td>
+// 최근 거래(오른쪽 회색 카드). 머리 행은 회색 카드 위라 회색 띠 없이 글자(ink-3) + 아래 line, 줄 사이 line.
+// 처음에는 10줄 + [더 보기](받은 거래 — 서버 최대 20건 — 를 펼친다). 20줄이 왼쪽 차트 카드보다 훨씬 길게 내려가 좌우가 어긋났다(#433)
+const DEALS_FIRST_SHOWN = 10;
+const DealTable = ({ deals, dealType }) => {
+  const [expanded, setExpanded] = useState(false);
+  const shown = expanded ? deals : deals.slice(0, DEALS_FIRST_SHOWN);
+  return (
+    <CommunityCard className="overflow-hidden">
+      <div className="px-6 pb-3 pt-5">
+        <h2 className="text-section font-bold text-ink">최근 거래</h2>
+      </div>
+      <table className="w-full text-body">
+        <thead>
+          <tr className="border-b border-line text-left text-chip text-ink-3">
+            <th className="px-6 py-2 font-medium">날짜 · 전용 · 층</th>
+            <th className="px-6 py-2 text-right font-medium">{AMOUNT_HEADER[dealType]}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
-  </CommunityCard>
-);
+        </thead>
+        <tbody>
+          {shown.map((deal) => (
+            <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
+              <td className="px-6 py-3">
+                <span className="block font-num tabular-nums text-ink">{deal.contractDate}</span>
+                <span className="block text-sub text-ink-3">
+                  전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡ ·{' '}
+                  <span className="font-num tabular-nums">{deal.floor}</span>층
+                </span>
+              </td>
+              <td className="whitespace-nowrap px-6 py-3 text-right font-num font-medium tabular-nums text-ink">
+                {dealType === 'MONTHLY' ? (
+                  <>
+                    <span className="block">보증금 {formatWon(deal.deposit)}</span>
+                    <span className="block">월 {formatWon(deal.monthlyRent)}</span>
+                  </>
+                ) : (
+                  formatDealAmount(deal, dealType)
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!expanded && deals.length > DEALS_FIRST_SHOWN && (
+        <div className="border-t border-line p-4 text-center">
+          <Button variant="secondary" onClick={() => setExpanded(true)}>
+            더 보기
+          </Button>
+        </div>
+      )}
+    </CommunityCard>
+  );
+};
 
 // 시세 화면의 데이터 · 면적대 선택 · 상태(모으는 중 · 빈 상태). 앱 시세(app CommunityAppMarketPage)도 같은 것을 쓴다.
 export const useMarketBodyState = ({ building, dealType }) => {
@@ -262,7 +275,8 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
             {/* 면적 칩 앞 점의 뜻 — 도구 줄에 한 줄을 두지 않고 출처 줄 아래 범례로 */}
             {owned.size > 0 && <OwnedLegend />}
           </div>
-          <DealTable deals={data.recentDeals} dealType={dealType} />
+          {/* 거래 유형 · 면적대를 바꾸면 다시 10줄부터 */}
+          <DealTable key={`${dealType}-${bandKey}`} deals={data.recentDeals} dealType={dealType} />
         </div>
       )}
     </>

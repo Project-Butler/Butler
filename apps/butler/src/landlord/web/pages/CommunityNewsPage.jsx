@@ -23,6 +23,8 @@ import { putComplexNewsFirst } from '../utils/communityNews';
 
 // 우리 지역 맨 위에 올리는 우리 단지 기사 수 — 단지 기사가 많은 재건축 단지에서도 동네 기사가 밀려나지 않게
 const LOCAL_COMPLEX_NEWS_SIZE = 3;
+// 웹에서 칸마다 처음 보이는(그리고 "더 보기"마다 붙는) 기사 수 — 20건씩이면 두 칸이 화면 세 장 넘게 길어졌다(12/10 점검, #433). 앱은 기본(20) 그대로
+const WEB_NEWS_PAGE_SIZE = 10;
 
 const NewsList = ({ items, label }) => (
   <ul aria-label={label} className="px-6">
@@ -59,8 +61,9 @@ const NewsCard = ({ title, sub, children }) => (
 
 // "우리 지역" 칸의 데이터 · 규칙(단지 기사 맨 위 · 중복 빼기 · 시·도 채움 · 기다렸다 함께 그리기 · 빈 상태).
 // 앱 뉴스(app CommunityAppNewsPage)도 같은 것을 쓴다 — 규칙이 PC 와 같게.
-export const useLocalNewsState = ({ building }) => {
-  const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'SIGUNGU' });
+// size: 한 번에 가져올 시·군·구 기사 수(주지 않으면 훅 기본값 — 앱)
+export const useLocalNewsState = ({ building, size }) => {
+  const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'SIGUNGU', size });
   const complexList = useGetCommunityComplexNewsList({ complexId: building.complexId, size: LOCAL_COMPLEX_NEWS_SIZE });
   const meta = list.data?.pages[0]?.meta;
   const sido = useGetCommunityNewsSidoList({ legalDongCode: building.legalDongCode, enabled: meta?.sidoFallback === true });
@@ -77,7 +80,7 @@ export const useLocalNewsState = ({ building }) => {
 };
 
 const LocalNewsCard = ({ building, sigunguName }) => {
-  const { list, meta, items, sidoItems, isReady, isEmpty } = useLocalNewsState({ building });
+  const { list, meta, items, sidoItems, isReady, isEmpty } = useLocalNewsState({ building, size: WEB_NEWS_PAGE_SIZE });
 
   return (
     <NewsCard title="우리 지역" sub={meta?.region.sigunguName ?? sigunguName}>
@@ -106,7 +109,7 @@ const LocalNewsCard = ({ building, sigunguName }) => {
 };
 
 const NationwideNewsCard = ({ building }) => {
-  const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'NATIONWIDE' });
+  const list = useGetCommunityNewsList({ legalDongCode: building.legalDongCode, scope: 'NATIONWIDE', size: WEB_NEWS_PAGE_SIZE });
   const items = list.data?.pages.flatMap((page) => page.data) ?? [];
   return (
     <NewsCard title="전국 정책">
@@ -133,7 +136,6 @@ export const CommunityNewsPage = ({ frame, building }) => {
         <LocalNewsCard building={building} sigunguName={sigungu} />
         <NationwideNewsCard building={building} />
       </div>
-      <p className="text-center text-sub text-ink-3">누르면 원문 기사로 이동합니다</p>
     </CommunityFrame>
   );
 };

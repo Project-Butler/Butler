@@ -192,7 +192,8 @@ describe('우리 단지 뉴스', () => {
       expect.stringMatching(/^우리 단지단지1 기사/),
       ...[1, 2, 3, 4, 5, 6].map((i) => expect.stringMatching(new RegExp(`^송파${i} 기사`))),
     ]);
-    expect(api.getCommunityNewsList).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'SIGUNGU', page: 2, size: 20 }));
+    // 웹 뉴스 탭은 10건씩(#433 — 앱은 20건 그대로)
+    expect(api.getCommunityNewsList).toHaveBeenLastCalledWith(expect.objectContaining({ scope: 'SIGUNGU', page: 2, size: 10 }));
     expect(api.getCommunityComplexNewsList).toHaveBeenCalledTimes(1);
   });
 
