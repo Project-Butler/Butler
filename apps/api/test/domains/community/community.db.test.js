@@ -559,10 +559,11 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
         });
         newsIds.push(row.id);
       };
-      // 언론사 기사 8건 사이사이 블로그 4건(이름 · 주소 출처)
+      // 언론사 기사 8건 사이사이 블로그 4건(이름 · 주소 출처 · 프리미엄콘텐츠)
+      const blogPublisher = (n) => (n === 2 ? '네이버 프리미엄콘텐츠' : n % 4 === 0 ? 'Naver Blog' : 'https://blog.naver.com/someone');
       for (let n = 0; n < 8; n += 1) {
         await add(`p${n}`, `블로그목록 기사 ${n}`, '갑일보', n * 10);
-        if (n % 2 === 0) await add(`b${n}`, `블로그목록 블로그 글 ${n}`, n % 4 === 0 ? 'Naver Blog' : 'https://blog.naver.com/someone', n * 10 + 5);
+        if (n % 2 === 0) await add(`b${n}`, `블로그목록 블로그 글 ${n}`, blogPublisher(n), n * 10 + 5);
       }
       const pages = [];
       for (let page = 1; page <= 2; page += 1) pages.push(await findComplexNews(complex, { page, size: 5 }));

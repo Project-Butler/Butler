@@ -77,11 +77,11 @@ describe('displayPublisher · isKnownPublisher — 언론사 표기', () => {
 
 describe('isBlogNews — 블로그 글(이름 · 주소)', () => {
   test('언론사 이름이 판별 목록과 같으면(띄어쓰기 · 대소문자 무시) 블로그', () => {
-    for (const publisher of ['Naver Blog', 'naver  blog', '네이버 블로그', '네이버블로그', '블로그', '티스토리', 'Tistory', '브런치', 'brunch', '브런치스토리']) {
+    for (const publisher of ['Naver Blog', 'naver  blog', '네이버 블로그', '네이버블로그', '블로그', '티스토리', 'Tistory', '브런치', 'brunch', '브런치스토리', '네이버 프리미엄콘텐츠', '네이버프리미엄콘텐츠']) {
       assert.equal(isBlogNews({ publisher }), true, publisher);
     }
     // 이름에 낱말이 들어 있을 뿐인 언론사 · 비슷한 서비스는 블로그가 아니다
-    for (const publisher of ['블로그뉴스', '네이버 프리미엄콘텐츠', '네이버페이 머니스토리', 'Daum', '한빛일보', null, '']) {
+    for (const publisher of ['블로그뉴스', '네이버 프리미엄', '네이버페이 머니스토리', 'Daum', '한빛일보', null, '']) {
       assert.equal(isBlogNews({ publisher }), false, String(publisher));
     }
   });
