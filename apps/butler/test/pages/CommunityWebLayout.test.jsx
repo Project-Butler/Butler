@@ -1,0 +1,241 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
+
+// 커뮤니티 웹 배치 — 다른 웹 목록 화면과 같은 틀(머리 한 줄 · 전체 폭 · 칩 · 두 칸 상세 / 폼)
+
+const api = vi.hoisted(() => ({
+  getMyBuildings: vi.fn(),
+  getCommunityProfile: vi.fn(),
+  getCommunityPost: vi.fn(),
+  getCommunityPoll: vi.fn(),
+  getCommunityPostList: vi.fn(),
+  getCommunityPollList: vi.fn(),
+  getCommunityNewsList: vi.fn(),
+  postCommunityPost: vi.fn(),
+  patchCommunityPost: vi.fn(),
+  deleteCommunityPost: vi.fn(),
+  postCommunityComment: vi.fn(),
+  deleteCommunityComment: vi.fn(),
+  postCommunityReport: vi.fn(),
+  postCommunityPoll: vi.fn(),
+  postCommunityVote: vi.fn(),
+  deleteCommunityPoll: vi.fn(),
+  putCommunityProfile: vi.fn(),
+}));
+
+vi.mock('@butler/api-client', () => ({
+  ...api,
+  queryKey: {
+    COMMUNITY_MY_BUILDINGS: 'community_my_buildings',
+    COMMUNITY_PROFILE: 'community_profile',
+    COMMUNITY_POSTS: 'community_posts',
+    COMMUNITY_POST_DETAIL: 'community_post',
+    COMMUNITY_POLLS: 'community_polls',
+    COMMUNITY_POLL_DETAIL: 'community_poll',
+    COMMUNITY_NEWS: 'community_news',
+    MARKET_PRICES: 'market_prices',
+  },
+}));
+
+const REGION = { legalDongCode: '1171010100', dongName: '잠실동', fullName: '서울특별시 송파구 잠실동' };
+const building = (overrides = {}) => ({
+  complexId: 'complex-1',
+  name: '잠실한빛아파트',
+  legalDongCode: REGION.legalDongCode,
+  regionName: REGION.fullName,
+  unitCount: 2,
+  unitAreas: [84.97],
+  memberCount: 3,
+  verificationStatus: 'VERIFIED',
+  verifyPropertyId: null,
+  ...overrides,
+});
+const SECOND = building({ complexId: 'complex-2', name: '잠실서강아파트' });
+const POST = {
+  id: 'post-1',
+  legalDongCode: REGION.legalDongCode,
+  category: 'FREE',
+  title: '관리비 고지서 항목 문의',
+  authorNickname: '송파 집주인',
+  authorLabel: '잠실서강아파트 201동 임대인',
+  commentCount: 1,
+  isMine: false,
+  createdAt: '2026-11-04T01:00:00.000Z',
+  canWrite: true,
+  writeBlockedReason: null,
+  locked: false,
+  body: '본문',
+  updatedAt: '2026-11-04T01:00:00.000Z',
+  comments: [{ id: 'c-1', body: '댓글', authorNickname: null, authorLabel: '잠실한빛아파트 101동 임대인', isMine: false, createdAt: '2026-11-04T02:00:00.000Z' }],
+};
+const listPage = (items, meta = {}) => ({
+  data: items,
+  meta: { page: 1, size: 20, total: items.length, hasNext: false, region: REGION, canWrite: true, writeBlockedReason: null, ...meta },
+});
+
+const renderAt = (path) => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={[`/landlord${path}`]}>
+        <Routes>
+          <Route path="/landlord/community/*" element={<CommunityPage onNavigate={vi.fn()} />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+const FIRST_RENDER = { timeout: 3000 };
+const frame = () => screen.getByTestId('community-frame');
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  window.localStorage.clear();
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  api.getMyBuildings.mockResolvedValue([building(), SECOND]);
+  api.getCommunityProfile.mockResolvedValue({ nickname: '삼전동 부자', nextChangeAt: null, previewLabel: '잠실한빛아파트 103동 임대인' });
+  api.getCommunityPostList.mockResolvedValue(listPage([POST], { total: 12 }));
+  api.getCommunityPollList.mockResolvedValue(listPage([]));
+  api.getCommunityNewsList.mockResolvedValue(listPage([], { sidoFallback: false }));
+  api.getCommunityPost.mockResolvedValue(POST);
+});
+
+describe('머리 한 줄', () => {
+  it('큰 제목 · 주소 · 범위 줄 없이 첫 줄에 건물 드롭다운(이름 + 법정동) · 탭 · 닉네임, 틀은 전체 폭', async () => {
+    renderAt('/community/board');
+    const switcher = await screen.findByRole('button', { name: /건물 바꾸기/ }, FIRST_RENDER);
+    expect(switcher).toHaveTextContent('잠실한빛아파트잠실동');
+    const row = switcher.closest('.border-b');
+    expect(within(row).getByRole('navigation', { name: '커뮤니티 메뉴' })).toBeInTheDocument();
+    expect(await within(row).findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' })).toHaveTextContent('삼전동 부자');
+    // 제목은 읽기 프로그램용으로만
+    expect(screen.getByRole('heading', { level: 1, name: '잠실한빛아파트' })).toHaveClass('sr-only');
+    // 제목이 틀의 첫 자식이면 space-y 간격이 머리 줄을 아래로 민다 — 머리 줄이 틀의 첫 자식
+    expect(frame().firstElementChild).toBe(row);
+    expect(screen.queryByText('서울특별시 송파구 잠실동')).not.toBeInTheDocument();
+    expect(screen.queryByText('잠실동 임대인')).not.toBeInTheDocument();
+    expect(frame()).toHaveClass('w-full');
+    expect(frame()).not.toHaveClass('max-w-6xl');
+  });
+
+  it('인증을 마쳤으면 "인증 완료" 배지를 숨기고, 미인증 · 만료일 때만 보인다', async () => {
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    expect(within(frame()).queryByText('인증 완료')).not.toBeInTheDocument();
+  });
+
+  it('미인증 건물이면 머리 줄에 "미인증"', async () => {
+    api.getMyBuildings.mockResolvedValue([building({ verificationStatus: 'UNVERIFIED', verifyPropertyId: 'p-9' })]);
+    api.getCommunityPostList.mockResolvedValue(listPage([], { canWrite: false, writeBlockedReason: 'UNVERIFIED' }));
+    renderAt('/community/board');
+    const row = (await screen.findByRole('navigation', { name: '커뮤니티 메뉴' }, FIRST_RENDER)).parentElement;
+    expect(await within(row).findByText('미인증')).toBeInTheDocument();
+  });
+
+  it('건물이 하나면 드롭다운 대신 이름 + 법정동 글자', async () => {
+    api.getMyBuildings.mockResolvedValue([building()]);
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    expect(screen.queryByRole('button', { name: /건물 바꾸기/ })).not.toBeInTheDocument();
+    const row = screen.getByRole('navigation', { name: '커뮤니티 메뉴' }).parentElement;
+    expect(within(row).getByText('잠실한빛아파트', { selector: ':not(h1)' })).toBeInTheDocument();
+  });
+});
+
+describe('게시판 표', () => {
+  it('표 머리 줄은 "{법정동} 게시글 n건" + 칸 이름, 분류는 칩이 아니라 글자, 날짜는 슬래시', async () => {
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    const [head, row] = screen.getAllByRole('row');
+    expect(head).toHaveTextContent('잠실동 게시글12건작성자작성일');
+    expect(head).not.toHaveClass('bg-surface-2');
+    const category = within(row).getByText('자유');
+    expect(category.tagName).toBe('TD');
+    expect(category).not.toHaveClass('rounded-chip');
+    expect(within(row).getByText('11/04')).toBeInTheDocument();
+  });
+});
+
+describe('투표 목록', () => {
+  it('진행중 · 마감은 칩(눌림 버튼), 빈 상태는 카드 없는 아이콘 + 글자, 면책 문구는 목록 아래', async () => {
+    renderAt('/community/polls');
+    const status = await screen.findByRole('group', { name: '투표 상태' }, FIRST_RENDER);
+    expect(within(status).getByRole('button', { name: '진행중' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(status).queryByRole('radio')).not.toBeInTheDocument();
+    const empty = await screen.findByText('진행 중인 투표가 없습니다.');
+    expect(empty.closest('.bg-surface-2')).toBeNull();
+    const disclaimer = screen.getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.');
+    expect(empty.compareDocumentPosition(disclaimer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('글 상세 두 칸', () => {
+  it('왼쪽 제목 · 본문 · 댓글, 오른쪽 회색 카드에 분류 · 작성자 · 작성일(슬래시) · 신고', async () => {
+    renderAt('/community/posts/post-1');
+    const info = await screen.findByRole('complementary', { name: '글 정보' }, FIRST_RENDER);
+    expect(info).toHaveClass('bg-surface-2');
+    expect(within(info).getByText('자유')).toBeInTheDocument();
+    expect(within(info).getByText('송파 집주인')).toBeInTheDocument();
+    expect(within(info).getByText('2026/11/04 10:00')).toBeInTheDocument();
+    expect(within(info).getByRole('button', { name: '신고' })).toBeInTheDocument();
+    expect(info.parentElement).toHaveClass('lg:grid-cols-home');
+    expect(screen.getByRole('heading', { name: POST.title }).closest('[role="complementary"]')).toBeNull();
+  });
+});
+
+describe('글쓰기 · 투표 만들기 두 칸', () => {
+  it('글쓰기: 왼쪽 폼, 오른쪽 "등록 전 확인" 카드', async () => {
+    renderAt('/community/posts/new');
+    const guide = await screen.findByRole('complementary', { name: '등록 전 확인' }, FIRST_RENDER);
+    expect(within(guide).getByText('잠실동 임대인 게시판에 올라가 같은 동네 다른 단지 임대인도 봅니다.')).toBeInTheDocument();
+    expect(guide.parentElement).toHaveClass('lg:grid-cols-home');
+    expect(screen.getByRole('textbox', { name: /제목/ })).toBeInTheDocument();
+  });
+
+  it('투표 만들기: 오른쪽 안내 카드에 참여 규칙 · 면책 문구', async () => {
+    renderAt('/community/polls/new');
+    const guide = await screen.findByRole('complementary', { name: '등록 전 확인' }, FIRST_RENDER);
+    expect(within(guide).getByText('마감 전에는 결과가 보이지 않습니다.')).toBeInTheDocument();
+    expect(within(guide).getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.')).toBeInTheDocument();
+  });
+});
+
+// 범위는 등록 뒤 바꿀 수 없어 기본값 없이 직접 고른다(앱도 같은 폼 · 같은 시작) — 두 칩이 다 꺼진 채 시작해도 고장처럼 보이지 않게
+describe('투표 만들기 범위 칩 — 고르지 않은 채로 시작', () => {
+  const scopeGroup = () => screen.findByRole('radiogroup', { name: '투표 범위' }, FIRST_RENDER);
+  const hint = () => scopeGroup().then((group) => group.nextElementSibling);
+
+  it('처음에는 둘 다 꺼져 있고, 라벨에 필수 * · 칸 아래 "둘 중 하나를 골라 주세요."', async () => {
+    renderAt('/community/polls/new');
+    const group = await scopeGroup();
+    expect(within(group).getAllByRole('radio').map((chip) => chip.getAttribute('aria-checked'))).toEqual(['false', 'false']);
+    expect(group).toHaveAttribute('aria-required', 'true');
+    expect(group.previousElementSibling).toHaveTextContent('범위*');
+    expect(await hint()).toHaveTextContent('둘 중 하나를 골라 주세요. 등록한 뒤에는 범위를 바꿀 수 없습니다.');
+    expect(await hint()).toHaveClass('text-ink-3');
+  });
+
+  it('고르면 "둘 중 하나를…" 대신 그 범위의 참여 안내', async () => {
+    renderAt('/community/polls/new');
+    await userEvent.click(within(await scopeGroup()).getByRole('radio', { name: '우리 단지' }));
+    expect(await hint()).toHaveTextContent('잠실한빛아파트 임대인만 참여합니다. 등록한 뒤에는 범위를 바꿀 수 없습니다.');
+    expect(await hint()).not.toHaveTextContent('둘 중 하나');
+  });
+
+  it('고르지 않고 [등록]하면 서버를 부르지 않고 칸 아래 빨간 "범위를 골라 주세요."', async () => {
+    renderAt('/community/polls/new');
+    await scopeGroup();
+    await userEvent.type(screen.getByRole('textbox', { name: /제목/ }), '주차 규칙');
+    await userEvent.type(screen.getByRole('textbox', { name: '선택지 1' }), '찬성');
+    await userEvent.type(screen.getByRole('textbox', { name: '선택지 2' }), '반대');
+    await userEvent.click(screen.getByRole('button', { name: '등록' }));
+    const error = await screen.findByText('범위를 골라 주세요.');
+    expect(error).toHaveClass('text-crit-ink');
+    expect(await hint()).toBe(error);
+    expect(api.postCommunityPoll).not.toHaveBeenCalled();
+  });
+});

@@ -51,11 +51,11 @@ const findVerifiedOwnerships = async (where, db = prisma) => {
     }));
 };
 
-// 플랫폼 것: api-contract.md 9장 requireRegionMember(getLegalDongCode). authGuard 뒤에 건다.
+// 플랫폼 것: requireRegionMember(getLegalDongCode). authGuard 뒤에 건다.
 // 자격이 없으면 403 REGION_MEMBERSHIP_REQUIRED. 판정은 아래 isRegionMember 와 같은 함수(pickVerifiedLegalDongCodes)다.
 export { requireRegionMember } from '../../middlewares/requireRegionMember.js';
 
-// 플랫폼에 생기면 교체: api-contract.md 9장 isRegionMember(userId, legalDongCode). dev 에는 아직 함수가 없다.
+// 플랫폼에 생기면 교체: isRegionMember(userId, legalDongCode). dev 에는 아직 함수가 없다.
 // 이 사용자가 이 법정동에 유효한 권리자 인증을 보유했는가. 판정을 플랫폼 requireRegionMember 와 똑같이 하려고
 // 그 미들웨어와 같은 조회(활성 소유 관계 + OWNERSHIP_REGION_SELECT)와 같은 판정(pickVerifiedLegalDongCodes)을 쓴다.
 export const isRegionMember = async (userId, legalDongCode) => {
@@ -67,7 +67,7 @@ export const isRegionMember = async (userId, legalDongCode) => {
   return pickVerifiedLegalDongCodes(ownerships).includes(legalDongCode);
 };
 
-// 플랫폼에 생기면 교체: api-contract.md 9장 notify({ userIds, type, title, body, link, related }).
+// 플랫폼에 생기면 교체: notify({ userIds, type, title, body, link, related }).
 // 알림 기능이 아직 없어서 아무것도 하지 않는다. 부르는 쪽은 진짜 함수처럼 await 해도 된다.
 export const notify = async () => {};
 
@@ -86,7 +86,7 @@ export const hasActiveOwnershipInRegion = async (userId, legalDongCode) => {
   return count > 0;
 };
 
-// 플랫폼에 생기면 교체: 계약에 없는 함수. 시세 "새 지역 바로 모으기" 자격(12/8, marketPrices/service/collectNow.js).
+// 플랫폼에 생기면 교체: 계약에 없는 함수. 시세 "새 지역 바로 모으기" 자격(marketPrices/service/collectNow.js).
 // 이 사용자가 이 시군구(법정동 앞 5자리)에 활성 소유 관계(endedAt null, 인증 취소 아님)를 하나라도 가졌는가 — 미인증 · 만료여도 된다.
 // 기준은 위 커뮤니티 읽기 자격 · 시세 정기 실행 대상(listAllOwnedLegalDongCodes 의 앞 5자리)과 같다
 export const hasActiveOwnershipInSigungu = async (userId, sigunguCode) => {
@@ -258,7 +258,7 @@ export const isComplexMember = async (userId, complexId) => {
   return ownerships.length > 0;
 };
 
-// 플랫폼에 생기면 교체: 계약에 없는 함수. 투표권(표 수) — 11/05 이사님 결정 "보유 수로".
+// 플랫폼에 생기면 교체: 계약에 없는 함수. 투표권(표 수).
 // 범위(우리 단지 = 그 단지 / 법정동 = 그 동 안 모든 단지) 안에서 이 사용자가 인증이 유효한(만료 · 취소 아님) 활성 소유 호실 수.
 // 판정은 플랫폼 computeOwnershipVerificationStatus(findVerifiedOwnerships). 투표 때는 같은 트랜잭션(db = tx)에서 센다.
 export const countMyVerifiedUnitsInScope = async (userId, { complexId, legalDongCode }, db = prisma) => {
@@ -280,7 +280,6 @@ export const listAllOwnedComplexIds = async () => {
 // 플랫폼에 생기면 교체: 계약에 없는 함수. 뉴스 수집 대상(그 뉴스를 볼 수 있는 사람이 한 명이라도 있는 동 — 아무도 없는 곳은 모으지 않는다).
 // 기준은 커뮤니티 읽기 자격(hasActiveOwnershipInRegion)과 같다 — 활성 소유 관계(endedAt null, 인증 취소 아님)가 하나라도 있는
 // 법정동 코드 전부(인증 전 · 만료 포함, 중복 없음, 오름차순). 사용자는 꺼내지 않는다.
-// (11/05: 전에는 유효한 인증만 봐서, 11/04 부터 뉴스를 볼 수 있게 된 인증 전 임대인만 있는 구는 기사가 쌓이지 않았다)
 export const listAllOwnedLegalDongCodes = async () => {
   const ownerships = await prisma.ownership.findMany({
     where: { endedAt: null, ...NOT_REVOKED },

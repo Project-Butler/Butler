@@ -234,7 +234,7 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       assert.equal((await pollRow(poll.id)).voteCount, 1);
     });
 
-    // ── 투표권 = 범위 안 인증 호실 수(11/05, 계획서 12-1)
+    // ── 투표권 = 범위 안 인증 호실 수
     const voteRow = (pollId, voterId) => prisma.communityPollVote.findUnique({ where: { pollId_voterId: { pollId, voterId } } });
 
     test('표 수 = 범위 안 인증 호실 수 — 3호실이면 3표, 만료 · 취소 호실은 빠진다', async () => {
@@ -978,14 +978,14 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       assert.equal(building.verifyPropertyId, null);
       assert.deepEqual([...building.unitAreas].sort((a, b) => a - b), [59.84, 84.97, 101.23, 120.5]);
       assert.ok(building.unitAreas.every((area) => typeof area === 'number'));
-      // 기존 칸 그대로 + dealAreas(#274)
+      // 기존 칸 그대로 + dealAreas
       assert.deepEqual(Object.keys(building).sort(), [
         'complexId', 'dealAreas', 'legalDongCode', 'memberCount', 'name', 'regionName', 'unitAreas', 'unitCount',
         'verificationStatus', 'verifyPropertyId',
       ]);
     });
 
-    // #274 — 시세 면적대 칩용. 거래는 이 테스트만 쓰는 가짜 시군구(99274)에 넣는다(시세 DB 테스트가 노원구 11350 거래를 지우고 넣어 서로 부딪치지 않게)
+    // 시세 면적대 칩용. 거래는 이 테스트만 쓰는 가짜 시군구(99274)에 넣는다(시세 DB 테스트가 노원구 11350 거래를 지우고 넣어 서로 부딪치지 않게)
     test('dealAreas 는 그 단지에 이어진 거래의 전용면적 — 보관 13개월 · 매매 · 전세 · 월세 모두, 겹침 없이 오름차순(소수 둘째 자리). 이어진 거래가 없는 단지는 빈 목록', async () => {
       const SGG = '99274';
       const user = await createUser();

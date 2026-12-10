@@ -1,4 +1,4 @@
-// 투표 범위 — 상세 머리에서는 칩(ScopeChip), 목록 안에서는 글자만(scopeLabel — 목록 줄에 색 칩을 두지 않는다, design.md §8).
+// 투표 범위 — 상세 머리에서는 칩(ScopeChip), 목록 안에서는 글자만(scopeLabel — 목록 줄에 색 칩을 두지 않는다).
 
 export const scopeLabel = (scope, dongName) => (scope === 'COMPLEX' ? '우리 단지' : dongName);
 

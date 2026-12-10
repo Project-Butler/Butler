@@ -25,7 +25,7 @@ describe('시세 규칙 파일', () => {
     assert.deepEqual(paths, ['/api/cron/market-prices']);
     assert.equal(SCHEDULE.path, '/api/cron/market-prices');
     assert.equal(SCHEDULE.cron, '0 17 * * *');
-    // 한국 시각 숫자(다음 수집 시각 계산용, 12/8)는 cron 식(UTC)과 같은 때 — 분 · 시(+9시간)
+    // 한국 시각 숫자(다음 수집 시각 계산용)는 cron 식(UTC)과 같은 때 — 분 · 시(+9시간)
     const [minute, hourUtc] = SCHEDULE.cron.split(' ').map(Number);
     assert.deepEqual(SCHEDULE.kstTime, { hour: (hourUtc + 9) % 24, minute });
   });

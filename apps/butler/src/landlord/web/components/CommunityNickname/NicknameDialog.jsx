@@ -6,12 +6,13 @@ import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { usePutCommunityProfile } from '../../hooks/usePutCommunityProfile';
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import { formatKstDate } from '../../utils/communityFormat';
+import { InfoParts } from '../CommunityLayout/InfoParts';
 import { AuthorName } from './AuthorName';
 
 const MAX_NICKNAME_LENGTH = 12; // 서버 nicknameRules.js NICKNAME_MAX_LENGTH
 const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [href], [tabindex]:not([tabindex="-1"])';
 
-// 닉네임 정하기 대화상자(PC 명세 10절). 신고 대화상자와 같은 틀 — 어두운 덮개 + 가운데 카드(max-w-md),
+// 닉네임 정하기 대화상자. 신고 대화상자와 같은 틀 — 어두운 덮개 + 가운데 카드(max-w-md),
 // Esc · 바깥 클릭으로 닫기, 포커스 가둠(열면 입력 칸, 닫으면 열기 전 자리로).
 // 덮개 · 창은 CommunityDialogFrame(웹은 가운데 카드 — document.body 에 portal, 앱은 아래 시트). 안의 문구는 웹 · 앱 같다.
 // 규칙(2~12자 · 한글 · 영문 · 숫자 · 금지 낱말 · 30일)은 서버가 본다 — 화면은 서버 오류 문구를 칸 아래 한 줄로 보여 준다.
@@ -121,7 +122,14 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
             <AuthorName nickname={trimmed || '닉네임'} label={profile.previewLabel} wrap={isApp} />
           </p>
         )}
-        <p className="text-sub text-ink-3">2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요</p>
+        {/* 웹은 같은 종류(글자 종류)는 쉼표, 다른 정보는 간격으로. 앱은 지금 문구 그대로 */}
+        <p className="text-sub text-ink-3">
+          {isApp ? (
+            '2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요'
+          ) : (
+            <InfoParts parts={['한글, 영문, 숫자로 2~12자', '30일에 한 번 바꿀 수 있어요']} />
+          )}
+        </p>
       </div>
 
       <div className="flex justify-end gap-2">

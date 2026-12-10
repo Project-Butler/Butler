@@ -1,8 +1,8 @@
-// 시세 읽기(요청 경로) — 시세 계획서 6절, 응답은 연동 규격 2장 "시세" 와 같은 모양. **외부 API 를 부르지 않는다**(저장된 표만).
+// 시세 읽기(요청 경로) — 응답은 연동 규격의 "시세" 와 같은 모양. **외부 API 를 부르지 않는다**(저장된 표만).
 // 단지 시세 = 그 단지에 이어진 거래, 동 시세 = 그 법정동의 거래 전부(이어진 · 못 이은 것 모두).
 // 아직 그 시군구를 다 모으지 못했으면 COLLECTING(요청한 사람 이름의 작업 id + 모으기 진행 collectionProgress).
-//   · 요청 기간에 모은 달이 하나도 없으면 monthly · recentDeals 빈 배열, asOf null(#268 그대로)
-//   · 모은 달이 있으면 그 달들의 데이터를 준다(#267 2차 — 모은 만큼 보여 주기): monthly = 요청 기간의 모든 달 + collected,
+//   · 요청 기간에 모은 달이 하나도 없으면 monthly · recentDeals 빈 배열, asOf null
+//   · 모은 달이 있으면 그 달들의 데이터를 준다(모은 만큼 보여 주기): monthly = 요청 기간의 모든 달 + collected,
 //     못 모은 달은 dealCount · 평균 모두 null(모은 달의 "거래 없음" = dealCount 0 과 구분), recentDeals = 모은 달의 거래만,
 //     asOf = 모은 달 가운데 가장 최근 수집 날짜. 빠진 달 때문에 틀릴 수 있는 숫자(3개월 평균 · 증감)는 화면이 막는다(utils/communityMarketSummary)
 // READY 응답은 그대로 — collected 칸 없음, 거래 있는 달만(DB 테스트가 칸 목록을 그대로 본다)
@@ -61,11 +61,11 @@ const loadCoverage = async (sigunguCode, kind) => {
 //   collectedMonths 한 번이라도 모음(collectedAt 있음 — 마지막 다시 모으기가 실패했어도 데이터는 있다)
 //   failedMonths    시도했지만 한 번도 못 모음(성공하면 collectedAt 이 늘 적히므로 — collect.js collectOne — collectedAt 없는 행 = 실패만 한 달)
 //   notTriedMonths  기록 없음(아직 차례가 안 옴)
-// 셋을 더하면 requiredMonths(= 보관 기간 달 수). 왜: 배포 DB · 로그를 못 보는 사람도 응답만으로 "처음 모으는 중" 과 "받기가 계속 실패" 를 가리게(11/25).
+// 셋을 더하면 requiredMonths(= 보관 기간 달 수). 왜: 배포 DB · 로그를 못 보는 사람도 응답만으로 "처음 모으는 중" 과 "받기가 계속 실패" 를 가리게.
 // lastAttemptedAt = 그 달들의 마지막 시도 시각(ISO, 성공 · 실패 모두). lastErrorCode = 실패만 한 달 중 가장 최근에 시도한 달의 코드 그대로
 // (예: NO_KEY · 30 · TIMEOUT — 실패한 달이 없으면 null). 요청 주소 · 키는 담지 않는다(safeErrorCode 를 한 번 더 거친다)
 // lastFailedAt = 그 가장 최근 실패의 시도 시각(ISO, 실패한 달이 없으면 null). 왜: lastAttemptedAt 과 비교하면 lastErrorCode 가 오늘 실행의 것인지
-// 옛 실행에 남은 것인지 개발자 도구로 가를 수 있다(11/27 배포 노원구 — 키를 바꾼 뒤에도 11/25 의 "30" 이 남아 있었다, #267)
+// 옛 실행에 남은 것인지 개발자 도구로 가를 수 있다(키를 바꾼 뒤에도 옛 실행의 "30" 이 남아 있었다)
 export const summarizeCollectionProgress = (rows, months) => {
   const byMonth = new Map(rows.map((row) => [row.yearMonth, row]));
   const progress = {
@@ -100,7 +100,7 @@ export const summarizeCollectionProgress = (rows, months) => {
 };
 
 // 실패 코드가 키 오류(30 · NO_KEY — 규칙 파일 KEY_SHAPE_ERROR_CODES)일 때만 keyShape { rawLength, cleanedLength, hadWhitespace, hadQuotes,
-// hadPercent, cleanedIsHex } 를 붙인다(11/26, #233 — 배포 키가 모양 문제인지 다른 키인지 가리게). 길이 · 참/거짓만, 키 글자는 없다.
+// hadPercent, cleanedIsHex } 를 붙인다(배포 키가 모양 문제인지 다른 키인지 가리게). 길이 · 참/거짓만, 키 글자는 없다.
 // 응답하는 순간의 환경 변수로 계산한다(표에 적지 않음 — 배포 환경 변수를 바꾸면 다음 응답부터 바로 반영). 그 밖의 코드 · 실패 없음은 그대로
 export const withKeyShape = (progress, rawKey = process.env.DATA_GO_KR_SERVICE_KEY) =>
   KEY_SHAPE_ERROR_CODES.includes(progress.lastErrorCode) ? { ...progress, keyShape: serviceKeyShape(rawKey) } : progress;
@@ -214,14 +214,14 @@ const buildPrices = async ({ user, scope, complexId, legalDongCode, sigunguCode,
   if (missing.length > 0 || !coverage.lastCollectedAt) {
     const jobId = await ensureBackfillJob(user.id, sigunguCode);
     // 진행은 요청 기간이 아니라 보관 기간 전체 기준(정기 실행이 채우는 단위). READY 응답에는 이 칸이 없다(규격 모양 그대로)
-    // nextCollectionAt(12/8) = 다음 정기 실행 시각(ISO) — 화면이 "하루 안에" 대신 "다음 수집은 내일 새벽 2시예요" 처럼 적는다(규칙 파일 SCHEDULE.kstTime)
+    // nextCollectionAt = 다음 정기 실행 시각(ISO) — 화면이 "하루 안에" 대신 "다음 수집은 내일 새벽 2시예요" 처럼 적는다(규칙 파일 SCHEDULE.kstTime)
     const collectionProgress = { ...(await loadCollectionProgress(sigunguCode, kind, keepMonths)), nextCollectionAt: nextScheduledRunAt(now).toISOString() };
     const collecting = { ...common, coveredFromYearMonth: null, collectionStatus: 'COLLECTING', jobId, collectionProgress };
-    // 요청 기간에 모은 달이 하나도 없으면 지금(#268) 그대로
+    // 요청 기간에 모은 달이 하나도 없으면 빈 배열 · asOf null
     const months = yearMonthsBetween(query.from, query.to);
     const collectedMonths = months.filter((month) => coverage.coveredMonths.has(month));
     if (collectedMonths.length === 0) return { ...collecting, asOf: null, monthly: [], recentDeals: [] };
-    // 모은 달이 있으면 그 달들의 데이터(#267 2차) — 거래는 모은 달의 것만, asOf 는 모은 달 가운데 가장 최근 수집 날짜.
+    // 모은 달이 있으면 그 달들의 데이터 — 거래는 모은 달의 것만, asOf 는 모은 달 가운데 가장 최근 수집 날짜.
     // coveredFromYearMonth 는 null 그대로 — 채우면 화면이 그 앞 달을 차트에서 잘라 "수집 중" 칸이 사라진다
     await relinkIfNew();
     const deals = await readDeals({ scope, complexId, legalDongCode, query, onlyMonths: collectedMonths });

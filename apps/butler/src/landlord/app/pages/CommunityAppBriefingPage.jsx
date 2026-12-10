@@ -23,7 +23,7 @@ import { CommunityAppFrame } from '../components/CommunityApp/CommunityAppFrame'
 // (useBriefing* — 같은 요청 · 같은 건수 · 같은 빈 상태 문구). 카드마다 따로 불러오고 따로 비거나 실패한다.
 
 // 시세를 아직 모으는 중(COLLECTING)일 때 시세 카드 · 최근 거래 카드가 같이 쓰는 안내 — PC BriefingCollectingNote 와 같은 판단:
-// 아직 시도 전이면 한 줄, 바로 모으는 중(12/8) · 일부 모음 · 받기 실패면 두 줄(utils/communityMarketCollecting). 서버가 거래를 비워 주는 것이라 "최근 거래가 없습니다" 가 아니다(#267)
+// 아직 시도 전이면 한 줄, 바로 모으는 중 · 일부 모음 · 받기 실패면 두 줄(utils/communityMarketCollecting). 서버가 거래를 비워 주는 것이라 "최근 거래가 없습니다" 가 아니다
 const CollectingNote = ({ prices, collectingNow }) => {
   const notice = collectingNotice(prices, { collectingNow });
   if (notice.kind === 'FIRST') return <AppNote>{collectingBriefingText(prices)}</AppNote>;
@@ -37,8 +37,8 @@ const CollectingNote = ({ prices, collectingNow }) => {
   );
 };
 
-// 시세 카드(참고 시안 B-1 첫 카드): 큰 숫자(최근 3개월 평균) · "직전 3개월보다 ▲▼" · 무엇의 평균인지 한 줄 · 작은 흐름선 · 출처 줄
-// 일부만 모았을 때(#267 2차)도 PC 와 같은 판단(useBriefingMarket state) — 큰 숫자 · 증감 조건, 못 모은 달 비우기, 맨 아래 "N개월 기준"
+// 시세 카드: 큰 숫자(최근 3개월 평균) · "직전 3개월보다 ▲▼" · 무엇의 평균인지 한 줄 · 작은 흐름선 · 출처 줄
+// 일부만 모았을 때도 PC 와 같은 판단(useBriefingMarket state) — 큰 숫자 · 증감 조건, 못 모은 달 비우기, 맨 아래 "N개월 기준"
 const MarketCard = ({ building, band, onMore }) => {
   const { prices, data, collectingNow, state, emptyText, summary, months, line } = useBriefingMarket({ building, band });
   const series = [{ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', dotClass: 'bg-accent', ...line }];
@@ -50,13 +50,13 @@ const MarketCard = ({ building, band, onMore }) => {
   else {
     body = (
       <div className="space-y-1 px-4 pb-3">
-        {/* 핵심 숫자는 accent(design.md §4-1 "내 자산 큰 숫자" 28 accent) */}
+        {/* 핵심 숫자는 28 accent */}
         {summary.headline && <p className="font-num text-num-kpi font-bold tabular-nums text-accent">{summary.headline}</p>}
         <p className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           {summary.changeText && <span className="font-num text-num-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
           <span className="font-num text-m-sub tabular-nums text-ink-3">{summary.caption}</span>
         </p>
-        {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341, PC 와 같은 부품 · 문구) — 대표 숫자가 있을 때만 */}
+        {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(PC 와 같은 부품 · 문구) — 대표 숫자가 있을 때만 */}
         {summary.headline && <AreaMixNote building={building} band={band} className="text-m-label" />}
         <div className="pt-1">
           <PriceChart months={months} width={316} height={96} series={series} />

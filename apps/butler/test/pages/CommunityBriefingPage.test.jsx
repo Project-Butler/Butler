@@ -5,6 +5,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 
+// 웹은 정보 조각을 span 으로 나눠 그린다(InfoParts) — 조각이 나뉜 글자를 가장 안쪽 요소의 전체 글자로 찾는다
+const partsText = (text) => (_, el) => el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
+
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),
   getCommunityPost: vi.fn(),
@@ -58,7 +61,7 @@ const post = (i) => ({ id: `post-${i}`, category: 'FREE', title: `게시글 ${i}
 const news = (i, scope) => ({ id: `${scope}-${i}`, scope, title: `${scope} 기사 ${i}`, url: `https://news.example/${scope}/${i}`, publisher: '한빛일보', publishedAt: '2026-10-24T01:00:00.000Z' });
 const poll = (i, isClosed) => ({ id: `poll-${i}`, scope: 'REGION', complexId: null, title: `투표 ${i}`, closesAt: '2099-01-01T00:00:00.000Z', isClosed, voteCount: i, hasVoted: false });
 
-// 시세 API 응답(연동 규격 2장 시세 모양, 금액은 원). 거래 있는 달만 monthly 에 온다
+// 시세 API 응답(금액은 원). 거래 있는 달만 monthly 에 온다
 const marketReady = (dealType) => ({
   scope: 'COMPLEX', complexId: BUILDING.complexId, legalDongCode: REGION.legalDongCode, dealType, areaMin: 60, areaMax: 85,
   coveredFromYearMonth: '2025-11', asOf: '2026-11-17', source: '국토교통부 실거래가', collectionStatus: 'READY', jobId: null,
@@ -73,7 +76,7 @@ const marketReady = (dealType) => ({
 });
 const marketCollecting = { ...marketReady('SALE'), coveredFromYearMonth: null, asOf: null, collectionStatus: 'COLLECTING', jobId: 'job-1', monthly: [], recentDeals: [] };
 // 모으기 진행(COLLECTING 에만 온다). 받기 실패 — 마지막 시도 UTC 11/24 17:00 = 한국 11/25 02:00
-// 세 상태(#267): 아직 시도 전 · 일부 모음(실패 없음 / 실패한 달도 있음) · 하나도 못 모음 + 실패
+// 세 상태: 아직 시도 전 · 일부 모음(실패 없음 / 실패한 달도 있음) · 하나도 못 모음 + 실패
 const collectionProgress = (values) => ({
   requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null, ...values,
 });
@@ -118,7 +121,7 @@ beforeEach(() => {
   );
   api.getCommunityPollList.mockImplementation(async ({ status }) => (status === 'OPEN' ? page([poll(1, false)]) : page([poll(2, true), poll(3, true)])));
   api.getComplexMarketPrices.mockImplementation(async ({ dealType }) => marketReady(dealType));
-  // 하나도 못 모은 단지를 열면 바로 모으기(12/8)를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
+  // 하나도 못 모은 단지를 열면 바로 모으기를 부른다 — 기본은 "이미 모으는 중이라 건너뜀"
   api.postComplexMarketPriceCollection.mockResolvedValue({ sigunguCode: '11710', status: 'SKIPPED', reason: 'ALREADY_COLLECTING', planned: 0, done: 0, calls: 0, failedCode: null, nextCollectionAt: '2099-01-01T17:00:00.000Z', elapsedMs: 3 });
 });
 
@@ -154,7 +157,7 @@ describe('브리핑', () => {
     expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(['투표 1', '투표 2', '투표 3']);
     // 시세: 예시 배지 대신 출처 줄, 매매 · 내 호실 면적대로 시세 API 를 부른다
     const market = await section('시세');
-    expect(await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026/11/17')).toBeInTheDocument();
+    expect(await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 기준 2026/11/17')).toBeInTheDocument();
     expect(within(market).queryByText(/예시 데이터/)).not.toBeInTheDocument();
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith(expect.objectContaining({ complexId: BUILDING.complexId, dealType: 'SALE' }));
     expect(await within(await section('최근 거래')).findAllByRole('listitem')).toHaveLength(2);
@@ -164,7 +167,7 @@ describe('브리핑', () => {
     expect(api.getCommunityPollList).toHaveBeenCalledWith(expect.objectContaining({ status: 'OPEN', size: 3 }));
   });
 
-  // 12/1 개편: 카드 머리 링크 문구 "더보기" → "모두 보기"(design.md §7-2 웹 회색 카드 머리)
+  // 카드 머리 링크 문구는 "모두 보기"
   it('모두 보기 › 는 해당 탭으로', async () => {
     renderAt('/community/briefing');
     const cases = [
@@ -209,11 +212,11 @@ describe('브리핑', () => {
     expect(await within(await section('최근 게시글')).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
   });
 
-  // #267: 서버는 COLLECTING 이면 recentDeals 를 비워 준다 — 거래가 없는 게 아니라 아직 안 보여 주는 것
+  // 서버는 COLLECTING 이면 recentDeals 를 비워 준다 — 거래가 없는 게 아니라 아직 안 보여 주는 것
   it.each([
-    ['일부 모음', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 · 매일 새벽 이어서 모아요'],
-    ['일부 모음 + 실패', marketCollectingPartialFailed, '시세를 모으는 중이에요', '최근 13개월 중 12개월을 모았어요 · 매일 새벽 이어서 모아요'],
-    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026/11/25'],
+    ['일부 모음', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 매일 새벽 이어서 모아요'],
+    ['일부 모음 + 실패', marketCollectingPartialFailed, '시세를 모으는 중이에요', '최근 13개월 중 12개월을 모았어요 매일 새벽 이어서 모아요'],
+    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 마지막 시도 2026/11/25'],
     ['아직 시도 전', marketCollectingNotTried, '실거래를 모으는 중이에요. 매일 새벽에 모아요', ''],
   ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없습니다" 없음', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(prices);
@@ -248,7 +251,7 @@ describe('브리핑', () => {
     const market = await section('시세');
     const note = (await within(market).findByText('시세를 모으는 중이에요')).closest('p');
     expect(note).toHaveAttribute('role', 'status');
-    expect(note).toHaveTextContent('시세를 모으는 중이에요최근 13개월 중 2개월을 모았어요 · 매일 새벽 이어서 모아요');
+    expect(note).toHaveTextContent('시세를 모으는 중이에요최근 13개월 중 2개월을 모았어요 매일 새벽 이어서 모아요');
     expect(within(note).getByText('시세를 모으는 중이에요')).toHaveClass('block');
     expect(within(note).getByText('2')).toHaveClass('font-num', 'tabular-nums');
     // 덩어리마다 inline-block — 좁은 칸(최근 거래)에서도 "이어 / 서" 처럼 낱말 안에서 끊기지 않고 덩어리 사이에서만 줄이 바뀐다
@@ -261,7 +264,7 @@ describe('브리핑', () => {
     renderAt('/community/briefing');
     const market = await section('시세');
     const note = (await within(market).findByText('시세를 모으는 중이에요')).closest('p');
-    expect(note).toHaveTextContent('시세를 모으는 중이에요최근 13개월 중 12개월을 모았어요 · 매일 새벽 이어서 모아요');
+    expect(note).toHaveTextContent('시세를 모으는 중이에요최근 13개월 중 12개월을 모았어요 매일 새벽 이어서 모아요');
     expect(within(market).queryByText(/불러오지 못했어요|마지막 시도|30/)).not.toBeInTheDocument();
   });
 
@@ -271,7 +274,7 @@ describe('브리핑', () => {
     const market = await section('시세');
     const note = (await within(market).findByText('시세를 아직 불러오지 못했어요')).closest('p');
     expect(note).toHaveAttribute('role', 'status');
-    expect(note).toHaveTextContent('시세를 아직 불러오지 못했어요매일 새벽 다시 시도하고 있어요 · 마지막 시도 2026/11/25');
+    expect(note).toHaveTextContent('시세를 아직 불러오지 못했어요매일 새벽 다시 시도하고 있어요 마지막 시도 2026/11/25');
     expect(within(note).getByText('시세를 아직 불러오지 못했어요')).toHaveClass('block');
     expect(within(note).getByText('2026/11/25')).toHaveClass('font-num', 'tabular-nums');
     expect(within(market).queryByText(/하루 안에/)).not.toBeInTheDocument();
@@ -304,7 +307,7 @@ describe('브리핑 시세 — 시세 탭과 같은 규칙(지난달까지 최�
     renderAt('/community/briefing');
     const market = await section('시세');
     expect(await within(market).findByText('23억 3,300만')).toBeInTheDocument();
-    expect(within(market).getByText('최근 3개월 평균 · 60~85㎡')).toBeInTheDocument();
+    expect(within(market).getByText(partsText('최근 3개월 평균 60~85㎡'))).toBeInTheDocument();
     expect(within(market).getByText('직전 3개월보다 ▲14.8%')).toHaveClass('text-ink-2');
     const chart = within(market).getByRole('img');
     expect(chart).toHaveAttribute('aria-label', '최근 12개월 매매 추이');
@@ -332,14 +335,14 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     }),
     recentDeals: RECENT.filter((item) => !missing.includes(item.contractDate.slice(0, 7)) && deals[item.contractDate.slice(0, 7)]),
   });
-  const BASIS = '최근 13개월 중 8개월 기준 · 나머지는 매일 새벽 채워요';
+  const BASIS = '최근 13개월 중 8개월 기준 나머지는 매일 새벽 채워요';
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
   });
   afterEach(() => vi.useRealTimers());
 
-  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래 + "N개월 기준"', async () => {
+  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래만("N개월 기준"은 시세 카드에만, #433)', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5)));
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -351,7 +354,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     expect(within(market).queryByText(/시세를 모으는 중이에요|불러오지 못했어요/)).not.toBeInTheDocument();
     const deals = await section('최근 거래');
     expect(within(deals).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(deals).getByText((_, el) => el?.tagName === 'P' && el.textContent === BASIS)).toBeInTheDocument();
+    expect(within(deals).queryByText((_, el) => el?.tagName === 'P' && el.textContent === BASIS)).not.toBeInTheDocument();
     expect(within(deals).queryByText(/거래가 없습니다|모으는 중/)).not.toBeInTheDocument();
   });
 
@@ -359,7 +362,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(8)));
     renderAt('/community/briefing');
     const market = await section('시세');
-    expect(await within(market).findByText('최근 3개월 평균은 모으는 중 · 60~85㎡')).toBeInTheDocument();
+    expect(await within(market).findByText(partsText('최근 3개월 평균은 모으는 중 60~85㎡'))).toBeInTheDocument();
     expect(market.querySelector('.text-kpi')).toBeNull();
     expect(within(market).queryByText(/직전 3개월/)).not.toBeInTheDocument();
     expect(within(market).getByRole('img').querySelector('[data-missing-band]')).toHaveAttribute('data-missing-band', '2026-07~2026-10');
@@ -380,18 +383,21 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
 });
 
 
-// #274 — 브리핑 시세 · 최근 거래 카드는 시세 탭의 기본 선택 구간으로 연다(그 단지가 가진 면적대 안에서, 같은 함수 pickAreaBands)
+// 브리핑 시세 · 최근 거래 카드는 시세 탭의 기본 선택 구간으로 연다(그 단지가 가진 면적대 안에서, 같은 함수 pickAreaBands)
 describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#274)', () => {
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const marketCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params);
+  // 카드 머리의 범위 조각(제목 옆 글자들)
+  const scopeParts = (card) => [...card.querySelector('h2').nextElementSibling.children].map((part) => part.textContent);
 
   it('하나만 남은 단지(중계그린 모양, 내 호실 면적 없음)는 그 구간(60㎡ 이하)으로 연다 — 60~85 로 열려 비어 보이지 않는다', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, name: '중계그린아파트', unitAreas: [], dealAreas: JUNGGYE }]);
     renderAt('/community/briefing');
     const market = await section('시세');
-    expect(within(market).getByText('중계그린아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
-    expect(within(await section('최근 거래')).getByText('매매 · 60㎡ 이하')).toBeInTheDocument();
-    await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026/11/17');
+    // 카드 머리 범위는 "매매  60㎡ 이하"(가운데 점 없이 간격) — 단지 이름은 머리 줄 드롭다운에만
+    expect(scopeParts(market)).toEqual(['매매', '60㎡ 이하']);
+    expect(scopeParts(await section('최근 거래'))).toEqual(['매매', '60㎡ 이하']);
+    await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 기준 2026/11/17');
     expect(marketCalls().length).toBeGreaterThan(0);
     for (const params of marketCalls()) expect(params).toEqual({ complexId: BUILDING.complexId, dealType: 'SALE', areaMin: undefined, areaMax: 60 });
   });
@@ -399,17 +405,17 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
   it('내 호실 구간이 있으면 그 구간, 없으면 60~85 가 보일 때 60~85(파크리오 모양) — 시세 탭 기본 선택과 같다', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [144.77], dealAreas: [35.24, 59.98, 84.79, 144.77] }]);
     renderAt('/community/briefing');
-    expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 105㎡ 초과')).toBeInTheDocument();
+    expect(scopeParts(await section('시세'))).toEqual(['매매', '105㎡ 초과']);
   });
 
   it('내 호실 면적이 없고 60~85 도 없으면 보이는 구간 중 첫째', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [], dealAreas: [59.9, 120.36] }]);
     renderAt('/community/briefing');
-    expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
+    expect(scopeParts(await section('시세'))).toEqual(['매매', '60㎡ 이하']);
   });
 });
 
-// #341 — 브리핑 시세 칸도 시세 탭과 같은 부품 · 같은 문구(고른 면적대 = 시세 탭의 기본 선택)
+// 브리핑 시세 칸도 시세 탭과 같은 부품 · 같은 문구(고른 면적대 = 시세 탭의 기본 선택)
 describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const note = async () => (await section('시세')).querySelector('[data-area-mix]');
@@ -423,7 +429,7 @@ describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#3
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [35.24], dealAreas: PARKRIO }]);
     renderAt('/community/briefing');
     await within(await section('시세')).findByText((_, el) => el?.tagName === 'P' && el.textContent.startsWith('출처:'));
-    expect((await note()).textContent).toBe('이 면적대에는 전용 35 · 59㎡가 함께 있어요');
+    expect((await note()).textContent).toBe('이 면적대에는 전용 35, 59㎡가 함께 있어요');
     expect(await note()).toHaveClass('text-label', 'text-ink-3');
   });
 
@@ -461,15 +467,15 @@ describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)
 
     collected = true;
     await act(async () => resolvePost({ status: 'COLLECTED', reason: null, nextCollectionAt: NEXT }));
-    expect(await within(deals).findByText('10/28 · 84㎡ · 15층')).toBeInTheDocument();
+    expect(await within(deals).findByText(partsText('10/28 84㎡ 15층'))).toBeInTheDocument();
     expect(within(market).queryByText(/지금 실거래를|모으는 중/)).not.toBeInTheDocument();
     expect(api.postComplexMarketPriceCollection).toHaveBeenCalledTimes(1);
   });
 
   it.each([
     ['아직 시도 전(건너뜀)', marketCollectingNotTried, '실거래를 모으는 중이에요. 다음 수집은 1월 2일 새벽 2시예요', ''],
-    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '1월 2일 새벽 2시에 다시 시도해요 · 마지막 시도 2026/11/25'],
-    ['일부 모음(안내만 — 이전 모양)', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 · 1월 2일 새벽 2시에 이어서 모아요'],
+    ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '1월 2일 새벽 2시에 다시 시도해요 마지막 시도 2026/11/25'],
+    ['일부 모음(안내만 — 이전 모양)', marketCollectingPartial, '시세를 모으는 중이에요', '최근 13개월 중 2개월을 모았어요 1월 2일 새벽 2시에 이어서 모아요'],
   ])('다 못 채웠으면 "하루 안에" 대신 다음 수집 시각 — %s', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(withNext(prices));
     renderAt('/community/briefing');
@@ -482,9 +488,9 @@ describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)
   });
 });
 
-// 12/8 2차 — 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받아 섞인 평형 안내(#341)가 새로고침 없이 나온다(시세 탭과 같은 훅)
+// 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받아 섞인 평형 안내가 새로고침 없이 나온다(시세 탭과 같은 훅)
 describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로 (12/8 2차)', () => {
-  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 12/8 로컬 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
+  const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-11-17T03:00:00Z'));
@@ -509,7 +515,7 @@ describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로 (12/8
 
     done = true;
     await act(async () => resolvePost({ status: 'COLLECTED', reason: null, nextCollectionAt: '2099-01-01T17:00:00.000Z' }));
-    await waitFor(() => expect(document.querySelector('[data-area-mix]')?.textContent).toBe('이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요'));
+    await waitFor(() => expect(document.querySelector('[data-area-mix]')?.textContent).toBe('이 면적대에는 전용 39, 44, 49, 59㎡가 함께 있어요'));
     expect(api.getMyBuildings.mock.calls.length).toBeGreaterThan(buildingCalls);
   });
 });

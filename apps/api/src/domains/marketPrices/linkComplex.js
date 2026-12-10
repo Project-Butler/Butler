@@ -1,7 +1,7 @@
-// 실거래 한 건을 우리 단지(Complex)에 잇기 — 시세 계획서 4절. DB 를 읽지 않는 순수 함수만 둔다(테스트하기 쉽게).
+// 실거래 한 건을 우리 단지(Complex)에 잇기. DB 를 읽지 않는 순수 함수만 둔다(테스트하기 쉽게).
 // 순서는 marketPriceRules.LINK_ORDER: 도로명 키 → 지번 → 단지 일련번호(aptSeq). 처음 맞는 것을 쓴다. 이름만으로는 잇지 않는다.
 // 도로명 키가 같아도 양쪽 지번이 다르면 막는데(ROAD_LINK_NEEDS_SAME_LOT), 도로명 키가 건물 번호까지 정확히 같고 이름이 같은 단지면
-// 지번이 달라도 잇는다(#270 — 국토부는 단지 거래를 대표 지번 하나로, 도로명은 호실이 있는 건물 것으로 적는다. 규칙 · 이유는 규칙 파일).
+// 지번이 달라도 잇는다(국토부는 단지 거래를 대표 지번 하나로, 도로명은 호실이 있는 건물 것으로 적는다. 규칙 · 이유는 규칙 파일).
 // 수집할 때(linkDeals)와 저장된 거래 다시 잇기(linkStoredKeys)가 같은 판정(byRoadSameLot)을 쓴다.
 // 못 이으면 complexId = null(단지 시세에는 안 나오고 동 시세에는 들어간다).
 
@@ -69,7 +69,7 @@ const lotKey = (regionId, lot) => (regionId && lot ? `${regionId}|${lot.isMounta
 // 거래의 지번 키(법정동 | 산 | 본번 | 부번) — 저장해 두고 나중에 등록된 단지를 이을 때 쓴다
 export const dealLotKey = (deal, legalDongCode) => lotKey(legalDongCode, lotOf(deal));
 
-// ===== 이름 판정(#270, 규칙 파일 NAME_TRAILING_WORD · DANJI_SUFFIX) =====
+// ===== 이름 판정(규칙 파일 NAME_TRAILING_WORD · DANJI_SUFFIX) =====
 
 // 띄어쓰기를 모두 지우고 끝의 "아파트" 하나만 뗀다. "N차" · 괄호 안 글자는 그대로
 export const normalizeComplexName = (name) => {
@@ -120,13 +120,13 @@ const putUnique = (map, key, value) => {
 
 // complexes: [{ id, sourceKey, regionId, isMountain, mainLot, subLot, roadCode, isUnderground, buildingMainNo, buildingSubNo, name, buildingName }]
 // regions: [{ id, dongName }] — 그 시군구들의 법정동. aptSeqHints: [[aptSeq, complexId]] — 앞서 이어진 거래에서 배운 것
-// dealNames: [{ legalDongCode, aptName }] — 그 시군구의 저장된 거래 이름(같은 법정동의 번호 단지 세기, #270)
+// dealNames: [{ legalDongCode, aptName }] — 그 시군구의 저장된 거래 이름(같은 법정동의 번호 단지 세기)
 export const buildLinkIndex = ({ complexes = [], regions = [], aptSeqHints = [], dealNames = [] }) => {
   const byRoad = new Map();
   const byLot = new Map();
   // 단지마다 자기 지번 키 — 도로명이 맞아도 거래 지번이 다르면 도로명으로 잇지 않으려고(ROAD_LINK_NEEDS_SAME_LOT)
   const lotByComplex = new Map();
-  // 단지마다 이름들(단지명 · juso 건물명) — 지번이 다를 때 같은 단지인지 확인(#270)
+  // 단지마다 이름들(단지명 · juso 건물명) — 지번이 다를 때 같은 단지인지 확인
   const namesByComplex = new Map();
   for (const complex of complexes) {
     putUnique(byRoad, complexRoadKey(complex), complex.id);
@@ -157,7 +157,7 @@ export const usableKeys = (index) => {
 };
 
 // 도로명 키로 찾은 단지 — 거래와 그 단지 양쪽에 지번이 있고 서로 다르면 null(같은 도로명주소의 다른 단지일 수 있다).
-// 예외(#270): 도로명 키는 건물 번호까지 정확히 같은 것이므로(byRoad 의 키), 이름이 같은 단지로 판정되면 지번이 달라도 잇는다.
+// 예외: 도로명 키는 건물 번호까지 정확히 같은 것이므로(byRoad 의 키), 이름이 같은 단지로 판정되면 지번이 달라도 잇는다.
 // dealName · legalDongCode 는 거래의 단지명 · 법정동(한쪽에만 "N단지" 번호가 있을 때 그 동의 번호 단지를 센다)
 const byRoadSameLot = (index, roadKey, dealLot, { dealName, legalDongCode } = {}) => {
   const complexId = found(index.byRoad, roadKey);
@@ -168,7 +168,7 @@ const byRoadSameLot = (index, roadKey, dealLot, { dealName, legalDongCode } = {}
   return sameComplexName(index.namesByComplex?.get(complexId) ?? [], dealName, legalDongCode, index.danjiNumbers) ? complexId : null;
 };
 
-// 저장된 거래의 키 → { complexId, linkMethod }(못 이으면 null 둘). 순서 · 규칙은 linkDeals 와 같다(aptName · legalDongCode 는 #270 이름 확인용)
+// 저장된 거래의 키 → { complexId, linkMethod }(못 이으면 null 둘). 순서 · 규칙은 linkDeals 와 같다(aptName · legalDongCode 는 이름 확인용)
 export const linkStoredKeys = ({ roadKey, lotKey: storedLotKey, aptSeq, aptName, legalDongCode }, index) => {
   for (const method of LINK_ORDER) {
     const complexId =

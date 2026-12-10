@@ -1,4 +1,4 @@
-// 묶음 지문(12/8 C — 내용 비교로 다시 쓰기 생략). 규칙 · 이유는 marketPriceRules.js "내용 비교로 다시 쓰기 생략".
+// 묶음 지문(내용 비교로 다시 쓰기 생략). 규칙 · 이유는 marketPriceRules.js "내용 비교로 다시 쓰기 생략".
 // 순수 함수. service/collect.js collectOne 이 "이번에 쓸 행" 과 "지금 저장된 행" 을 같은 함수로 지문 내어 견준다 —
 // 같으면 지우고 넣어도 DB 가 하나도 바뀌지 않는다는 뜻이라 쓰지 않는다.
 import { createHash } from 'node:crypto';

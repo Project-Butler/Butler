@@ -10,7 +10,7 @@ import { COMMUNITY_PATH } from '../../../web/routes';
 import { appChipClass, SHELL_BLEED_X } from './AppControls';
 import { DotLine } from './AppListRows';
 
-// 앱 커뮤니티 탭 첫 화면의 머리 — PC 머리(PageHeader + 탭 줄)와 같은 정보를 휴대폰 배치로(앱 C안 "A-탭 첫 화면", design.md §6-4, 12/1 결정 D6):
+// 앱 커뮤니티 탭 첫 화면의 머리 — PC 머리(PageHeader + 탭 줄)와 같은 정보를 휴대폰 배치로:
 //   상단 바: 다른 탭 첫 화면과 같은 로고 · 아이콘 · 아바타(앱 틀 CommunityAppLayout — 공용 TopBar 그대로)
 //   흰 요약 카드(BuildingSummary): 단지 이름 ▾(BuildingTitle — 누르면 건물 바꾸기 시트) · 인증 칩 · 지역 · 닉네임(HeaderInfoLine) · 범위 한 줄
 //   그 아래 칩 줄(SectionChips): PC 탭 줄과 같은 목록 · 이름 · 주소, 화면을 내려도 상단 바 밑에 붙어 있다(sticky)
@@ -62,7 +62,7 @@ export const HeaderInfoLine = ({ building, reason, nickname }) => (
   </DotLine>
 );
 
-// 흰 요약 카드(A-탭 첫 화면 맨 위 — 초록 면이 아니다). 단지 이름 ▾ · 정보 한 줄 · 범위 한 줄(scopeText — 목록 화면만, 선 아래).
+// 흰 요약 카드(탭 첫 화면 맨 위 — 초록 면이 아니다). 단지 이름 ▾ · 정보 한 줄 · 범위 한 줄(scopeText — 목록 화면만, 선 아래).
 // 브리핑 칸 목록(region)에 섞이지 않게 section 이 아니라 div
 export const BuildingSummary = ({ frame, reason, scopeText }) => (
   <div className="rounded-panel bg-surface px-4 py-3">
@@ -72,7 +72,7 @@ export const BuildingSummary = ({ frame, reason, scopeText }) => (
   </div>
 );
 
-// 칩 줄 — 탭 대신(design.md §7-8 칩 모양: 보이는 32 · 누르는 44, 선택 초록 면). top: 상단 바 높이(px, 앱 틀이 잰다) — 그 밑에 붙어 있게.
+// 칩 줄 — 탭 대신(칩 모양: 보이는 32 · 누르는 44, 선택 초록 면). top: 상단 바 높이(px, 앱 틀이 잰다) — 그 밑에 붙어 있게.
 // 칩 다섯 개가 360px 폭에도 한 줄에 들어간다(넘치면 가로로 밀어 본다 — 칩 줄 안에서만). 화면 끝까지 닿는 회색 띠(SHELL_BLEED_X)
 export const SectionChips = ({ activeSection, top }) => {
   const navigate = useNavigate();

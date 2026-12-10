@@ -1,4 +1,4 @@
-// 단지마다 이어진 거래의 전용면적 목록(my-buildings dealAreas, #274) — 규칙 · 이유는 marketPriceRules.js "단지의 거래 면적".
+// 단지마다 이어진 거래의 전용면적 목록(my-buildings dealAreas) — 규칙 · 이유는 marketPriceRules.js "단지의 거래 면적".
 // 저장된 표(market_deals)만 읽는다 — 외부 API 를 부르지 않는다(요청 경로).
 
 import { prisma } from '../../../platform/prismaClient.js';

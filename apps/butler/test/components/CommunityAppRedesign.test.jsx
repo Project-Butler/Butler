@@ -6,7 +6,7 @@ import { AppChipGroup } from '../../src/landlord/app/components/CommunityApp/App
 import { AppNewsRow, AppPollRow } from '../../src/landlord/app/components/CommunityApp/AppListRows';
 import { SectionChips } from '../../src/landlord/app/components/CommunityApp/CommunityAppHeader';
 
-// 12/2 디자인 개편(앱 C안, #336) — 커뮤니티 앱 부품의 모양 규칙(.claude/design.md §5 · §7-2 · §7-8 · §8, docs/design/design.md §6-4)
+// 커뮤니티 앱 부품의 모양 규칙
 // 앱 머리(상단 바 로고 + 흰 요약 카드)는 test/landlord/AppCommunity.test.jsx 첫 테스트가 본다
 
 describe('앱 카드 — 회색 바탕 위 흰 카드', () => {

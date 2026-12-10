@@ -1,6 +1,5 @@
 // 국토교통부 실거래가 고정 응답 — 2026-11-17 송파구(11710) 2026-10 실제 응답에서 고른 행(원문 그대로). 요청 주소 · 키는 담지 않는다.
 // 매매(camelCase 칸) · 전월세(도로명 칸 소문자 · umdCd 없음)의 차이, 쉼표 금액, 빈 칸(" "), 해제 거래, 월세, 지번 "413-1", 도로명 없는 행을 담았다.
-// 다시 만들기: docs-b/tools/market-factcheck1117.mjs · market-linkpreview1117.mjs 로 받은 원문에서 고른다.
 
 export const TRADE_ITEMS = [
   "<aptDong> </aptDong><aptNm>트리지움</aptNm><aptSeq>11710-6028</aptSeq><bonbun>0035</bonbun><bubun>0000</bubun><buildYear>2007</buildYear><buyerGbn>개인</buyerGbn><cdealDay> </cdealDay><cdealType> </cdealType><dealAmount>303,000</dealAmount><dealDay>31</dealDay><dealMonth>10</dealMonth><dealYear>2026</dealYear><dealingGbn>중개거래</dealingGbn><estateAgentSggNm>서울 송파구</estateAgentSggNm><excluUseAr>84.95</excluUseAr><floor>8</floor><jibun>35</jibun><landCd>1</landCd><landLeaseholdGbn>N</landLeaseholdGbn><rgstDate> </rgstDate><roadNm>잠실로</roadNm><roadNmBonbun>00062</roadNmBonbun><roadNmBubun>00000</roadNmBubun><roadNmCd>3123015</roadNmCd><roadNmSeq>01</roadNmSeq><roadNmSggCd>11710</roadNmSggCd><roadNmbCd>0</roadNmbCd><sggCd>11710</sggCd><slerGbn>개인</slerGbn><umdCd>10100</umdCd><umdNm>잠실동</umdNm>",

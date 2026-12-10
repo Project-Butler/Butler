@@ -3,7 +3,7 @@ import { useGetCommunityProfile } from '../../hooks/useGetCommunityProfile';
 import { toApiError } from '../../../../shared/apiError';
 import { NicknameDialog } from './NicknameDialog';
 
-// 닉네임 대화상자를 여는 곳을 한데 모은다(PC 명세 10절 "언제 뜨나").
+// 닉네임 대화상자를 여는 곳을 한데 모은다.
 //   (1) 머리의 "닉네임 정하기 / 닉네임 · …" — open()
 //   (2) 닉네임 없이 [글쓰기] · [투표 만들기] · 댓글 [등록] — ensure(진행할 일, { afterSave })
 //       닉네임이 없다고 확인됐으면 대화상자를 먼저 띄우고, 저장하면 afterSave(기본은 진행할 일)로 돌아간다.

@@ -5,7 +5,7 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 
-// 글 · 투표를 지운 직후 지운 상세를 다시 부르지 않는다(11/12 — 전에는 상세 캐시를 화면을 떠나기 전에 버려 404 가 한 번 났다).
+// 글 · 투표를 지운 직후 지운 상세를 다시 부르지 않는다(상세 캐시를 화면을 떠나기 전에 버리면 404 가 한 번 난다).
 // 목록에서 눌러 들어와야 "목록으로" 가 브라우저 뒤로(history.go(-1))가 되고, 뒤로는 popstate 가 늦게 와서 그사이 상세가 한 번 더 그려진다 —
 // 그 순간 캐시가 없으면 다시 부른다. 그래서 BrowserRouter(jsdom 도 popstate 가 늦다)로 목록부터 연다.
 const api = vi.hoisted(() => ({

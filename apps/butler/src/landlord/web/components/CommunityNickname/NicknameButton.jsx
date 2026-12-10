@@ -1,9 +1,18 @@
-// 버튼 글자 — 앱 머리(app CommunityAppHeader)도 같은 글자를 쓴다
+import { UserRound } from 'lucide-react';
+
+// 버튼 글자 — 앱 머리(app CommunityAppHeader)가 쓴다(앱은 그대로 둔다)
 export const nicknameButtonText = (nickname) => (nickname ? `닉네임 · ${nickname}` : '닉네임 정하기');
 
-// 머리(PageHeader actions) 맨 왼쪽의 작은 글자 버튼(PC 명세 1절 v3): "닉네임 · {내 닉네임}", 없으면 "닉네임 정하기".
+// 웹 머리 줄 오른쪽 끝의 작은 글자 버튼: 사람 아이콘 + 내 닉네임, 없으면 "닉네임 정하기".
+// "닉네임 · {닉네임}" 처럼 가운데 점으로 잇지 않는다 — 무엇인지는 아이콘과 읽기 이름으로.
 export const NicknameButton = ({ nickname, onClick }) => (
-  <button type="button" onClick={onClick} className="whitespace-nowrap text-sub text-ink-2 hover:text-ink">
-    {nicknameButtonText(nickname)}
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={nickname ? `닉네임 ${nickname} 바꾸기` : '닉네임 정하기'}
+    className="flex min-h-9 items-center gap-1.5 whitespace-nowrap text-label font-medium text-ink-2 hover:text-ink"
+  >
+    <UserRound size={16} aria-hidden="true" className="text-ink-3" />
+    {nickname || '닉네임 정하기'}
   </button>
 );
