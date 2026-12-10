@@ -7,7 +7,8 @@ import { usePostCommunityPoll } from '../hooks/usePostCommunityPoll';
 import { toApiError, toFieldErrors } from '../../../shared/apiError';
 import { ChipGroup } from '../components/CommunityBoard/ChipGroup';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
-import { FormSurface } from '../components/CommunityLayout/FormSurface';
+import { FormGuideLayout, FormSurface } from '../components/CommunityLayout/FormSurface';
+import { PollDisclaimerText } from '../components/CommunityPoll/PollDisclaimer';
 import { formatKstDate } from '../utils/communityFormat';
 
 const MAX_TITLE_LENGTH = 100; // CommunityPoll.title VarChar(100)
@@ -71,125 +72,134 @@ export const CommunityPollWritePage = ({ frame, building, onBack, onSaved }) => 
   };
 
   const isBusy = create.isPending;
+  // 안내 카드 문장 — 이미 있는 규칙만(참여 자격 · 표 수 · 마감 전 결과 · 삭제 조건 · 면책)
+  const guide = [
+    '고른 범위의 임대인만 참여하고, 인증한 호실 수만큼 표로 반영됩니다.',
+    '마감 전에는 결과가 보이지 않습니다.',
+    '참여한 사람이 생기면 삭제할 수 없습니다.',
+    PollDisclaimerText,
+  ];
 
   return (
-    <CommunityFrame frame={frame} section="polls" onBack={onBack} narrow>
-      <form onSubmit={submit} noValidate>
-        <FormSurface className="space-y-6">
-          <h2 className="text-section font-bold text-ink">투표 만들기</h2>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-label font-semibold text-ink">범위</span>
-            <ChipGroup
-              label="투표 범위"
-              options={[
-                { value: 'COMPLEX', label: '우리 단지' },
-                { value: 'REGION', label: dongName },
-              ]}
-              value={draft.scope}
-              onChange={(value) => updateField('scope', value)}
-              disabled={isBusy}
-              wrap
-            />
-            {fieldErrors.scope ? (
-              <p className="text-chip text-crit-ink">{fieldErrors.scope}</p>
-            ) : (
-              <p className="text-chip text-ink-3">
-                {draft.scope === 'COMPLEX' ? `${building.name} 임대인만 참여합니다. ` : ''}
-                {draft.scope === 'REGION' ? `${dongName} 임대인 모두 참여합니다. ` : ''}
-                등록한 뒤에는 범위를 바꿀 수 없습니다.
-              </p>
-            )}
-          </div>
-
-          <TextField
-            label="제목"
-            required
-            maxLength={MAX_TITLE_LENGTH}
-            value={draft.title}
-            onChange={(event) => updateField('title', event.target.value)}
-            error={fieldErrors.title}
-            disabled={isBusy}
-          />
-
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="community-poll-description" className="text-label font-semibold text-ink">
-              설명 (선택)
-            </label>
-            <textarea
-              id="community-poll-description"
-              rows={4}
-              maxLength={MAX_DESCRIPTION_LENGTH}
-              value={draft.description}
-              onChange={(event) => updateField('description', event.target.value)}
-              disabled={isBusy}
-              className="rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent"
-            />
-          </div>
-
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1.5 text-label font-semibold text-ink">선택지</legend>
-            {draft.options.map((label, index) => (
-              <div key={index} className="flex items-end gap-1">
-                <TextField
-                  className="flex-1"
-                  aria-label={`선택지 ${index + 1}`}
-                  placeholder={`선택지 ${index + 1}`}
-                  maxLength={MAX_OPTION_LENGTH}
-                  value={label}
-                  onChange={(event) => updateOption(index, event.target.value)}
-                  disabled={isBusy}
-                />
-                {draft.options.length > MIN_OPTIONS && (
-                  <button
-                    type="button"
-                    aria-label={`선택지 ${index + 1} 빼기`}
-                    onClick={() => removeOption(index)}
-                    disabled={isBusy}
-                    className="flex h-12 w-11 flex-none items-center justify-center rounded-input text-ink-2 hover:bg-surface-2 hover:text-ink"
-                  >
-                    <X size={20} aria-hidden="true" />
-                  </button>
-                )}
-              </div>
-            ))}
-            {fieldErrors.options && <p className="text-chip text-crit-ink">{fieldErrors.options}</p>}
-            {draft.options.length < MAX_OPTIONS && (
-              <Button
-                variant="secondary"
-                className="self-start"
-                onClick={() => updateField('options', [...draft.options, ''])}
+    <CommunityFrame frame={frame} section="polls" onBack={onBack}>
+      <FormGuideLayout items={guide}>
+        <form onSubmit={submit} noValidate>
+          <FormSurface className="space-y-6">
+            <h2 className="text-section font-bold text-ink">투표 만들기</h2>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-label font-semibold text-ink">범위</span>
+              <ChipGroup
+                label="투표 범위"
+                options={[
+                  { value: 'COMPLEX', label: '우리 단지' },
+                  { value: 'REGION', label: dongName },
+                ]}
+                value={draft.scope}
+                onChange={(value) => updateField('scope', value)}
                 disabled={isBusy}
-              >
-                선택지 추가
+                wrap
+              />
+              {fieldErrors.scope ? (
+                <p className="text-chip text-crit-ink">{fieldErrors.scope}</p>
+              ) : (
+                <p className="text-chip text-ink-3">
+                  {draft.scope === 'COMPLEX' ? `${building.name} 임대인만 참여합니다. ` : ''}
+                  {draft.scope === 'REGION' ? `${dongName} 임대인 모두 참여합니다. ` : ''}
+                  등록한 뒤에는 범위를 바꿀 수 없습니다.
+                </p>
+              )}
+            </div>
+
+            <TextField
+              label="제목"
+              required
+              maxLength={MAX_TITLE_LENGTH}
+              value={draft.title}
+              onChange={(event) => updateField('title', event.target.value)}
+              error={fieldErrors.title}
+              disabled={isBusy}
+            />
+
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="community-poll-description" className="text-label font-semibold text-ink">
+                설명 (선택)
+              </label>
+              <textarea
+                id="community-poll-description"
+                rows={4}
+                maxLength={MAX_DESCRIPTION_LENGTH}
+                value={draft.description}
+                onChange={(event) => updateField('description', event.target.value)}
+                disabled={isBusy}
+                className="rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent"
+              />
+            </div>
+
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1.5 text-label font-semibold text-ink">선택지</legend>
+              {draft.options.map((label, index) => (
+                <div key={index} className="flex items-end gap-1">
+                  <TextField
+                    className="flex-1"
+                    aria-label={`선택지 ${index + 1}`}
+                    placeholder={`선택지 ${index + 1}`}
+                    maxLength={MAX_OPTION_LENGTH}
+                    value={label}
+                    onChange={(event) => updateOption(index, event.target.value)}
+                    disabled={isBusy}
+                  />
+                  {draft.options.length > MIN_OPTIONS && (
+                    <button
+                      type="button"
+                      aria-label={`선택지 ${index + 1} 빼기`}
+                      onClick={() => removeOption(index)}
+                      disabled={isBusy}
+                      className="flex h-12 w-11 flex-none items-center justify-center rounded-input text-ink-2 hover:bg-surface-2 hover:text-ink"
+                    >
+                      <X size={20} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              ))}
+              {fieldErrors.options && <p className="text-chip text-crit-ink">{fieldErrors.options}</p>}
+              {draft.options.length < MAX_OPTIONS && (
+                <Button
+                  variant="secondary"
+                  className="self-start"
+                  onClick={() => updateField('options', [...draft.options, ''])}
+                  disabled={isBusy}
+                >
+                  선택지 추가
+                </Button>
+              )}
+            </fieldset>
+
+            <TextField
+              label="마감일"
+              required
+              type="date"
+              min={kstDateAfter(0)}
+              max={kstDateAfter(MAX_POLL_DAYS)}
+              value={draft.closesOn}
+              onChange={(event) => updateField('closesOn', event.target.value)}
+              error={fieldErrors.closesOn}
+              hint="그날 23:59에 마감됩니다."
+              disabled={isBusy}
+            />
+
+            {errorMessage && <NoticeBox>{errorMessage}</NoticeBox>}
+
+            <div className="flex justify-end gap-3 border-t border-line pt-5">
+              <Button variant="secondary" onClick={onBack} disabled={isBusy}>
+                취소
               </Button>
-            )}
-          </fieldset>
-
-          <TextField
-            label="마감일"
-            required
-            type="date"
-            min={kstDateAfter(0)}
-            max={kstDateAfter(MAX_POLL_DAYS)}
-            value={draft.closesOn}
-            onChange={(event) => updateField('closesOn', event.target.value)}
-            error={fieldErrors.closesOn}
-            hint="그날 23:59에 마감됩니다."
-            disabled={isBusy}
-          />
-
-          {errorMessage && <NoticeBox>{errorMessage}</NoticeBox>}
-
-          <div className="flex justify-end gap-3 border-t border-line pt-5">
-            <Button variant="secondary" onClick={onBack} disabled={isBusy}>
-              취소
-            </Button>
-            <Button type="submit" disabled={isBusy}>
-              등록
-            </Button>
-          </div>
-        </FormSurface>
-      </form>
+              <Button type="submit" disabled={isBusy}>
+                등록
+              </Button>
+            </div>
+          </FormSurface>
+        </form>
+      </FormGuideLayout>
     </CommunityFrame>
   );
 };

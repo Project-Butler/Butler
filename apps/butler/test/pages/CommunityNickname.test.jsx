@@ -212,9 +212,10 @@ describe('닉네임', () => {
 
     await userEvent.click(within(rows[0]).getByRole('button', { name: POST.title }));
     expect(await screen.findByRole('heading', { name: POST.title })).toBeInTheDocument();
-    const article = screen.getByRole('article');
-    expect(within(article).getByText('송파 집주인')).toBeInTheDocument();
-    expect(within(article).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();
+    // 작성자는 오른쪽 글 정보 카드에(#433 두 칸 상세)
+    const info = screen.getByRole('complementary', { name: '글 정보' });
+    expect(within(info).getByText('송파 집주인')).toBeInTheDocument();
+    expect(within(info).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();
     const comments = screen.getByRole('region', { name: /댓글/ });
     expect(within(comments).getByText('잠실한빛아파트 101동 임대인')).toBeInTheDocument();
   });
