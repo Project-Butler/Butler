@@ -496,6 +496,82 @@ describe('임대인 커뮤니티', { skip: dbTestSkip }, () => {
       }
     });
 
+    test('블로그 글은 모을 때 넣지 않는다(이름 · 출처 주소) — 같은 기사의 블로그 판이 먼저 저장돼 있어도 언론사 판은 들어간다', async () => {
+      const user = await createUser();
+      await addUnit(user, await fixture.createComplex({ name: '뉴스블로그테스트아파트' }));
+      const sourced = (title, key, source, sourceUrl) =>
+        `<item><title>${title} - ${source}</title><link>${linkOf(key)}</link><pubDate>Mon, 26 Oct 2026 03:00:00 GMT</pubDate><source url="${sourceUrl}">${source}</source></item>`;
+      const withBlogs = async (url) => {
+        const name = new URL(url).searchParams.get('q').split(' ')[0].replace(/^intitle:/, '');
+        const xml = `<rss><channel>${sourced(`${name} 아파트 블로그 후기 전세`, `${name}-blog-name`, 'Naver Blog', 'https://blog.naver.com')}${sourced(
+          `${name} 아파트 티스토리 전세 정리`,
+          `${name}-blog-host`,
+          '부동산 이야기',
+          'https://someone.tistory.com',
+        )}${sourced(`${name} 아파트 전세 매물 증가 언론사판`, `${name}-press`, '테스트일보', 'https://press.example')}</channel></rss>`;
+        return new Response(xml, { status: 200 });
+      };
+      // 같은 기사의 블로그 판이 이미 저장돼 있다(예전에 모은 행) — 지우지 않고, 언론사 판이 들어가는 것을 막지 않는다
+      const oldBlog = await prisma.communityNewsItem.create({
+        data: {
+          source: 'NEWS_SEARCH',
+          scope: 'SIGUNGU',
+          scopeCode: '11350',
+          title: '노원 아파트 전세 매물 증가 언론사판 : 네이버 블로그',
+          url: linkOf('old-blog'),
+          urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+          publisher: 'Naver Blog',
+          publishedAt: new Date('2026-10-25T03:00:00Z'),
+        },
+      });
+      newsIds.push(oldBlog.id);
+      const info = console.info;
+      console.info = () => {};
+      try {
+        await collectNews({ fetchImpl: withBlogs });
+        const saved = await prisma.communityNewsItem.findMany({ where: testRows, select: { scopeCode: true, title: true, publisher: true } });
+        assert.ok(!saved.some((row) => row.title.includes('블로그 후기') || row.title.includes('티스토리')), JSON.stringify(saved));
+        assert.ok(saved.some((row) => row.scopeCode === '11350' && row.title === '노원 아파트 전세 매물 증가 언론사판' && row.publisher === '테스트일보'));
+        // 예전 블로그 행은 DB 에 그대로, 목록에는 언론사 판만
+        assert.ok(await prisma.communityNewsItem.findUnique({ where: { id: oldBlog.id } }));
+        const listed = await findNews(REGION, { scope: 'SIGUNGU', page: 1, size: 100 });
+        assert.ok(listed.items.some((row) => row.title === '노원 아파트 전세 매물 증가 언론사판'));
+        assert.ok(!listed.items.some((row) => row.publisher === 'Naver Blog'));
+      } finally {
+        console.info = info;
+      }
+    });
+
+    test('목록은 저장된 블로그 글을 빼고 센다(행은 지우지 않는다) — 더 보기 페이지마다 꽉 찬다', async () => {
+      const complex = { id: randomUUID(), name: '블로그목록테스트', regionId: REGION };
+      const add = async (key, title, publisher, minutesAgo) => {
+        const row = await prisma.communityNewsItem.create({
+          data: {
+            source: 'NEWS_SEARCH',
+            scope: 'COMPLEX',
+            scopeCode: complex.id,
+            title,
+            url: linkOf(`bloglist-${key}`),
+            urlHash: randomUUID().replace(/-/g, '').padEnd(64, '0'),
+            publisher,
+            publishedAt: new Date(Date.now() - minutesAgo * 60 * 1000),
+          },
+        });
+        newsIds.push(row.id);
+      };
+      // 언론사 기사 8건 사이사이 블로그 4건(이름 · 주소 출처)
+      for (let n = 0; n < 8; n += 1) {
+        await add(`p${n}`, `블로그목록 기사 ${n}`, '갑일보', n * 10);
+        if (n % 2 === 0) await add(`b${n}`, `블로그목록 블로그 글 ${n}`, n % 4 === 0 ? 'Naver Blog' : 'https://blog.naver.com/someone', n * 10 + 5);
+      }
+      const pages = [];
+      for (let page = 1; page <= 2; page += 1) pages.push(await findComplexNews(complex, { page, size: 5 }));
+      assert.deepEqual(pages.map((result) => result.items.length), [5, 3]);
+      assert.deepEqual(pages.map((result) => result.meta.total), [8, 8]);
+      assert.ok(pages.every((result) => result.items.every((row) => row.publisher === '갑일보')));
+      assert.equal(await prisma.communityNewsItem.count({ where: { scope: 'COMPLEX', scopeCode: complex.id } }), 12);
+    });
+
     test('같은 범위에 다듬은 제목이 같은 기사가 있으면 링크가 달라도 다시 넣지 않는다', async () => {
       const user = await createUser();
       await addUnit(user, await fixture.createComplex({ name: '뉴스중복테스트아파트' }));

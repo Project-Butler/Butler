@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { AppError } from '../../../platform/AppError.js';
 import { prisma } from '../../../platform/prismaClient.js';
-import { dedupeNewsItems, displayPublisher, newsTitleKey } from '../newsDedupe.js';
+import { dedupeNewsItems, displayPublisher, isBlogNews, newsTitleKey } from '../newsDedupe.js';
 import { fetchNews } from '../newsProvider.js';
 import {
   buildNameIndex,
@@ -85,11 +85,14 @@ export const buildNewsTargets = async () => {
 // 전국은 부분 유니크)가 막으므로 ON CONFLICT DO NOTHING(createMany skipDuplicates) — 두 번 돌려도 건수가 같다.
 // 구글 뉴스 링크는 검색어 · 회차마다 달라 URL 로는 같은 기사가 다시 들어온다 — 같은 범위에 다듬은 제목이 같은 기사가
 // 이미 있으면(newsDedupe newsTitleKey) 넣지 않는다. 이번에 받은 것끼리도 같은 제목은 처음 것 하나만.
+// 블로그 글(newsDedupe isBlogNews — 이름 · 링크 · 출처 주소)은 넣지 않는다. 이미 저장된 블로그 글은 같은 제목 비교에서도 빼서,
+// 같은 기사의 언론사 판이 나중에 와도 들어갈 수 있게 한다.
 const saveArticles = async (articles, { scope, scopeCode }) => {
   if (articles.length === 0) return 0;
-  const existing = await prisma.communityNewsItem.findMany({ where: { scope, scopeCode }, select: { title: true, publisher: true } });
-  const seenTitles = new Set(existing.map((item) => newsTitleKey(item.title, item.publisher)));
+  const existing = await prisma.communityNewsItem.findMany({ where: { scope, scopeCode }, select: { title: true, url: true, publisher: true } });
+  const seenTitles = new Set(existing.filter((item) => !isBlogNews(item)).map((item) => newsTitleKey(item.title, item.publisher)));
   const fresh = articles.filter((article) => {
+    if (isBlogNews({ publisher: article.source, url: article.url, sourceUrl: article.sourceUrl })) return false;
     const key = newsTitleKey(article.title, article.source);
     if (seenTitles.has(key)) return false;
     seenTitles.add(key);
@@ -249,10 +252,12 @@ const toNewsItem = (item) => ({
   publishedAt: item.publishedAt.toISOString(),
 });
 
-// 범위의 기사를 최신순으로 모두 읽어 같은 제목을 하나로 줄인다(newsDedupe dedupeNewsItems).
+// 범위의 기사를 최신순으로 모두 읽어 블로그 글을 빼고(저장된 행은 그대로) 같은 제목을 하나로 줄인다(newsDedupe).
 const NEWS_FIELDS = { id: true, scope: true, title: true, url: true, publisher: true, publishedAt: true };
-const findUniqueNews = async (where) =>
-  dedupeNewsItems(await prisma.communityNewsItem.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], select: NEWS_FIELDS }));
+const findUniqueNews = async (where) => {
+  const rows = await prisma.communityNewsItem.findMany({ where, orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }], select: NEWS_FIELDS });
+  return dedupeNewsItems(rows.filter((row) => !isBlogNews(row)));
+};
 
 // 줄인 목록에서 페이지를 자른다 — 페이지마다 size 건이 차고, 다음 페이지에 같은 기사가 다시 나오지 않는다. total 도 줄인 건수.
 const toPage = (all, { page, size }) => ({ items: { all, page: all.slice((page - 1) * size, page * size) }, total: all.length });

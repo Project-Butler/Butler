@@ -6,7 +6,7 @@
 //   fetchNews({ scope: 'NATIONWIDE' }, { deadline })                   → { articles, skippedQueries }
 //   fetchNews({ scope: 'COMPLEX', complexQueryNames: ['잠실엘스아파트', '잠실엘스'] }, { deadline }) → { articles, skippedQueries }
 //   걸러내기(부동산 낱말·지역 이름)는 newsRelevance.js — 수집하는 쪽이 저장 전에 한다.
-//   articles: [{ title, url, source, publishedAt }] — 제목(꼬리 " - 언론사" 뗀 것)·구글 경유 링크·언론사·Date.
+//   articles: [{ title, url, source, sourceUrl, publishedAt }] — 제목(꼬리 " - 언론사" 뗀 것)·구글 경유 링크·언론사·출처 사이트 주소·Date.
 //   description 은 꺼내지 않는다. 받기에 실패하면 빈 결과다 — 개발·배포 모두 가짜 기사로 채우지 않는다.
 //   deadline(밀리초 시각)을 넘길 것 같으면 남은 검색어는 부르지 않고 skippedQueries 로 돌려준다(다음 실행 때 다시).
 //
@@ -68,6 +68,12 @@ const tagText = (xml, tag) => {
   return match ? readXmlText(match[1]) : '';
 };
 
+// 태그의 속성 값(<source url="https://press.example">). 없으면 ''
+const tagAttr = (xml, tag, attr) => {
+  const match = new RegExp(`<${tag}\\s[^>]*\\b${attr}\\s*=\\s*"([^"]*)"`, 'i').exec(xml);
+  return match ? decodeEntities(match[1]).trim() : '';
+};
+
 // "Mon, 26 Oct 2026 03:00:00 GMT" → Date. 읽지 못하면 null.
 export const parsePubDate = (pubDate) => {
   const date = new Date(pubDate);
@@ -97,7 +103,8 @@ export const parseRssItems = (xml) => {
     const { title, source } = splitTitleSource(tagText(item, 'title'), tagText(item, 'source'));
     if (!url || !/^https?:\/\//.test(url) || !publishedAt || !title || seen.has(url)) continue;
     seen.add(url);
-    articles.push({ title, url, source, publishedAt });
+    // sourceUrl: 출처 사이트 주소 — 블로그 판별에만 쓰고 저장하지 않는다(newsDedupe isBlogNews)
+    articles.push({ title, url, source, sourceUrl: tagAttr(item, 'source', 'url') || null, publishedAt });
   }
   return articles.sort((a, b) => b.publishedAt - a.publishedAt).slice(0, MAX_ARTICLES_PER_QUERY);
 };
