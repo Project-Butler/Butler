@@ -6,6 +6,7 @@ import { useGetCommunityPollList } from '../../hooks/useGetCommunityPollList';
 import { usePostCommunityPoll } from '../../hooks/usePostCommunityPoll';
 import { toKstDateKey } from '../../utils/communityFormat';
 import { ChipGroup } from '../CommunityBoard/ChipGroup';
+import { WEB_TEXTAREA_CLASS } from '../CommunityBoard/PostForm';
 import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { PollDisclaimerText } from './PollDisclaimer';
@@ -146,7 +147,7 @@ export const PollFormFields = ({ form, building }) => {
           value={draft.description}
           onChange={(event) => updateField('description', event.target.value)}
           disabled={isBusy}
-          className="rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent"
+          className={`rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent${isApp ? '' : ` ${WEB_TEXTAREA_CLASS}`}`}
         />
       </div>
 

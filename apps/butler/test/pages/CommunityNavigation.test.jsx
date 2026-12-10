@@ -107,7 +107,7 @@ describe('커뮤니티 이동은 /landlord/community 아래로 간다', () => {
   it('게시판: 글 제목을 누르면 주소는 그대로, 오른쪽 패널에 그 글', async () => {
     const user = userEvent.setup();
     renderAt('/landlord/community/board');
-    await user.click(await screen.findByRole('button', { name: '관리비 문의' }));
+    await user.click(await screen.findByRole('button', { name: /관리비 문의/ }));
     expect(await screen.findByText('본문')).toBeInTheDocument();
     expect(location()).toBe('/landlord/community/board');
   });

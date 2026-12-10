@@ -167,7 +167,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     renderMarket();
     expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.getByText('매일 새벽에 모아요. 그때 다시 열어 주세요.')).toBeInTheDocument();
-    expect(screen.queryByText(/거래가 없습니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/거래가 없어요/)).not.toBeInTheDocument();
     expect(screen.queryByText(/출처:/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -195,7 +195,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     expect(screen.queryByText(/출처:/)).not.toBeInTheDocument();
   });
 
-  it('모으는 중 · 일부 모았으면 실패한 달이 있어도(노원구 8 · 5 · 0, 옛 코드 30) 실패 안내가 아니라 모은 개월 수', async () => {
+  it('모으는 중 · 일부 모았으면 실패한 달이 있어도(모음 8 · 실패 5 · 시도 전 0, 실패 코드 30) 실패 안내가 아니라 모은 개월 수', async () => {
     api.getComplexMarketPrices.mockResolvedValue(collectingPartialFailed);
     renderMarket();
     expect(await screen.findByText('시세를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
@@ -220,7 +220,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
   it('모은 단지인데 그 면적대에 거래가 없으면 빈 상태(모으는 중과 다른 문구) + 출처 줄', async () => {
     api.getComplexMarketPrices.mockResolvedValue(empty);
     renderMarket();
-    expect(await screen.findByText('60~85㎡에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('60~85㎡에는 최근 매매 거래가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByText('이 단지의 실거래를 모으는 중이에요')).not.toBeInTheDocument();
     expect(await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17')).toBeInTheDocument();
   });
@@ -289,7 +289,7 @@ describe('차트 · 대표 숫자 — 빈 달은 점선, 이번 달은 빼고 �
   });
 });
 
-describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 수 있는 숫자만 막는다 (#267 2차)', () => {
+describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 수 있는 숫자만 막는다', () => {
   const MONTHS = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
   const row = (yearMonth, dealCount, values) => ({ yearMonth, dealCount, avgPrice: null, minPrice: null, maxPrice: null, avgDeposit: null, avgMonthlyRent: null, ...values });
   const deal = (contractDate, price) => ({ contractDate, dealType: 'SALE', complexName: '파크리오', exclusiveArea: 84.79, floor: 9, price, deposit: null, monthlyRent: null });
@@ -362,16 +362,16 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     expect(rows[1]).toHaveTextContent('2026/05/20');
   });
 
-  it('③ 모은 달에 그 면적대 거래가 없으면 "최근 … 거래가 없습니다" 가 아니라 본 범위를 밝힌 빈 상태 + "N개월 기준"', async () => {
+  it('③ 모은 달에 그 면적대 거래가 없으면 "최근 … 거래가 없어요" 가 아니라 본 범위를 밝힌 빈 상태 + "N개월 기준"', async () => {
     answer(partialSale(MONTHS.slice(0, 5), {}));
     renderMarket();
-    expect(await screen.findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.queryByText(/최근 매매 거래가 없습니다/)).not.toBeInTheDocument();
+    expect(await screen.findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.queryByText(/최근 매매 거래가 없어요/)).not.toBeInTheDocument();
     expect(basisLine()).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
-  it('하나도 못 모았으면(monthly 빈 배열) 지금(#268) 안내 그대로 — 데이터 · "N개월 기준" 없음', async () => {
+  it('하나도 못 모았으면(monthly 빈 배열) 모으는 중 안내 — 데이터 · "N개월 기준" 없음', async () => {
     answer(collectingFailed);
     renderMarket();
     expect(await screen.findByText('시세를 아직 불러오지 못했어요', {}, FIRST_RENDER)).toBeInTheDocument();
@@ -433,7 +433,7 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
 });
 
 // 칩 = 그 단지 실거래 구간(my-buildings dealAreas) + 내 호실 구간, 정보 없으면 4개, 하나면 글자. 면적은 실제 단지의 전용면적
-describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
+describe('면적대 칩 — 그 단지가 가진 면적대만', () => {
   const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const openWith = (building) => {
@@ -541,7 +541,7 @@ describe('면적대 칩 — 그 단지가 가진 면적대만 (#274)', () => {
 
 // 고른 면적대 안에 평형(전용면적 정수 내림, my-buildings dealAreas)이 둘 이상이면 대표 숫자 설명 줄 바로 아래 한 줄.
 // 평균에 무엇이 들어갔는지는 말하지 않는다. 면적은 파크리오의 전용면적
-describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
+describe('면적대 안 평형이 여럿이면 한 줄', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const NOTE = '이 면적대에는 전용 35, 59㎡가 함께 있어요';
   const note = () => document.querySelector('[data-area-mix]');
@@ -596,12 +596,12 @@ describe('면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
   it('그 면적대에 거래가 없는 빈 상태면 안 보인다', async () => {
     api.getComplexMarketPrices.mockResolvedValue(empty);
     openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
-    expect(await screen.findByText('60㎡ 이하에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('60㎡ 이하에는 최근 매매 거래가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(note()).toBeNull();
   });
 });
 
-describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
+describe('새 지역 바로 모으기 · 다음 수집 시각', () => {
   // 한국 시간 2026-12-08 12:00 — 다음 정기 수집은 12/9 02:00(UTC 12/8 17:00) = "내일 새벽 2시"
   const NEXT = '2026-12-08T17:00:00.000Z';
   const withNext = (prices) => ({ ...prices, collectionProgress: { ...prices.collectionProgress, nextCollectionAt: NEXT } });
@@ -693,7 +693,7 @@ describe('새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
 // 바로 모으기가 끝나면 시세뿐 아니라 내 건물 목록(my-buildings dealAreas)도 다시 받는다. 면적대 칩(하나면 글자) · 섞인 평형 안내가
 // dealAreas 로 정해져서, 시세만 다시 받으면 수집 전의 "거래 정보 없음 → 칩 4개 · 안내 없음" 이 새로고침 전까지 남는다.
 // 면적은 중계그린 거래의 평형(전용 39 · 44 · 49 · 59㎡ — 모두 60㎡ 이하)
-describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (12/8 2차)', () => {
+describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로', () => {
   const NEXT = '2026-12-08T17:00:00.000Z';
   const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39];
   const NOTE = '이 면적대에는 전용 39, 44, 49, 59㎡가 함께 있어요';
@@ -739,7 +739,7 @@ describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (
       await act(async () => post.resolve(answer));
     };
   };
-  // 수집 전(대기 화면): 거래 정보가 없어 지금처럼 칩 4개 · 안내 없음
+  // 수집 전(대기 화면): 거래 정보가 없어 칩 4개 · 안내 없음
   const expectFourChips = async () => {
     const group = await screen.findByRole('group', { name: '면적대' }, FIRST_RENDER);
     expect(within(group).getAllByRole('button').map((chip) => chip.textContent)).toEqual(['60㎡ 이하, 내 호실', '60~85㎡', '85~105㎡', '105㎡ 초과']);
@@ -789,7 +789,7 @@ describe('바로 모으기 뒤 면적대 칩 · 섞인 평형 안내도 새로 (
     expect(note().textContent).toBe(NOTE);
   });
 
-  it('실패하면 지금처럼 — 다시 받은 내 건물 목록에도 거래 면적이 없어 칩 4개 · 안내 없음 · 실패 문구', async () => {
+  it('실패하면 — 다시 받은 내 건물 목록에도 거래 면적이 없어 칩 4개 · 안내 없음 · 실패 문구', async () => {
     const finish = firstVisit({ after: () => failed, dealAreasAfter: [] });
     await screen.findByText('지금 실거래를 모으는 중이에요', {}, FIRST_RENDER);
     const buildingCalls = api.getMyBuildings.mock.calls.length;

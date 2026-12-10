@@ -124,7 +124,7 @@ describe('머리 한 줄', () => {
 
   it('인증을 마쳤으면 "인증 완료" 배지를 숨기고, 미인증 · 만료일 때만 보인다', async () => {
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     expect(within(frame()).queryByText('인증 완료')).not.toBeInTheDocument();
   });
 
@@ -139,40 +139,78 @@ describe('머리 한 줄', () => {
   it('건물이 하나면 드롭다운 대신 이름 + 법정동 글자', async () => {
     api.getMyBuildings.mockResolvedValue([building()]);
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
     expect(screen.queryByRole('button', { name: /건물 바꾸기/ })).not.toBeInTheDocument();
     const row = screen.getByRole('navigation', { name: '커뮤니티 메뉴' }).parentElement;
     expect(within(row).getByText('잠실한빛아파트', { selector: ':not(h1)' })).toBeInTheDocument();
   });
 });
 
-describe('게시판 표', () => {
-  it('표 머리 줄은 "{법정동} 게시글 n건" + 칸 이름, 분류는 칩이 아니라 글자, 날짜는 슬래시', async () => {
+describe('보유 건물 목록 실패', () => {
+  it('안내 옆 [다시 시도] — 누르면 건물 목록만 다시 받아 화면이 열린다', async () => {
+    api.getMyBuildings.mockRejectedValueOnce(new Error('network'));
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
-    const [head, row] = screen.getAllByRole('row');
+    const alert = await screen.findByRole('alert', {}, FIRST_RENDER);
+    const retry = within(alert).getByRole('button', { name: '다시 시도' });
+    expect(retry).toHaveClass('h-11');
+    await userEvent.click(retry);
+    expect(await screen.findByTestId('community-frame')).toBeInTheDocument();
+    expect(api.getMyBuildings).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('게시판 목록', () => {
+  it('머리 줄은 "{법정동} 게시글 n건" + 칸 이름, 분류는 칩이 아니라 글자, 날짜는 슬래시', async () => {
+    renderAt('/community/board');
+    const row = await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    const head = screen.getByTestId('post-list-head');
     expect(head).toHaveTextContent('잠실동 게시글12건작성자작성일');
     expect(head).not.toHaveClass('bg-surface-2');
     const category = within(row).getByText('자유');
-    expect(category.tagName).toBe('TD');
     expect(category).not.toHaveClass('rounded-chip');
     expect(within(row).getByText('11/04')).toBeInTheDocument();
   });
 
-  it('글자는 틀 끝에 붙고(첫 칸 pl-0 · 끝 칸 pr-0), 선은 줄 위, "더 보기"는 위 선 + 44px 보조 버튼', async () => {
+  it('줄 선은 틀 폭 그대로 li 위에, 칠 · 포커스는 안쪽 버튼(양옆 8px 넓게 · 둥글게 — 하우스 로그 줄과 같은 값), "더 보기"는 위 선 + 44px 보조 버튼', async () => {
     api.getCommunityPostList.mockResolvedValue(listPage([POST], { total: 30, hasNext: true }));
     renderAt('/community/board');
-    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
-    const [head, row] = screen.getAllByRole('row');
-    expect(head).not.toHaveClass('border-b');
-    expect(head.firstElementChild).toHaveClass('pl-0');
-    expect(head.lastElementChild).toHaveClass('pr-0');
-    expect(row).toHaveClass('border-t', 'border-line');
-    expect(row.firstElementChild).toHaveClass('pl-0');
-    expect(row.lastElementChild).toHaveClass('pr-0');
+    const row = await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    expect(screen.getByTestId('post-list-head')).not.toHaveClass('border-b');
+    expect(row.parentElement.tagName).toBe('LI');
+    expect(row.parentElement).toHaveClass('border-t', 'border-line');
+    expect(row).not.toHaveClass('border-t');
+    expect(row).toHaveClass('-mx-2', 'w-[calc(100%+1rem)]', 'rounded-btn', 'px-2', 'outline-none', 'hover:bg-surface-2', 'focus-visible:bg-surface-2');
     const more = screen.getByRole('button', { name: '더 보기' });
     expect(more).toHaveClass('h-11');
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+  });
+
+  it('[글쓰기]는 하우스 로그 [기록 추가]와 같은 44px 주 버튼', async () => {
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    expect(screen.getByRole('button', { name: '글쓰기' })).toHaveClass('h-11');
+  });
+
+  it('분류를 하나 고르면 줄마다 같은 분류 글자가 반복되지 않게 분류 칸을 숨기고, 전체면 보인다', async () => {
+    renderAt('/community/board?category=FREE');
+    const row = await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER);
+    expect(within(row).queryByText('자유')).not.toBeInTheDocument();
+    await userEvent.click(within(screen.getByRole('group', { name: '게시판 분류' })).getByRole('button', { name: '전체' }));
+    expect(within(screen.getByRole('button', { name: new RegExp(POST.title) })).getByText('자유')).toBeInTheDocument();
+  });
+
+  it('0건이어도 머리 줄("{법정동} 게시글 0건" + 칸 이름)을 남긴다', async () => {
+    api.getCommunityPostList.mockResolvedValue(listPage([]));
+    renderAt('/community/board');
+    expect(await screen.findByText('아직 글이 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.getByTestId('post-list-head')).toHaveTextContent('잠실동 게시글0건작성자작성일');
+  });
+
+  it('필터(분류 · 내 글) 결과가 0건이면 하우스 로그처럼 "조건에 맞는 글이 없어요"', async () => {
+    api.getCommunityPostList.mockResolvedValue(listPage([]));
+    renderAt('/community/board?mine=true');
+    expect(await screen.findByText('조건에 맞는 글이 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.queryByText('아직 글이 없어요')).not.toBeInTheDocument();
   });
 });
 
@@ -182,7 +220,7 @@ describe('투표 목록', () => {
     const status = await screen.findByRole('group', { name: '투표 상태' }, FIRST_RENDER);
     expect(within(status).getByRole('button', { name: '진행중' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(status).queryByRole('radio')).not.toBeInTheDocument();
-    const empty = await screen.findByText('진행 중인 투표가 없습니다.');
+    const empty = await screen.findByText('진행 중인 투표가 없어요');
     expect(empty.closest('.bg-surface-2')).toBeNull();
     const disclaimer = screen.getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.');
     expect(empty.compareDocumentPosition(disclaimer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -192,22 +230,33 @@ describe('투표 목록', () => {
     const poll = { id: 'poll-1', scope: 'COMPLEX', title: '주차 규칙', closesAt: '2099-01-01T00:00:00.000Z', isClosed: false, voteCount: 12, hasVoted: true };
     api.getCommunityPollList.mockResolvedValue(listPage([poll], { total: 7, hasNext: true }));
     renderAt('/community/polls');
-    await screen.findByRole('button', { name: '주차 규칙' }, FIRST_RENDER);
-    const table = screen.getByRole('table', { name: '투표' });
-    expect(table.closest('.bg-surface-2')).toBeNull();
-    const [head, row] = within(table).getAllByRole('row');
+    const row = await screen.findByRole('button', { name: /주차 규칙/ }, FIRST_RENDER);
+    expect(screen.getByRole('region', { name: '투표 목록' }).closest('.bg-surface-2')).toBeNull();
+    const head = screen.getByTestId('poll-list-head');
     expect(head).toHaveTextContent('진행 중인 투표7건참여내 참여마감');
-    expect(head.firstElementChild).toHaveClass('pl-0');
-    expect(row).toHaveClass('border-t', 'border-line');
+    expect(row.parentElement).toHaveClass('border-t', 'border-line');
+    expect(row).toHaveClass('-mx-2', 'rounded-btn', 'hover:bg-surface-2', 'focus-visible:bg-surface-2');
     expect(row).toHaveTextContent(/^우리 단지주차 규칙12명참여함D-\d+$/);
     expect(within(row).getByText('우리 단지')).not.toHaveClass('rounded-chip');
     const more = screen.getByRole('button', { name: '더 보기' });
     expect(more).toHaveClass('h-11');
     expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
   });
+
+  it('범위 필터 결과가 0건이면 "조건에 맞는 투표가 없어요", 머리 줄은 남긴다', async () => {
+    renderAt('/community/polls?scope=COMPLEX');
+    expect(await screen.findByText('조건에 맞는 투표가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.getByTestId('poll-list-head')).toHaveTextContent('진행 중인 투표0건참여내 참여마감');
+  });
+
+  it('[투표 만들기]는 하우스 로그 [기록 추가]와 같은 44px 주 버튼', async () => {
+    renderAt('/community/polls');
+    expect(await screen.findByText('진행 중인 투표가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '투표 만들기' })).toHaveClass('h-11');
+  });
 });
 
-describe('글 주소 — 왼쪽 게시판 표 · 오른쪽 글 상세 패널', () => {
+describe('글 주소 — 왼쪽 게시판 목록 · 오른쪽 글 상세 패널', () => {
   it('패널(회색 면 · sticky)에 제목 · 분류 · 작성자 · 작성일(슬래시) · 본문 · 신고, 왼쪽은 표 그대로 · "목록으로" 없음', async () => {
     renderAt('/community/posts/post-1');
     const panel = await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER);
@@ -217,8 +266,8 @@ describe('글 주소 — 왼쪽 게시판 표 · 오른쪽 글 상세 패널', (
     expect(within(panel).getByText('자유')).toBeInTheDocument();
     expect(within(panel).getByText('송파 집주인')).toBeInTheDocument();
     expect(within(panel).getByText('2026/11/04 10:00')).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: '신고' }).parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
-    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: '신고' })).toHaveClass('min-h-11');
+    expect(screen.getByRole('region', { name: '게시글 목록' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '목록으로' })).not.toBeInTheDocument();
   });
 });
@@ -289,21 +338,45 @@ describe('투표 상세 오른쪽 패널', () => {
     createdAt: '2026-11-04T01:00:00.000Z',
   };
 
-  it('내 투표 · 참여 0이면 [삭제]는 패널 안 아래(구분선 아래 줄)', async () => {
+  it('내 투표 · 참여 0이면 패널 맨 아래 "투표 삭제" 글자 버튼 → 패널 안 확인 줄([취소]면 닫힌다)', async () => {
     api.getCommunityPoll.mockResolvedValue(POLL);
     renderAt('/community/polls/poll-1');
-    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+    const remove = await screen.findByRole('button', { name: '투표 삭제' }, FIRST_RENDER);
     const panel = remove.closest('.bg-surface-2');
     expect(panel).not.toBeNull();
     expect(panel).toHaveTextContent('임대인만 참여할 수 있는 투표입니다.');
-    expect(remove.parentElement).toHaveClass('border-t', 'border-line');
+    await userEvent.click(remove);
+    const question = within(panel).getByText('이 투표를 삭제할까요? 삭제하면 되돌릴 수 없어요.');
+    expect(question.parentElement).toHaveClass('rounded-input', 'bg-surface');
+    expect(within(panel).getByRole('button', { name: '삭제' })).toHaveClass('h-11');
+    await userEvent.click(within(panel).getByRole('button', { name: '취소' }));
+    expect(within(panel).queryByText('이 투표를 삭제할까요? 삭제하면 되돌릴 수 없어요.')).not.toBeInTheDocument();
+    expect(api.deleteCommunityPoll).not.toHaveBeenCalled();
+  });
+
+  it('[투표하기]는 패널 폭 전체 44px 주 버튼', async () => {
+    api.getCommunityPoll.mockResolvedValue({ ...POLL, isMine: false });
+    renderAt('/community/polls/poll-1');
+    expect(await screen.findByRole('button', { name: '투표하기' }, FIRST_RENDER)).toHaveClass('h-11', 'w-full');
+  });
+
+  it('마감된 투표 주소로 들어오면 목록 상태 칩도 "마감", 그 줄이 고른 줄', async () => {
+    const closed = { ...POLL, isClosed: true, closesAt: '2026-11-01T14:59:00.000Z', voteCount: 3 };
+    api.getCommunityPoll.mockResolvedValue(closed);
+    api.getCommunityPollList.mockImplementation(({ status }) =>
+      Promise.resolve(listPage(status === 'CLOSED' ? [{ id: closed.id, scope: closed.scope, complexId: null, title: closed.title, closesAt: closed.closesAt, isClosed: true, voteCount: 3, hasVoted: false }] : [])),
+    );
+    renderAt('/community/polls/poll-1');
+    const row = await screen.findByRole('button', { name: new RegExp(closed.title) }, FIRST_RENDER);
+    expect(row).toHaveAttribute('aria-current', 'true');
+    expect(within(screen.getByRole('group', { name: '투표 상태' })).getByRole('button', { name: '마감' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('참여자가 있으면 [삭제]가 없다', async () => {
     api.getCommunityPoll.mockResolvedValue({ ...POLL, voteCount: 1 });
     renderAt('/community/polls/poll-1');
     await screen.findByText('임대인만 참여할 수 있는 투표입니다.', { exact: false }, FIRST_RENDER);
-    expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '투표 삭제' })).not.toBeInTheDocument();
   });
 });
 
@@ -320,7 +393,7 @@ describe('글쓰기 · 투표 만들기 팝업', () => {
     expect(cancel.nextElementSibling).toBe(submit);
     expect(submit).toHaveClass('h-12', 'min-w-32');
     expect(submit).toHaveAttribute('form', dialog.querySelector('form').id);
-    expect(await screen.findByRole('button', { name: POST.title })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: new RegExp(POST.title) })).toBeInTheDocument();
   });
 
   it('투표 만들기: 팝업 안내에 참여 규칙 · 면책 문구', async () => {

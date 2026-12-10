@@ -14,7 +14,7 @@ import { formatKstDate } from './communityFormat';
 // 모은 만큼 보여 주기: 서버가 일부 모음(COLLECTING) 응답에 모은 달의 데이터를 준다(monthly 의 달마다 collected).
 // 그 데이터가 있으면(partialCoverage) 화면은 위 안내 대신 실제 데이터(대표 숫자 · 차트 · 최근 거래)를 보이고, 아래에 작게
 // "최근 13개월 중 8개월 기준 · 나머지는 매일 새벽 채워요"(partialBasisParts) 를 붙인다. 빠진 달 때문에 틀릴 수 있는 숫자는
-// utils/communityMarketSummary 가 막는다. 위 PARTIAL 안내는 이제 응답에 모은 달 데이터가 없을 때(이전 서버)만 쓴다.
+// utils/communityMarketSummary 가 막는다. 위 PARTIAL 안내는 응답에 모은 달 데이터가 없을 때(이전 서버)만 쓴다.
 
 // ===== 다음 정기 수집 시각 =====
 // 서버 collectionProgress.nextCollectionAt(ISO — 정기 실행 일정, 지금은 매일 한국 시간 02:00)을 한국 시간 글자로: "오늘 새벽 2시" · "내일 새벽 2시" · "12월 10일 새벽 2시".

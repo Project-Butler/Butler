@@ -6,7 +6,7 @@ import { formatKstDateTime } from '../../utils/communityFormat';
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
-import { DetailPanel, PanelInfoRow, TextButton } from '../CommunityLayout/DetailPanel';
+import { DetailPanel, PanelDeleteRow, PanelInfoRow } from '../CommunityLayout/DetailPanel';
 import { InfoParts } from '../CommunityLayout/InfoParts';
 import { LockedCard } from '../CommunityLayout/LockedCard';
 import { AuthorName } from '../CommunityNickname/AuthorName';
@@ -20,12 +20,12 @@ const PANEL_LABEL = '투표 상세';
 const num = (value) => <span className="font-num font-medium tabular-nums">{value}</span>;
 
 // 고른 투표 하나. 위에서부터 제목(+ 닫기) → 정보 줄(범위 · 마감 · 참여 · 만든 사람) → 설명 → 선 아래 참여 자격 안내
-// → 선택지 · [투표하기](마감 뒤에는 결과) → 면책 문구 → 패널 아래 구분선 아래 [삭제](본인 · 참여 0명일 때만).
+// → 선택지 · [투표하기](마감 뒤에는 결과) → 면책 문구 → 맨 아래 글자 버튼 "투표 삭제"(본인 · 참여 0명일 때만, 패널 안에서 한 번 더 묻는다).
 // 범위는 회색 패널 위라 칩 대신 글자(회색 칩이 면과 같은 색이 된다).
 // 마감 전에는 서버가 득표를 주지 않는다. 참여했으면 내 선택을 보여 주고 버튼은 "참여함 · N표"로 잠근다.
 // 인증 전 미리보기(locked)면 서버가 선택지 · 내 참여 · 결과를 주지 않는다 — 선택지 자리에 잠금 안내.
 const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
-  const { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, eligibilityTarget, chosen } = usePollDetailState({
+  const { poll, data, vote, removePoll, setSelected, selected, submit, deletePollConfirmed, eligibilityTarget, chosen } = usePollDetailState({
     pollId,
     onBack: onDeleted,
   });
@@ -53,7 +53,7 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
             {/* 만든 사람 — 글 작성자와 같은 "닉네임 (괄호 표기)". 미리보기(locked)에는 서버가 주지 않는다 */}
             {data.authorLabel && (
               <PanelInfoRow label="만든 사람">
-                <AuthorName nickname={data.authorNickname} label={data.authorLabel} />
+                <AuthorName nickname={data.authorNickname} label={data.authorLabel} truncateLabel={false} />
               </PanelInfoRow>
             )}
           </dl>
@@ -103,7 +103,7 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
                 </fieldset>
                 {vote.isError && <NoticeBox>{getErrorMessage(vote.error)}</NoticeBox>}
                 {data.canVote && <p className="text-sub text-ink-2">가진 표 {num(data.myWeight)}표를 한 선택지에 모두 반영합니다</p>}
-                <Button className="w-full" onClick={submit} disabled={!data.canVote || !selected || vote.isPending}>
+                <Button size="h44" className="w-full" onClick={submit} disabled={!data.canVote || !selected || vote.isPending}>
                   {data.hasVoted ? (
                     <InfoParts parts={['참여함', <><span className="font-num tabular-nums">{data.myWeight}</span>표</>]} className="gap-x-1.5" />
                   ) : (
@@ -117,12 +117,10 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
           <div className="mt-5 border-t border-line pt-3">
             <PollDisclaimer />
           </div>
-          {/* 처리 버튼은 패널 아래 구분선 아래(글 상세 "수정 · 삭제"와 같은 줄). 참여자가 생기면 지울 수 없다 */}
+          {/* 삭제는 맨 아래 글자 버튼, 패널 안에서 한 번 더 묻는다(글 상세 "글 삭제"와 같은 모양). 참여자가 생기면 지울 수 없다 */}
           {data.isMine && data.voteCount === 0 && (
-            <div className="mt-3 flex gap-4 border-t border-line pt-3">
-              <TextButton onClick={deletePoll} disabled={removePoll.isPending}>
-                삭제
-              </TextButton>
+            <div className="mt-3">
+              <PanelDeleteRow label="투표 삭제" question="이 투표를 삭제할까요? 삭제하면 되돌릴 수 없어요." busy={removePoll.isPending} onConfirm={deletePollConfirmed} />
             </div>
           )}
           {removePoll.isError && (

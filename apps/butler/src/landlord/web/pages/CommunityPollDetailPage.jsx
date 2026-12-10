@@ -51,8 +51,8 @@ export const usePollDetailState = ({ pollId, onBack }) => {
   };
 
   // 등록자 본인이고 참여자가 0명일 때만 지울 수 있다(서버가 같은 규칙으로 막는다).
-  const deletePoll = async () => {
-    if (!window.confirm('이 투표를 삭제할까요?')) return;
+  // 묻지 않고 지운다 — 웹 패널은 패널 안 확인 줄에서 확인받은 뒤 부른다
+  const deletePollConfirmed = async () => {
     try {
       await removePoll.mutateAsync(pollId);
       onBack();
@@ -60,8 +60,13 @@ export const usePollDetailState = ({ pollId, onBack }) => {
       // 오류는 removePoll.error 로 아래에 보여 준다(그사이 누가 참여했으면 409)
     }
   };
+  // 앱 투표 상세: 브라우저 확인창으로 묻고 지운다
+  const deletePoll = async () => {
+    if (!window.confirm('이 투표를 삭제할까요?')) return;
+    await deletePollConfirmed();
+  };
 
   const eligibilityTarget = data?.scope === 'COMPLEX' ? data.complexName : data?.region.dongName;
   const chosen = data?.hasVoted ? data.myOptionId : selected;
-  return { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, eligibilityTarget, chosen };
+  return { poll, data, vote, removePoll, setSelected, selected, submit, deletePoll, deletePollConfirmed, eligibilityTarget, chosen };
 };

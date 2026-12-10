@@ -143,6 +143,8 @@ describe('브리핑', () => {
     // 같은 줄 두 칸은 같은 높이(grid 기본 stretch — items-start 를 두지 않는다), 남는 자리는 카드 본문(flex-1) 아래로
     for (const name of ['시세', '최근 게시글']) expect((await section(name)).parentElement).not.toHaveClass('items-start');
     expect((await section('최근 게시글')).lastElementChild).toHaveClass('flex-1');
+    // 한 칸 줄(최근 투표)도 grid(minmax(0, 1fr)) 안 — 긴 제목의 한 줄 폭이 페이지를 넓히지 않게
+    expect((await section('최근 투표')).parentElement).toHaveClass('grid', 'grid-cols-1');
 
     const posts = await section('최근 게시글');
     expect(await within(posts).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
@@ -209,7 +211,7 @@ describe('브리핑', () => {
     expect(await within(await section('최근 투표')).findAllByRole('button', { name: /투표 \d/ })).toHaveLength(3);
   });
 
-  it('시세를 아직 모으는 단지면 시세 · 거래 섹션에 같은 안내 한 줄 — 거래 섹션도 "최근 거래가 없습니다" 가 아니다(나머지 섹션은 그대로)', async () => {
+  it('시세를 아직 모으는 단지면 시세 · 거래 섹션에 같은 안내 한 줄 — 거래 섹션도 "최근 거래가 없어요" 가 아니다(나머지 섹션은 그대로)', async () => {
     api.getComplexMarketPrices.mockResolvedValue(marketCollecting);
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -217,7 +219,7 @@ describe('브리핑', () => {
     expect(within(market).queryByText(/출처:/)).not.toBeInTheDocument();
     const deals = await section('최근 거래');
     expect(await within(deals).findByText('실거래를 모으는 중이에요. 매일 새벽에 모아요')).toHaveAttribute('role', 'status');
-    expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
+    expect(within(deals).queryByText('최근 거래가 없어요')).not.toBeInTheDocument();
     expect(await within(await section('최근 게시글')).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
   });
 
@@ -227,22 +229,22 @@ describe('브리핑', () => {
     ['일부 모음 + 실패', marketCollectingPartialFailed, '시세를 모으는 중이에요', '최근 13개월 중 12개월을 모았어요 매일 새벽 이어서 모아요'],
     ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 마지막 시도 2026/11/25'],
     ['아직 시도 전', marketCollectingNotTried, '실거래를 모으는 중이에요. 매일 새벽에 모아요', ''],
-  ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없습니다" 없음', async (_, prices, title, description) => {
+  ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없어요" 없음', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(prices);
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
     const note = (await within(deals).findByText(title)).closest('p');
     expect(note).toHaveTextContent(`${title}${description}`);
-    expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
+    expect(within(deals).queryByText('최근 거래가 없어요')).not.toBeInTheDocument();
     // 시세 섹션과 같은 글
     expect((await within(await section('시세')).findByText(title)).closest('p').textContent).toBe(note.textContent);
   });
 
-  it('최근 거래 섹션 · 다 모았는데(READY) 그 면적대 거래가 0건이면 "최근 거래가 없습니다"', async () => {
+  it('최근 거래 섹션 · 다 모았는데(READY) 그 면적대 거래가 0건이면 "최근 거래가 없어요"', async () => {
     api.getComplexMarketPrices.mockResolvedValue({ ...marketReady('SALE'), monthly: [], recentDeals: [] });
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
-    expect(await within(deals).findByText('최근 거래가 없습니다')).toHaveAttribute('role', 'status');
+    expect(await within(deals).findByText('최근 거래가 없어요')).toHaveAttribute('role', 'status');
     expect(within(deals).queryByText(/모으는 중|불러오지 못했어요/)).not.toBeInTheDocument();
   });
 
@@ -294,8 +296,8 @@ describe('브리핑', () => {
     api.getCommunityPostList.mockResolvedValue(page([]));
     api.getCommunityPollList.mockResolvedValue(page([]));
     renderAt('/community/briefing');
-    expect(await within(await section('최근 게시글')).findByText('아직 올라온 글이 없습니다')).toBeInTheDocument();
-    expect(await within(await section('최근 투표')).findByText('아직 올라온 투표가 없습니다')).toBeInTheDocument();
+    expect(await within(await section('최근 게시글')).findByText('아직 올라온 글이 없어요')).toBeInTheDocument();
+    expect(await within(await section('최근 투표')).findByText('아직 올라온 투표가 없어요')).toBeInTheDocument();
   });
 });
 
@@ -325,7 +327,7 @@ describe('브리핑 시세 — 시세 탭과 같은 규칙(지난달까지 최�
   });
 });
 
-describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드에 모은 달의 데이터 (#267 2차)', () => {
+describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드에 모은 달의 데이터', () => {
   const MONTHS = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
   const row = (yearMonth, dealCount, avgPrice = null) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
   const deal = (contractDate, price) => ({ contractDate, dealType: 'SALE', complexName: '잠실한빛아파트', exclusiveArea: 84.79, floor: 9, price, deposit: null, monthlyRent: null });
@@ -351,7 +353,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
   });
   afterEach(() => vi.useRealTimers());
 
-  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래만("N개월 기준"은 시세 카드에만, #433)', async () => {
+  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래만("N개월 기준"은 시세 카드에만)', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5)));
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -364,7 +366,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     const deals = await section('최근 거래');
     expect(within(deals).getAllByRole('listitem')).toHaveLength(3);
     expect(within(deals).queryByText((_, el) => el?.tagName === 'P' && el.textContent === BASIS)).not.toBeInTheDocument();
-    expect(within(deals).queryByText(/거래가 없습니다|모으는 중/)).not.toBeInTheDocument();
+    expect(within(deals).queryByText(/거래가 없어요|모으는 중/)).not.toBeInTheDocument();
   });
 
   it('② 최근 달이 빠짐(7 ~ 11월): 시세 카드는 "최근 3개월 평균은 모으는 중"(큰 숫자 · 증감 없음), 최근 거래 카드는 모은 달(5월)의 거래', async () => {
@@ -381,19 +383,19 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     expect(items[0]).toHaveTextContent('05/20');
   });
 
-  it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없습니다"', async () => {
+  it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없어요", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없어요"', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5), {}));
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
-    expect(await within(deals).findByText('모은 8개월 동안 거래가 없습니다')).toHaveAttribute('role', 'status');
-    expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
-    expect(await within(await section('시세')).findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다')).toBeInTheDocument();
+    expect(await within(deals).findByText('모은 8개월 동안 거래가 없어요')).toHaveAttribute('role', 'status');
+    expect(within(deals).queryByText('최근 거래가 없어요')).not.toBeInTheDocument();
+    expect(await within(await section('시세')).findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없어요')).toBeInTheDocument();
   });
 });
 
 
 // 브리핑 시세 · 최근 거래 카드는 시세 탭의 기본 선택 구간으로 연다(그 단지가 가진 면적대 안에서, 같은 함수 pickAreaBands)
-describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#274)', () => {
+describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서', () => {
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const marketCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params);
   // 카드 머리의 범위 조각(제목 옆 글자들)
@@ -425,7 +427,7 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
 });
 
 // 브리핑 시세 칸도 시세 탭과 같은 부품 · 같은 문구(고른 면적대 = 시세 탭의 기본 선택)
-describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#341)', () => {
+describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const note = async () => (await section('시세')).querySelector('[data-area-mix]');
   beforeEach(() => {
@@ -450,7 +452,7 @@ describe('브리핑 시세 칸: 면적대 안 평형이 여럿이면 한 줄 (#3
   });
 });
 
-describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)', () => {
+describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각', () => {
   // 다음 수집 시각은 먼 미래로 — 시계를 고정하지 않아도 "1월 2일 새벽 2시"(UTC 2099-01-01 17:00 = 한국 1/2 02:00). 오늘 · 내일은 utils 테스트
   const NEXT = '2099-01-01T17:00:00.000Z';
   const withNext = (prices) => ({ ...prices, collectionProgress: { ...prices.collectionProgress, nextCollectionAt: NEXT } });
@@ -498,7 +500,7 @@ describe('브리핑 · 새 지역 바로 모으기 · 다음 수집 시각(12/8)
 });
 
 // 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받아 섞인 평형 안내가 새로고침 없이 나온다(시세 탭과 같은 훅)
-describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로 (12/8 2차)', () => {
+describe('브리핑 · 바로 모으기 뒤 섞인 평형 안내도 새로', () => {
   const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });

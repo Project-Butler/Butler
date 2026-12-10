@@ -198,7 +198,7 @@ describe('인증 전 미리보기', () => {
     api.getMyBuildings.mockResolvedValue([]);
     const onNavigate = renderAt('/community/board');
 
-    expect(await screen.findByText('아직 등록한 호실이 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('아직 등록한 호실이 없어요')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '호실 등록하기' }));
     expect(onNavigate).toHaveBeenCalledWith('propertyRegister');
   });

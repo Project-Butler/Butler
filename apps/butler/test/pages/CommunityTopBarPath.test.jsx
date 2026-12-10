@@ -84,7 +84,7 @@ describe('커뮤니티 경로 key · 묶음', () => {
     }
   });
 
-  it('첫 화면 · 브리핑 · 건물 고르기는 지금처럼 community', () => {
+  it('첫 화면 · 브리핑 · 건물 고르기는 community', () => {
     for (const pathname of ['/landlord/community', '/landlord/community/briefing', '/landlord/community/buildings']) {
       expect(resolveViewKey(pathname), pathname).toBe('community');
       expect(resolvePageGroup(pathname), pathname).toBe('community');

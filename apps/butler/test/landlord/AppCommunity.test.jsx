@@ -333,7 +333,7 @@ describe('앱 커뮤니티: PC 와 같은 상태 · 규칙', () => {
   });
 });
 
-describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 상태 — 일부 모음 · 하나도 못 모음 + 실패 · 시도 전 (#267)', () => {
+describe('앱 커뮤니티: 시세 "모으는 중" 안내는 PC 와 같은 세 상태 — 일부 모음 · 하나도 못 모음 + 실패 · 시도 전', () => {
   const progress = (values) => ({
     requiredMonths: 13, collectedMonths: 0, failedMonths: 0, notTriedMonths: 13, lastAttemptedAt: null, lastFailedAt: null, lastErrorCode: null, ...values,
   });
@@ -556,7 +556,7 @@ describe('앱 커뮤니티: 뉴스는 PC 와 같은 구성 — "우리 단지" �
     expect(within(list).queryByText('우리 단지')).not.toBeInTheDocument();
   });
 
-  it('시 · 도 채움은 지금처럼 — 구 기사가 모자라면(sidoFallback) 아래 "서울 전체" 묶음, 단지 기사와 같은 주소는 뺀다', async () => {
+  it('시 · 도 채움 — 구 기사가 모자라면(sidoFallback) 아래 "서울 전체" 묶음, 단지 기사와 같은 주소는 뺀다', async () => {
     mockRegionNews({ sigungu: [article('송파1', 'SIGUNGU'), article('송파2', 'SIGUNGU')], sigunguMeta: { sidoFallback: true } });
     api.getCommunityComplexNewsList.mockResolvedValue(page([article('단지1', 'COMPLEX'), article('단지2', 'COMPLEX', 'https://news.example/서울1')]));
     renderAt('/landlord/community/news');
@@ -734,7 +734,7 @@ describe('앱 커뮤니티: 시트는 다른 앱 시트처럼 내려간 뒤 닫�
   });
 });
 
-describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데이터 — PC 와 같은 규칙 (#267 2차)', () => {
+describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데이터 — PC 와 같은 규칙', () => {
   const MONTHS = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'];
   const row = (yearMonth, dealCount, avgPrice = null) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
   const deal = (contractDate, price) => ({ contractDate, dealType: 'SALE', complexName: '잠실한빛아파트', exclusiveArea: 84.79, floor: 9, price, deposit: null, monthlyRent: null });
@@ -862,7 +862,7 @@ describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데�
 
 // 앱도 PC 와 같은 규칙(같은 훅 useMarketBodyState · 같은 함수 pickAreaBands): 칩 = 그 단지 실거래 구간 + 내 호실 구간,
 // 정보 없으면 4개, 하나면 글자, 브리핑은 기본 선택 구간으로. 면적은 실제 단지의 전용면적
-describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 — PC 와 같은 규칙 (#274)', () => {
+describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 — PC 와 같은 규칙', () => {
   const PARKRIO = [35.24, 59.98, 84.79, 144.77]; // 85~105 거래 없음
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const open = (overrides, path = '/landlord/community/market') => {
@@ -956,7 +956,7 @@ describe('앱 커뮤니티: 면적대 칩은 그 단지가 가진 면적대만 �
 });
 
 // 앱 시세 카드 · 앱 브리핑 시세 카드도 PC 와 같은 부품 · 같은 문구(앱 글자 크기 text-m-label — 13)
-describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 와 같은 문구 (#341)', () => {
+describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 와 같은 문구', () => {
   const PARKRIO = [35.24, 59, 59.98, 84.79, 84.97, 121.63, 144.77];
   const NOTE = '이 면적대에는 전용 35 · 59㎡가 함께 있어요';
   const row = (yearMonth, dealCount, avgPrice) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });
@@ -1009,7 +1009,7 @@ describe('앱 커뮤니티: 면적대 안 평형이 여럿이면 한 줄 — PC 
   });
 });
 
-describe('앱 커뮤니티: 새 지역 바로 모으기 · 다음 수집 시각(12/8) — PC 와 같은 훅 · 문구', () => {
+describe('앱 커뮤니티: 새 지역 바로 모으기 · 다음 수집 시각 — PC 와 같은 훅 · 문구', () => {
   const NEXT = '2099-01-01T17:00:00.000Z'; // 한국 1/2 02:00 — 시계를 고정하지 않아도 같은 글
   const notTried = {
     ...MARKET_COLLECTING,
@@ -1056,7 +1056,7 @@ describe('앱 커뮤니티: 새 지역 바로 모으기 · 다음 수집 시각(
 });
 
 // 바로 모으기가 끝나면 내 건물 목록(dealAreas)도 다시 받는다(PC 와 같은 훅). 칩 4개 → 글자 "전용 60㎡ 이하", 섞인 평형 안내가 새로고침 없이
-describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안내도 새로 — PC 와 같은 훅 (12/8 2차)', () => {
+describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안내도 새로 — PC 와 같은 훅', () => {
   const JUNGGYE_AREAS = [39.6, 44.1, 49.85, 59.39]; // 중계그린 평형(전용 39 · 44 · 49 · 59㎡)
   const NOTE = '이 면적대에는 전용 39 · 44 · 49 · 59㎡가 함께 있어요';
   const row = (yearMonth, dealCount, avgPrice) => ({ yearMonth, dealCount, avgPrice, minPrice: avgPrice, maxPrice: avgPrice, avgDeposit: null, avgMonthlyRent: null });

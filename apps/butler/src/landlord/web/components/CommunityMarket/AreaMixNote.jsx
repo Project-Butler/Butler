@@ -12,7 +12,7 @@ export const AreaMixNote = ({ building, band, className = 'text-label' }) => {
   const { isApp } = useCommunitySurface();
   const raw = areaMixNoteParts(building, band);
   if (!raw) return null;
-  // 같은 종류(평형)를 늘어놓는 곳이라 웹은 쉼표로. 앱은 지금 그대로
+  // 같은 종류(평형)를 늘어놓는 곳이라 웹은 쉼표로. 앱은 가운데 점
   const parts = isApp ? raw : raw.map((part) => (part === ' · ' ? ', ' : part));
   return (
     <p data-area-mix className={`break-keep text-ink-3 ${className}`}>

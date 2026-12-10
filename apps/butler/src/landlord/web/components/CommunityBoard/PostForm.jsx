@@ -5,11 +5,14 @@ import { usePatchCommunityPost } from '../../hooks/usePatchCommunityPost';
 import { usePostCommunityPost } from '../../hooks/usePostCommunityPost';
 import { POST_CATEGORIES } from '../../utils/communityBoardLabels';
 import { splitRegionName } from '../../utils/communityFormat';
+import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { ChipGroup } from './ChipGroup';
 
 const MAX_TITLE_LENGTH = 100; // CommunityPost.title VarChar(100)
 const MAX_BODY_LENGTH = 5000; // 서버 검증과 같은 값
+// 웹 팝업의 여러 줄 칸: 유지보수 요청 팝업 입력칸과 같은 바탕 · 포커스(다크에서 브라우저 기본 회색이 되지 않게). 앱 쓰기 화면에는 붙이지 않는다
+export const WEB_TEXTAREA_CLASS = 'bg-surface focus:ring-1 focus:ring-inset focus:ring-accent';
 
 // 글쓰기 · 수정 폼의 입력값 · 검증 · 등록. 웹 팝업(PostWriteModal)과 앱 글쓰기 화면(pages/CommunityPostWritePage)이 같이 쓴다.
 // post 가 있으면 수정 — 작성자 표기는 서버가 바꾸지 않는다. 떠날 때 입력 확인은 두지 않는다.
@@ -73,6 +76,7 @@ export const usePostForm = ({ frame, building, post = null, defaultCategory, onS
 // 감싸는 요소 없이 그린다 — 앱 화면은 폼 바탕(FormSurface) 안에, 웹 팝업은 form 안에 바로 둔다.
 // form: usePostForm 결과
 export const PostFormFields = ({ form }) => {
+  const { isApp } = useCommunitySurface();
   const { draft, updateField, fieldErrors, errorMessage, isPending } = form;
   return (
     <>
@@ -110,7 +114,7 @@ export const PostFormFields = ({ form }) => {
           aria-invalid={fieldErrors.body ? true : undefined}
           className={`rounded-input border px-4 py-3 text-card text-ink outline-none focus:border-accent ${
             fieldErrors.body ? 'border-crit' : 'border-dash'
-          }`}
+          }${isApp ? '' : ` ${WEB_TEXTAREA_CLASS}`}`}
         />
         {fieldErrors.body && <p className="text-chip text-crit-ink">{fieldErrors.body}</p>}
       </div>

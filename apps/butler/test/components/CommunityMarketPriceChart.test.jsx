@@ -42,11 +42,11 @@ describe('시세 차트 축', () => {
   });
 });
 
-describe('시세 차트 — 못 모은 달(#267 2차)', () => {
+describe('시세 차트 — 못 모은 달', () => {
   const MONTHS = ['2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10'];
   const line = (values, missing) => ({ label: '매매', strokeClass: 'stroke-accent', fillClass: 'fill-accent', values: values.map((v) => (v === null ? null : v * EOK)), missing });
 
-  it('못 모은 달은 선을 끊고 비운다 — 그 달을 건너는 점선이 없다. 거래 없는 달은 지금처럼 점선', () => {
+  it('못 모은 달은 선을 끊고 비운다 — 그 달을 건너는 점선이 없다. 거래 없는 달은 점선', () => {
     // 26-02 · 26-03 못 모음(값 없음), 26-06 은 모은 달인데 거래 없음
     const values = [9, 9.5, 10, null, null, 10.4, 10.5, null, 10.7, 10.8, 11, 12];
     const missing = MONTHS.map((month) => month === '2026-02' || month === '2026-03');
@@ -145,7 +145,7 @@ describe('시세 차트 — 주 선 · 비교 선의 못 모은 달은 따로(�
     expect(legend.textContent).toBe('');
   });
 
-  it('비교 선의 거래 없는 달은 지금처럼 점선 — 못 모은 달과 구분', () => {
+  it('비교 선의 거래 없는 달은 점선 — 못 모은 달과 구분', () => {
     const jeonseValues = JEONSE_VALUES.map((value, index) => (MONTHS[index] === '2026-09' ? null : value)); // 모은 달인데 거래 없음
     const series = [sale([20, 20.1, 20.2, 20.3, 20.4, 20.4, 20.5, 20.6, 20.7, 20.8, 21, 21.2], NONE), jeonse(jeonseValues, NONE)];
     const { container } = render(<PriceChart months={MONTHS} series={series} />);

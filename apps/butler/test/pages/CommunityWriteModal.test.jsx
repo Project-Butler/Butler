@@ -167,14 +167,14 @@ afterEach(() => {
 describe('글쓰기 팝업', () => {
   it('목록 [글쓰기] → 목록 위 팝업(주소 /posts/new, fromPage), 뒤 목록 · 패널 그대로 — [취소]는 뒤로', async () => {
     renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: POST.title }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(POST.title) }, FIRST_RENDER));
     await within(postPanel()).findByText(POST.body);
     await userEvent.click(screen.getByRole('button', { name: '글쓰기' }));
 
     const dialog = await dialogNamed('글쓰기');
     expect(location()).toBe('/landlord/community/posts/new');
     expect(screen.getByTestId('from-page')).toHaveTextContent('yes');
-    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '게시글 목록' })).toBeInTheDocument();
     expect(within(postPanel()).getByText(POST.body)).toBeInTheDocument();
 
     await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
@@ -189,7 +189,7 @@ describe('글쓰기 팝업', () => {
     api.getCommunityPost.mockImplementation(async (postId) => (postId === OTHER.id ? OTHER : POST));
     renderAt(['/community/board', '/community/posts/post-1']);
     await within(await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER)).findByText(POST.body);
-    await userEvent.click(await screen.findByRole('button', { name: OTHER.title }));
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(OTHER.title) }));
     await within(postPanel()).findByText(OTHER.body);
 
     await userEvent.click(screen.getByRole('button', { name: '글쓰기' }));
@@ -215,7 +215,7 @@ describe('글쓰기 팝업', () => {
     async (_label, closeBy) => {
       renderAt('/community/posts/new');
       const dialog = await dialogNamed('글쓰기');
-      expect(await screen.findByRole('button', { name: POST.title })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: new RegExp(POST.title) })).toBeInTheDocument();
       await userEvent.type(within(dialog).getByRole('textbox', { name: /제목/ }), '쓰던 글');
       if (closeBy === 'x') await userEvent.click(within(dialog).getByRole('button', { name: '닫기' }));
       if (closeBy === 'esc') await userEvent.keyboard('{Escape}');
@@ -265,6 +265,12 @@ describe('글쓰기 팝업', () => {
     await userEvent.type(within(dialog).getByRole('textbox', { name: /내용/ }), '본문');
     expect(submit).toBeEnabled();
     expect(api.postCommunityPost).not.toHaveBeenCalled();
+  });
+
+  it('여러 줄 칸(글 내용 · 투표 설명)은 유지보수 요청 팝업 칸과 같은 바탕 · 포커스 — 다크에서 브라우저 기본 회색이 되지 않게', async () => {
+    renderAt('/community/posts/new');
+    const dialog = await dialogNamed('글쓰기');
+    expect(within(dialog).getByRole('textbox', { name: /내용/ })).toHaveClass('bg-surface', 'focus:ring-1', 'focus:ring-inset', 'focus:ring-accent');
   });
 });
 
@@ -363,6 +369,12 @@ describe('투표 만들기 팝업', () => {
     expect(await within(pollPanel()).findByRole('heading', { name: '주차 규칙' })).toBeInTheDocument();
   });
 
+  it('설명 칸은 글 내용 칸과 같은 바탕 · 포커스', async () => {
+    renderAt('/community/polls/new');
+    const dialog = await dialogNamed('투표 만들기');
+    expect(within(dialog).getByRole('textbox', { name: /설명/ })).toHaveClass('bg-surface', 'focus:ring-accent');
+  });
+
   it('주소로 바로 들어와 [취소]하면 투표 목록 주소로 바꿔 끼운다', async () => {
     renderAt('/community/polls/new');
     const dialog = await dialogNamed('투표 만들기');
@@ -422,7 +434,12 @@ describe('앱(isApp)은 전체 화면 쓰기 페이지 그대로', () => {
     renderAt(path, appPage);
     expect(await screen.findByRole('heading', { name: title }, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '게시글 목록' })).not.toBeInTheDocument();
     expect(screen.queryByRole('complementary', { name: '등록 전 확인' })).not.toBeInTheDocument();
+  });
+
+  it('앱 글쓰기 내용 칸 모양은 그대로(웹 팝업 바탕 · 포커스를 붙이지 않는다)', async () => {
+    renderAt('/community/posts/new', appPage);
+    expect(await screen.findByRole('textbox', { name: /내용/ }, FIRST_RENDER)).not.toHaveClass('bg-surface');
   });
 });

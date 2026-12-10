@@ -133,12 +133,13 @@ beforeEach(() => {
 });
 
 describe('지운 직후 상세를 다시 부르지 않는다', () => {
-  it('글: [삭제] → 게시판 목록으로, 지운 글 상세 조회는 처음 한 번뿐', async () => {
+  it('글: 글 삭제 → 확인 줄 [삭제] → 게시판 목록으로, 지운 글 상세 조회는 처음 한 번뿐', async () => {
     const client = renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: '지울 글' }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: /지울 글/ }, FIRST_RENDER));
     await screen.findByRole('heading', { name: '지울 글' });
     expect(api.getCommunityPost).toHaveBeenCalledTimes(1);
 
+    await userEvent.click(screen.getByRole('button', { name: '글 삭제' }));
     await userEvent.click(screen.getByRole('button', { name: '삭제' }));
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/landlord/community/board'));
@@ -150,12 +151,13 @@ describe('지운 직후 상세를 다시 부르지 않는다', () => {
     expect(client.getQueryCache().find({ queryKey: ['community_post', 'post-1'] })).toBeUndefined();
   });
 
-  it('투표: [삭제](참여 0) → 투표 목록으로, 지운 투표 상세 조회는 처음 한 번뿐', async () => {
+  it('투표: 투표 삭제(참여 0) → 확인 줄 [삭제] → 투표 목록으로, 지운 투표 상세 조회는 처음 한 번뿐', async () => {
     const client = renderAt('/community/polls');
     await userEvent.click(await screen.findByRole('button', { name: /지울 투표/ }, FIRST_RENDER));
     await screen.findByRole('heading', { name: '지울 투표' });
     expect(api.getCommunityPoll).toHaveBeenCalledTimes(1);
 
+    await userEvent.click(screen.getByRole('button', { name: '투표 삭제' }));
     await userEvent.click(screen.getByRole('button', { name: '삭제' }));
 
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/landlord/community/polls'));
