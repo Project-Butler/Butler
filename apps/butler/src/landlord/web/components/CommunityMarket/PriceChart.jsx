@@ -1,4 +1,5 @@
 import { slashDate } from '../../../../shared/displayDate';
+import { useFontScale } from '../../hooks/useFontScale';
 // 시세 추이 차트(가는 가로선 + 꺾은선 + 점 + 축 글자). 색은 토큰 클래스로(선 accent · 비교 선 ink-3 · 바닥선 dash).
 // 축 · 띠 글자는 글자 클래스 text-chip(12 — 차트 값 · 축), 숫자는 font-num tabular-nums.
 // series: [{ label, strokeClass, fillClass, values, missing? }] — values 는 months 와 같은 길이, 거래 없는 달 · 못 모은 달은 null.
@@ -14,7 +15,8 @@ import { slashDate } from '../../../../shared/displayDate';
 // width·height 는 viewBox 크기 — PC 는 넓게(640×240, 칸 폭에 맞춰 늘어남), 모바일을 다시 붙이면 모바일 디자인 크기(316×96)로.
 
 const EOK = 100000000;
-// 세로축 글자 자리(viewBox 단위) — "10.5억" · "300만" 이 들어가는 폭. 그래프 영역은 이 오른쪽부터
+// 세로축 글자 자리(viewBox 단위, 글자 배율 1 기준) — "10.5억" · "300만" 이 들어가는 폭. 그래프 영역은 이 오른쪽부터.
+// 글자 크기 설정(--font-scale)으로 글자가 커지면 이 자리도 같은 배율로 넓힌다(useFontScale) — 넓히지 않으면 왼쪽 끝 글자가 잘린다
 const AXIS_GUTTER = 44;
 const AXIS_GAP = 6;
 const MAN = 10000;
@@ -47,8 +49,8 @@ const xLabelIndexes = (count) => {
 // 띠 · 범례 글자 — 보통은 줄의 missingLabel("매매 수집 중", utils/communityMarketCollecting missingMonthsLabel), 없으면 이것
 export const MISSING_LABEL = '수집 중';
 const missingLabelOf = (series) => series[0]?.missingLabel ?? MISSING_LABEL;
-// 글자가 들어가는 띠 폭(viewBox 단위) — 글자 12(text-chip) × 글자 수 + 여백
-const labelFits = (label, bandWidth) => bandWidth >= label.length * 12 + 6;
+// 글자가 들어가는 띠 폭(viewBox 단위) — 글자 12(text-chip) × 글자 배율 × 글자 수 + 여백
+const labelFits = (label, bandWidth, fontScale) => bandWidth >= label.length * 12 * fontScale + 6;
 // 이어진 못 모은 달 묶음들 [{ start, end }](인덱스, 양끝 포함)
 const missingGroupsOf = (missing = []) => {
   const groups = [];
@@ -62,8 +64,9 @@ const missingGroupsOf = (missing = []) => {
 };
 
 export const PriceChart = ({ months, series, width = 640, height = 240 }) => {
+  const fontScale = useFontScale();
   const edge = 4 * (width / 316);
-  const left = AXIS_GUTTER;
+  const left = AXIS_GUTTER * fontScale;
   const right = width - edge;
   const top = height * 0.12;
   const bottom = height - height * 0.2;
@@ -118,7 +121,7 @@ export const PriceChart = ({ months, series, width = 640, height = 240 }) => {
               strokeWidth="1"
               strokeDasharray="3 3"
             />
-            {labelFits(missingLabel, band.width) && (
+            {labelFits(missingLabel, band.width, fontScale) && (
               <text data-missing-label x={band.x + band.width / 2} y={top * 0.5 + 14} textAnchor="middle" className="fill-ink-3 text-chip">
                 {missingLabel}
               </text>
@@ -181,7 +184,7 @@ export const PriceChart = ({ months, series, width = 640, height = 240 }) => {
       {last && <circle cx={last.x} cy={last.y} r="4" className={first.fillClass} />}
       {/* 세로축 글자는 그래프 영역 바깥 왼쪽 여백에, 가로선 높이에 맞춰 오른쪽 정렬 */}
       {ticks.map((value) => (
-        <text key={value} data-tick="y" x={left - AXIS_GAP} y={toY(value) + 4} textAnchor="end" className="fill-ink-3 font-num text-chip tabular-nums">
+        <text key={value} data-tick="y" x={left - AXIS_GAP} y={toY(value) + 4 * fontScale} textAnchor="end" className="fill-ink-3 font-num text-chip tabular-nums">
           {formatTick(value)}
         </text>
       ))}
