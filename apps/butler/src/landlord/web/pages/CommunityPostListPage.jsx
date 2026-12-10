@@ -86,10 +86,19 @@ export const CommunityPostListPage = ({
 }) => {
   const { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName } = usePostListState({ frame, building });
   const [selectedId, setSelectedId] = useState(selectedPostId ?? null);
-  const [entry, setEntry] = useState({ postId: selectedPostId, hasModal: Boolean(modal) });
+  // syncedId: 마지막으로 맞춘 상세 주소의 글. 팝업 주소(글쓰기 · 수정)는 맞추지 않고, 팝업을 닫고 같은 상세 주소로 돌아와도
+  // 그 사이 목록에서 고른 글을 그대로 둔다. 다른 글 주소(등록 뒤 새 글 등)로 바뀔 때만 그 글로 맞춘다.
+  const [entry, setEntry] = useState({ postId: selectedPostId, hasModal: Boolean(modal), syncedId: modal ? undefined : selectedPostId });
   if (entry.postId !== selectedPostId || entry.hasModal !== Boolean(modal)) {
-    setEntry({ postId: selectedPostId, hasModal: Boolean(modal) });
-    if (selectedPostId || (!entry.hasModal && !modal)) setSelectedId(selectedPostId ?? null);
+    let { syncedId } = entry;
+    if (!modal && selectedPostId && selectedPostId !== syncedId) {
+      setSelectedId(selectedPostId);
+      syncedId = selectedPostId;
+    } else if (!modal && !selectedPostId && !entry.hasModal) {
+      setSelectedId(null);
+      syncedId = undefined;
+    }
+    setEntry({ postId: selectedPostId, hasModal: Boolean(modal), syncedId });
   }
   // 닉네임이 없으면 닉네임 대화상자를 먼저 — 저장하면 글쓰기 팝업이 열린다
   const openWrite = () => frame.nickname.ensure(onOpenWrite);

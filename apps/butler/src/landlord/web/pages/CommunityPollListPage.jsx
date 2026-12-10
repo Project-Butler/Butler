@@ -81,10 +81,19 @@ export const CommunityPollListPage = ({ frame, building, selectedPollId, isCreat
     building,
   });
   const [selectedId, setSelectedId] = useState(selectedPollId ?? null);
-  const [entry, setEntry] = useState({ pollId: selectedPollId, hasModal: isCreateOpen });
+  // syncedId: 마지막으로 맞춘 상세 주소의 투표. 팝업을 닫고 같은 상세 주소로 돌아와도 그 사이 고른 투표를 그대로 두고,
+  // 다른 투표 주소(등록 뒤 새 투표 등)로 바뀔 때만 그 투표로 맞춘다.
+  const [entry, setEntry] = useState({ pollId: selectedPollId, hasModal: isCreateOpen, syncedId: selectedPollId });
   if (entry.pollId !== selectedPollId || entry.hasModal !== isCreateOpen) {
-    setEntry({ pollId: selectedPollId, hasModal: isCreateOpen });
-    if (selectedPollId || (!entry.hasModal && !isCreateOpen)) setSelectedId(selectedPollId ?? null);
+    let { syncedId } = entry;
+    if (!isCreateOpen && selectedPollId && selectedPollId !== syncedId) {
+      setSelectedId(selectedPollId);
+      syncedId = selectedPollId;
+    } else if (!isCreateOpen && !selectedPollId && !entry.hasModal) {
+      setSelectedId(null);
+      syncedId = undefined;
+    }
+    setEntry({ pollId: selectedPollId, hasModal: isCreateOpen, syncedId });
   }
   // 닉네임이 없으면 닉네임 대화상자를 먼저 — 저장하면 투표 만들기 팝업이 열린다
   const openCreate = () => frame.nickname.ensure(onOpenCreate);

@@ -183,6 +183,24 @@ describe('글쓰기 팝업', () => {
     expect(within(postPanel()).getByText(POST.body)).toBeInTheDocument();
   });
 
+  it('글 주소에서 목록의 다른 글을 고른 뒤 팝업을 열고 [취소]해도 고른 글이 패널에 그대로', async () => {
+    const OTHER = { ...POST, id: 'post-2', title: '다른 글 제목', body: '다른 글 본문' };
+    api.getCommunityPostList.mockResolvedValue(listPage([POST, OTHER].map((post) => ({ ...post, body: undefined, comments: undefined }))));
+    api.getCommunityPost.mockImplementation(async (postId) => (postId === OTHER.id ? OTHER : POST));
+    renderAt(['/community/board', '/community/posts/post-1']);
+    await within(await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER)).findByText(POST.body);
+    await userEvent.click(await screen.findByRole('button', { name: OTHER.title }));
+    await within(postPanel()).findByText(OTHER.body);
+
+    await userEvent.click(screen.getByRole('button', { name: '글쓰기' }));
+    const dialog = await dialogNamed('글쓰기');
+    await userEvent.click(within(dialog).getByRole('button', { name: '취소' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(location()).toBe('/landlord/community/posts/post-1');
+    expect(within(postPanel()).getByText(OTHER.body)).toBeInTheDocument();
+    expect(within(postPanel()).queryByText(POST.body)).not.toBeInTheDocument();
+  });
+
   it('분류를 고른 목록에서 열면 그 분류로 시작하고 뒤 목록 필터도 그대로', async () => {
     renderAt('/community/board?category=MARKET');
     await userEvent.click(await screen.findByRole('button', { name: '글쓰기' }, FIRST_RENDER));
