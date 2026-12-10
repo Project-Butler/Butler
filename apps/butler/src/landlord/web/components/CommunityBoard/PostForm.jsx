@@ -114,7 +114,7 @@ export const PostFormFields = ({ form }) => {
           aria-invalid={fieldErrors.body ? true : undefined}
           className={`rounded-input border px-4 py-3 text-card text-ink outline-none focus:border-accent ${
             fieldErrors.body ? 'border-crit' : 'border-dash'
-          } ${isApp ? '' : WEB_TEXTAREA_CLASS}`}
+          }${isApp ? '' : ` ${WEB_TEXTAREA_CLASS}`}`}
         />
         {fieldErrors.body && <p className="text-chip text-crit-ink">{fieldErrors.body}</p>}
       </div>

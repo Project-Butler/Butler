@@ -147,7 +147,7 @@ export const PollFormFields = ({ form, building }) => {
           value={draft.description}
           onChange={(event) => updateField('description', event.target.value)}
           disabled={isBusy}
-          className={`rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent ${isApp ? '' : WEB_TEXTAREA_CLASS}`}
+          className={`rounded-input border border-dash px-4 py-3 text-card text-ink outline-none focus:border-accent${isApp ? '' : ` ${WEB_TEXTAREA_CLASS}`}`}
         />
       </div>
 
