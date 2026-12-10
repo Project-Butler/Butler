@@ -1,4 +1,4 @@
-import { Pencil } from 'lucide-react';
+import { MessageSquareText, Pencil } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY_PATH } from '../routes';
 import { Button } from '@butler/ui';
@@ -85,7 +85,7 @@ export const CommunityPostListPage = ({ frame, building }) => {
       {list.isSuccess &&
         (posts.length === 0 ? (
           // 게시판 빈 상태
-          <EmptyState title="아직 글이 없습니다." description="첫 글을 남겨 보세요." />
+          <EmptyState icon={MessageSquareText} title="아직 글이 없습니다." description="첫 글을 남겨 보세요." />
         ) : (
           <div>
             <table className="w-full text-body">

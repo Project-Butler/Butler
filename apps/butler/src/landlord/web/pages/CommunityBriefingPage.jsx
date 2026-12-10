@@ -15,7 +15,8 @@ import { splitRegionName } from '../utils/communityFormat';
 // 데이터는 이미 있는 목록 API · 훅을 적게(size) 불러 쓴다 — 브리핑 전용 서버 API 는 없다.
 // 섹션마다 따로 불러오고 따로 비거나 실패한다(하나가 실패해도 나머지는 보인다).
 // 인증 전에도 전부 보인다. 게시글 · 투표를 누르면 상세가 잠금 화면이 된다(서버가 잠근다).
-// 범위 안내 줄은 두지 않는다 — 섹션마다 머리에 범위를 적는다.
+// 범위 안내 줄은 두지 않는다 — 섹션마다 머리에 범위를 적는다(단지 이름은 머리 줄 드롭다운에 있어 빼고, #433).
+// 옆 칸 높이에 맞춰 늘이지 않는다(items-start) — 빈 칸이 큰 회색 상자로 늘어나지 않게.
 export const CommunityBriefingPage = ({ frame, building }) => {
   const navigate = useNavigate();
   const { dong, sigungu } = splitRegionName(building.regionName);
@@ -25,11 +26,11 @@ export const CommunityBriefingPage = ({ frame, building }) => {
 
   return (
     <CommunityFrame frame={frame} section="briefing">
-      <div className="grid items-stretch gap-7 lg:grid-cols-home">
+      <div className="grid items-start gap-7 lg:grid-cols-home">
         <BriefingMarket building={building} band={band} onMore={go('market')} />
         <BriefingDeals building={building} band={band} onMore={go('market')} />
       </div>
-      <div className="grid items-stretch gap-7 lg:grid-cols-2">
+      <div className="grid items-start gap-7 lg:grid-cols-2">
         <BriefingPosts building={building} dongName={dong} onOpen={(id) => navigate(`${COMMUNITY_PATH}/posts/${id}`)} onMore={go('board')} />
         <BriefingNews building={building} sigunguName={sigungu} onMore={go('news')} />
       </div>

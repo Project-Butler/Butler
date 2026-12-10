@@ -74,7 +74,7 @@ export const BriefingNews = ({ building, sigunguName, onMore, className = '' }) 
   }
 
   return (
-    <BriefingSection title="최근 뉴스" scope={`${building.name} · ${sigungu}`} onMore={onMore} className={className}>
+    <BriefingSection title="최근 뉴스" scope={sigungu} onMore={onMore} className={className}>
       {body}
     </BriefingSection>
   );

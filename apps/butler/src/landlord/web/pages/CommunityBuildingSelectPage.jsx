@@ -1,5 +1,5 @@
+import { Building2 } from 'lucide-react';
 import { Button } from '@butler/ui';
-import { PageHeader } from '../components/PageHeader/PageHeader';
 import { BuildingOption } from '../components/CommunityBuildingSelect/BuildingOption';
 import { CommunityCard } from '../components/CommunityLayout/CommunityCard';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
@@ -13,7 +13,7 @@ export const CommunityBuildingSelectPage = ({ buildings, currentComplexId, onSel
   if (buildings.length === 0) {
     return (
       <div className="w-full space-y-6 pb-10">
-        <EmptyState title="아직 등록한 호실이 없습니다" description="호실을 등록하면 그 동네 임대인 커뮤니티를 볼 수 있어요">
+        <EmptyState icon={Building2} title="아직 등록한 호실이 없습니다" description="호실을 등록하면 그 동네 임대인 커뮤니티를 볼 수 있어요">
           <Button onClick={onRegister} disabled={!onRegister}>
             호실 등록하기
           </Button>
@@ -25,7 +25,8 @@ export const CommunityBuildingSelectPage = ({ buildings, currentComplexId, onSel
   const unitTotal = buildings.reduce((sum, building) => sum + building.unitCount, 0);
   return (
     <div className="w-full space-y-6 pb-10">
-      <PageHeader title="건물 선택" />
+      {/* 상단 바가 "커뮤니티"라 큰 제목(PageHeader) 대신 섹션 제목 크기로(#404 · #433) */}
+      <h1 className="text-section font-bold text-ink">건물 선택</h1>
       <nav aria-label="보유 건물" className="grid gap-4 lg:grid-cols-2">
         {buildings.map((building) => (
           <CommunityCard key={building.complexId} className="overflow-hidden">

@@ -96,7 +96,8 @@ describe('우리 단지 뉴스', () => {
       expect.stringContaining('송파3 기사'),
       expect.stringContaining('송파4 기사'),
     ]);
-    expect(within(card).getByText(`${BUILDING.name} · 송파구`)).toBeInTheDocument();
+    // 머리 범위는 시·군·구만 — 단지 이름은 머리 줄 드롭다운에만(#433)
+    expect(card.querySelector('h2').nextElementSibling).toHaveTextContent(/^송파구$/);
     expect(api.getCommunityComplexNewsList).toHaveBeenCalledWith(expect.objectContaining({ complexId: BUILDING.complexId, size: 2 }));
   });
 

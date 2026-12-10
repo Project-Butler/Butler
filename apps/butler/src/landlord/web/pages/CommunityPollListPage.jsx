@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, Vote } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { COMMUNITY_PATH } from '../routes';
 import { Button } from '@butler/ui';
@@ -86,7 +86,7 @@ export const CommunityPollListPage = ({ frame, building }) => {
 
       {list.isSuccess &&
         (polls.length === 0 ? (
-          <EmptyState title={status === 'CLOSED' ? '마감된 투표가 없습니다.' : '진행 중인 투표가 없습니다.'} />
+          <EmptyState icon={Vote} title={status === 'CLOSED' ? '마감된 투표가 없습니다.' : '진행 중인 투표가 없습니다.'} />
         ) : (
           <>
             <ul aria-label="투표" className="grid gap-5 lg:grid-cols-2">

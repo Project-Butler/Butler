@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChartLine } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { FilterChip } from '@butler/ui';
 import { FilterChips } from '../components/CommunityBoard/FilterChips';
@@ -244,11 +245,11 @@ const MarketBody = ({ building, dealType, onDealTypeChange }) => {
           "아직 못 불러옴 · {다음 수집}에 다시 시도 · 마지막 시도 날짜"(문구 · 이유는 utils/communityMarketCollecting) */}
       {collecting && (
         <div role={collecting.kind === 'NOW' ? 'status' : undefined}>
-          <EmptyState title={collecting.title} description={<CollectingDescription notice={collecting} />} />
+          <EmptyState icon={ChartLine} title={collecting.title} description={<CollectingDescription notice={collecting} />} />
         </div>
       )}
       {/* 다 모았는데 거래 없음 / 일부 모음인데 모은 달에 거래 없음(범위를 밝힌 문구) */}
-      {isEmpty && <EmptyState title={emptyTitle} />}
+      {isEmpty && <EmptyState icon={ChartLine} title={emptyTitle} />}
       {/* 출처 줄(활용신청서의 출처 표시). 모은 날(asOf)이 있을 때만 — 하나도 못 모았으면 없다. 차트 카드 바로 아래(스크롤 없이 보이게) */}
       {isEmpty && source}
 

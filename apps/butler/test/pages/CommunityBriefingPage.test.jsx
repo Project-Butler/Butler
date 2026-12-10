@@ -339,7 +339,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
   });
   afterEach(() => vi.useRealTimers());
 
-  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래 + "N개월 기준"', async () => {
+  it('① 오래된 5개월이 빠짐: 시세 카드는 평균 · 증감 · 차트("수집 중") · 출처 · "N개월 기준", 최근 거래 카드는 거래만("N개월 기준"은 시세 카드에만, #433)', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5)));
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -351,7 +351,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     expect(within(market).queryByText(/시세를 모으는 중이에요|불러오지 못했어요/)).not.toBeInTheDocument();
     const deals = await section('최근 거래');
     expect(within(deals).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(deals).getByText((_, el) => el?.tagName === 'P' && el.textContent === BASIS)).toBeInTheDocument();
+    expect(within(deals).queryByText((_, el) => el?.tagName === 'P' && el.textContent === BASIS)).not.toBeInTheDocument();
     expect(within(deals).queryByText(/거래가 없습니다|모으는 중/)).not.toBeInTheDocument();
   });
 
@@ -384,13 +384,16 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
 describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#274)', () => {
   const JUNGGYE = [39.6, 49.85, 59.39]; // 60㎡ 이하만
   const marketCalls = () => api.getComplexMarketPrices.mock.calls.map(([params]) => params);
+  // 카드 머리의 범위 조각(제목 옆 글자들)
+  const scopeParts = (card) => [...card.querySelector('h2').nextElementSibling.children].map((part) => part.textContent);
 
   it('하나만 남은 단지(중계그린 모양, 내 호실 면적 없음)는 그 구간(60㎡ 이하)으로 연다 — 60~85 로 열려 비어 보이지 않는다', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, name: '중계그린아파트', unitAreas: [], dealAreas: JUNGGYE }]);
     renderAt('/community/briefing');
     const market = await section('시세');
-    expect(within(market).getByText('중계그린아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
-    expect(within(await section('최근 거래')).getByText('매매 · 60㎡ 이하')).toBeInTheDocument();
+    // 카드 머리 범위는 "매매  60㎡ 이하"(가운데 점 없이 간격) — 단지 이름은 머리 줄 드롭다운에만(#433)
+    expect(scopeParts(market)).toEqual(['매매', '60㎡ 이하']);
+    expect(scopeParts(await section('최근 거래'))).toEqual(['매매', '60㎡ 이하']);
     await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 · 기준 2026-11-17');
     expect(marketCalls().length).toBeGreaterThan(0);
     for (const params of marketCalls()) expect(params).toEqual({ complexId: BUILDING.complexId, dealType: 'SALE', areaMin: undefined, areaMax: 60 });
@@ -399,13 +402,13 @@ describe('브리핑 — 면적대는 그 단지가 가진 면적대 안에서 (#
   it('내 호실 구간이 있으면 그 구간, 없으면 60~85 가 보일 때 60~85(파크리오 모양) — 시세 탭 기본 선택과 같다', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [144.77], dealAreas: [35.24, 59.98, 84.79, 144.77] }]);
     renderAt('/community/briefing');
-    expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 105㎡ 초과')).toBeInTheDocument();
+    expect(scopeParts(await section('시세'))).toEqual(['매매', '105㎡ 초과']);
   });
 
   it('내 호실 면적이 없고 60~85 도 없으면 보이는 구간 중 첫째', async () => {
     api.getMyBuildings.mockResolvedValue([{ ...BUILDING, unitAreas: [], dealAreas: [59.9, 120.36] }]);
     renderAt('/community/briefing');
-    expect(within(await section('시세')).getByText('잠실한빛아파트 · 매매 · 60㎡ 이하')).toBeInTheDocument();
+    expect(scopeParts(await section('시세'))).toEqual(['매매', '60㎡ 이하']);
   });
 });
 

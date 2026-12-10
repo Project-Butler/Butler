@@ -2,7 +2,6 @@ import { useGetMarketPrices } from '../../hooks/useGetMarketPrices';
 import { usePostMarketPriceCollection } from '../../hooks/usePostMarketPriceCollection';
 import { partialCoverage, partialDealsEmptyText } from '../../utils/communityMarketCollecting';
 import { formatWon } from '../../utils/communityMarketSummary';
-import { PartialBasis } from '../CommunityMarket/PartialBasis';
 import { BriefingCollectingNote } from './BriefingCollectingNote';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
@@ -29,7 +28,8 @@ export const useBriefingDeals = ({ building, band }) => {
 // 브리핑 — 최근 거래: 시세 섹션과 같은 기준(내 면적대 · 매매)의 거래 최대 5건. 한 줄 = 날짜 · 전용 · 층 | 금액.
 // 같은 훅 · 같은 키라 시세 섹션과 요청을 한 번만 한다.
 // 시세를 하나도 못 모았으면(COLLECTING) 서버가 거래를 비워 준다 — "최근 거래가 없습니다" 가 아니라 시세 칸과 같은 안내(BriefingCollectingNote).
-// 일부만 모았으면 모은 달의 거래 + 맨 아래 "N개월 기준"(PartialBasis). "최근 거래가 없습니다" 는 다 모았는데(READY) 0건일 때만
+// 일부만 모았으면 모은 달의 거래. "N개월 기준 · 나머지는 …" 은 옆 시세 칸에만 둔다(같은 문구를 두 칸에 두지 않는다, #433).
+// "최근 거래가 없습니다" 는 다 모았는데(READY) 0건일 때만
 export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
   const { prices, deals, collectingNow, state, emptyText } = useBriefingDeals({ building, band });
 
@@ -54,14 +54,12 @@ export const BriefingDeals = ({ building, band, onMore, className = '' }) => {
             </li>
           ))}
         </ul>
-        {/* 일부만 모았을 때만(그 밖에는 그리지 않는다) */}
-        <PartialBasis prices={prices.data} className="border-t border-line px-6 py-3" />
       </>
     );
   }
 
   return (
-    <BriefingSection title="최근 거래" scope={`매매 · ${band.label}`} onMore={onMore} className={className}>
+    <BriefingSection title="최근 거래" scope={['매매', band.label]} onMore={onMore} className={className}>
       {body}
     </BriefingSection>
   );

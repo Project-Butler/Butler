@@ -76,7 +76,7 @@ export const BriefingMarket = ({ building, band, onMore, className = '' }) => {
   return (
     <BriefingSection
       title="시세"
-      scope={`${building.name} · 매매 · ${band.label}`}
+      scope={['매매', band.label]}
       onMore={onMore}
       className={className}
     >
