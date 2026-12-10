@@ -368,6 +368,8 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
 
   // 기록 목록(왼쪽 아래)과 기록 상세(오른쪽 아래)는 한 집·모든 집 화면이 같이 쓴다.
   // 머리 줄은 표 머리(#426): 왼쪽 '기록 n건', 오른쪽은 줄과 같은 칸에 칸 이름(호실·방 / 방 · 날짜 · 비용).
+  const isEmpty = total === 0;
+  const headHidden = isEmpty ? 'invisible' : '';
   const recordList = (
     <section aria-label="기록" className="logs-page__table-wrap min-w-0">
       <div className={`grid items-end gap-4 pb-2 ${showProperty ? 'grid-cols-log-all' : 'grid-cols-log'}`} data-testid="log-list-head">
@@ -375,9 +377,10 @@ export const ManagementLogListPage = ({ propertyId, showAll = false, selectedLog
           <h2 className="text-section font-bold text-ink">기록</h2>
           {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
         </div>
-        <span className="text-label text-ink-3">{showProperty ? '호실 · 방' : '방'}</span>
-        <span className="text-right text-label text-ink-3">날짜</span>
-        <span className="text-right text-label text-ink-3">비용</span>
+        {/* 0건이면 칸 이름만 숨긴다(#458). 자리는 남겨 목록이 생겨도 흔들리지 않게. */}
+        <span className={`text-label text-ink-3 ${headHidden}`} aria-hidden={isEmpty || undefined}>{showProperty ? '호실 · 방' : '방'}</span>
+        <span className={`text-right text-label text-ink-3 ${headHidden}`} aria-hidden={isEmpty || undefined}>날짜</span>
+        <span className={`text-right text-label text-ink-3 ${headHidden}`} aria-hidden={isEmpty || undefined}>비용</span>
       </div>
       <ManagementLogTable
         key={`${propertyId}-${type}-${q}-${reloadKey}`}

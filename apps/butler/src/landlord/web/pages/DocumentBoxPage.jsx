@@ -364,9 +364,11 @@ export const DocumentBoxPage = ({ propertyId, userId, onNavigate, onUnauthorized
   }
 
   if (!fallback) {
+    // 안내를 본문 세로 가운데에(#458)
     return (
-      <div className="w-full space-y-6">
+      <div className="flex min-h-[calc(100vh-7rem)] w-full flex-col">
         <EmptyState
+          className="flex-1 justify-center"
           icon={Building2}
           title="등록한 부동산이 없어요"
           description="부동산을 등록하면 호실마다 문서를 보관할 수 있어요."
