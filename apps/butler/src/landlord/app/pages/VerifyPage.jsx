@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Shield, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Button, MobileFormLayout, PageSkeleton } from '@butler/ui';
-import { IconTile } from '../../web/components/IconTile/IconTile';
+import { IconTile } from '../../../shared/IconTile/IconTile';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { ProgressRing } from '../../web/components/ProgressRing/ProgressRing';
 import { VerificationFailedNotice } from '../../web/components/VerificationFailedNotice/VerificationFailedNotice';

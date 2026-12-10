@@ -1,7 +1,7 @@
 // Created: 2026-11-23 15:27
 import { Badge, Button } from '@butler/ui';
 import { Clock, Shield, ShieldAlert } from 'lucide-react';
-import { IconTile } from '../../../web/components/IconTile/IconTile';
+import { IconTile } from '../../../../shared/IconTile/IconTile';
 import { ProgressRing } from '../../../web/components/ProgressRing/ProgressRing';
 import { getVerificationPanelState } from '../../../web/components/VerificationPanel/VerificationPanel';
 import { formatDateKST } from '../../../web/utils/format';

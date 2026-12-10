@@ -3,7 +3,7 @@ import { CircleCheck, ScanText } from 'lucide-react';
 import { Button, PageSkeleton, RequiredMark } from '@butler/ui';
 import { ContractForm } from '../components/ContractForm/ContractForm';
 import { ContractOcrFill } from '../components/ContractOcrFill/ContractOcrFill';
-import { Modal } from '../components/Modal/Modal';
+import { Modal } from '../../../shared/Modal/Modal';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetContract } from '../../../shared/useGetContract';
 import { useContractRegisterForm } from '../hooks/useContractRegisterForm';

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { IconTile } from '../IconTile/IconTile';
+import { IconTile } from '../../../../shared/IconTile/IconTile';
 
 // 구역 폼 오른쪽 요약 패널: 입력한 항목에 체크, 아직이면 빈 원. 버튼은 두지 않는다(머리·폼 아래에 있다).
 // rows: [{ label, value, done }], children: 아래쪽 안내(이전 계약 등)

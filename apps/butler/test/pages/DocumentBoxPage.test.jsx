@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocumentBoxPage } from '../../src/landlord/web/pages/DocumentBoxPage';
-import { isPreviewableDocument } from '../../src/landlord/web/components/DocumentPreviewModal/DocumentPreviewModal';
+import { isPreviewableDocument } from '../../src/shared/documentViewer/DocumentPreviewModal';
 
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),

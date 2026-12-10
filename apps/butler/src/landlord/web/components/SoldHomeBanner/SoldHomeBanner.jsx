@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@butler/ui';
 import { Archive, Trash2 } from 'lucide-react';
-import { IconTile } from '../IconTile/IconTile';
-import { Modal } from '../Modal/Modal';
+import { IconTile } from '../../../../shared/IconTile/IconTile';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { slashDate } from '../../../../shared/displayDate';
 import { usePostOwnershipRemove } from '../../hooks/usePostOwnershipRemove';

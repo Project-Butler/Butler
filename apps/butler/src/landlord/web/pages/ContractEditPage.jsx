@@ -1,7 +1,7 @@
 import { Lock } from 'lucide-react';
 import { Button, PageSkeleton } from '@butler/ui';
 import { ContractForm } from '../components/ContractForm/ContractForm';
-import { Modal } from '../components/Modal/Modal';
+import { Modal } from '../../../shared/Modal/Modal';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetContract } from '../../../shared/useGetContract';
 import { useContractEditForm } from '../hooks/useContractEditForm';

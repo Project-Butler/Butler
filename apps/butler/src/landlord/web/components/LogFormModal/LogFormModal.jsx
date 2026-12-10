@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Badge, Button, PageSkeleton, RequiredMark } from '@butler/ui';
 import { ShieldCheck } from 'lucide-react';
 import { PrivateChip } from '../ManagementLogBadges/ManagementLogBadges';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import {
   isAttachmentReady,

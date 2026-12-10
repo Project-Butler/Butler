@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { DocumentViewer } from './DocumentViewer';
+import { DocumentPreviewModal } from './DocumentPreviewModal';
 import { formatBytes, getFileBadge, isVideoDocument, splitDocuments } from './documentFiles';
 import { useDocumentUrls } from './useDocumentUrls';
 
@@ -23,6 +24,7 @@ const PhotoTile = ({ document, number, entry, onOpen, onError, height, fit = 'ob
 // variant: 'inline'(B3, 카드 하나 안에) | 'cards'(E2, 파일·사진 칸을 각각 카드로)
 // inlineClassName: inline 카드 모양을 바꿀 때(앱 C안 흰 카드 등). 주지 않으면 지금 모양.
 // photoLayout: 'grid'(앱, 3칸 격자 · 칸을 채움) | 'whole'(넓은 화면, 128 정사각 칸을 줄 바꿈하며 놓고 사진 전체를 보임 · #414)
+// viewer: 'app'(어두운 전체 화면 뷰어) | 'web'(PC 웹 흰 미리보기 팝업, [저장]만 · #456 관리자 첨부)
 export const SharedDocuments = ({
   documents,
   fetchUrl,
@@ -30,6 +32,7 @@ export const SharedDocuments = ({
   title,
   inlineClassName = 'rounded-card border border-line bg-surface p-3',
   photoLayout = 'grid',
+  viewer = 'app',
 }) => {
   const urls = useDocumentUrls(fetchUrl);
   const { files, photos, ordered } = useMemo(() => splitDocuments(documents), [documents]);
@@ -121,7 +124,12 @@ export const SharedDocuments = ({
           {openError}
         </p>
       )}
-      {viewerIndex !== null && <DocumentViewer documents={ordered} startIndex={viewerIndex} urls={urls} onClose={() => setViewerIndex(null)} />}
+      {viewerIndex !== null &&
+        (viewer === 'web' ? (
+          <DocumentPreviewModal documents={ordered} startIndex={viewerIndex} urls={urls} saveOnly onClose={() => setViewerIndex(null)} />
+        ) : (
+          <DocumentViewer documents={ordered} startIndex={viewerIndex} urls={urls} onClose={() => setViewerIndex(null)} />
+        ))}
     </>
   );
 };

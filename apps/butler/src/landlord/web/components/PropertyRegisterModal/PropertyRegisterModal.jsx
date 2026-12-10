@@ -3,7 +3,7 @@ import { Button, RequiredMark, TextField } from '@butler/ui';
 import { ChoiceChips } from '../../../../shared/ChoiceChips';
 import { AddressSearchPanel } from '../AddressSearchDialog/AddressSearchDialog';
 import { chipClass } from '../CheckChips/CheckChips';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { DONG_CUSTOM, DONG_NONE, usePropertyRegisterForm } from '../../hooks/usePropertyRegisterForm';
 import { toAreaInput } from '../../utils/formValidation';

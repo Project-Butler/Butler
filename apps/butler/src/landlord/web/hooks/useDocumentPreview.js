@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { postDocumentDownloadUrl } from '@butler/api-client';
 import { isUnauthorizedError } from '../../../shared/apiError';
 import { useDocumentUrls } from '../../../shared/documentViewer/useDocumentUrls';
-import { DocumentPreviewModal, isPreviewableDocument } from '../components/DocumentPreviewModal/DocumentPreviewModal';
+import { DocumentPreviewModal, isPreviewableDocument } from '../../../shared/documentViewer/DocumentPreviewModal';
 
 // PC 웹에서 붙은 파일을 새 탭 대신 공용 미리보기 팝업(DocumentPreviewModal)으로 연다.
 //   - 사진·동영상·PDF 모두 같은 흰 팝업. 팝업으로 못 그리는 형식(HEIC 등)만 새 탭으로 연다.

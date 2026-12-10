@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@butler/ui';
 import { CommunityDialogFrame, useCommunityDialogSheet } from '../CommunityLayout/CommunityDialogFrame';
+import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { usePostCommunityReport } from '../../hooks/usePostCommunityReport';
 import { getErrorMessage } from '../../utils/getErrorMessage';
@@ -15,9 +16,10 @@ const FOCUSABLE = 'button:not([disabled]), textarea:not([disabled]), input:not([
 // 글 신고 대화상자. 전용 디자인이 없어 새 모양을 만들지 않고 이미 있는 것을 조합했다:
 // 창 틀은 AddressSearchDialog(어두운 덮개 + 가운데 카드 + 닫기, Esc · 바깥 클릭으로 닫기), 사유는 게시판 분류 칩,
 // 상세는 BuildingEditPage 의 설명 칸, 버튼은 @butler/ui Button(취소 secondary · 신고하기 primary), 오류는 NoticeBox.
-// 포커스 가둠: 열리면 창 안 첫 칸으로, Tab 이 창 밖으로 나가지 않고, 닫히면 열기 전 자리(신고 버튼)로 돌려준다.
+// 포커스 가둠: 열리면 창 안 첫 칸으로(웹은 창 자체), Tab 이 창 밖으로 나가지 않고, 닫히면 열기 전 자리(신고 버튼)로 돌려준다.
 // 덮개 · 창은 CommunityDialogFrame(웹은 가운데 카드 — document.body 에 portal, 앱은 아래 시트). 안의 문구는 웹 · 앱 같다.
 export const ReportDialog = ({ postId, onDone, onClose }) => {
+  const { isApp } = useCommunitySurface();
   const report = usePostCommunityReport();
   const [reason, setReason] = useState(null);
   const [detail, setDetail] = useState('');
@@ -26,13 +28,16 @@ export const ReportDialog = ({ postId, onDone, onClose }) => {
   const sheet = useCommunityDialogSheet();
   const close = useCallback(() => sheet.close(onClose), [sheet, onClose]);
 
+  // 포커스 가둠 · Esc 는 앱 시트일 때만 여기서 한다. 웹은 공용 Modal 이 맡는다(열면 창 자체에 포커스, #456).
   useEffect(() => {
+    if (!isApp) return undefined;
     const opener = document.activeElement;
     dialogRef.current?.querySelector(FOCUSABLE)?.focus();
     return () => opener?.focus?.();
-  }, []);
+  }, [isApp]);
 
   useEffect(() => {
+    if (!isApp) return undefined;
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         close();
@@ -53,7 +58,7 @@ export const ReportDialog = ({ postId, onDone, onClose }) => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [close]);
+  }, [close, isApp]);
 
   const submit = async () => {
     try {
@@ -67,7 +72,7 @@ export const ReportDialog = ({ postId, onDone, onClose }) => {
   return (
     <CommunityDialogFrame dialogRef={dialogRef} labelledBy="community-report-title" onClose={onClose} sheet={sheet} closeDisabled={report.isPending}>
       <div className="flex items-center justify-between gap-4">
-        <h2 id="community-report-title" className="text-section font-semibold text-ink">
+        <h2 id="community-report-title" className={`${isApp ? 'text-section' : 'text-card'} font-semibold text-ink`}>
           신고
         </h2>
         <button

@@ -1,4 +1,4 @@
-import { IconTile } from '../IconTile/IconTile';
+import { IconTile } from '../../../../shared/IconTile/IconTile';
 
 // 구역 폼의 한 구역: 왼쪽(1칸) 아이콘 + 구역 이름·설명, 오른쪽(3칸) 입력. 구역 사이는 선으로 나눈다.
 // 계약 등록·수정, 부동산 등록에서 같은 모양으로 쓴다.

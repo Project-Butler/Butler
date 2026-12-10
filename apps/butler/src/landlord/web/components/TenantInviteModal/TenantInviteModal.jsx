@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, PageSkeleton } from '@butler/ui';
 import { Check, CheckCircle2, Copy, Files, FileText, ImagePlus, Info, Send, Upload } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { useDocumentPreview } from '../../hooks/useDocumentPreview';
 import { useContractDocumentUploads } from '../../hooks/useContractDocumentUploads';

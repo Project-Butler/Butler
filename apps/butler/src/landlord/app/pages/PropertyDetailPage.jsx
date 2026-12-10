@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronRight, Plus, ShieldCheck } from 'lucide-react';
 import { Badge, Button, PageSkeleton } from '@butler/ui';
-import { IconTile } from '../../web/components/IconTile/IconTile';
+import { IconTile } from '../../../shared/IconTile/IconTile';
 import { LogPictogram } from '../../web/components/LogPictogram/LogPictogram';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { useGetComplex } from '../../web/hooks/useGetComplex';

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Modal } from '../Modal/Modal';
+import { Modal } from '../../../../shared/Modal/Modal';
 import { WriteGuide, WriteModalFooter } from '../CommunityLayout/WriteModalParts';
 import { PollFormFields, usePollForm } from './PollForm';
 
