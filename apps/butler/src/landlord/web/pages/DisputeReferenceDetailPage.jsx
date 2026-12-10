@@ -6,6 +6,7 @@ import { AppCard, AppRow, AppRowsSkeleton } from '../components/DisputeReference
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
+import { useDisputeScroll } from '../components/DisputeReference/useDisputeScroll';
 import { useGetDisputeReference } from '../hooks/useGetDisputeReference';
 import { useGetDisputeRelatedReferences } from '../hooks/useGetDisputeRelatedReferences';
 import {
@@ -110,10 +111,11 @@ export const DisputeReferenceDetailPage = () => {
   const detail = useGetDisputeReference(referenceId);
   const related = useGetDisputeRelatedReferences(referenceId);
 
-  // 관련 자료를 눌러 다른 사례로 넘어가면 맨 위부터 보여 준다.
+  // 관련 자료를 눌러 다른 사례로 넘어가면 맨 위부터 보여 준다. 앱은 아래 useDisputeScroll이 맡는다([뒤로] 오면 본문이 그려진 뒤 보던 자리).
   useEffect(() => {
-    window.scrollTo?.(0, 0);
-  }, [referenceId]);
+    if (!isApp) window.scrollTo?.(0, 0);
+  }, [referenceId, isApp]);
+  useDisputeScroll({ ready: Boolean(detail.data) });
 
   useEffect(() => {
     if (isUnauthorizedError(detail.error)) onUnauthorized?.();

@@ -77,6 +77,8 @@ const tabBar = () => screen.queryByRole('navigation', { name: '하단 메뉴' })
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // 펼친 단계·스크롤 위치는 sessionStorage에 기억되므로 테스트마다 비운다(useDisputeScroll).
+  sessionStorage.clear();
   api.getDisputeReferenceList.mockResolvedValue({
     data: [],
     meta: { page: 1, size: 20, total: 0, hasNext: false, countsByType: { CASE: 0, PRECEDENT: 0, GUIDELINE: 0 }, countsByCategory: {} },

@@ -7,6 +7,7 @@ import { LegalNotice } from '../components/DisputeReference/LegalNotice';
 import { CardChipLine, DisputeChip, QuestionChipRow } from '../components/DisputeReference/DisputeChips';
 import { AskAiCard } from '../components/DisputeReference/AskAiCard';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
+import { useDisputeScroll } from '../components/DisputeReference/useDisputeScroll';
 import { TopicGuide, TopicGuideApp } from '../components/DisputeReference/TopicGuide';
 import { useGetDisputeFaqList } from '../hooks/useGetDisputeFaqList';
 import { useTopicGuideData } from '../hooks/useTopicGuideData';
@@ -31,8 +32,10 @@ export const DisputeTopicPage = () => {
   const allFaqs = useGetDisputeFaqList({});
   const selectedFaq = selectedFaqKey ? allFaqs.data?.find((faq) => faq.key === selectedFaqKey) : undefined;
   useEffect(() => {
-    window.scrollTo?.(0, 0);
-  }, [topicKey]);
+    if (!isApp) window.scrollTo?.(0, 0);
+  }, [topicKey, isApp]);
+  // 앱: 들어올 때 맨 위, 사례·판례를 보고 [뒤로] 돌아오면 보던 자리(펼친 단계도 TopicGuideApp이 기억한다).
+  useDisputeScroll();
 
   if (!topic || !briefing) {
     return (

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronRight, ChevronUp, ExternalLink, FileCheck2, Scale } from 'lucide-react';
 import { AppCard, AppRow, AppRowsSkeleton } from './AppCard';
+import { useRememberedState } from './useDisputeScroll';
 import { DOCUMENT_GUIDE, FIRST_STEP } from '../../utils/disputePortal';
 import { CATEGORY_LABELS, TYPE_LABELS } from '../../utils/disputeReference';
 import { StepNumber } from './StepNumber';
@@ -31,7 +32,8 @@ const refTypeLabel = (reference) => (reference.sourceKey.startsWith('law-') ? '�
 const BasisToggle = ({ item, basisRefs, onOpenReference, action }) => {
   const isApp = useIsDisputeApp();
   const references = (item.refs ?? []).map((key) => basisRefs.get(key)).filter(Boolean);
-  const [isOpen, setIsOpen] = useState(false);
+  // 펼침은 기록 칸마다 기억한다 — 근거 자료를 보고 [뒤로] 돌아오면 펼친 그대로(useDisputeScroll).
+  const [isOpen, setIsOpen] = useRememberedState(`basis:${item.key ?? item.label}`, false);
   const toggle = (
     <button
       type="button"
@@ -325,16 +327,13 @@ const StepSection = ({ title, children }) => (
 
 export const TopicGuideApp = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, isCasesLoading = false, isPrecedentsLoading = false }) => {
   const steps = [FIRST_STEP, ...guide.procedure];
-  const [openSteps, setOpenSteps] = useState(() => new Set());
+  // 펼친 단계는 기록 칸마다 기억한다 — 사례·판례를 보고 [뒤로] 돌아오면 펼친 그대로(새로 들어오면 모두 접힘).
+  const [openList, setOpenList] = useRememberedState('steps', []);
+  const openSteps = new Set(openList);
   const isAllOpen = openSteps.size === steps.length;
   const toggleStep = (index) =>
-    setOpenSteps((current) => {
-      const next = new Set(current);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
-  const toggleAll = () => setOpenSteps(isAllOpen ? new Set() : new Set(steps.map((_, i) => i)));
+    setOpenList((current) => (current.includes(index) ? current.filter((item) => item !== index) : [...current, index]));
+  const toggleAll = () => setOpenList(isAllOpen ? [] : steps.map((_, i) => i));
   // 펼친 단계 맨 아래 [접기]: 긴 내용을 다 읽은 자리에서 바로 접고, 접힌 단계 줄이 화면 위로 오게 올린다(안 올리면 다음 단계 한참 아래에 남는다).
   const stepRefs = useRef([]);
   const collapseStep = (index) => {

@@ -8,6 +8,7 @@ import { AppCard, CardAside } from '../components/DisputeReference/AppCard';
 import { CardChipLine, DisputeChip, QuestionChipRow } from '../components/DisputeReference/DisputeChips';
 import { HelpRouteRow } from '../components/DisputeReference/HelpRouteCard';
 import { DisputeHeader } from '../components/DisputeReference/DisputeHeader';
+import { useDisputeScroll } from '../components/DisputeReference/useDisputeScroll';
 import { SearchBox } from '../components/DisputeReference/SearchBox';
 import { SourceFooter } from '../components/DisputeReference/SourceFooter';
 import { TopicTile } from '../components/DisputeReference/TopicTile';
@@ -24,6 +25,8 @@ const SectionTitle = ({ children }) => <h3 className="text-section font-bold tex
 export const DisputeHomePage = () => {
   const { onNavigate, askAi, isApp } = useOutletContext();
   const [keyword, setKeyword] = useState('');
+  // 들어올 때 맨 위, [뒤로] 돌아오면 보던 자리(분쟁 화면 공통 규칙).
+  useDisputeScroll();
 
   const search = (q) => onNavigate('disputeSearch', { q });
   const openTopic = (topicKey) => onNavigate('disputeTopic', { topicKey });
