@@ -3,11 +3,11 @@ import { StatusDot } from '../CommunityLayout/StatusDot';
 import { DdayText } from './DdayBadge';
 import { scopeLabel } from './ScopeChip';
 
-// 투표 한 장(웹 투표 목록 · 브리핑 최근 투표): 범위 · D-day / 제목 / 참여 N명 · 내 참여. 카드 전체가 눌린다.
+// 투표 한 장(웹 투표 목록): 범위 · D-day / 제목 / 참여 N명 · 내 참여. 카드 전체가 눌린다.
 // 목록 안이라 색 칩 대신 글자 · 점 + 글자. 상세 화면은 칩 그대로(ScopeChip · DdayBadge). 앱 투표 줄(AppPollRow)도 같은 부품.
 // 참여 인원은 투표의 참여자 수다(머리말에 두지 않는 "커뮤니티 인원 수"와는 다르다).
-// onPanel: 브리핑처럼 회색 카드 안에 놓일 때 — 흰 면(테두리 없음). 아니면 흰 바탕 위 회색 카드(CommunityCard). hover 는 제목 밑줄
-export const PollCard = ({ poll, dongName, onOpen, onPanel = false }) => {
+// 흰 바탕 위 회색 카드(CommunityCard). hover 는 제목 밑줄
+export const PollCard = ({ poll, dongName, onOpen }) => {
   const body = (
     <>
       <span className="flex items-center justify-between gap-3">
@@ -26,15 +26,9 @@ export const PollCard = ({ poll, dongName, onOpen, onPanel = false }) => {
   const pressable = 'group flex h-full w-full flex-col gap-2 p-5 text-left text-ink';
   return (
     <li>
-      {onPanel ? (
-        <button type="button" onClick={() => onOpen(poll.id)} className={`${pressable} rounded-btn bg-surface`}>
-          {body}
-        </button>
-      ) : (
-        <CommunityCard as="button" type="button" onClick={() => onOpen(poll.id)} className={pressable}>
-          {body}
-        </CommunityCard>
-      )}
+      <CommunityCard as="button" type="button" onClick={() => onOpen(poll.id)} className={pressable}>
+        {body}
+      </CommunityCard>
     </li>
   );
 };

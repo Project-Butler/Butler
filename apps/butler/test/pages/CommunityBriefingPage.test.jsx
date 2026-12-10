@@ -153,8 +153,13 @@ describe('브리핑', () => {
       expect.stringContaining('SIDO 기사 3'),
     ]);
     const polls = await section('최근 투표');
-    const cards = await within(polls).findAllByRole('button', { name: /투표 \d/ });
-    expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(['투표 1', '투표 2', '투표 3']);
+    // 최근 게시글과 같은 줄 목록(카드 안 카드 없음): 범위 · 제목 · 참여 N명 · 참여 상태 · D-day
+    const rows = await within(polls).findAllByRole('button', { name: /투표 \d/ });
+    expect(rows.map((row) => within(row).getByText(/^투표 \d$/).textContent)).toEqual(['투표 1', '투표 2', '투표 3']);
+    expect(rows[0].closest('li')).toHaveClass('border-t', 'border-line');
+    expect(rows[0]).not.toHaveClass('bg-surface');
+    expect(within(rows[0]).queryByRole('heading')).toBeNull();
+    expect(rows[1]).toHaveTextContent('잠실동투표 2참여 2명미참여마감');
     // 시세: 예시 배지 대신 출처 줄, 매매 · 내 호실 면적대로 시세 API 를 부른다
     const market = await section('시세');
     expect(await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 기준 2026/11/17')).toBeInTheDocument();
