@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, X } from 'lucide-react';
+import { Skeleton } from '@butler/ui';
 import { BuildingSwitcherRow } from '../../../web/components/CommunityBuildingSwitcher/BuildingSwitcher';
 import { CommunityDialogFrame, useCommunityDialogSheet } from '../../../web/components/CommunityLayout/CommunityDialogFrame';
 import { COMMUNITY_SECTIONS } from '../../../web/components/CommunityLayout/SectionTabs';
@@ -48,18 +49,26 @@ export const BuildingTitle = ({ building, buildings, onSelectBuilding }) => {
 };
 
 // 요약 카드 안 한 줄: 인증 칩 · 지역 · 닉네임 버튼(누르면 닉네임 시트). 좁으면 줄을 바꾼다(자르지 않음). 닉네임 버튼은 누르는 곳 44px
+// 닉네임을 다 받기 전에는 "닉네임 정하기" 대신 버튼 글자만 한 뼈대를 둔다 — 좁은 화면에서 줄이 바뀌는 자리를 미리 잡아, 받은 뒤 줄 수 · 높이가 바뀌지 않게.
+// 뼈대 칸도 버튼과 같은 높이(44px), 받지 못하면 뼈대도 뺀다
 export const HeaderInfoLine = ({ building, reason, nickname }) => (
-  <DotLine className="text-m-label text-ink-3">
-    <span className="inline-flex items-center">
-      <VerificationBadge blockedReason={reason} />
-    </span>
-    <span>{building.regionName}</span>
-    {nickname && (
-      <button type="button" onClick={() => nickname.open()} className="min-h-11 whitespace-nowrap text-left text-m-label font-semibold text-ink-2">
-        {nicknameButtonText(nickname.nickname)}
-      </button>
-    )}
-  </DotLine>
+  <div data-testid="app-header-info-line" className="flex min-h-11 items-center">
+    <DotLine className="text-m-label text-ink-3">
+      <span className="inline-flex items-center">
+        <VerificationBadge blockedReason={reason} />
+      </span>
+      <span>{building.regionName}</span>
+      {nickname?.isKnown ? (
+        <button type="button" onClick={() => nickname.open()} className="min-h-11 whitespace-nowrap text-left text-m-label font-semibold text-ink-2">
+          {nicknameButtonText(nickname.nickname)}
+        </button>
+      ) : nickname && !nickname.isFailed ? (
+        <span className="flex min-h-11 items-center">
+          <Skeleton className="h-4 w-32" />
+        </span>
+      ) : null}
+    </DotLine>
+  </div>
 );
 
 // 흰 요약 카드(탭 첫 화면 맨 위 — 초록 면이 아니다). 단지 이름 ▾ · 정보 한 줄 · 범위 한 줄(scopeText — 목록 화면만, 선 아래).

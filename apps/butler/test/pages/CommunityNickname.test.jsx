@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
+import { HeaderInfoLine } from '../../src/landlord/app/components/CommunityApp/CommunityAppHeader';
 
 // 웹은 정보 조각을 span 으로 나눠 그린다(InfoParts) — 조각이 나뉜 글자를 가장 안쪽 요소의 전체 글자로 찾는다
 const partsText = (text) => (_, el) => el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
@@ -221,5 +222,73 @@ describe('닉네임', () => {
     expect(within(info).getByText('(잠실서강아파트 201동 임대인)')).toBeInTheDocument();
     const comments = screen.getByRole('region', { name: /댓글/ });
     expect(within(comments).getByText('잠실한빛아파트 101동 임대인')).toBeInTheDocument();
+  });
+});
+
+// 머리 닉네임 자리 — 다 불러온 뒤 정말 없을 때만 "닉네임 정하기". 불러오는 중 · 실패는 자리만 두고 비운다
+describe('머리 닉네임 — 불러오는 중에는 "닉네임 정하기"를 띄우지 않는다', () => {
+  const deferred = () => {
+    let resolve;
+    const promise = new Promise((done) => {
+      resolve = done;
+    });
+    return { promise, resolve };
+  };
+
+  it('웹: 불러오는 중 → 빈 자리(버튼 높이), 불러온 뒤 닉네임 있음 → 닉네임', async () => {
+    const pending = deferred();
+    api.getCommunityProfile.mockReturnValue(pending.promise);
+    renderAt('/community/board');
+    const placeholder = await screen.findByTestId('nickname-placeholder', {}, FIRST_RENDER);
+    expect(placeholder).toHaveClass('min-h-9');
+    expect(placeholder).toHaveAttribute('aria-hidden', 'true');
+    await waitFor(() => expect(api.getCommunityProfile).toHaveBeenCalled());
+    expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /닉네임/ })).not.toBeInTheDocument();
+
+    pending.resolve(WITH_NICKNAME);
+    expect(await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' })).toHaveTextContent('삼전동 부자');
+    expect(screen.queryByTestId('nickname-placeholder')).not.toBeInTheDocument();
+    expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+  });
+
+  it('웹: 불러온 뒤 닉네임 없음 → "닉네임 정하기"', async () => {
+    renderAt('/community/board');
+    expect(await screen.findByRole('button', { name: '닉네임 정하기' }, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.queryByTestId('nickname-placeholder')).not.toBeInTheDocument();
+  });
+
+  it('웹: 불러오지 못하면 "닉네임 정하기"로 잘못 보이지 않고 빈 자리 그대로', async () => {
+    api.getCommunityProfile.mockRejectedValue(apiError(500, 'INTERNAL_ERROR', '잠시 후 다시 시도해 주세요'));
+    renderAt('/community/board');
+    await screen.findByText(POST.title, {}, FIRST_RENDER);
+    await waitFor(() => expect(api.getCommunityProfile).toHaveBeenCalled());
+    // 실패가 반영될 때까지 기다린 뒤에도 빈 자리
+    await new Promise((done) => setTimeout(done, 50));
+    expect(screen.getByTestId('nickname-placeholder')).toBeInTheDocument();
+    expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+  });
+
+  it('앱 머리 정보 줄: 받는 중에는 버튼 대신 뼈대(줄 높이는 버튼 높이), 받은 뒤 있음 · 없음, 받지 못하면 둘 다 없음', () => {
+    const building = { regionName: '서울특별시 송파구 잠실동' };
+    const nickname = (value) => ({ nickname: null, isKnown: false, isFailed: false, open: vi.fn(), ...value });
+    const line = () => screen.getByTestId('app-header-info-line');
+    const { rerender } = render(<HeaderInfoLine building={building} reason={null} nickname={nickname()} />);
+    expect(line()).toHaveClass('min-h-11');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+    expect(line().querySelector('.animate-pulse')).toHaveClass('w-32');
+
+    rerender(<HeaderInfoLine building={building} reason={null} nickname={nickname({ isFailed: true })} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText('닉네임 정하기')).not.toBeInTheDocument();
+    expect(line().querySelector('.animate-pulse')).toBeNull();
+
+    rerender(<HeaderInfoLine building={building} reason={null} nickname={nickname({ isKnown: true, nickname: '삼전동 부자' })} />);
+    expect(screen.getByRole('button')).toHaveTextContent('닉네임 · 삼전동 부자');
+    expect(line().querySelector('.animate-pulse')).toBeNull();
+
+    rerender(<HeaderInfoLine building={building} reason={null} nickname={nickname({ isKnown: true })} />);
+    expect(screen.getByRole('button')).toHaveTextContent('닉네임 정하기');
   });
 });
