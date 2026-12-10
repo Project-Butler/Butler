@@ -1,7 +1,8 @@
 import { InfoParts } from '../CommunityLayout/InfoParts';
 // 마감된 투표의 결과(표 수 기준): 위에 "참여 n명 · 총 m표", 선택지마다 "m표 · P%" + 막대.
 // 가장 많은 표는 진한 초록. 내가 고른 선택지에 "내 선택 · N표".
-export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null, myWeight = 0 }) => {
+// onPanel: 회색 패널(웹 상세 패널) 위 — 막대 바탕을 흰 면으로(회색 위 회색은 보이지 않는다)
+export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null, myWeight = 0, onPanel = false }) => {
   const top = Math.max(...options.map((option) => option.weightTotal));
   const num = (value) => <span className="font-num font-medium tabular-nums">{value}</span>;
   return (
@@ -28,7 +29,7 @@ export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null
                   <InfoParts parts={[`${option.weightTotal}표`, `${option.percent}%`]} />
                 </span>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+              <div className={`h-2 overflow-hidden rounded-full ${onPanel ? 'bg-surface' : 'bg-surface-2'}`}>
                 <i
                   className={`block h-full rounded-full ${isTop ? 'bg-accent-strong' : 'bg-accent'}`}
                   style={{ width: `${option.percent}%` }}

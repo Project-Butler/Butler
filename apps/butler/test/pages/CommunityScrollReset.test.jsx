@@ -141,7 +141,7 @@ describe('커뮤니티 스크롤 초기화', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it('탭 · 분류 칩 · 상세 · 글쓰기로 갈 때마다 맨 위로', async () => {
+  it('탭 · 분류 칩으로 갈 때마다 맨 위로', async () => {
     await openBoard();
     await userEvent.click(screen.getByRole('button', { name: '자유' }));
     expect(scrollTo).toHaveBeenCalledTimes(1);
@@ -150,9 +150,30 @@ describe('커뮤니티 스크롤 초기화', () => {
     expect(scrollTo).toHaveBeenCalledTimes(2);
 
     await userEvent.click(within(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).getByRole('button', { name: '게시판' }));
-    await userEvent.click(await screen.findByRole('button', { name: POST.title }));
-    await screen.findByRole('complementary', { name: '글 정보' });
-    expect(scrollTo).toHaveBeenCalledTimes(4);
+    await screen.findByRole('button', { name: POST.title });
+    expect(scrollTo).toHaveBeenCalledTimes(3);
+  });
+
+  it('웹 같은 목록 묶음 안(줄 고르기 · 글 주소 · 글쓰기)은 올리지 않는다', async () => {
+    await openBoard();
+    // 줄 고르기는 주소가 바뀌지 않는다
+    await userEvent.click(screen.getByRole('button', { name: POST.title }));
+    await screen.findByRole('heading', { name: POST.title });
+    // 목록 → 글 주소 → 글쓰기(같은 게시판 묶음)
+    act(() => navigate('/landlord/community/posts/post-1'));
+    await userEvent.click(screen.getByRole('button', { name: '글쓰기' }));
+    await screen.findByRole('complementary', { name: '등록 전 확인' });
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('다른 탭에서 글 주소로 들어오면 맨 위로', async () => {
+    await openBoard();
+    await userEvent.click(within(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).getByRole('button', { name: '투표' }));
+    scrollTo.mockClear();
+
+    act(() => navigate('/landlord/community/posts/post-1'));
+    await screen.findByRole('heading', { name: POST.title });
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
   it('건물을 바꾸면 맨 위로', async () => {
@@ -162,10 +183,10 @@ describe('커뮤니티 스크롤 초기화', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it('커뮤니티 안에서 상세 → 뒤로 가기는 올리지 않는다(목록 위치 그대로)', async () => {
+  it('커뮤니티 안에서 다른 탭 → 뒤로 가기는 올리지 않는다(목록 위치 그대로)', async () => {
     await openBoard();
-    await userEvent.click(screen.getByRole('button', { name: POST.title }));
-    await screen.findByRole('complementary', { name: '글 정보' });
+    await userEvent.click(within(screen.getByRole('navigation', { name: '커뮤니티 메뉴' })).getByRole('button', { name: '투표' }));
+    await screen.findByText('진행 중인 투표가 없습니다.');
     scrollTo.mockClear();
 
     act(() => navigate(-1));

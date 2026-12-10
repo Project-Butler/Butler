@@ -33,7 +33,8 @@ export const CommunityFrame = ({ frame, section, blockedReason = null, onBack, c
   const { building, buildings, onSelectBuilding, preview, verify } = frame;
   const reason = blockedReason ?? preview?.reason ?? null;
 
-  // 건물을 바꾸면 같은 탭에 머문다. 하위 화면(다른 법정동의 글·투표)이었으면 그 탭 목록으로 간다.
+  // 건물을 바꾸면 같은 탭에 머문다. 하위 화면(글쓰기 · 글 수정 · 투표 만들기)이었으면 그 탭 목록으로 간다.
+  // 글 · 투표 상세(웹 오른쪽 패널)는 목록 화면이 닫는다(CommunityPage BoardRoute · PollsRoute).
   const selectBuilding = (complexId) => {
     onSelectBuilding(complexId);
     if (onBack) navigate(`${COMMUNITY_PATH}/${section}`);

@@ -207,17 +207,19 @@ describe('투표 목록', () => {
   });
 });
 
-describe('글 상세 두 칸', () => {
-  it('왼쪽 제목 · 본문 · 댓글, 오른쪽 회색 카드에 분류 · 작성자 · 작성일(슬래시) · 신고', async () => {
+describe('글 주소 — 왼쪽 게시판 표 · 오른쪽 글 상세 패널', () => {
+  it('패널(회색 면 · sticky)에 제목 · 분류 · 작성자 · 작성일(슬래시) · 본문 · 신고, 왼쪽은 표 그대로 · "목록으로" 없음', async () => {
     renderAt('/community/posts/post-1');
-    const info = await screen.findByRole('complementary', { name: '글 정보' }, FIRST_RENDER);
-    expect(info).toHaveClass('bg-surface-2');
-    expect(within(info).getByText('자유')).toBeInTheDocument();
-    expect(within(info).getByText('송파 집주인')).toBeInTheDocument();
-    expect(within(info).getByText('2026/11/04 10:00')).toBeInTheDocument();
-    expect(within(info).getByRole('button', { name: '신고' })).toBeInTheDocument();
-    expect(info.parentElement).toHaveClass('lg:grid-cols-home');
-    expect(screen.getByRole('heading', { name: POST.title }).closest('[role="complementary"]')).toBeNull();
+    const panel = await screen.findByRole('complementary', { name: '글 상세' }, FIRST_RENDER);
+    expect(panel).toHaveClass('bg-surface-2', 'rounded-card', 'sticky', 'top-6');
+    expect(panel.parentElement).toHaveClass('grid', 'lg:grid-cols-home', 'items-start');
+    expect(await within(panel).findByRole('heading', { name: POST.title })).toBeInTheDocument();
+    expect(within(panel).getByText('자유')).toBeInTheDocument();
+    expect(within(panel).getByText('송파 집주인')).toBeInTheDocument();
+    expect(within(panel).getByText('2026/11/04 10:00')).toBeInTheDocument();
+    expect(within(panel).getByRole('button', { name: '신고' }).parentElement).toHaveClass('border-t', 'border-line', 'pt-3');
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '목록으로' })).not.toBeInTheDocument();
   });
 });
 

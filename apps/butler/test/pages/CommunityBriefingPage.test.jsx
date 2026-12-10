@@ -191,12 +191,13 @@ describe('브리핑', () => {
     }
   });
 
-  it('게시글 줄을 누르면 글 상세로(인증 전이면 상세가 잠금 화면)', async () => {
+  it('게시글 줄을 누르면 글 주소로 — 게시판 목록 + 그 글이 열린 패널(인증 전이면 패널이 잠금 안내)', async () => {
     api.getCommunityPost.mockResolvedValue({ ...post(1), legalDongCode: REGION.legalDongCode, canWrite: false, writeBlockedReason: 'UNVERIFIED', locked: true });
     renderAt('/community/briefing');
     await userEvent.click(await within(await section('최근 게시글')).findByRole('button', { name: /게시글 1/ }));
     expect(screen.getByTestId('location')).toHaveTextContent('/landlord/community/posts/post-1');
     expect(await screen.findByText('인증한 임대인만 볼 수 있어요')).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: '글 상세' })).toHaveTextContent('인증한 임대인만 볼 수 있어요');
   });
 
   it('섹션 하나가 실패해도 나머지는 보인다', async () => {
