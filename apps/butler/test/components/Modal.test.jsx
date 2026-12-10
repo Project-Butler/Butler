@@ -37,4 +37,99 @@ describe('Modal (가운데 팝업)', () => {
     await userEvent.click(screen.getByRole('dialog').parentElement);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it.each(['default', 'form'])('%s 모양도 화면 틀(space-y) 안이 아니라 body 에 바로 그려 덮개에 위 여백이 붙지 않는다', (variant) => {
+    const { container } = render(
+      <div className="space-y-5">
+        <p>목록</p>
+        <Modal title="부동산 등록" variant={variant} onClose={vi.fn()}>
+          <p>본문</p>
+        </Modal>
+      </div>,
+    );
+    const overlay = screen.getByRole('dialog').parentElement;
+    expect(overlay.parentElement).toBe(document.body);
+    expect(container.contains(overlay)).toBe(false);
+  });
+
+  it('열려 있는 동안 뒤 화면 스크롤을 잠그고, 겹친 팝업을 모두 닫으면 원래대로 돌린다', () => {
+    const root = document.documentElement;
+    const { rerender, unmount } = render(
+      <Modal title="첫 팝업" onClose={vi.fn()}>
+        <p>본문</p>
+      </Modal>,
+    );
+    expect(root.style.overflow).toBe('hidden');
+    rerender(
+      <>
+        <Modal title="첫 팝업" onClose={vi.fn()}>
+          <p>본문</p>
+        </Modal>
+        <Modal title="둘째 팝업" onClose={vi.fn()}>
+          <p>본문</p>
+        </Modal>
+      </>,
+    );
+    rerender(
+      <Modal title="첫 팝업" onClose={vi.fn()}>
+        <p>본문</p>
+      </Modal>,
+    );
+    expect(root.style.overflow).toBe('hidden');
+    unmount();
+    expect(root.style.overflow).toBe('');
+  });
+
+  it('겹친 팝업에서 Esc 는 맨 위 팝업만 닫는다', async () => {
+    const closeBottom = vi.fn();
+    const closeTop = vi.fn();
+    render(
+      <>
+        <Modal title="아래 팝업" onClose={closeBottom}>
+          <p>아래</p>
+        </Modal>
+        <Modal title="위 팝업" variant="form" onClose={closeTop}>
+          <p>위</p>
+        </Modal>
+      </>,
+    );
+    await userEvent.keyboard('{Escape}');
+    expect(closeTop).toHaveBeenCalledTimes(1);
+    expect(closeBottom).not.toHaveBeenCalled();
+  });
+
+  it('패널 안에서 누르고 바깥(덮개)에서 떼면 닫히지 않는다', async () => {
+    const onClose = renderModal();
+    const overlay = screen.getByRole('dialog').parentElement;
+    await userEvent.pointer([{ keys: '[MouseLeft>]', target: screen.getByText('본문') }, { keys: '[/MouseLeft]', target: overlay }]);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('Tab 은 패널 안에서만 돌고, 닫으면 열기 전 포커스로 돌아간다', async () => {
+    const Harness = ({ open }) => (
+      <>
+        <button type="button">여는 버튼</button>
+        {open && (
+          <Modal title="권리자 인증" onClose={vi.fn()} footer={<button type="button">인증 시작</button>}>
+            <p>본문</p>
+          </Modal>
+        )}
+      </>
+    );
+    const { rerender } = render(<Harness open={false} />);
+    screen.getByRole('button', { name: '여는 버튼' }).focus();
+    rerender(<Harness open />);
+    const close = screen.getByRole('button', { name: '닫기' });
+    const start = screen.getByRole('button', { name: '인증 시작' });
+    await userEvent.tab();
+    expect(close).toHaveFocus();
+    await userEvent.tab();
+    expect(start).toHaveFocus();
+    await userEvent.tab();
+    expect(close).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(start).toHaveFocus();
+    rerender(<Harness open={false} />);
+    expect(screen.getByRole('button', { name: '여는 버튼' })).toHaveFocus();
+  });
 });
