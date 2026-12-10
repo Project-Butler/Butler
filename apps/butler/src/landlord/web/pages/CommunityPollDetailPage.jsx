@@ -175,17 +175,20 @@ export const CommunityPollDetailPage = ({ pollId, frame, onBack }) => {
               <div className="border-t border-line pt-3">
                 <PollDisclaimer />
               </div>
+              {/* 처리 버튼은 패널 안 아래(글 상세 "수정 · 삭제"와 같은 줄). 참여자가 생기면 지울 수 없다 */}
+              {data.isMine && data.voteCount === 0 && (
+                <div className="flex gap-4 border-t border-line pt-3">
+                  <button
+                    type="button"
+                    onClick={deletePoll}
+                    disabled={removePoll.isPending}
+                    className="inline-flex h-8 items-center text-label font-semibold text-ink-3 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    삭제
+                  </button>
+                </div>
+              )}
             </CommunityCard>
-            {data.isMine && data.voteCount === 0 && (
-              <button
-                type="button"
-                onClick={deletePoll}
-                disabled={removePoll.isPending}
-                className="inline-flex h-8 items-center text-label font-semibold text-ink-3 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                삭제
-              </button>
-            )}
             {removePoll.isError && <NoticeBox>{getErrorMessage(removePoll.error)}</NoticeBox>}
           </div>
         </div>

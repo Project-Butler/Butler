@@ -187,6 +187,55 @@ describe('글 상세 두 칸', () => {
   });
 });
 
+describe('투표 상세 오른쪽 패널', () => {
+  const POLL = {
+    id: 'poll-1',
+    scope: 'REGION',
+    complexId: null,
+    complexName: null,
+    region: REGION,
+    title: '분리수거장 위치 변경 의견',
+    description: null,
+    authorNickname: '삼전동 부자',
+    authorLabel: '잠실한빛아파트 103동 임대인',
+    isMine: true,
+    closesAt: '2099-01-01T14:59:00.000Z',
+    isClosed: false,
+    voteCount: 0,
+    hasVoted: false,
+    myOptionId: null,
+    isEligible: true,
+    canVote: true,
+    myUnitCount: 1,
+    myWeight: 1,
+    canWrite: true,
+    writeBlockedReason: null,
+    locked: false,
+    options: [
+      { id: 'opt-1', label: '가', position: 1 },
+      { id: 'opt-2', label: '나', position: 2 },
+    ],
+    createdAt: '2026-11-04T01:00:00.000Z',
+  };
+
+  it('내 투표 · 참여 0이면 [삭제]는 패널 안 아래(구분선 아래 줄)', async () => {
+    api.getCommunityPoll.mockResolvedValue(POLL);
+    renderAt('/community/polls/poll-1');
+    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+    const panel = remove.closest('.bg-surface-2');
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveTextContent('임대인만 참여할 수 있는 투표입니다.');
+    expect(remove.parentElement).toHaveClass('border-t', 'border-line');
+  });
+
+  it('참여자가 있으면 [삭제]가 없다', async () => {
+    api.getCommunityPoll.mockResolvedValue({ ...POLL, voteCount: 1 });
+    renderAt('/community/polls/poll-1');
+    await screen.findByText('임대인만 참여할 수 있는 투표입니다.', { exact: false }, FIRST_RENDER);
+    expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+  });
+});
+
 describe('글쓰기 · 투표 만들기 두 칸', () => {
   it('글쓰기: 왼쪽 폼, 오른쪽 "등록 전 확인" 카드', async () => {
     renderAt('/community/posts/new');
