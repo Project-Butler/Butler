@@ -818,7 +818,24 @@ describe('앱 커뮤니티: 시세를 일부만 모았을 때 모은 달의 데�
     expect(within(card).queryByText(/직전 3개월/)).not.toBeInTheDocument();
     const items = within(screen.getByRole('list', { name: '최근 거래' })).getAllByRole('listitem');
     expect(items).toHaveLength(1);
-    expect(items[0]).toHaveTextContent('2026-05-20');
+    expect(items[0]).toHaveTextContent('2026/05/20');
+  });
+
+  it('날짜는 슬래시 — 시세 카드 기준 달 "2026/10", 시세 최근 거래 "2026/11/05 · 전용 …", 브리핑 최근 거래 "11/05 · …"', async () => {
+    api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5)));
+    renderAt('/landlord/community/market');
+    const card = await screen.findByRole('region', { name: '매매 시세' }, FIRST_RENDER);
+    expect(within(card).getByText('2026/10')).toBeInTheDocument();
+    expect(within(card).queryByText('2026-10')).not.toBeInTheDocument();
+    const marketItems = within(screen.getByRole('list', { name: '최근 거래' })).getAllByRole('listitem');
+    expect(marketItems[0]).toHaveTextContent('2026/11/05 · 전용 84㎡ · 9층');
+    cleanup();
+
+    renderAt('/landlord/community/briefing');
+    const deals = await screen.findByRole('region', { name: '최근 거래' }, FIRST_RENDER);
+    const briefingItems = await within(deals).findAllByRole('listitem');
+    expect(briefingItems[0]).toHaveTextContent('11/05 · 84㎡ · 9층');
+    expect(briefingItems[0]).not.toHaveTextContent('11-05');
   });
 
   it('브리핑 · 오래된 5개월 빠짐: 시세 카드는 평균 · 증감 · "N개월 기준", 최근 거래 카드는 거래 + "N개월 기준"', async () => {

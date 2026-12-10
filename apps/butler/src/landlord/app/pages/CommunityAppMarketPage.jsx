@@ -1,3 +1,4 @@
+import { slashDate } from '../../../shared/displayDate';
 import { BriefingLoading } from '../../web/components/CommunityBriefing/BriefingNote';
 import { AppCollectingDescription } from '../components/CommunityApp/AppCollectingDescription';
 import { AreaMixNote } from '../../web/components/CommunityMarket/AreaMixNote';
@@ -42,7 +43,7 @@ const SummaryCard = ({ building, prices, jeonse, dealType, band, footer }) => {
     <section aria-label={`${getDealTypeLabel(dealType)} 시세`} className="space-y-1 rounded-panel bg-surface px-4 py-3">
       <div className="flex items-center justify-between gap-3">
         <span className="text-m-label font-semibold text-ink-2">{getDealTypeLabel(dealType)} 시세</span>
-        <span className="font-num text-num-sub font-medium tabular-nums text-ink-3">{summary.endMonth}</span>
+        <span className="font-num text-num-sub font-medium tabular-nums text-ink-3">{slashDate(summary.endMonth)}</span>
       </div>
       {/* 핵심 숫자는 28 accent */}
       {summary.headline && <p className="font-num text-num-kpi font-bold tabular-nums text-accent">{summary.headline}</p>}
