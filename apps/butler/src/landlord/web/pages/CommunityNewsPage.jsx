@@ -128,7 +128,7 @@ const NationwideNewsCard = ({ building }) => {
 export const CommunityNewsPage = ({ frame, building }) => {
   const { sigungu } = splitRegionName(building.regionName);
   return (
-    <CommunityFrame frame={frame} section="news" scopeText={`${building.name} · ${sigungu} · 전국`}>
+    <CommunityFrame frame={frame} section="news">
       <div className="grid items-start gap-7 lg:grid-cols-2">
         <LocalNewsCard building={building} sigunguName={sigungu} />
         <NationwideNewsCard building={building} />

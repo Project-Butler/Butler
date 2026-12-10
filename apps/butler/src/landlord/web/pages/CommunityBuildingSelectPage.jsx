@@ -12,7 +12,7 @@ import { EmptyState } from '../components/CommunityLayout/EmptyState';
 export const CommunityBuildingSelectPage = ({ buildings, currentComplexId, onSelect, onRegister }) => {
   if (buildings.length === 0) {
     return (
-      <div className="w-full max-w-6xl space-y-6 pb-10">
+      <div className="w-full space-y-6 pb-10">
         <EmptyState title="아직 등록한 호실이 없습니다" description="호실을 등록하면 그 동네 임대인 커뮤니티를 볼 수 있어요">
           <Button onClick={onRegister} disabled={!onRegister}>
             호실 등록하기
@@ -24,7 +24,7 @@ export const CommunityBuildingSelectPage = ({ buildings, currentComplexId, onSel
 
   const unitTotal = buildings.reduce((sum, building) => sum + building.unitCount, 0);
   return (
-    <div className="w-full max-w-6xl space-y-6 pb-10">
+    <div className="w-full space-y-6 pb-10">
       <PageHeader title="건물 선택" />
       <nav aria-label="보유 건물" className="grid gap-4 lg:grid-cols-2">
         {buildings.map((building) => (

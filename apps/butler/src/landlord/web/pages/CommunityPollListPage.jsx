@@ -67,7 +67,7 @@ export const CommunityPollListPage = ({ frame, building }) => {
   });
 
   return (
-    <CommunityFrame frame={frame} section="polls" scopeText={`${dongName} 임대인`} blockedReason={blockedReason}>
+    <CommunityFrame frame={frame} section="polls" blockedReason={blockedReason}>
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <FilterChips label="투표 범위" options={scopeOptions} value={scope} onChange={(value) => setFilter({ scope: value })} />

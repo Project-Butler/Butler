@@ -257,7 +257,7 @@ export const CommunityMarketPage = ({ frame, building }) => {
   const [dealType, setDealType] = useMarketDealType();
 
   return (
-    <CommunityFrame frame={frame} section="market" scopeText={`${building.name} 기준`}>
+    <CommunityFrame frame={frame} section="market">
       <MarketBody key={building.complexId} building={building} dealType={dealType} onDealTypeChange={setDealType} />
     </CommunityFrame>
   );

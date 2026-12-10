@@ -112,7 +112,7 @@ const PostEditRoute = ({ building, frame }) => {
   const goBack = useGoBack(`${COMMUNITY_PATH}/posts/${postId}`);
   if (!post.data) {
     return (
-      <CommunityFrame frame={frame} section="board" onBack={goBack} narrow>
+      <CommunityFrame frame={frame} section="board" onBack={goBack}>
         {post.isError ? <NoticeBox>{getErrorMessage(post.error)}</NoticeBox> : <LoadingStatus />}
       </CommunityFrame>
     );
@@ -146,7 +146,7 @@ const CommunityRoutes = ({ onNavigate, pages }) => {
 
   if (isPending || isError) {
     return (
-      <div className="w-full max-w-6xl space-y-6 pb-10">
+      <div className="w-full space-y-6 pb-10">
         {isPending ? <LoadingStatus /> : <NoticeBox>{getErrorMessage(error)}</NoticeBox>}
       </div>
     );

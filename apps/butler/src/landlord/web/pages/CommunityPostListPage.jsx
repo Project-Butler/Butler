@@ -5,8 +5,7 @@ import { Button } from '@butler/ui';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
 import { useGetCommunityPostList } from '../hooks/useGetCommunityPostList';
 import { getErrorMessage } from '../utils/getErrorMessage';
-import { getBlockedMessage, POST_CATEGORIES } from '../utils/communityBoardLabels';
-import { CategoryChip } from '../components/CommunityBoard/CategoryChip';
+import { getBlockedMessage, getCategoryLabel, POST_CATEGORIES } from '../utils/communityBoardLabels';
 import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { MineToggle } from '../components/CommunityBoard/MineToggle';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
@@ -38,6 +37,7 @@ export const usePostListState = ({ frame, building }) => {
   const blockedReason = firstMeta?.writeBlockedReason ?? null;
   const posts = list.data?.pages.flatMap((page) => page.data) ?? [];
   const dongName = firstMeta?.region.dongName ?? splitRegionName(building.regionName).dong;
+  const total = firstMeta?.total;
 
   // 기본값(전체 · 내 글 꺼짐)은 주소에 쓰지 않는다.
   const setFilter = (next) => {
@@ -53,19 +53,20 @@ export const usePostListState = ({ frame, building }) => {
     frame.nickname.ensure(() =>
       navigate(category === CATEGORY_ALL ? `${COMMUNITY_PATH}/posts/new` : `${COMMUNITY_PATH}/posts/new?category=${category}`),
     );
-  return { category, mine, setFilter, list, posts, canWrite, blockedReason, dongName, openPost, openWrite };
+  return { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName, openPost, openWrite };
 };
 
 // 게시판 목록 화면.
 // 법정동 단위 — 다른 단지 글이 섞여 보이는 것이 의도다. 분류·내 글 필터는 주소의 쿼리(?category=&mine=true)에 두어
 // 새로고침·뒤로가기에도 남는다. 목록은 "더 보기"로 이어 붙인다.
-// 배치(W-목록 표 규칙, design.md §8-4): 분류 칩(공용 FilterChip, 넘치면 가로 스크롤) · 내 글 · [글쓰기] → 카드 없이 흰 바탕 위 표
-// (머리 행 surface-2, 줄 사이 line, hover surface-2, 칸 여백 12 / 16).
+// 배치(W-목록, 다른 웹 목록과 같게 — #427): 첫 줄 분류 칩(공용 FilterChip, 넘치면 가로 스크롤) · 내 글 · 오른쪽 끝 [글쓰기]
+// → 카드 없이 흰 바탕 위 표. 표 머리는 회색 띠 대신 유지보수 요청 목록과 같은 머리 줄: 왼쪽 "{법정동} 게시글 n건", 오른쪽은 칸 이름.
+// 분류는 줄 안이라 칩 대신 글자(design.md §8 — 줄 안 칩 금지). 줄 사이 line, hover surface-2.
 export const CommunityPostListPage = ({ frame, building }) => {
-  const { category, mine, setFilter, list, posts, canWrite, blockedReason, dongName, openPost, openWrite } = usePostListState({ frame, building });
+  const { category, mine, setFilter, list, posts, total, canWrite, blockedReason, dongName, openPost, openWrite } = usePostListState({ frame, building });
 
   return (
-    <CommunityFrame frame={frame} section="board" scopeText={`${dongName} 임대인`} blockedReason={blockedReason}>
+    <CommunityFrame frame={frame} section="board" blockedReason={blockedReason}>
       <div className="flex flex-wrap items-center gap-3">
         <FilterChips label="게시판 분류" options={CATEGORY_FILTERS} value={category} onChange={(value) => setFilter({ category: value })} />
         <MineToggle checked={mine} onChange={(value) => setFilter({ mine: value })} />
@@ -89,11 +90,16 @@ export const CommunityPostListPage = ({ frame, building }) => {
           <div>
             <table className="w-full text-body">
               <thead>
-                <tr className="border-b border-line bg-surface-2 text-left text-chip text-ink-3">
-                  <th className="w-28 px-4 py-2.5 font-medium">분류</th>
-                  <th className="px-4 py-2.5 font-medium">제목</th>
-                  <th className="w-1/3 px-4 py-2.5 font-medium">작성자</th>
-                  <th className="w-24 px-4 py-2.5 font-medium">작성일</th>
+                {/* 머리 줄(유지보수 요청 목록 #426 과 같은 모양): 왼쪽 범위 · 건수, 오른쪽은 줄과 같은 칸에 칸 이름 */}
+                <tr className="border-b border-line text-left">
+                  <th colSpan={2} className="px-4 pb-2 pt-0 font-normal">
+                    <span className="flex items-baseline gap-2">
+                      <span className="text-section font-bold text-ink">{dongName} 게시글</span>
+                      {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
+                    </span>
+                  </th>
+                  <th className="w-72 px-4 pb-2 pt-0 align-bottom text-label font-normal text-ink-3">작성자</th>
+                  <th className="w-24 px-4 pb-2 pt-0 align-bottom text-label font-normal text-ink-3">작성일</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,9 +109,7 @@ export const CommunityPostListPage = ({ frame, building }) => {
                     onClick={() => openPost(post.id)}
                     className="cursor-pointer border-b border-line hover:bg-surface-2"
                   >
-                    <td className="px-4 py-3">
-                      <CategoryChip category={post.category} />
-                    </td>
+                    <td className="w-24 whitespace-nowrap px-4 py-3 text-label font-semibold text-ink-2">{getCategoryLabel(post.category)}</td>
                     <td className="px-4 py-3">
                       {/* 키보드로도 열 수 있게 제목은 버튼. 행 클릭과 겹치지 않게 전파를 막는다 */}
                       <button

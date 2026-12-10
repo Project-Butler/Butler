@@ -103,7 +103,7 @@ beforeEach(() => {
 });
 
 describe('닉네임', () => {
-  it('머리: 없으면 "닉네임 정하기" → 대화상자(설명 · 미리보기 · 규칙) → 저장하면 "닉네임 · …"', async () => {
+  it('머리: 없으면 "닉네임 정하기" → 대화상자(설명 · 미리보기 · 규칙) → 저장하면 머리에 그 닉네임', async () => {
     api.putCommunityProfile.mockResolvedValue(WITH_NICKNAME);
     renderAt('/community/board');
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 정하기' }, FIRST_RENDER));
@@ -120,7 +120,7 @@ describe('닉네임', () => {
     await userEvent.click(within(dialog()).getByRole('button', { name: '저장' }));
     expect(api.putCommunityProfile.mock.calls[0][0]).toEqual({ nickname: '삼전동 부자', complexId: 'complex-1' });
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-    expect(await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' })).toBeInTheDocument();
   });
 
   it('오류는 칸 아래 한 줄(이미 쓰는 닉네임 409) — 고쳐 쓰면 사라진다', async () => {
@@ -140,7 +140,7 @@ describe('닉네임', () => {
   it('바꾼 지 30일이 안 됐으면 다음 바꿀 수 있는 날을 보여 주고 저장을 막는다', async () => {
     api.getCommunityProfile.mockResolvedValue({ ...WITH_NICKNAME, nextChangeAt: '2026-12-05T03:00:00.000Z' });
     renderAt('/community/board');
-    await userEvent.click(await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' }, FIRST_RENDER));
+    await userEvent.click(await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' }, FIRST_RENDER));
     expect(within(dialog()).getByText('2026-12-05부터 바꿀 수 있어요')).toBeInTheDocument();
     const input = within(dialog()).getByLabelText('닉네임');
     expect(input).toHaveValue('삼전동 부자');
@@ -183,7 +183,7 @@ describe('닉네임', () => {
     expect(comment).toHaveValue('저도 궁금해요');
     expect(api.postCommunityComment).not.toHaveBeenCalled();
 
-    await screen.findByRole('button', { name: '닉네임 · 삼전동 부자' });
+    await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' });
     await userEvent.click(screen.getByRole('button', { name: '등록' }));
     await waitFor(() => expect(api.postCommunityComment).toHaveBeenCalledTimes(1));
     expect(api.postCommunityComment.mock.calls[0][0]).toEqual({ postId: 'post-1', complexId: 'complex-1', body: '저도 궁금해요' });
