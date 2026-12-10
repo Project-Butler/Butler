@@ -110,8 +110,8 @@ describe('우리 단지 뉴스', () => {
     expect(within(card).queryByText('우리 단지')).not.toBeInTheDocument();
   });
 
-  // 뉴스 탭: "우리 단지" 카드 없이 "우리 지역" · "전국 정책" 두 카드. 단지 기사는 "우리 지역" 맨 위에 최대 3건
-  const localCard = () => screen.getByRole('heading', { name: '우리 지역' }).closest('div.overflow-hidden');
+  // 뉴스 탭: "우리 단지" 칸 없이 왼쪽 "우리 지역" 목록 · 오른쪽 "전국 정책" 패널. 단지 기사는 "우리 지역" 맨 위에 최대 3건
+  const localCard = () => screen.getByRole('region', { name: '우리 지역' });
   const expectNoComplexCard = () => {
     expect(screen.queryByRole('heading', { name: '우리 단지' })).not.toBeInTheDocument();
     expect(screen.queryByText('단지 이름이 제목에 들어간 기사')).not.toBeInTheDocument();
@@ -216,6 +216,9 @@ describe('우리 단지 뉴스', () => {
     ]);
     expect(await screen.findByRole('heading', { name: '서울 전체' })).toBeInTheDocument();
     const sidoList = screen.getByRole('list', { name: '서울 전체 기사' });
+    // 묶음은 왼쪽 "우리 지역" 목록 안 아래쪽(카드 없음), 머리는 하우스 로그 달 머리와 같은 글자 머리
+    expect(localCard()).toContainElement(sidoList);
+    expect(screen.getByRole('heading', { name: '서울 전체' })).toHaveClass('pb-1.5', 'pt-4', 'text-ink-2');
     expect(within(sidoList).getAllByRole('link').map((link) => link.textContent)).toEqual([
       expect.stringMatching(/^서울2 기사/),
       expect.stringMatching(/^서울3 기사/),

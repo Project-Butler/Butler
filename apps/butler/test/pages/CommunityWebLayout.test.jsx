@@ -203,6 +203,41 @@ describe('글 상세 두 칸', () => {
   });
 });
 
+describe('뉴스 — 왼쪽 목록 · 오른쪽 패널', () => {
+  const article = (key, scope) => ({
+    id: key,
+    scope,
+    title: `${key} 기사`,
+    url: `https://news.example/${key}`,
+    publisher: '한빛일보',
+    publishedAt: '2026-11-04T01:00:00.000Z',
+  });
+  const newsPage = (items, meta = {}) =>
+    listPage(items, { region: { ...REGION, sigunguName: '송파구', sidoLabel: '서울' }, sidoFallback: false, ...meta });
+
+  it('왼쪽은 카드 없는 "우리 지역 송파구 n건 │ 출처 · 날짜" 목록, 오른쪽은 회색 패널 "전국 정책", 더 보기는 위 선 + 44px', async () => {
+    api.getCommunityNewsList.mockImplementation(async ({ scope }) =>
+      scope === 'SIGUNGU' ? newsPage([article('구1', 'SIGUNGU')], { total: 24, hasNext: true }) : newsPage([article('정책1', 'NATIONWIDE')], { total: 1 }),
+    );
+    renderAt('/community/news');
+    const local = await screen.findByRole('region', { name: '우리 지역' }, FIRST_RENDER);
+    await within(local).findByText('구1 기사');
+    expect(local.closest('.bg-surface-2')).toBeNull();
+    expect(local.parentElement).toHaveClass('lg:grid-cols-home');
+    expect(within(local).getByTestId('news-list-head')).toHaveTextContent('우리 지역송파구24건출처날짜');
+    const row = within(local).getByRole('link', { name: /구1 기사/ });
+    expect(row).toHaveTextContent('한빛일보');
+    expect(row).toHaveTextContent('2026/11/04');
+    const more = within(local).getByRole('button', { name: '더 보기' });
+    expect(more).toHaveClass('h-11');
+    expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+
+    const nationwide = screen.getByRole('region', { name: '전국 정책' });
+    expect(nationwide).toHaveClass('bg-surface-2');
+    expect(await within(nationwide).findByText('정책1 기사')).toBeInTheDocument();
+  });
+});
+
 describe('투표 상세 오른쪽 패널', () => {
   const POLL = {
     id: 'poll-1',
