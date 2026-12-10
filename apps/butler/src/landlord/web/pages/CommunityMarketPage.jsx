@@ -10,6 +10,8 @@ import { getErrorMessage } from '../utils/getErrorMessage';
 import { CommunityCard } from '../components/CommunityLayout/CommunityCard';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
+import { InfoParts } from '../components/CommunityLayout/InfoParts';
+import { toSlashDate } from '../utils/communityFormat';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
 import { CollectingDescription } from '../components/CommunityMarket/CollectingDescription';
 import { MarketSource } from '../components/CommunityMarket/MarketSource';
@@ -111,14 +113,16 @@ const PriceCard = ({ building, prices, jeonse, dealType, band }) => {
       <div className="flex items-center justify-between gap-3">
         <span className="text-label font-semibold text-ink-2">{getDealTypeLabel(dealType)} 시세</span>
         {/* 계산에 쓴 마지막 달(지난달) */}
-        <span className="font-num text-sub font-medium tabular-nums text-ink-3">{summary.endMonth}</span>
+        <span className="font-num text-sub font-medium tabular-nums text-ink-3">{toSlashDate(summary.endMonth)}</span>
       </div>
       {/* 핵심 숫자는 accent(design.md §3-1 "큰 값") */}
       {summary.headline && <div className="font-num text-kpi font-bold tabular-nums leading-tight text-accent">{summary.headline}</div>}
       <div className="flex items-baseline gap-2">
         {/* 증감은 색이 아니라 ▲▼ 와 비교 대상으로(utils/communityMarketSummary formatChange) */}
         {summary.changeText && <span className="font-num text-body font-medium tabular-nums text-ink-2">{summary.changeText}</span>}
-        <span className="font-num text-sub leading-tight tabular-nums text-ink-3">{summary.caption}</span>
+        <span className="font-num text-sub leading-tight tabular-nums text-ink-3">
+          <InfoParts parts={summary.captionParts} />
+        </span>
       </div>
       {/* 고른 면적대 안에 평형이 둘 이상이면 한 줄(#341) — 대표 숫자가 있을 때만 */}
       {summary.headline && <AreaMixNote building={building} band={band} />}
@@ -149,7 +153,7 @@ const DealTable = ({ deals, dealType }) => {
       <table className="w-full text-body">
         <thead>
           <tr className="border-b border-line text-left text-chip text-ink-3">
-            <th className="px-6 py-2 font-medium">날짜 · 전용 · 층</th>
+            <th className="px-6 py-2 font-medium">날짜, 전용, 층</th>
             <th className="px-6 py-2 text-right font-medium">{AMOUNT_HEADER[dealType]}</th>
           </tr>
         </thead>
@@ -157,10 +161,18 @@ const DealTable = ({ deals, dealType }) => {
           {shown.map((deal) => (
             <tr key={`${deal.contractDate}-${deal.floor}-${deal.exclusiveArea}`} className="border-b border-line last:border-b-0">
               <td className="px-6 py-3">
-                <span className="block font-num tabular-nums text-ink">{deal.contractDate}</span>
+                <span className="block font-num tabular-nums text-ink">{toSlashDate(deal.contractDate)}</span>
                 <span className="block text-sub text-ink-3">
-                  전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡ ·{' '}
-                  <span className="font-num tabular-nums">{deal.floor}</span>층
+                  <InfoParts
+                    parts={[
+                      <>
+                        전용 <span className="font-num tabular-nums">{Math.floor(deal.exclusiveArea)}</span>㎡
+                      </>,
+                      <>
+                        <span className="font-num tabular-nums">{deal.floor}</span>층
+                      </>,
+                    ]}
+                  />
                 </span>
               </td>
               <td className="whitespace-nowrap px-6 py-3 text-right font-num font-medium tabular-nums text-ink">

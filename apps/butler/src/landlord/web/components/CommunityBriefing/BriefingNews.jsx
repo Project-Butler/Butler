@@ -2,7 +2,8 @@ import { ExternalLink } from 'lucide-react';
 import { useGetCommunityComplexNewsList } from '../../hooks/useGetCommunityComplexNewsList';
 import { useGetCommunityNewsList } from '../../hooks/useGetCommunityNewsList';
 import { useGetCommunityNewsSidoList } from '../../hooks/useGetCommunityNewsSidoList';
-import { formatKstShortDate } from '../../utils/communityFormat';
+import { formatKstShortDateText } from '../../utils/communityFormat';
+import { InfoParts } from '../CommunityLayout/InfoParts';
 import { StatusDot } from '../CommunityLayout/StatusDot';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
@@ -62,8 +63,10 @@ export const BriefingNews = ({ building, sigunguName, onMore, className = '' }) 
               {item.isComplex && <StatusDot tone="accent">우리 단지</StatusDot>}
               <span className="min-w-0 flex-1 truncate text-body font-medium text-ink">{item.title}</span>
               <span className="flex-none whitespace-nowrap text-sub text-ink-3">
-                {item.publisher ? `${item.publisher} · ` : ''}
-                <span className="font-num tabular-nums">{formatKstShortDate(item.publishedAt)}</span>
+                <InfoParts
+                  parts={[item.publisher, <span key="date" className="font-num tabular-nums">{formatKstShortDateText(item.publishedAt)}</span>]}
+                  className="flex-nowrap"
+                />
               </span>
               <ExternalLink size={14} className="flex-none text-ink-3" aria-hidden="true" />
             </a>

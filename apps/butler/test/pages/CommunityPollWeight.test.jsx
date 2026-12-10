@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 
+// 웹은 정보 조각을 span 으로 나눠 그린다(InfoParts) — 조각이 나뉜 글자를 가장 안쪽 요소의 전체 글자로 찾는다
+const partsText = (text) => (_, el) => el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
+
 // 투표권 = 범위 안 인증 호실 수(PC 명세 v3 6절): 참여 전 표 수 안내 · 참여 뒤 "참여함 · N표" · 결과 "참여 n명 · 총 m표".
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),
@@ -99,7 +102,7 @@ describe('투표 표 수', () => {
     api.getCommunityPoll.mockResolvedValue(poll({ hasVoted: true, myOptionId: 'opt-1', canVote: false }));
     renderAt('/community/polls/poll-1');
 
-    expect(await screen.findByRole('button', { name: '참여함 · 3표' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: '참여함 3표' })).toBeDisabled();
     expect(screen.queryByText(/인증한 호실/)).not.toBeInTheDocument();
   });
 
@@ -120,9 +123,9 @@ describe('투표 표 수', () => {
     );
     renderAt('/community/polls/poll-1');
 
-    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === '참여 2명 · 총 4표')).toBeInTheDocument();
-    expect(screen.getByText('3표 · 75%')).toBeInTheDocument();
-    expect(screen.getByText('1표 · 25%')).toBeInTheDocument();
-    expect(screen.getByText((_, el) => el?.tagName === 'SPAN' && el.textContent === '내 선택 · 3표')).toBeInTheDocument();
+    expect(await screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === '참여 2명 총 4표')).toBeInTheDocument();
+    expect(screen.getByText(partsText('3표 75%'))).toBeInTheDocument();
+    expect(screen.getByText(partsText('1표 25%'))).toBeInTheDocument();
+    expect(screen.getByText(partsText('내 선택 3표'))).toBeInTheDocument();
   });
 });

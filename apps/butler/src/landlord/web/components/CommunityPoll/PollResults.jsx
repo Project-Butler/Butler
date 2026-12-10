@@ -1,3 +1,4 @@
+import { InfoParts } from '../CommunityLayout/InfoParts';
 // 마감된 투표의 결과(표 수 기준, 11/05 "보유 수로"): 위에 "참여 n명 · 총 m표", 선택지마다 "m표 · P%" + 막대.
 // 가장 많은 표는 진한 초록. 내가 고른 선택지에 "내 선택 · N표".
 export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null, myWeight = 0 }) => {
@@ -6,7 +7,7 @@ export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null
   return (
     <div className="space-y-3">
       <p className="text-sub text-ink-2">
-        참여 {num(voteCount)}명 · 총 {num(weightTotal)}표
+        <InfoParts parts={[<>참여 {num(voteCount)}명</>, <>총 {num(weightTotal)}표</>]} />
       </p>
       <ul aria-label="투표 결과" className="flex flex-col gap-3">
         {options.map((option) => {
@@ -19,12 +20,12 @@ export const PollResults = ({ options, voteCount, weightTotal, myOptionId = null
                   <span className="break-words">{option.label}</span>
                   {isMine && (
                     <span className="flex-none rounded-chip bg-accent-soft px-2 py-0.5 text-chip font-semibold text-accent-strong">
-                      내 선택 · <span className="font-num tabular-nums">{myWeight}</span>표
+                      <InfoParts parts={['내 선택', <><span className="font-num tabular-nums">{myWeight}</span>표</>]} className="gap-x-1.5" />
                     </span>
                   )}
                 </span>
                 <span className={`flex-none font-num tabular-nums ${isTop ? 'font-semibold text-accent-strong' : 'text-ink-2'}`}>
-                  {option.weightTotal}표 · {option.percent}%
+                  <InfoParts parts={[`${option.weightTotal}표`, `${option.percent}%`]} />
                 </span>
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-surface-2">

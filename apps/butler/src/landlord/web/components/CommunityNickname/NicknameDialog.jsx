@@ -5,7 +5,8 @@ import { CommunityDialogFrame, useCommunityDialogSheet } from '../CommunityLayou
 import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { usePutCommunityProfile } from '../../hooks/usePutCommunityProfile';
 import { getErrorMessage } from '../../utils/getErrorMessage';
-import { formatKstDate } from '../../utils/communityFormat';
+import { formatKstDate, formatKstDateText } from '../../utils/communityFormat';
+import { InfoParts } from '../CommunityLayout/InfoParts';
 import { AuthorName } from './AuthorName';
 
 const MAX_NICKNAME_LENGTH = 12; // 서버 nicknameRules.js NICKNAME_MAX_LENGTH
@@ -58,7 +59,8 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
   const trimmed = value.trim();
   const current = profile?.nickname ?? null;
   // 바꾼 지 30일이 안 됐으면 서버가 다음 가능일을 준다 — 지금 닉네임은 그대로 두고 저장만 막는다
-  const lockedUntil = current && profile?.nextChangeAt ? formatKstDate(profile.nextChangeAt) : null;
+  // 웹은 슬래시 날짜, 앱은 지금 그대로
+  const lockedUntil = current && profile?.nextChangeAt ? (isApp ? formatKstDate : formatKstDateText)(profile.nextChangeAt) : null;
   const canSave = trimmed.length > 0 && trimmed !== current && !lockedUntil && !save.isPending;
 
   const submit = async (event) => {
@@ -121,7 +123,14 @@ export const NicknameDialog = ({ complexId, profile, onSaved, onClose }) => {
             <AuthorName nickname={trimmed || '닉네임'} label={profile.previewLabel} wrap={isApp} />
           </p>
         )}
-        <p className="text-sub text-ink-3">2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요</p>
+        {/* 웹은 같은 종류(글자 종류)는 쉼표, 다른 정보는 간격으로. 앱은 지금 문구 그대로 */}
+        <p className="text-sub text-ink-3">
+          {isApp ? (
+            '2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요'
+          ) : (
+            <InfoParts parts={['한글, 영문, 숫자로 2~12자', '30일에 한 번 바꿀 수 있어요']} />
+          )}
+        </p>
       </div>
 
       <div className="flex justify-end gap-2">

@@ -177,7 +177,8 @@ export const recentSummary = ({ prices, jeonse = null, dealType, band, now = new
   const endMonth = lastCompleteMonth(now);
   const recentCovered = (data) => allCollected(data.monthly, endMonth, RECENT_MONTHS);
   if (!recentCovered(prices)) {
-    return { endMonth, headline: null, caption: `${AVERAGE_COLLECTING_TEXT} · ${band.label}`, rate: null, changeText: null, averagePending: true };
+    const parts = [AVERAGE_COLLECTING_TEXT, band.label];
+    return { endMonth, headline: null, caption: parts.join(' · '), captionParts: parts, rate: null, changeText: null, averagePending: true };
   }
   const average = (data, field) => (data && recentCovered(data) ? roundAverage(recentAverage(data.monthly, endMonth, field), field) : null);
   const extras = [];
@@ -195,12 +196,14 @@ export const recentSummary = ({ prices, jeonse = null, dealType, band, now = new
     const rent = average(prices, 'avgMonthlyRent');
     if (deposit !== null && rent !== null) headline = `보증금 ${formatWon(deposit)} / 월 ${formatWon(rent)}`;
   }
-  const caption = headline
-    ? [`최근 ${RECENT_MONTHS}개월 평균`, band.label, ...extras].join(' · ')
-    : `최근 ${RECENT_MONTHS}개월 ${getDealTypeLabel(dealType)} 거래 없음 · ${band.label}`;
+  // captionParts: 같은 설명 줄의 조각 — 웹은 가운데 점 없이 간격으로 그린다(components/CommunityLayout/InfoParts, #433). 앱은 caption 그대로
+  const captionParts = headline
+    ? [`최근 ${RECENT_MONTHS}개월 평균`, band.label, ...extras]
+    : [`최근 ${RECENT_MONTHS}개월 ${getDealTypeLabel(dealType)} 거래 없음`, band.label];
+  const caption = captionParts.join(' · ');
   // 증감은 최근 3개월 + 직전 3개월이 모두 모은 달일 때만
   const rate = allCollected(prices.monthly, endMonth, RECENT_MONTHS * 2) ? periodChange(prices.monthly, endMonth, MONTHLY_FIELD[dealType]) : null;
-  return { endMonth, headline, caption, rate, changeText: formatChange(rate), averagePending: false };
+  return { endMonth, headline, caption, captionParts, rate, changeText: formatChange(rate), averagePending: false };
 };
 
 // 원 → "12억 3,000만" / "12억 500만" / "9억" / "8,000만" / "280만" (만원 아래는 반올림)

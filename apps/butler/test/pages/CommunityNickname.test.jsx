@@ -5,6 +5,9 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CommunityPage } from '../../src/landlord/web/pages/CommunityPage';
 
+// 웹은 정보 조각을 span 으로 나눠 그린다(InfoParts) — 조각이 나뉜 글자를 가장 안쪽 요소의 전체 글자로 찾는다
+const partsText = (text) => (_, el) => el?.textContent === text && ![...el.children].some((child) => child.textContent === text);
+
 const api = vi.hoisted(() => ({
   getMyBuildings: vi.fn(),
   getCommunityProfile: vi.fn(),
@@ -109,7 +112,7 @@ describe('닉네임', () => {
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 정하기' }, FIRST_RENDER));
 
     expect(within(dialog()).getByText('글과 댓글에 닉네임 (단지명 동 임대인) 으로 보입니다')).toBeInTheDocument();
-    expect(within(dialog()).getByText('2~12자 · 한글 · 영문 · 숫자 · 30일에 한 번 바꿀 수 있어요')).toBeInTheDocument();
+    expect(within(dialog()).getByText(partsText('한글, 영문, 숫자로 2~12자 30일에 한 번 바꿀 수 있어요'))).toBeInTheDocument();
     // 미리보기 줄: 입력 전에는 "닉네임 (…)", 입력하면 그 값
     expect(within(dialog()).getByText(`(${LABEL})`)).toBeInTheDocument();
     expect(within(dialog()).getByText('닉네임', { selector: 'span' })).toBeInTheDocument();
@@ -141,7 +144,7 @@ describe('닉네임', () => {
     api.getCommunityProfile.mockResolvedValue({ ...WITH_NICKNAME, nextChangeAt: '2026-12-05T03:00:00.000Z' });
     renderAt('/community/board');
     await userEvent.click(await screen.findByRole('button', { name: '닉네임 삼전동 부자 바꾸기' }, FIRST_RENDER));
-    expect(within(dialog()).getByText('2026-12-05부터 바꿀 수 있어요')).toBeInTheDocument();
+    expect(within(dialog()).getByText('2026/12/05부터 바꿀 수 있어요')).toBeInTheDocument();
     const input = within(dialog()).getByLabelText('닉네임');
     expect(input).toHaveValue('삼전동 부자');
     await userEvent.clear(input);

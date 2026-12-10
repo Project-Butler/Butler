@@ -1,3 +1,4 @@
+import { useCommunitySurface } from '../CommunityLayout/CommunitySurface';
 import { AREA_MIX_TAIL, areaMixNoteParts } from '../../utils/communityMarketSummary';
 import { CollectedMonthsText } from './CollectingDescription';
 
@@ -8,8 +9,11 @@ import { CollectedMonthsText } from './CollectingDescription';
 // 웹 시세 카드 · 웹 브리핑 시세 칸 · 앱 시세 카드 · 앱 브리핑 시세 카드가 같이 쓴다. className: 글자 크기(웹 text-label · 앱 text-m-label — 둘 다 13)
 // 대표 숫자가 없을 때(빈 상태 · 모으는 중)는 부르는 쪽이 그리지 않는다
 export const AreaMixNote = ({ building, band, className = 'text-label' }) => {
-  const parts = areaMixNoteParts(building, band);
-  if (!parts) return null;
+  const { isApp } = useCommunitySurface();
+  const raw = areaMixNoteParts(building, band);
+  if (!raw) return null;
+  // 같은 종류(평형)를 늘어놓는 곳이라 웹은 쉼표로. 앱은 지금 그대로
+  const parts = isApp ? raw : raw.map((part) => (part === ' · ' ? ', ' : part));
   return (
     <p data-area-mix className={`break-keep text-ink-3 ${className}`}>
       <CollectedMonthsText parts={parts} />

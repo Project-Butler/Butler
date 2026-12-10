@@ -1,6 +1,6 @@
 import { useGetCommunityPostList } from '../../hooks/useGetCommunityPostList';
 import { getCategoryLabel } from '../../utils/communityBoardLabels';
-import { formatKstShortDate } from '../../utils/communityFormat';
+import { formatKstShortDateText } from '../../utils/communityFormat';
 import { BRIEFING_ERROR_TEXT, BriefingLoading, BriefingNote } from './BriefingNote';
 import { BriefingSection } from './BriefingSection';
 
@@ -40,7 +40,7 @@ export const BriefingPosts = ({ building, dongName, onOpen, onMore, className = 
                   [{post.commentCount}]
                 </span>
               )}
-              <span className="flex-none font-num text-sub tabular-nums text-ink-3">{formatKstShortDate(post.createdAt)}</span>
+              <span className="flex-none font-num text-sub tabular-nums text-ink-3">{formatKstShortDateText(post.createdAt)}</span>
             </button>
           </li>
         ))}
