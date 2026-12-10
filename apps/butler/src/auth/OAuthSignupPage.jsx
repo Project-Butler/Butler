@@ -22,7 +22,14 @@ export const OAuthSignupPage = ({ surface = 'web', invitationToken }) => {
   };
 
   if (surface === 'app') {
-    return <MobileOAuthSignupScreen loadInfo={getOAuthSignup} onSubmit={handleOAuthSignup} onBack={() => navigate(backPath)} />;
+    return (
+      <MobileOAuthSignupScreen
+        loadInfo={getOAuthSignup}
+        onSubmit={handleOAuthSignup}
+        onBack={() => navigate(backPath)}
+        role={invitationToken ? 'TENANT' : 'LANDLORD'}
+      />
+    );
   }
 
   return (

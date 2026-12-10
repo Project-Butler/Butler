@@ -12,10 +12,10 @@ export const ContractScreen = ({ contract, fetchUrl, notice, onBack, onRegister,
     cta={
       <>
         <Button size="h48" className="w-full" onClick={onRegister}>
-          처음이에요 · 가입하고 추가
+          가입하고 추가
         </Button>
         <Button size="h48" variant="secondary" className="w-full" onClick={onLogin}>
-          계정이 있어요 · 로그인
+          로그인
         </Button>
       </>
     }

@@ -14,7 +14,8 @@ export const todayString = () => {
 };
 
 // 이름·휴대폰·생년월일·약관 동의의 오류를 { 칸이름: 문구 }로 돌려준다.
-export const validateProfileFields = ({ name, phone, birthDate, termsAgreed, privacyAgreed }) => {
+// birthDateOptional: 초대로 가입하는 임차인은 생년월일을 비워도 된다(값이 있으면 같은 규칙으로 본다).
+export const validateProfileFields = ({ name, phone, birthDate, termsAgreed, privacyAgreed }, { birthDateOptional = false } = {}) => {
   const errors = {};
 
   const trimmedName = name.trim();
@@ -25,8 +26,9 @@ export const validateProfileFields = ({ name, phone, birthDate, termsAgreed, pri
   if (!phoneDigits) errors.phone = '휴대폰 번호를 입력해주세요.';
   else if (!PHONE_PATTERN.test(phoneDigits)) errors.phone = '휴대폰 번호 형식이 올바르지 않습니다. (예: 010-1234-5678)';
 
-  if (!birthDate) errors.birthDate = '생년월일을 입력해주세요.';
-  else if (!BIRTH_DATE_PATTERN.test(birthDate) || Number(birthDate.slice(0, 4)) < BIRTH_YEAR_MIN || birthDate > todayString()) {
+  if (!birthDate) {
+    if (!birthDateOptional) errors.birthDate = '생년월일을 입력해주세요.';
+  } else if (!BIRTH_DATE_PATTERN.test(birthDate) || Number(birthDate.slice(0, 4)) < BIRTH_YEAR_MIN || birthDate > todayString()) {
     errors.birthDate = '생년월일이 올바르지 않습니다.';
   }
 

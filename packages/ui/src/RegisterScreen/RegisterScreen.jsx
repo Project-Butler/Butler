@@ -5,11 +5,10 @@ import { TextField } from '../TextField/TextField';
 import { EmailField } from './EmailField';
 import { AgreementCheckbox, BIRTH_YEAR_MIN, NAME_MAX_LENGTH, todayString } from './registerShared';
 import { useRegisterForm } from './useRegisterForm';
-import { SocialLoginButtons } from '../SocialLoginButtons/SocialLoginButtons';
 
 // 회원가입 화면(웹). 입력 상태·이메일 인증·검증·서버 오류 처리는 useRegisterForm 이 한다(앱 MobileRegisterScreen 과 같음).
 // 이메일은 인증번호를 확인한 뒤에만 가입할 수 있다. onSubmit·onRequestEmailCode·onConfirmEmailCode 는 useRegisterForm 참고.
-//  socialLoginHref(provider): 있으면 폼 아래에 구글·카카오로 시작하는 링크를 보여 준다.
+// 소셜로 시작하는 길은 로그인 화면의 "간편 로그인" 하나만 둔다(계정이 없으면 그 뒤로 가입 추가 정보 화면이 열린다).
 export const RegisterScreen = ({
   brand = 'Butler',
   subtitle,
@@ -17,7 +16,6 @@ export const RegisterScreen = ({
   onSubmit,
   onRequestEmailCode,
   onConfirmEmailCode,
-  socialLoginHref,
 }) => {
   const { values, setValue, fieldErrors, formError, isSubmitting, submit, email } = useRegisterForm({
     onSubmit,
@@ -152,8 +150,6 @@ export const RegisterScreen = ({
             {isSubmitting ? '가입 중...' : '회원가입'}
           </Button>
         </form>
-
-        {socialLoginHref && <SocialLoginButtons hrefFor={socialLoginHref} label="간편 가입" action="가입하기" />}
       </Card>
 
       {footer}
