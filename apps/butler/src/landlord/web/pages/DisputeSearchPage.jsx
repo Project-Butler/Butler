@@ -224,7 +224,7 @@ export const DisputeSearchPage = () => {
   const isCounting = countsByType === undefined || faqs.data === undefined;
   // 들어올 때 맨 위, 사례 상세에서 [뒤로] 돌아오면 결과가 그려진 뒤 보던 자리(조건은 주소에 남아 있음).
   // 쪽을 넘길 때는 아래 changePage가 결과 머리로 올린다.
-  useDisputeScroll({ ready: !isCounting });
+  const scrollAnchor = useDisputeScroll({ ready: !isCounting });
   // 검색어·칩을 바꾸면 새 결과가 올 때까지 이전 결과를 그대로 두는데(keepPreviousData), 질문과 자료는 따로 와서
   // 잠깐 한쪽만 새 숫자가 된다("질문 4"인데 탭은 이전 "전체 7,945"). 둘 다 올 때까지 탭·결과를 흐리게 해서 바뀌는 중임을 보인다.
   const isRefreshing = list.isPlaceholderData || faqs.isPlaceholderData;
@@ -271,7 +271,7 @@ export const DisputeSearchPage = () => {
   };
 
   return (
-    <div className={`flex flex-col ${isApp ? 'gap-3' : 'gap-4'}`}>
+    <div ref={scrollAnchor} className={`flex flex-col ${isApp ? 'gap-3' : 'gap-4'}`}>
       {/* 다른 메뉴 화면과 같은 제목 줄(웹 PageHeader · 앱 상단 바). [뒤로]는 앱 안에서 왔으면 이전 화면, 주소로 바로 들어왔으면 임대차 분쟁 센터로 간다. */}
       <DisputeHeader title="자료 찾기" onBack={goBack} />
 

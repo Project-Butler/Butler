@@ -26,7 +26,7 @@ export const DisputeHomePage = () => {
   const { onNavigate, askAi, isApp } = useOutletContext();
   const [keyword, setKeyword] = useState('');
   // 들어올 때 맨 위, [뒤로] 돌아오면 보던 자리(분쟁 화면 공통 규칙).
-  useDisputeScroll();
+  const scrollAnchor = useDisputeScroll();
 
   const search = (q) => onNavigate('disputeSearch', { q });
   const openTopic = (topicKey) => onNavigate('disputeTopic', { topicKey });
@@ -36,7 +36,7 @@ export const DisputeHomePage = () => {
   // 자료 수 같은 숫자는 두지 않는다 — 임대인에게 필요한 건 내 상황의 답이지 자료가 몇 건인지가 아니다.
   if (isApp) {
     return (
-      <div className="flex flex-col gap-3">
+      <div ref={scrollAnchor} className="flex flex-col gap-3">
         <DisputeHeader title="임대차 분쟁 센터" />
         <AppCard title="자료 찾기" aside={<CardAside onClick={() => onNavigate('disputeSearch')}>전체 보기</CardAside>}>
           <div className="flex flex-col gap-2 pb-1">
@@ -89,7 +89,7 @@ export const DisputeHomePage = () => {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={scrollAnchor} className="flex flex-col gap-6">
       <header className="flex flex-col gap-3">
         <DisputeHeader title="임대차 분쟁 센터" description="분쟁이 생겼을 때 무엇부터 확인하고 어디에 도움을 받을지 안내해요." />
         <SearchBox
