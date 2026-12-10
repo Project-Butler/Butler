@@ -143,6 +143,8 @@ describe('브리핑', () => {
     // 같은 줄 두 칸은 같은 높이(grid 기본 stretch — items-start 를 두지 않는다), 남는 자리는 카드 본문(flex-1) 아래로
     for (const name of ['시세', '최근 게시글']) expect((await section(name)).parentElement).not.toHaveClass('items-start');
     expect((await section('최근 게시글')).lastElementChild).toHaveClass('flex-1');
+    // 한 칸 줄(최근 투표)도 grid(minmax(0, 1fr)) 안 — 긴 제목의 한 줄 폭이 페이지를 넓히지 않게
+    expect((await section('최근 투표')).parentElement).toHaveClass('grid', 'grid-cols-1');
 
     const posts = await section('최근 게시글');
     expect(await within(posts).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);

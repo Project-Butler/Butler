@@ -34,7 +34,10 @@ export const CommunityBriefingPage = ({ frame, building }) => {
         <BriefingPosts building={building} dongName={dong} onOpen={(id) => navigate(`${COMMUNITY_PATH}/posts/${id}`)} onMore={go('board')} />
         <BriefingNews building={building} sigunguName={sigungu} onMore={go('news')} />
       </div>
-      <BriefingPolls building={building} dongName={dong} onOpen={(id) => navigate(`${COMMUNITY_PATH}/polls/${id}`)} onMore={go('polls')} />
+      {/* 한 칸 줄도 grid(minmax(0, 1fr)) 안에 둔다 — 긴 투표 제목의 한 줄 폭이 페이지를 넓혀 가로로 넘치지 않게(위 두 줄과 같은 이유) */}
+      <div className="grid grid-cols-1">
+        <BriefingPolls building={building} dongName={dong} onOpen={(id) => navigate(`${COMMUNITY_PATH}/polls/${id}`)} onMore={go('polls')} />
+      </div>
     </CommunityFrame>
   );
 };
