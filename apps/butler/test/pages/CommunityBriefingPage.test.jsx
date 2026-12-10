@@ -211,7 +211,7 @@ describe('브리핑', () => {
     expect(await within(await section('최근 투표')).findAllByRole('button', { name: /투표 \d/ })).toHaveLength(3);
   });
 
-  it('시세를 아직 모으는 단지면 시세 · 거래 섹션에 같은 안내 한 줄 — 거래 섹션도 "최근 거래가 없습니다" 가 아니다(나머지 섹션은 그대로)', async () => {
+  it('시세를 아직 모으는 단지면 시세 · 거래 섹션에 같은 안내 한 줄 — 거래 섹션도 "최근 거래가 없어요" 가 아니다(나머지 섹션은 그대로)', async () => {
     api.getComplexMarketPrices.mockResolvedValue(marketCollecting);
     renderAt('/community/briefing');
     const market = await section('시세');
@@ -219,7 +219,7 @@ describe('브리핑', () => {
     expect(within(market).queryByText(/출처:/)).not.toBeInTheDocument();
     const deals = await section('최근 거래');
     expect(await within(deals).findByText('실거래를 모으는 중이에요. 매일 새벽에 모아요')).toHaveAttribute('role', 'status');
-    expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
+    expect(within(deals).queryByText('최근 거래가 없어요')).not.toBeInTheDocument();
     expect(await within(await section('최근 게시글')).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
   });
 
@@ -229,22 +229,22 @@ describe('브리핑', () => {
     ['일부 모음 + 실패', marketCollectingPartialFailed, '시세를 모으는 중이에요', '최근 13개월 중 12개월을 모았어요 매일 새벽 이어서 모아요'],
     ['하나도 못 모음 + 실패', marketCollectFailed, '시세를 아직 불러오지 못했어요', '매일 새벽 다시 시도하고 있어요 마지막 시도 2026/11/25'],
     ['아직 시도 전', marketCollectingNotTried, '실거래를 모으는 중이에요. 매일 새벽에 모아요', ''],
-  ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없습니다" 없음', async (_, prices, title, description) => {
+  ])('최근 거래 섹션 · 모으는 중(%s)이면 시세 섹션과 같은 안내 — "최근 거래가 없어요" 없음', async (_, prices, title, description) => {
     api.getComplexMarketPrices.mockResolvedValue(prices);
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
     const note = (await within(deals).findByText(title)).closest('p');
     expect(note).toHaveTextContent(`${title}${description}`);
-    expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
+    expect(within(deals).queryByText('최근 거래가 없어요')).not.toBeInTheDocument();
     // 시세 섹션과 같은 글
     expect((await within(await section('시세')).findByText(title)).closest('p').textContent).toBe(note.textContent);
   });
 
-  it('최근 거래 섹션 · 다 모았는데(READY) 그 면적대 거래가 0건이면 "최근 거래가 없습니다"', async () => {
+  it('최근 거래 섹션 · 다 모았는데(READY) 그 면적대 거래가 0건이면 "최근 거래가 없어요"', async () => {
     api.getComplexMarketPrices.mockResolvedValue({ ...marketReady('SALE'), monthly: [], recentDeals: [] });
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
-    expect(await within(deals).findByText('최근 거래가 없습니다')).toHaveAttribute('role', 'status');
+    expect(await within(deals).findByText('최근 거래가 없어요')).toHaveAttribute('role', 'status');
     expect(within(deals).queryByText(/모으는 중|불러오지 못했어요/)).not.toBeInTheDocument();
   });
 
@@ -296,8 +296,8 @@ describe('브리핑', () => {
     api.getCommunityPostList.mockResolvedValue(page([]));
     api.getCommunityPollList.mockResolvedValue(page([]));
     renderAt('/community/briefing');
-    expect(await within(await section('최근 게시글')).findByText('아직 올라온 글이 없습니다')).toBeInTheDocument();
-    expect(await within(await section('최근 투표')).findByText('아직 올라온 투표가 없습니다')).toBeInTheDocument();
+    expect(await within(await section('최근 게시글')).findByText('아직 올라온 글이 없어요')).toBeInTheDocument();
+    expect(await within(await section('최근 투표')).findByText('아직 올라온 투표가 없어요')).toBeInTheDocument();
   });
 });
 
@@ -366,7 +366,7 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     const deals = await section('최근 거래');
     expect(within(deals).getAllByRole('listitem')).toHaveLength(3);
     expect(within(deals).queryByText((_, el) => el?.tagName === 'P' && el.textContent === BASIS)).not.toBeInTheDocument();
-    expect(within(deals).queryByText(/거래가 없습니다|모으는 중/)).not.toBeInTheDocument();
+    expect(within(deals).queryByText(/거래가 없어요|모으는 중/)).not.toBeInTheDocument();
   });
 
   it('② 최근 달이 빠짐(7 ~ 11월): 시세 카드는 "최근 3개월 평균은 모으는 중"(큰 숫자 · 증감 없음), 최근 거래 카드는 모은 달(5월)의 거래', async () => {
@@ -383,13 +383,13 @@ describe('브리핑 — 일부만 모았을 때 시세 · 최근 거래 카드�
     expect(items[0]).toHaveTextContent('05/20');
   });
 
-  it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없습니다", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없습니다"', async () => {
+  it('③ 모은 달에 거래가 없으면 범위를 밝힌다 — 최근 거래 "모은 8개월 동안 거래가 없어요", 시세 "모은 8개월 동안 60~85㎡ 매매 거래가 없어요"', async () => {
     api.getComplexMarketPrices.mockResolvedValue(partialSale(MONTHS.slice(0, 5), {}));
     renderAt('/community/briefing');
     const deals = await section('최근 거래');
-    expect(await within(deals).findByText('모은 8개월 동안 거래가 없습니다')).toHaveAttribute('role', 'status');
-    expect(within(deals).queryByText('최근 거래가 없습니다')).not.toBeInTheDocument();
-    expect(await within(await section('시세')).findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다')).toBeInTheDocument();
+    expect(await within(deals).findByText('모은 8개월 동안 거래가 없어요')).toHaveAttribute('role', 'status');
+    expect(within(deals).queryByText('최근 거래가 없어요')).not.toBeInTheDocument();
+    expect(await within(await section('시세')).findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없어요')).toBeInTheDocument();
   });
 });
 

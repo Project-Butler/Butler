@@ -131,7 +131,7 @@ const LocalNewsList = ({ building, sigunguName }) => {
           {items.length > 0 ? (
             <NewsRows items={items} label={`${meta.region.sigunguName} 기사`} />
           ) : (
-            <p className="border-t border-line py-10 text-center text-body text-ink-3">최근 기사가 없습니다.</p>
+            <p className="border-t border-line py-10 text-center text-body text-ink-3">최근 기사가 없어요</p>
           )}
           <ListMoreButton list={list} />
           {sidoItems.length > 0 && (
@@ -174,7 +174,7 @@ const NationwideNewsPanel = ({ building }) => {
             <MoreButton show={hasHidden || list.hasNextPage} onClick={showMore} disabled={list.isFetchingNextPage} />
           </>
         ) : (
-          <p className="border-t border-line py-10 text-center text-body text-ink-3">수집된 기사가 없습니다.</p>
+          <p className="border-t border-line py-10 text-center text-body text-ink-3">수집된 기사가 없어요</p>
         ))}
     </CommunityCard>
   );

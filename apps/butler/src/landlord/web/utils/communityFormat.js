@@ -25,3 +25,7 @@ export const splitRegionName = (fullName = '') => {
   const tokens = fullName.split(/\s+/).filter(Boolean);
   return { sido: tokens[0] ?? '', sigungu: tokens.slice(1, -1).join(' '), dong: tokens.length > 1 ? tokens[tokens.length - 1] : '' };
 };
+
+// 웹 빈 상태 말투: 다른 웹 화면처럼 "~없어요", 끝 마침표 없음. 문구 상수는 앱과 같이 쓰므로 웹에서 그릴 때만 바꾼다.
+// "~없습니다"(마침표 있든 없든)로 끝나는 글자만 바꾸고, 다른 안내 · 글자가 아닌 것은 그대로 둔다.
+export const toWebEmptyTone = (text) => (typeof text === 'string' ? text.replace(/없습니다\.?$/, '없어요') : text);

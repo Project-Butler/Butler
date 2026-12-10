@@ -167,7 +167,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     renderMarket();
     expect(await screen.findByText('이 단지의 실거래를 모으는 중이에요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.getByText('매일 새벽에 모아요. 그때 다시 열어 주세요.')).toBeInTheDocument();
-    expect(screen.queryByText(/거래가 없습니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/거래가 없어요/)).not.toBeInTheDocument();
     expect(screen.queryByText(/출처:/)).not.toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -220,7 +220,7 @@ describe('시세 탭(국토교통부 실거래가)', () => {
   it('모은 단지인데 그 면적대에 거래가 없으면 빈 상태(모으는 중과 다른 문구) + 출처 줄', async () => {
     api.getComplexMarketPrices.mockResolvedValue(empty);
     renderMarket();
-    expect(await screen.findByText('60~85㎡에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('60~85㎡에는 최근 매매 거래가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(screen.queryByText('이 단지의 실거래를 모으는 중이에요')).not.toBeInTheDocument();
     expect(await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17')).toBeInTheDocument();
   });
@@ -362,11 +362,11 @@ describe('일부만 모았을 때 — 모은 달의 시세를 보이고 틀릴 �
     expect(rows[1]).toHaveTextContent('2026/05/20');
   });
 
-  it('③ 모은 달에 그 면적대 거래가 없으면 "최근 … 거래가 없습니다" 가 아니라 본 범위를 밝힌 빈 상태 + "N개월 기준"', async () => {
+  it('③ 모은 달에 그 면적대 거래가 없으면 "최근 … 거래가 없어요" 가 아니라 본 범위를 밝힌 빈 상태 + "N개월 기준"', async () => {
     answer(partialSale(MONTHS.slice(0, 5), {}));
     renderMarket();
-    expect(await screen.findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
-    expect(screen.queryByText(/최근 매매 거래가 없습니다/)).not.toBeInTheDocument();
+    expect(await screen.findByText('모은 8개월 동안 60~85㎡ 매매 거래가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(screen.queryByText(/최근 매매 거래가 없어요/)).not.toBeInTheDocument();
     expect(basisLine()).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
@@ -596,7 +596,7 @@ describe('면적대 안 평형이 여럿이면 한 줄', () => {
   it('그 면적대에 거래가 없는 빈 상태면 안 보인다', async () => {
     api.getComplexMarketPrices.mockResolvedValue(empty);
     openWith({ unitAreas: [35.24], dealAreas: PARKRIO });
-    expect(await screen.findByText('60㎡ 이하에는 최근 매매 거래가 없습니다.', {}, FIRST_RENDER)).toBeInTheDocument();
+    expect(await screen.findByText('60㎡ 이하에는 최근 매매 거래가 없어요', {}, FIRST_RENDER)).toBeInTheDocument();
     expect(note()).toBeNull();
   });
 });
