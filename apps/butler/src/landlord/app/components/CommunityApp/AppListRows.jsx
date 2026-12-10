@@ -14,7 +14,7 @@ import { formatWon } from '../../../web/utils/communityMarketSummary';
 //   제목이 맨 위, 최대 2줄(넘치면 말줄임). 제목 칸은 폭을 다 쓰고(flex-1) 줄어들어 사라지지 않는다(data-row-title — 테스트가 본다)
 //   그 아래 작은 글씨 한 줄(넘치면 줄을 바꾼다 — 자르지 않음): 분류 · 닉네임(괄호 표기 그대로) · 날짜 · [댓글 수] / 언론사 · 날짜 / 범위 · D-day · 참여 · 참여함
 //   줄 전체가 눌리고 높이는 44px 이상. 문구 · 날짜 모양 · [댓글 수] 표기는 PC 와 같다(같은 utils · 같은 작은 부품)
-//   글자: 제목 15/500 · 보조 13 ink-3. 목록 안이라 색 칩 대신 글자 · 점 + 글자(웹 투표 카드 · 뉴스 줄과 같은 부품)
+//   글자: 제목 15/500 · 보조 13 ink-3. 목록 안이라 색 칩 대신 글자 · 점 + 글자(웹 투표 줄 · 뉴스 줄과 같은 부품)
 
 const ROW = 'border-t border-line first:border-t-0';
 const PRESSABLE = 'flex min-h-11 w-full text-left active:bg-surface-2';
@@ -82,7 +82,7 @@ export const AppNewsRow = ({ item, dateFormat = 'long', isComplex = false }) => 
   </li>
 );
 
-// 투표 한 줄(브리핑 최근 투표 · 투표 목록): 제목 / 범위 · D-day · 참여 N명 · ● 참여함/미참여 — PC 투표 카드(PollCard)와 같은 정보 · 같은 부품
+// 투표 한 줄(브리핑 최근 투표 · 투표 목록): 제목 / 범위 · D-day · 참여 N명 · ● 참여함/미참여 — PC 투표 표 · 브리핑 줄과 같은 정보 · 같은 부품
 export const AppPollRow = ({ poll, dongName, onOpen }) => (
   <li className={ROW}>
     <button type="button" onClick={() => onOpen(poll.id)} className={`${PRESSABLE} flex-col gap-1 px-4 py-3`}>

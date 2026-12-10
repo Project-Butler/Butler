@@ -158,6 +158,22 @@ describe('게시판 표', () => {
     expect(category).not.toHaveClass('rounded-chip');
     expect(within(row).getByText('11/04')).toBeInTheDocument();
   });
+
+  it('글자는 틀 끝에 붙고(첫 칸 pl-0 · 끝 칸 pr-0), 선은 줄 위, "더 보기"는 위 선 + 44px 보조 버튼', async () => {
+    api.getCommunityPostList.mockResolvedValue(listPage([POST], { total: 30, hasNext: true }));
+    renderAt('/community/board');
+    await screen.findByRole('button', { name: POST.title }, FIRST_RENDER);
+    const [head, row] = screen.getAllByRole('row');
+    expect(head).not.toHaveClass('border-b');
+    expect(head.firstElementChild).toHaveClass('pl-0');
+    expect(head.lastElementChild).toHaveClass('pr-0');
+    expect(row).toHaveClass('border-t', 'border-line');
+    expect(row.firstElementChild).toHaveClass('pl-0');
+    expect(row.lastElementChild).toHaveClass('pr-0');
+    const more = screen.getByRole('button', { name: '더 보기' });
+    expect(more).toHaveClass('h-11');
+    expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+  });
 });
 
 describe('투표 목록', () => {
@@ -170,6 +186,24 @@ describe('투표 목록', () => {
     expect(empty.closest('.bg-surface-2')).toBeNull();
     const disclaimer = screen.getByText('투표 결과는 커뮤니티 의견이며 관리규약상 의결이 아닙니다.');
     expect(empty.compareDocumentPosition(disclaimer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('카드 그리드 대신 게시판 같은 표: 머리 줄 "진행 중인 투표 n건 │ 참여 · 내 참여 · 마감", 줄은 범위 · 제목 · N명 · 참여 상태 · D-day', async () => {
+    const poll = { id: 'poll-1', scope: 'COMPLEX', title: '주차 규칙', closesAt: '2099-01-01T00:00:00.000Z', isClosed: false, voteCount: 12, hasVoted: true };
+    api.getCommunityPollList.mockResolvedValue(listPage([poll], { total: 7, hasNext: true }));
+    renderAt('/community/polls');
+    await screen.findByRole('button', { name: '주차 규칙' }, FIRST_RENDER);
+    const table = screen.getByRole('table', { name: '투표' });
+    expect(table.closest('.bg-surface-2')).toBeNull();
+    const [head, row] = within(table).getAllByRole('row');
+    expect(head).toHaveTextContent('진행 중인 투표7건참여내 참여마감');
+    expect(head.firstElementChild).toHaveClass('pl-0');
+    expect(row).toHaveClass('border-t', 'border-line');
+    expect(row).toHaveTextContent(/^우리 단지주차 규칙12명참여함D-\d+$/);
+    expect(within(row).getByText('우리 단지')).not.toHaveClass('rounded-chip');
+    const more = screen.getByRole('button', { name: '더 보기' });
+    expect(more).toHaveClass('h-11');
+    expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
   });
 });
 
@@ -184,6 +218,90 @@ describe('글 상세 두 칸', () => {
     expect(within(info).getByRole('button', { name: '신고' })).toBeInTheDocument();
     expect(info.parentElement).toHaveClass('lg:grid-cols-home');
     expect(screen.getByRole('heading', { name: POST.title }).closest('[role="complementary"]')).toBeNull();
+  });
+});
+
+describe('뉴스 — 왼쪽 목록 · 오른쪽 패널', () => {
+  const article = (key, scope) => ({
+    id: key,
+    scope,
+    title: `${key} 기사`,
+    url: `https://news.example/${key}`,
+    publisher: '한빛일보',
+    publishedAt: '2026-11-04T01:00:00.000Z',
+  });
+  const newsPage = (items, meta = {}) =>
+    listPage(items, { region: { ...REGION, sigunguName: '송파구', sidoLabel: '서울' }, sidoFallback: false, ...meta });
+
+  it('왼쪽은 카드 없는 "우리 지역 송파구 n건 │ 출처 · 날짜" 목록, 오른쪽은 회색 패널 "전국 정책", 더 보기는 위 선 + 44px', async () => {
+    api.getCommunityNewsList.mockImplementation(async ({ scope }) =>
+      scope === 'SIGUNGU' ? newsPage([article('구1', 'SIGUNGU')], { total: 24, hasNext: true }) : newsPage([article('정책1', 'NATIONWIDE')], { total: 1 }),
+    );
+    renderAt('/community/news');
+    const local = await screen.findByRole('region', { name: '우리 지역' }, FIRST_RENDER);
+    await within(local).findByText('구1 기사');
+    expect(local.closest('.bg-surface-2')).toBeNull();
+    expect(local.parentElement).toHaveClass('lg:grid-cols-home');
+    expect(within(local).getByTestId('news-list-head')).toHaveTextContent('우리 지역송파구24건출처날짜');
+    const row = within(local).getByRole('link', { name: /구1 기사/ });
+    expect(row).toHaveTextContent('한빛일보');
+    expect(row).toHaveTextContent('2026/11/04');
+    const more = within(local).getByRole('button', { name: '더 보기' });
+    expect(more).toHaveClass('h-11');
+    expect(more.parentElement).toHaveClass('border-t', 'border-line', 'pt-4');
+
+    const nationwide = screen.getByRole('region', { name: '전국 정책' });
+    expect(nationwide).toHaveClass('bg-surface-2');
+    expect(await within(nationwide).findByText('정책1 기사')).toBeInTheDocument();
+  });
+});
+
+describe('투표 상세 오른쪽 패널', () => {
+  const POLL = {
+    id: 'poll-1',
+    scope: 'REGION',
+    complexId: null,
+    complexName: null,
+    region: REGION,
+    title: '분리수거장 위치 변경 의견',
+    description: null,
+    authorNickname: '삼전동 부자',
+    authorLabel: '잠실한빛아파트 103동 임대인',
+    isMine: true,
+    closesAt: '2099-01-01T14:59:00.000Z',
+    isClosed: false,
+    voteCount: 0,
+    hasVoted: false,
+    myOptionId: null,
+    isEligible: true,
+    canVote: true,
+    myUnitCount: 1,
+    myWeight: 1,
+    canWrite: true,
+    writeBlockedReason: null,
+    locked: false,
+    options: [
+      { id: 'opt-1', label: '가', position: 1 },
+      { id: 'opt-2', label: '나', position: 2 },
+    ],
+    createdAt: '2026-11-04T01:00:00.000Z',
+  };
+
+  it('내 투표 · 참여 0이면 [삭제]는 패널 안 아래(구분선 아래 줄)', async () => {
+    api.getCommunityPoll.mockResolvedValue(POLL);
+    renderAt('/community/polls/poll-1');
+    const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+    const panel = remove.closest('.bg-surface-2');
+    expect(panel).not.toBeNull();
+    expect(panel).toHaveTextContent('임대인만 참여할 수 있는 투표입니다.');
+    expect(remove.parentElement).toHaveClass('border-t', 'border-line');
+  });
+
+  it('참여자가 있으면 [삭제]가 없다', async () => {
+    api.getCommunityPoll.mockResolvedValue({ ...POLL, voteCount: 1 });
+    renderAt('/community/polls/poll-1');
+    await screen.findByText('임대인만 참여할 수 있는 투표입니다.', { exact: false }, FIRST_RENDER);
+    expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
   });
 });
 

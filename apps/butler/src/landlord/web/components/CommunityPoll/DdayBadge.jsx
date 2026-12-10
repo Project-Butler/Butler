@@ -13,7 +13,7 @@ export const DdayBadge = ({ closesAt, isClosed }) => {
   );
 };
 
-// 목록 안(웹 투표 카드)의 D-day — 칩 대신 글자. 3일 이내는 임박 글자(warn-ink 700), 그 밖은 ink-2, 마감은 ink-3.
+// 목록 안(웹 투표 표 · 브리핑 줄)의 D-day — 칩 대신 글자. 3일 이내는 임박 글자(warn-ink 700), 그 밖은 ink-2, 마감은 ink-3.
 export const DdayText = ({ closesAt, isClosed }) => {
   if (isClosed) return <span className="flex-none whitespace-nowrap text-label font-semibold text-ink-3">마감</span>;
   const days = Math.max(daysUntilKst(closesAt), 0);

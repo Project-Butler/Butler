@@ -140,6 +140,9 @@ describe('브리핑', () => {
   it('다섯 섹션이 각자 내용을 보인다(게시글 5 · 뉴스는 시·군·구가 모자라 시·도로 채워 5 · 투표는 진행 중 먼저 3)', async () => {
     renderAt('/community/briefing');
     for (const name of ['시세', '최근 거래', '최근 게시글', '최근 뉴스', '최근 투표']) expect(await section(name)).toBeInTheDocument();
+    // 같은 줄 두 칸은 같은 높이(grid 기본 stretch — items-start 를 두지 않는다), 남는 자리는 카드 본문(flex-1) 아래로
+    for (const name of ['시세', '최근 게시글']) expect((await section(name)).parentElement).not.toHaveClass('items-start');
+    expect((await section('최근 게시글')).lastElementChild).toHaveClass('flex-1');
 
     const posts = await section('최근 게시글');
     expect(await within(posts).findAllByRole('button', { name: /게시글 \d/ })).toHaveLength(5);
@@ -153,8 +156,13 @@ describe('브리핑', () => {
       expect.stringContaining('SIDO 기사 3'),
     ]);
     const polls = await section('최근 투표');
-    const cards = await within(polls).findAllByRole('button', { name: /투표 \d/ });
-    expect(cards.map((card) => within(card).getByRole('heading').textContent)).toEqual(['투표 1', '투표 2', '투표 3']);
+    // 최근 게시글과 같은 줄 목록(카드 안 카드 없음): 범위 · 제목 · 참여 N명 · 참여 상태 · D-day
+    const rows = await within(polls).findAllByRole('button', { name: /투표 \d/ });
+    expect(rows.map((row) => within(row).getByText(/^투표 \d$/).textContent)).toEqual(['투표 1', '투표 2', '투표 3']);
+    expect(rows[0].closest('li')).toHaveClass('border-t', 'border-line');
+    expect(rows[0]).not.toHaveClass('bg-surface');
+    expect(within(rows[0]).queryByRole('heading')).toBeNull();
+    expect(rows[1]).toHaveTextContent('잠실동투표 2참여 2명미참여마감');
     // 시세: 예시 배지 대신 출처 줄, 매매 · 내 호실 면적대로 시세 API 를 부른다
     const market = await section('시세');
     expect(await within(market).findByText((_, el) => el?.tagName === 'P' && el.textContent === '출처: 국토교통부 실거래가 기준 2026/11/17')).toBeInTheDocument();

@@ -113,6 +113,20 @@ describe('시세 탭(국토교통부 실거래가)', () => {
     expect(api.getComplexMarketPrices).toHaveBeenCalledWith({ complexId: 'complex-park', dealType: 'JEONSE', areaMin: 60, areaMax: 85 });
   });
 
+  it('배치: 시세 카드는 위 전체 폭(두 칸 grid 없음), 최근 거래는 그 아래 카드 없는 표 — 머리 줄 "최근 거래 n건 │ 전용 · 층 · 금액"', async () => {
+    renderMarket();
+    await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17');
+    const table = screen.getByRole('table');
+    expect(table.closest('.bg-surface-2')).toBeNull();
+    expect(table.closest('.lg\\:grid-cols-home')).toBeNull();
+    const [head, row] = within(table).getAllByRole('row');
+    expect(head).toHaveTextContent('최근 거래2건전용층금액');
+    expect(head.firstElementChild).toHaveClass('pl-0');
+    expect(row).toHaveClass('border-t', 'border-line');
+    // 차트는 칸 폭을 재서 그 폭으로 그린다(재기 전 · jsdom 은 기본 640), 높이 240
+    expect(screen.getByRole('img', { name: /추이/ })).toHaveAttribute('viewBox', '0 0 640 240');
+  });
+
   it('월세로 바꾸면 dealType MONTHLY 로 다시 부르고 표에 보증금 · 월세', async () => {
     renderMarket();
     await sourceLine('출처: 국토교통부 실거래가 기준 2026/11/17');

@@ -16,7 +16,7 @@ import { splitRegionName } from '../utils/communityFormat';
 // 섹션마다 따로 불러오고 따로 비거나 실패한다(하나가 실패해도 나머지는 보인다).
 // 인증 전에도 전부 보인다. 게시글 · 투표를 누르면 상세가 잠금 화면이 된다(서버가 잠근다).
 // 범위 안내 줄은 두지 않는다 — 섹션마다 머리에 범위를 적는다(단지 이름은 머리 줄 드롭다운에 있어 뺀다).
-// 옆 칸 높이에 맞춰 늘이지 않는다(items-start) — 빈 칸이 큰 회색 상자로 늘어나지 않게.
+// 같은 줄 두 칸은 같은 높이(grid 기본 stretch) — 짧은 칸은 내용을 늘리지 않고 남는 자리가 카드 아래로 간다(BriefingSection 본문 flex-1).
 export const CommunityBriefingPage = ({ frame, building }) => {
   const navigate = useNavigate();
   const { dong, sigungu } = splitRegionName(building.regionName);
@@ -26,11 +26,11 @@ export const CommunityBriefingPage = ({ frame, building }) => {
 
   return (
     <CommunityFrame frame={frame} section="briefing">
-      <div className="grid items-start gap-7 lg:grid-cols-home">
+      <div className="grid gap-7 lg:grid-cols-home">
         <BriefingMarket building={building} band={band} onMore={go('market')} />
         <BriefingDeals building={building} band={band} onMore={go('market')} />
       </div>
-      <div className="grid items-start gap-7 lg:grid-cols-home">
+      <div className="grid gap-7 lg:grid-cols-home">
         <BriefingPosts building={building} dongName={dong} onOpen={(id) => navigate(`${COMMUNITY_PATH}/posts/${id}`)} onMore={go('board')} />
         <BriefingNews building={building} sigunguName={sigungu} onMore={go('news')} />
       </div>

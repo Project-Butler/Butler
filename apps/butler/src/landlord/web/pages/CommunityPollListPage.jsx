@@ -9,8 +9,10 @@ import { FilterChips } from '../components/CommunityBoard/FilterChips';
 import { CommunityFrame } from '../components/CommunityLayout/CommunityFrame';
 import { EmptyState } from '../components/CommunityLayout/EmptyState';
 import { LoadingStatus } from '../components/CommunityLayout/LoadingStatus';
-import { PollCard } from '../components/CommunityPoll/PollCard';
+import { StatusDot } from '../components/CommunityLayout/StatusDot';
+import { DdayText } from '../components/CommunityPoll/DdayBadge';
 import { PollDisclaimer } from '../components/CommunityPoll/PollDisclaimer';
+import { scopeLabel } from '../components/CommunityPoll/ScopeChip';
 import { StatusSegment } from '../components/CommunityPoll/StatusSegment';
 import { getBlockedMessage } from '../utils/communityBoardLabels';
 import { splitRegionName } from '../utils/communityFormat';
@@ -57,7 +59,9 @@ export const usePollListState = ({ frame, building }) => {
 
 // 투표 목록 화면.
 // 도구 줄: 범위 칩(전체 · 우리 단지 · 법정동) | 진행중/마감 칩(둘 다 공용 FilterChip) + 오른쪽 끝 [투표 만들기],
-// 흰 바탕 위 회색 카드 두 칸(카드 안은 칩 대신 글자 · 점 + 글자 — PollCard), 맨 아래 면책 문구(상시).
+// 카드 없이 흰 바탕 위 표(게시판 · 유지보수 요청 목록과 같은 머리 줄 · 줄 모양), 맨 아래 면책 문구(상시).
+// 머리 줄 왼쪽은 고른 상태 이름 · 건수("진행 중인 투표 n건" — 유지보수 요청의 "처리할 요청 n건"처럼), 오른쪽은 칸 이름.
+// 칸: 범위 · 제목 · 참여(N명) · 내 참여(● 참여함/미참여) · 마감(D-day / 마감). 줄 안이라 칩 대신 글자 · 점 + 글자.
 // 필터는 주소 쿼리(?scope=COMPLEX|REGION&status=CLOSED)에 둔다. "우리 단지"는 현재 건물의 단지다.
 // 만들기 버튼은 법정동 자격이 있을 때만(목록 meta canWrite).
 export const CommunityPollListPage = ({ frame, building }) => {
@@ -65,6 +69,8 @@ export const CommunityPollListPage = ({ frame, building }) => {
     frame,
     building,
   });
+
+  const total = list.data?.pages[0]?.meta.total;
 
   return (
     <CommunityFrame frame={frame} section="polls" blockedReason={blockedReason}>
@@ -88,20 +94,61 @@ export const CommunityPollListPage = ({ frame, building }) => {
         (polls.length === 0 ? (
           <EmptyState icon={Vote} title={status === 'CLOSED' ? '마감된 투표가 없습니다.' : '진행 중인 투표가 없습니다.'} />
         ) : (
-          <>
-            <ul aria-label="투표" className="grid gap-5 lg:grid-cols-2">
-              {polls.map((poll) => (
-                <PollCard key={poll.id} poll={poll} dongName={dongName} onOpen={openPoll} />
-              ))}
-            </ul>
+          <div>
+            <table aria-label="투표" className="w-full text-body">
+              <thead>
+                {/* 머리 줄(게시판과 같은 모양): 글자는 틀 끝에 붙고(첫 칸 pl-0, 끝 칸 pr-0), 머리 줄 아래 선은 첫 줄의 선 */}
+                <tr className="text-left">
+                  <th colSpan={2} className="pb-2 pl-0 pr-4 pt-0 font-normal">
+                    <span className="flex items-baseline gap-2">
+                      <span className="text-section font-bold text-ink">{status === 'CLOSED' ? '마감된 투표' : '진행 중인 투표'}</span>
+                      {total !== undefined && <span className="font-num text-body tabular-nums text-ink-3">{total}건</span>}
+                    </span>
+                  </th>
+                  <th className="w-24 px-4 pb-2 pt-0 align-bottom text-right text-label font-normal text-ink-3">참여</th>
+                  <th className="w-28 px-4 pb-2 pt-0 align-bottom text-label font-normal text-ink-3">내 참여</th>
+                  <th className="w-20 pb-2 pl-4 pr-0 pt-0 align-bottom text-right text-label font-normal text-ink-3">마감</th>
+                </tr>
+              </thead>
+              <tbody>
+                {polls.map((poll) => (
+                  <tr key={poll.id} onClick={() => openPoll(poll.id)} className="cursor-pointer border-t border-line hover:bg-surface-2">
+                    <td className="w-24 whitespace-nowrap py-3 pl-0 pr-4 text-label font-semibold text-ink-2">{scopeLabel(poll.scope, dongName)}</td>
+                    <td className="px-4 py-3">
+                      {/* 키보드로도 열 수 있게 제목은 버튼. 행 클릭과 겹치지 않게 전파를 막는다 */}
+                      <button
+                        type="button"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          openPoll(poll.id);
+                        }}
+                        className="text-left font-semibold text-ink"
+                      >
+                        {poll.title}
+                      </button>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-right text-label text-ink-3">
+                      <span className="font-num tabular-nums">{poll.voteCount}</span>명
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusDot tone={poll.hasVoted ? 'ok' : 'muted'}>{poll.hasVoted ? '참여함' : '미참여'}</StatusDot>
+                    </td>
+                    <td className="py-3 pl-4 pr-0 text-right">
+                      <DdayText closesAt={poll.closesAt} isClosed={poll.isClosed} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {/* 더 보기: 다른 웹 목록과 같은 끝 처리(위 선 + 16px, 44px 보조 버튼) */}
             {list.hasNextPage && (
-              <div className="text-center">
-                <Button variant="secondary" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+              <div className="border-t border-line pt-4 text-center">
+                <Button variant="secondary" size="h44" onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage}>
                   더 보기
                 </Button>
               </div>
             )}
-          </>
+          </div>
         ))}
       {/* 면책 문구(상시) — 도구 줄 아래 한 줄을 차지하지 않게 목록 아래로 */}
       {list.isSuccess && <PollDisclaimer />}
