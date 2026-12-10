@@ -5,7 +5,8 @@ import { COMMUNITY_PATH } from '../routes';
 // 하위 화면의 "뒤로": 앱 안에서 들어왔으면 브라우저 뒤로가기, 주소를 직접 열었으면(돌아갈 기록 없음) fallback 으로.
 // 판단은 react-router 가 history state 에 두는 idx(push 때만 오르고 replace 에는 그대로)로 한다 —
 // location.key 는 replace 이동(새 글 등록 → 상세)에도 바뀌어서, 주소로 연 글쓰기에서 등록한 뒤 뒤로가 앱 밖으로 나갔다.
-// CommunityPage(PC 쓰기 화면의 "← 목록으로" · 취소, 앱 상세의 삭제 뒤)와 앱 뒤로 가기 바(app CommunityAppLayout)가 같이 쓴다.
+// 앱 화면만 쓴다 — CommunityPage 의 앱 하위 화면(쓰기 화면의 취소 · 상세의 삭제 뒤)과 앱 뒤로 가기 바(app CommunityAppLayout).
+// 웹은 상세가 목록 오른쪽 패널, 쓰기가 목록 위 팝업이라 하위 화면이 없다.
 export const useCommunityGoBack = (fallback) => {
   const navigate = useNavigate();
   return useCallback(() => {

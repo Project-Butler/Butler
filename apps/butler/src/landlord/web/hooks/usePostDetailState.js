@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useDeleteCommunityComment } from '../hooks/useDeleteCommunityComment';
-import { useDeleteCommunityPost } from '../hooks/useDeleteCommunityPost';
-import { useGetCommunityPost } from '../hooks/useGetCommunityPost';
-import { usePostCommunityComment } from '../hooks/usePostCommunityComment';
+import { useDeleteCommunityComment } from './useDeleteCommunityComment';
+import { useDeleteCommunityPost } from './useDeleteCommunityPost';
+import { useGetCommunityPost } from './useGetCommunityPost';
+import { usePostCommunityComment } from './usePostCommunityComment';
 import { getErrorMessage } from '../utils/getErrorMessage';
 
 // 글 상세의 데이터 · 댓글 쓰기/지우기 · 글 지우기 · 신고 상태.

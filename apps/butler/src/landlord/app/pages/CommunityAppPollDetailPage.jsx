@@ -6,7 +6,8 @@ import { PollDisclaimer } from '../../web/components/CommunityPoll/PollDisclaime
 import { PollResults } from '../../web/components/CommunityPoll/PollResults';
 import { ScopeChip } from '../../web/components/CommunityPoll/ScopeChip';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
-import { OptionRadio, usePollDetailState } from '../../web/pages/CommunityPollDetailPage';
+import { OptionRadio } from '../../web/components/CommunityPoll/OptionRadio';
+import { usePollDetailState } from '../../web/hooks/usePollDetailState';
 import { formatKstDateTime } from '../../web/utils/communityFormat';
 import { getErrorMessage } from '../../web/utils/getErrorMessage';
 import { AppNote } from '../components/CommunityApp/AppCard';
@@ -14,9 +15,9 @@ import { AppTextButton } from '../components/CommunityApp/AppControls';
 import { AppLockedNotice } from '../components/CommunityApp/AppLockedNotice';
 import { CommunityAppSubFrame } from '../components/CommunityApp/CommunityAppFrame';
 
-// 앱 투표 상세 — PC 투표 상세(CommunityPollDetailPage)의 휴대폰 배치. 데이터 · 고르기 · 참여 · 지우기는 PC 와 같은 훅(usePollDetailState),
-// 선택지 줄 · 결과 · 면책 문구도 PC 부품 그대로. 배치만: PC 의 두 칸(질문 | 오른쪽 자격 안내 카드) → 한 줄씩, 자격 안내 카드는 질문 아래.
-// 마감 전에는 서버가 득표를 주지 않는다(결과는 마감 뒤에만) — PC 와 같은 규칙. [투표하기]는 폭 전체.
+// 앱 투표 상세 — 웹 투표 상세 패널(PollInspector)의 휴대폰 배치. 데이터 · 고르기 · 참여 · 지우기는 웹과 같은 훅(usePollDetailState),
+// 선택지 줄 · 결과 · 면책 문구도 웹 부품 그대로. 배치만 다르다 — 자격 안내는 따로 된 카드로 질문 아래.
+// 마감 전에는 서버가 득표를 주지 않는다(결과는 마감 뒤에만) — 웹과 같은 규칙. [투표하기]는 폭 전체.
 // 주제별 흰 카드(질문 · 선택지 카드 → 참여 안내 카드), 테두리 없음. [투표하기]는 선택지 바로 아래(하단 고정으로
 // 옮기지 않음 — 마감 · 잠금이면 버튼이 없고, 선택지와 떨어지면 무엇에 투표하는지 흐려진다). 범위 · D-day 칩은 상세라 칩 그대로
 export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
@@ -89,7 +90,7 @@ export const CommunityAppPollDetailPage = ({ pollId, frame, onBack }) => {
             <AppLockedNotice description="권리자 인증을 마치면 선택지를 보고 투표에 참여할 수 있어요" onVerify={frame.verify} />
           )}
 
-          {/* 자격 안내 — PC 오른쪽 칸 카드를 질문 아래로. 문구는 같다 */}
+          {/* 자격 안내 — 질문 아래 따로 된 카드. 문구는 웹과 같다 */}
           <section aria-label="참여 안내" className="space-y-2 rounded-panel bg-surface px-4 py-3">
             <p className="break-keep text-body text-ink">{eligibilityTarget} 임대인만 참여할 수 있는 투표입니다.</p>
             {!data.isClosed && !data.locked && !data.hasVoted && data.myUnitCount > 0 && (

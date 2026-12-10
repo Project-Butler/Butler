@@ -1125,3 +1125,54 @@ describe('앱 커뮤니티: 바로 모으기 뒤 면적대 · 섞인 평형 안�
     await waitFor(() => expect(market.querySelector('[data-area-mix]')?.textContent).toBe(NOTE));
   });
 });
+
+describe('앱 커뮤니티: 내 글 삭제 · 화면 이동 때 맨 위로', () => {
+  it('글 상세 [삭제] — 확인을 거절하면 그대로, 확인하면 지우고 게시판 목록으로(목록은 새로 받는다)', async () => {
+    api.getCommunityPost.mockResolvedValue({ ...POST_DETAIL, isMine: true });
+    api.deleteCommunityPost.mockResolvedValue(null);
+    const confirm = vi.spyOn(window, 'confirm');
+    try {
+      renderAt('/landlord/community/posts/post-1');
+      const remove = await screen.findByRole('button', { name: '삭제' }, FIRST_RENDER);
+
+      confirm.mockReturnValueOnce(false);
+      await userEvent.click(remove);
+      expect(confirm).toHaveBeenCalledWith('이 글을 삭제할까요?');
+      expect(api.deleteCommunityPost).not.toHaveBeenCalled();
+      expect(where()).toBe('/landlord/community/posts/post-1');
+
+      confirm.mockReturnValueOnce(true);
+      await userEvent.click(remove);
+      await waitFor(() => expect(where()).toBe('/landlord/community/board'));
+      expect(api.deleteCommunityPost.mock.calls[0][0]).toBe('post-1');
+      expect(await screen.findByRole('button', { name: /게시글 2/ })).toBeInTheDocument();
+      expect(api.getCommunityPostList).toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
+  it('목록 → 글 상세는 화면 이동이라 맨 위로(웹 패널과 다르다), 앱 안 이동 기록으로 뒤로 가면 목록 위치 그대로', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    try {
+      renderAt('/landlord/community/board');
+      const row = await screen.findByRole('button', { name: /게시글 2/ }, FIRST_RENDER);
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+      scrollTo.mockClear();
+
+      await userEvent.click(row);
+      await waitFor(() => expect(where()).toBe('/landlord/community/posts/post-2'));
+      await waitFor(() => expect(scrollTo).toHaveBeenCalledWith(0, 0));
+      scrollTo.mockClear();
+
+      // 앱 안에서 들어온 상세(브라우저 기록 idx > 0)면 뒤로 가기 바가 브라우저 뒤로가기를 한다 — 이미 본 목록 주소로 돌아온다
+      window.history.replaceState({ idx: 1 }, '');
+      await userEvent.click(within(screen.getByRole('banner')).getByRole('button', { name: '뒤로 가기' }));
+      await waitFor(() => expect(where()).toBe('/landlord/community/board'));
+      await screen.findByRole('button', { name: /게시글 2/ });
+      expect(scrollTo).not.toHaveBeenCalled();
+    } finally {
+      scrollTo.mockRestore();
+    }
+  });
+});

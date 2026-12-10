@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Flag, MessageSquareText, Pencil } from 'lucide-react';
 import { Button, PageSkeleton, TextField } from '@butler/ui';
-import { usePostDetailState } from '../../pages/CommunityPostDetailPage';
+import { usePostDetailState } from '../../hooks/usePostDetailState';
 import { getBlockedMessage, getCategoryLabel } from '../../utils/communityBoardLabels';
 import { formatKstDateTime } from '../../utils/communityFormat';
 import { getErrorMessage } from '../../utils/getErrorMessage';
@@ -72,7 +72,7 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
 
           <div className="mt-4 border-t border-line pt-4">
             {data.locked ? (
-              <LockedCard bare description="권리자 인증을 마치면 글 본문과 댓글을 볼 수 있어요" onVerify={frame.verify} />
+              <LockedCard description="권리자 인증을 마치면 글 본문과 댓글을 볼 수 있어요" onVerify={frame.verify} />
             ) : (
               <p className="whitespace-pre-wrap break-words text-body leading-relaxed text-ink">{data.body}</p>
             )}
@@ -185,7 +185,7 @@ const PostDetail = ({ postId, frame, building, heightMemo, onClose, onEdit, onDe
   );
 };
 
-// 게시판 목록 오른쪽 글 상세 패널. 글 상세 화면을 대신한다 — 목록과 한 화면에서 본문 · 댓글 · 신고 · 수정 · 삭제.
+// 게시판 목록 오른쪽 글 상세 패널 — 웹의 글 상세는 이것뿐이다(따로 된 상세 화면 없음). 목록과 한 화면에서 본문 · 댓글 · 신고 · 수정 · 삭제.
 // postId: 고른 글(없으면 고르라는 빈 상태) · onClose: 패널 닫기(선택 해제) · onEdit(postId): 글 수정으로 · onDeleted: 글을 지운 뒤
 // 글이 바뀌면 상태(쓰던 댓글 · 신고 접수 표시)를 새로 시작한다(key).
 export const PostInspector = ({ postId, ...props }) => {

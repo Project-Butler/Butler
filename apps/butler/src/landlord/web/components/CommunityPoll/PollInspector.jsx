@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { Vote } from 'lucide-react';
 import { Button, PageSkeleton } from '@butler/ui';
-import { OptionRadio, usePollDetailState } from '../../pages/CommunityPollDetailPage';
+import { usePollDetailState } from '../../hooks/usePollDetailState';
+import { OptionRadio } from './OptionRadio';
 import { formatKstDateTime } from '../../utils/communityFormat';
 import { getErrorMessage } from '../../utils/getErrorMessage';
 import { EmptyState } from '../EmptyState/EmptyState';
@@ -72,7 +73,7 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
 
           <div className="mt-4">
             {data.locked ? (
-              <LockedCard bare description="권리자 인증을 마치면 선택지를 보고 투표에 참여할 수 있어요" onVerify={frame.verify} />
+              <LockedCard description="권리자 인증을 마치면 선택지를 보고 투표에 참여할 수 있어요" onVerify={frame.verify} />
             ) : data.isClosed ? (
               <div className="space-y-3">
                 <PollResults
@@ -134,7 +135,7 @@ const PollDetail = ({ pollId, frame, heightMemo, onClose, onDeleted }) => {
   );
 };
 
-// 투표 목록 오른쪽 투표 상세 패널. 투표 상세 화면을 대신한다 — 목록과 한 화면에서 선택지 · 참여 · 결과 · 삭제.
+// 투표 목록 오른쪽 투표 상세 패널 — 웹의 투표 상세는 이것뿐이다(따로 된 상세 화면 없음). 목록과 한 화면에서 선택지 · 참여 · 결과 · 삭제.
 // pollId: 고른 투표(없으면 고르라는 빈 상태) · onClose: 패널 닫기(선택 해제) · onDeleted: 투표를 지운 뒤
 // 투표가 바뀌면 상태(고르던 선택지)를 새로 시작한다(key).
 export const PollInspector = ({ pollId, ...props }) => {
