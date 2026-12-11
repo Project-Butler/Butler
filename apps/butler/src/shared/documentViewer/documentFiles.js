@@ -8,6 +8,19 @@ export const isVideoDocument = (document) => typeof document?.mimeType === 'stri
 // 동영상 재생 주소는 60분 유효하다(서버 업로드 규칙 viewUrlTtlMs). 55분이 지나면 다시 받는다.
 export const VIDEO_URL_FRESH_MS = 55 * 60 * 1000;
 
+// 주소를 받을 때 서버가 감사 기록을 남기는 파일인지(서버 apps/api/src/domains/documents/fileRules.js isAuditedDownload 와 같은 기준, #465).
+//   계약서 · 등기부이거나, 소유 관계 · 계약에 붙은 파일이면 감사 대상이다.
+//   resourceType: 문서에 붙은 곳이 없을 때(하우스 로그 · 유지보수 첨부 응답) 화면이 알려 주는 붙은 곳.
+//   문서 종류나 붙은 곳을 모르면 감사 대상으로 본다(열 때마다 새 주소 — 지금까지와 같음).
+const AUDITED_DOCUMENT_TYPES = ['CONTRACT_DOCUMENT', 'REGISTRY_CERTIFICATE'];
+const AUDITED_RESOURCE_TYPES = ['OWNERSHIP', 'CONTRACT'];
+export const isAuditedDocument = (document, { resourceType } = {}) => {
+  const documentType = document?.documentType;
+  const attachedTo = document?.resourceType !== undefined ? document.resourceType : resourceType;
+  if (documentType === undefined || attachedTo === undefined) return true;
+  return AUDITED_DOCUMENT_TYPES.includes(documentType) || AUDITED_RESOURCE_TYPES.includes(attachedTo);
+};
+
 // 사진이 아닌 파일(PDF 등)은 위에 줄로, 사진은 아래 3칸 격자로 보여 준다. 뷰어는 이 순서 그대로 한 줄로 넘긴다.
 export const splitDocuments = (documents = []) => {
   const files = documents.filter((document) => !isImageDocument(document));

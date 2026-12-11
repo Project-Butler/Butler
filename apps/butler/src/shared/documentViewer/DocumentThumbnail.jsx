@@ -3,6 +3,7 @@ import { FileText, FileVideo } from 'lucide-react';
 import { postDocumentDownloadUrl } from '@butler/api-client';
 import { isUnauthorizedError, toApiError } from '../apiError';
 import { isRenderableImage, isVideoMimeType } from '../upload/attachment';
+import { rememberDocumentUrl } from './documentUrlCache';
 
 // 붙은 문서 한 건의 썸네일. 사진은 열 때 다운로드 URL(5분 유효, THUMBNAIL)을 받고, 사진이 안 뜨면(만료 등) 한 번만 다시 받는다.
 // 브라우저가 못 그리는 형식(HEIC·PDF·동영상)은 주소를 미리 받지 않고(목록을 본 것만으로 열람 기록이 남지 않게) 아이콘을 보여 주며,
@@ -17,6 +18,8 @@ export const DocumentThumbnail = ({ document, onUnauthorized, onOpen, className 
   const load = useCallback(async () => {
     try {
       const issued = await postDocumentDownloadUrl(document.id, { purpose: 'THUMBNAIL' });
+      // 미리보기 팝업이 감사 대상이 아닌 파일이면 이 주소를 그대로 써서 사진을 다시 받지 않는다(#465).
+      rememberDocumentUrl(document.id, issued.url);
       setUrl(issued.url);
       setError(null);
     } catch (requestError) {

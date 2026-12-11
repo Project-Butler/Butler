@@ -25,6 +25,7 @@ const PhotoTile = ({ document, number, entry, onOpen, onError, height, fit = 'ob
 // inlineClassName: inline 카드 모양을 바꿀 때(앱 C안 흰 카드 등). 주지 않으면 지금 모양.
 // photoLayout: 'grid'(앱, 3칸 격자 · 칸을 채움) | 'whole'(넓은 화면, 128 정사각 칸을 줄 바꿈하며 놓고 사진 전체를 보임 · #414)
 // viewer: 'app'(어두운 전체 화면 뷰어) | 'web'(PC 웹 흰 미리보기 팝업, [저장]만 · #456 관리자 첨부)
+// resourceType: viewer 'web' 에서 파일이 붙은 곳(예: 'TICKET'). 감사 대상이 아니면 팝업이 썸네일 주소를 다시 쓴다(#465).
 export const SharedDocuments = ({
   documents,
   fetchUrl,
@@ -33,6 +34,7 @@ export const SharedDocuments = ({
   inlineClassName = 'rounded-card border border-line bg-surface p-3',
   photoLayout = 'grid',
   viewer = 'app',
+  resourceType,
 }) => {
   const urls = useDocumentUrls(fetchUrl);
   const { files, photos, ordered } = useMemo(() => splitDocuments(documents), [documents]);
@@ -126,7 +128,7 @@ export const SharedDocuments = ({
       )}
       {viewerIndex !== null &&
         (viewer === 'web' ? (
-          <DocumentPreviewModal documents={ordered} startIndex={viewerIndex} urls={urls} saveOnly onClose={() => setViewerIndex(null)} />
+          <DocumentPreviewModal documents={ordered} startIndex={viewerIndex} urls={urls} saveOnly resourceType={resourceType} onClose={() => setViewerIndex(null)} />
         ) : (
           <DocumentViewer documents={ordered} startIndex={viewerIndex} urls={urls} onClose={() => setViewerIndex(null)} />
         ))}
