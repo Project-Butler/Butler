@@ -127,7 +127,7 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
         <ul className="grid grid-cols-3 gap-2">
           {media.map((attachment) => (
             <li key={attachment.id}>
-              <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, media)} />
+              <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, media, { resourceType: 'MANAGEMENT_LOG' })} />
             </li>
           ))}
         </ul>
@@ -150,7 +150,7 @@ export const LogInspector = ({ logId, onClose, onEdit, onDeleted, onNavigate, on
           <ul className="grid grid-cols-3 gap-2">
             {receipts.map((attachment) => (
               <li key={attachment.id}>
-                <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, receipts)} />
+                <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, receipts, { resourceType: 'MANAGEMENT_LOG' })} />
               </li>
             ))}
           </ul>

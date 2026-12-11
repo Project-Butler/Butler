@@ -151,7 +151,7 @@ export const TicketInspector = ({ ticketId, canProcess = () => false, onClose, o
         <ul className="grid grid-cols-3 gap-2">
           {ticket.attachments.map((attachment) => (
             <li key={attachment.id}>
-              <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, ticket.attachments)} />
+              <DocumentThumbnail document={attachment} onUnauthorized={onUnauthorized} onOpen={(document) => openPreview(document, ticket.attachments, { resourceType: 'TICKET' })} />
             </li>
           ))}
         </ul>

@@ -80,3 +80,69 @@ describe('DocumentPreviewModal 크기 맞춤 (#462)', () => {
     expect(next.className).not.toContain('rounded-full');
   });
 });
+
+describe('DocumentPreviewModal 넘기기 (#465)', () => {
+  const photos = [
+    { id: 'a', fileName: 'a.jpg', mimeType: 'image/jpeg', sizeBytes: 100, documentType: 'PHOTO' },
+    { id: 'b', fileName: 'b.jpg', mimeType: 'image/jpeg', sizeBytes: 100, documentType: 'PHOTO' },
+  ];
+  const makeUrls = () => ({ load: vi.fn(async (id) => `https://example.test/${id}`), open: vi.fn(), save: vi.fn() });
+
+  it('감사 대상이 아닌 파일은 받아 둔 주소를 다시 쓰고(reuse), 모르면 열 때마다 새 주소(force)', async () => {
+    const reuseUrls = makeUrls();
+    const { unmount } = render(<DocumentPreviewModal documents={photos} urls={reuseUrls} resourceType="MANAGEMENT_LOG" onClose={() => {}} />);
+    await waitFor(() => expect(reuseUrls.load).toHaveBeenCalledWith('a', expect.objectContaining({ force: false, reuse: true })));
+    unmount();
+    const forceUrls = makeUrls();
+    render(<DocumentPreviewModal documents={photos} urls={forceUrls} onClose={() => {}} />);
+    await waitFor(() => expect(forceUrls.load).toHaveBeenCalledWith('a', expect.objectContaining({ force: true, reuse: false })));
+  });
+
+  it('넘기는 동안 앞 사진과 팝업 크기를 그대로 두고, 오래 걸리면 불러오는 중을 얹고, 다 뜨면 바꾼다', async () => {
+    render(<DocumentPreviewModal documents={photos} urls={makeUrls()} resourceType="TICKET" saveOnly onClose={() => {}} />);
+    const first = await waitFor(() => screen.getByAltText('a.jpg'));
+    setSize(first, 'natural', 800, 600);
+    fireEvent.load(first);
+    await waitFor(() => expect(frame().style.width).toBe('661px'));
+    const dialogWidth = screen.getByRole('dialog').style.width;
+
+    fireEvent.click(screen.getByRole('button', { name: '다음 파일' }));
+    // 다음 사진(b)은 보이지 않게 불러오는 중, 앞 사진(a)은 같은 크기로 그대로
+    const next = await waitFor(() => screen.getByAltText('b.jpg'));
+    expect(next.className).toContain('opacity-0');
+    const heldImage = document.querySelector('img[aria-hidden="true"]');
+    expect(heldImage.getAttribute('src')).toBe('https://example.test/a');
+    expect(frame().style.width).toBe('661px');
+    expect(screen.getByRole('dialog').style.width).toBe(dialogWidth);
+    expect(frame().querySelector('.animate-pulse')).toBeNull();
+    expect(await screen.findByRole('status', { name: '불러오는 중' }, { timeout: 2000 })).toBeInTheDocument();
+
+    setSize(next, 'natural', 300, 600);
+    fireEvent.load(next);
+    await waitFor(() => expect(next.className).not.toContain('opacity-0'));
+    expect(document.querySelector('img[aria-hidden="true"]')).toBeNull();
+    expect(screen.queryByRole('status', { name: '불러오는 중' })).toBeNull();
+    expect(frame().style.width).toBe('482px');
+  });
+
+  it('PDF 로 넘기면 앞 사진을 두지 않고 바로 PDF 칸', async () => {
+    const mixed = [photos[0], { id: 'f', fileName: 'f.pdf', mimeType: 'application/pdf', sizeBytes: 100, documentType: 'OTHER' }];
+    render(<DocumentPreviewModal documents={mixed} urls={makeUrls()} resourceType="TICKET" onClose={() => {}} />);
+    const first = await waitFor(() => screen.getByAltText('a.jpg'));
+    setSize(first, 'natural', 800, 600);
+    fireEvent.load(first);
+    await waitFor(() => expect(frame().style.width).toBe('661px'));
+    fireEvent.click(screen.getByRole('button', { name: '다음 파일' }));
+    await waitFor(() => expect(frame().className).toContain('w-full'));
+    expect(document.querySelector('img[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('다시 쓴 주소로 못 그리면 한 번만 새 주소로 다시 받고, 또 못 그리면 열지 못함', async () => {
+    const retryUrls = makeUrls();
+    render(<DocumentPreviewModal documents={photos} urls={retryUrls} resourceType="TICKET" saveOnly onClose={() => {}} />);
+    fireEvent.error(await waitFor(() => screen.getByAltText('a.jpg')));
+    await waitFor(() => expect(retryUrls.load).toHaveBeenLastCalledWith('a', expect.objectContaining({ force: true })));
+    fireEvent.error(await waitFor(() => screen.getByAltText('a.jpg')));
+    expect(await screen.findByText('파일을 열지 못했어요')).toBeInTheDocument();
+  });
+});
