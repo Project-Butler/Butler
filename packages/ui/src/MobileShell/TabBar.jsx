@@ -1,6 +1,6 @@
 import { TAB_ICONS } from './tabIcons';
 
-// 모바일 하단 탭 (Figma TabBar/Mobile). items: [{ key, label, icon: 'home'|'building'|'users'|'user'|'wrench'|'scale', active, onClick }]
+// 모바일 하단 탭 (Figma TabBar/Mobile). items: [{ key, label, icon: 'home'|'building'|'users'|'user'|'wrench'|'scale'|'document', active, onClick }]
 // 칸마다 아이콘 22px 위 · 글자 11px(tab) 아래, 위 10px · 아래 20px 여백, 위쪽 선은 line. 선택은 진한 글자(ink) 600 — 초록을 쓰지 않는다(#311).
 export const TabBar = ({ items }) => (
   <nav aria-label="하단 메뉴" className="sticky bottom-0 z-10 flex items-start border-t border-line bg-surface pb-5 pt-2.5">
