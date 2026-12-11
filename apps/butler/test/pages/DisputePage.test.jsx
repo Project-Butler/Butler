@@ -587,7 +587,8 @@ describe('분쟁 해결사', () => {
 
     await user.click(screen.getByRole('button', { name: /^원상복구·손해배상/ }));
     expect(await screen.findByText('답을 찾지 못하셨나요?')).toBeInTheDocument();
-    // 상황 안내 기관 카드에도 첫 화면 카드와 같은 전화 줄
+    // 상황 안내 기관 카드에도 첫 화면 카드와 같은 전화 줄(단계는 접혀 있으니 펼쳐서 본다)
+    await user.click(screen.getByRole('button', { name: '모두 펼치기' }));
     expect(screen.getAllByRole('link', { name: /1644-5599 전화 걸기/ }).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'AI에게 물어보기' }));
 
@@ -676,14 +677,29 @@ describe('분쟁 해결사', () => {
     expect(screen.getByText(/자연스럽게 닳은 건 책임이 아니에요/)).toBeInTheDocument();
   });
 
-  it('보증금 반환 안내는 번호 단계 5개를 처음부터 모두 펼쳐 그 단계의 자료·서식·기관을 보여 주고, 접을 수 있다', async () => {
+  // 다 펼치면 화면 4장 분량이라 단계가 몇 개인지도 첫 화면에 안 보여서, 처음엔 접어 두고 단계 줄에 한 줄 설명을 보여 준다.
+  // 실패 조건: 처음부터 단계 내용이 펼쳐짐 · 단계 줄에 한 줄 설명이 없음 · 눌러도 안 펼쳐짐.
+  it('보증금 반환 안내는 번호 단계 5개를 접어 두고 단계 줄에 한 줄 설명을 보여 주며, 펼치면 그 단계의 자료·서식·기관을 보여 준다', async () => {
     const user = userEvent.setup();
     renderAt('/disputes/topics/deposit');
 
     expect(await screen.findByRole('heading', { name: '보증금 반환' })).toBeInTheDocument();
-    const steps = within(screen.getByRole('region', { name: '해결 단계' })).getAllByRole('button', { expanded: true });
-    expect(steps.map((step) => step.textContent.replace(/접기$/, ''))).toEqual(['지금 상황 확인', '협의', '문서로 알리기', '분쟁조정', '법원']);
+    const region = screen.getByRole('region', { name: '해결 단계' });
+    expect(within(region).queryAllByRole('button', { expanded: true })).toHaveLength(0);
+    const steps = within(region).getAllByRole('button', { expanded: false });
+    expect(steps.map((step) => step.querySelector('span > span').textContent)).toEqual(['지금 상황 확인', '협의', '문서로 알리기', '분쟁조정', '법원']);
+    // 1단계 줄은 확인할 것·경우 수, 2단계부터는 그 단계 설명 한 줄.
+    expect(steps[0]).toHaveTextContent(/확인할 것 \d+ · 내 경우 \d+/);
+    expect(steps[3]).toHaveTextContent('조정위원회에 신청해요');
+    expect(screen.queryByRole('heading', { name: '먼저 확인하세요' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '모두 펼치기' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /지금 상황 확인/ }));
     expect(screen.getByRole('heading', { name: '먼저 확인하세요' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '준비할 자료' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: '모두 펼치기' }));
+    expect(screen.getByRole('button', { name: '모두 접기' })).toBeInTheDocument();
     expect(screen.getByText('공제 금액으로 다투는 경우')).toBeInTheDocument();
     for (const name of ['준비할 자료', '서식·도구', '도움받을 곳']) {
       expect(screen.getAllByRole('heading', { name }).length).toBeGreaterThan(0);
@@ -700,11 +716,8 @@ describe('분쟁 해결사', () => {
     expect(lastListParams()).toMatchObject({ type: 'CASE', category: 'DEPOSIT_RETURN', size: 3 });
 
     await user.click(screen.getByRole('button', { name: '모두 접기' }));
-    expect(screen.queryByRole('heading', { name: '준비할 자료' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '먼저 확인하세요' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /지금 상황 확인/ }));
-    expect(screen.getByRole('heading', { name: '먼저 확인하세요' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '준비할 자료' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '모두 펼치기' }));
 
     // 문장마다 [근거 보기]로 근거와 적용 조건을 펼치고, 근거 자료(법령·사례)는 자료 찾기를 거치지 않고 그 자료 상세로 바로 간다.
     await user.click(screen.getAllByRole('button', { name: '근거 보기' })[0]);
@@ -720,6 +733,7 @@ describe('분쟁 해결사', () => {
     renderAt('/disputes/topics/deposit');
 
     await screen.findByRole('heading', { name: '보증금 반환' });
+    await user.click(screen.getByRole('button', { name: /지금 상황 확인/ }));
     const [firstSimilar] = await screen.findAllByRole('button', { name: '비슷한 사례 보기' });
     await user.click(firstSimilar);
 
@@ -728,6 +742,7 @@ describe('분쟁 해결사', () => {
   });
 
   it('나머지 상황도 같은 구조로 안내하고, 상황마다 그 분류의 사례를 가져온다', async () => {
+    const user = userEvent.setup();
     const topics = [
       ['restore', '원상복구·손해배상', '닳은 것을 두고 다투는 경우', 'DAMAGES'],
       ['repair', '수리 책임', '임차인이 먼저 고치고 비용을 달라는 경우', 'REPAIR_DUTY'],
@@ -739,6 +754,7 @@ describe('분쟁 해결사', () => {
       const { unmount } = renderAt(`/disputes/topics/${key}`);
       expect(await screen.findByRole('heading', { name: label })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: '해결 단계' })).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: /지금 상황 확인/ }));
       expect(screen.getByRole('heading', { name: '먼저 확인하세요' })).toBeInTheDocument();
       expect(screen.getByText(caseTitle)).toBeInTheDocument();
       expect(lastListParams()).toMatchObject({ type: 'CASE', category, size: 3 });
