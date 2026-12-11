@@ -645,5 +645,5 @@ export const CONTACTS = [
 ];
 
 // 상황 안내의 1단계 '지금 상황 확인'(guide.checks·cases). 2단계부터는 guide.procedure.
-// 웹은 모든 단계를 펼쳐 두고(TopicGuide), 앱은 '해결 단계' 카드에 접어 둔다(TopicGuideApp).
+// 웹(TopicGuide)·앱(TopicGuideApp) 모두 처음엔 단계를 접어 두고 단계 줄에 한 줄 설명을 보여 준다.
 export const FIRST_STEP = { title: '지금 상황 확인', detail: '아래를 먼저 확인하고, 내 경우에 맞는 안내를 보세요.', parts: ['checks', 'cases'] };

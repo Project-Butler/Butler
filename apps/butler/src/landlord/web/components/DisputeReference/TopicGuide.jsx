@@ -89,9 +89,10 @@ const BasisToggle = ({ item, basisRefs, onOpenReference, action }) => {
   );
 };
 
-// 단계 펼침 상태. 처음엔 모두 펼쳐 둔다(한눈에 읽고, 필요 없는 단계만 접기).
+// 단계 펼침 상태. 처음엔 모두 접어 둔다 — 다 펼치면 화면 4장 분량이라 단계가 몇 개인지도 첫 화면에 안 보인다.
+// 접힌 단계 줄의 한 줄 설명(stepSub)으로 전체 흐름을 먼저 보고, 필요한 단계만 펼친다(앱 TopicGuideApp과 같은 방식).
 const useOpenSteps = (count) => {
-  const [openSteps, setOpenSteps] = useState(() => new Set(Array.from({ length: count }, (_, i) => i)));
+  const [openSteps, setOpenSteps] = useState(() => new Set());
   const isAllOpen = openSteps.size === count;
   const toggleStep = (index) =>
     setOpenSteps((current) => {
@@ -107,7 +108,10 @@ const useOpenSteps = (count) => {
 // 웹 1단계 카드 두 칸. 같은 줄 카드는 높이를 맞추고, 근거를 하나라도 펼치면 그 카드만 늘어나게 맞추지 않는다(items-start).
 const CARD_GRID_CLASS = 'grid gap-3 sm:grid-cols-2 [&:has([aria-expanded=true])]:items-start';
 
-// 웹 상황 안내: 모든 단계를 한 화면에 번호·세로선으로 펼친다(앱은 단계 목차 + 단계 화면, TopicStepParts).
+// 1단계는 설명 대신 무엇이 들어 있는지(확인할 것 · 경우 수)를, 2단계부터는 그 단계 설명을 단계 줄에 한 줄로.
+const stepSubOf = (guide, step, index) => (index === 0 ? `확인할 것 ${guide.checks.length} · 내 경우 ${guide.cases.length}` : step.detail);
+
+// 웹 상황 안내: 단계를 번호·세로선으로 늘어놓고, 처음엔 접어 둔 채 단계 줄(제목 + 한 줄 설명)만 보여 준다.
 // precedents: [{ reference, question }] — 자주 묻는 질문의 근거 판례와 그 질문(왜 관련 있는지)
 export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, onOpenReference, onAsk }) => {
   const steps = [FIRST_STEP, ...guide.procedure];
@@ -272,9 +276,12 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
                     aria-expanded={isOpen}
                     aria-controls={panelId}
                     onClick={() => toggleStep(index)}
-                    className="flex min-h-11 w-full items-center gap-2 text-left"
+                    className="flex min-h-11 w-full items-center gap-2 py-1 text-left"
                   >
-                    <span className="min-w-0 flex-1 break-keep text-card font-semibold text-ink">{step.title}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-keep text-card font-semibold text-ink">{step.title}</span>
+                      <span className="mt-0.5 block break-keep text-body text-ink-2">{stepSubOf(guide, step, index)}</span>
+                    </span>
                     <span className="flex shrink-0 items-center gap-0.5 text-sub font-semibold text-ink-3">
                       {isOpen ? '접기' : '펼치기'}
                       <ChevronDown size={14} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
@@ -282,7 +289,8 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
                   </button>
                   {isOpen && (
                     <div id={panelId} className="flex flex-col gap-4 pb-4 pt-1">
-                      <p className="break-keep text-body text-ink-2">{step.detail}</p>
+                      {/* 2단계부터는 설명이 이미 단계 줄에 있으므로 1단계(줄에는 개수만)만 설명을 다시 적는다. */}
+                      {index === 0 && <p className="break-keep text-body text-ink-2">{step.detail}</p>}
                       {step.parts?.map(renderPart)}
                       {stepTools.length > 0 && (
                         <Part title="서식·도구">
@@ -316,7 +324,7 @@ export const TopicGuide = ({ guide, helpRoutes, cases, precedents, basisRefs, on
 };
 
 // 앱(C안) 상황 안내: '해결 단계' 카드 한 장에 단계 줄(번호 + 제목 + 한 줄 설명)만 접어 두고, 누르면 그 자리에서 펼친다.
-// 처음부터 다 펼치면 화면 10장 분량이라 읽히지 않아서 기본은 모두 접는다(웹은 넓어서 다 펼친 TopicGuide).
+// 처음부터 다 펼치면 화면 10장 분량이라 읽히지 않아서 기본은 모두 접는다(웹 TopicGuide도 접어 둔다).
 // 펼친 단계 안은 쓰는 것(확인할 것 · 내 경우 · 준비 자료 · 사례 · 판례 · 서식 · 기관)마다 구역 — 위 선 + 소제목 15/700 + 줄.
 const StepSection = ({ title, children }) => (
   <section aria-label={title} className="border-t border-line pt-3">
