@@ -1,4 +1,4 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { BuildingArt, Button, Card, MobileFormLayout, PageSkeleton } from '@butler/ui';
 import { getDocumentList, postDocumentDownloadUrl } from '@butler/api-client';
 import { ContractStatusText } from '../../shared/ContractStatusText';
@@ -84,6 +84,9 @@ const ContractConditions = ({ contract }) => {
 export const ContractPage = ({ onUnauthorized }) => {
   const { contractId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // 홈 카드·계약 목록(#460)·알림 어디서 왔든 온 곳으로 돌아간다. 주소로 바로 들어왔으면(앞 화면 없음) 홈으로.
+  const goBack = () => (location.key === 'default' ? navigate(HOME_PATH, { replace: true }) : navigate(-1));
   const contract = useGetContract(contractId, { onUnauthorized });
   const documents = useLoad(
     contractId ? `contract-documents:${contractId}` : null,
@@ -92,7 +95,7 @@ export const ContractPage = ({ onUnauthorized }) => {
   );
 
   return (
-    <MobileFormLayout shell="tenant" topBar={{ title: '내 계약', onBack: () => navigate(HOME_PATH) }}>
+    <MobileFormLayout shell="tenant" topBar={{ title: '내 계약', onBack: goBack }}>
       {contract.isLoading && (
         <PageSkeleton variant="detail" />
       )}

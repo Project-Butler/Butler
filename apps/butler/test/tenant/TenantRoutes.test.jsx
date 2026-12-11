@@ -1,4 +1,4 @@
-// 임차인 앱(#109): 항상 앱 화면(PC 에서는 가운데 모바일 폭). 하단 탭은 홈 · 수리 요청 · 내 정보 세 칸이다.
+// 임차인 앱(#109): 항상 앱 화면(PC 에서는 가운데 모바일 폭). 하단 탭은 홈 · 계약 · 수리 요청 · 내 정보 네 칸이다(계약 칸 #460).
 // 홈은 내 계약 카드(E1), 계약서 화면(E2)은 공유받은 계약서를 보기만 한다. 수리 요청 화면은 TenantTickets.test.jsx.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -76,15 +76,16 @@ describe('임차인 routes 상수', () => {
 });
 
 describe('임차인 앱 틀', () => {
-  it('앱 셸(data-shell="tenant")에 탭 3칸(홈 · 수리 요청 · 내 정보)이 그려진다', () => {
+  it('앱 셸(data-shell="tenant")에 탭 4칸(홈 · 계약 · 수리 요청 · 내 정보)이 이 순서로 그려진다', () => {
     const { container } = renderAt('/tenant/home');
     expect(container.querySelector('[data-shell="tenant"]')).not.toBeNull();
     const nav = screen.getByRole('navigation', { name: '하단 메뉴' });
-    expect(within(nav).getAllByRole('button').map((button) => button.textContent)).toEqual(['홈', '수리 요청', '내 정보']);
+    expect(within(nav).getAllByRole('button').map((button) => button.textContent)).toEqual(['홈', '계약', '수리 요청', '내 정보']);
   });
 
   it.each([
     ['/tenant/home', '홈'],
+    ['/tenant/contracts', '계약'],
     ['/tenant/tickets', '수리 요청'],
     ['/tenant/settings', '내 정보'],
   ])('%s 에서는 [%s] 탭이 활성이다', (path, label) => {
@@ -99,6 +100,7 @@ describe('임차인 앱 틀', () => {
 
   it.each([
     ['홈', '/tenant/home'],
+    ['계약', '/tenant/contracts'],
     ['수리 요청', '/tenant/tickets'],
     ['내 정보', '/tenant/settings'],
   ])('[%s] 탭을 누르면 %s 로 이동하고 그 탭이 활성이 된다', async (label, expectedPath) => {
@@ -222,6 +224,61 @@ describe('임차인 홈(E1)', () => {
     expect(within(card).getByText('김임대')).toBeInTheDocument();
     await userEvent.click(within(card).getByRole('button', { name: /계약서 보기/ }));
     expect(where()).toBe('/tenant/contracts/c-1');
+  });
+});
+
+describe('임차인 내 계약 목록(#460)', () => {
+  it('계약이 없으면 안내', async () => {
+    renderAt('/tenant/contracts');
+    expect(screen.getByRole('heading', { name: '내 계약' })).toBeInTheDocument();
+    expect(await screen.findByText('아직 연결된 계약이 없어요')).toBeInTheDocument();
+  });
+
+  it('진행 중 계약은 홈과 같은 카드로 위에, 끝난 계약은 "지난 계약" 아래 흐린 줄로. 누르면 계약서 화면', async () => {
+    const ended = { ...CONTRACT, id: 'c-old', property: { id: 'p-0', displayName: '행복빌라 202호' }, status: 'EXPIRED', startDate: '2022-01-01', endDate: '2024-12-31', nextRentPaymentDate: null };
+    api.getContractList.mockResolvedValue({ data: [ended, CONTRACT], meta: {} });
+    renderAt('/tenant/contracts');
+
+    const card = await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
+    expect(within(card).getByText('계약 중')).toBeInTheDocument();
+    expect(within(card).getByText('김임대')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '지난 계약' })).toBeInTheDocument();
+    const names = screen.getAllByRole('region').map((element) => element.getAttribute('aria-label'));
+    expect(names).toEqual(['잠실엘스 101동 1203호', '행복빌라 202호']);
+
+    await userEvent.click(within(screen.getByRole('region', { name: '행복빌라 202호' })).getByRole('button'));
+    expect(where()).toBe('/tenant/contracts/c-old');
+  });
+
+  it('끝난 계약이 없으면 "지난 계약" 제목도 없다', async () => {
+    api.getContractList.mockResolvedValue({ data: [CONTRACT], meta: {} });
+    renderAt('/tenant/contracts');
+    await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
+    expect(screen.queryByRole('heading', { name: '지난 계약' })).not.toBeInTheDocument();
+  });
+
+  it('불러오기에 실패하면 서버 문구와 [다시 불러오기]', async () => {
+    api.getContractList.mockRejectedValueOnce({ response: { status: 500, data: { error: { code: 'X', message: '계약을 불러오지 못했어요.' } } } });
+    renderAt('/tenant/contracts');
+    expect(await screen.findByRole('alert')).toHaveTextContent('계약을 불러오지 못했어요.');
+    await userEvent.click(screen.getByRole('button', { name: '다시 불러오기' }));
+    expect(await screen.findByText('아직 연결된 계약이 없어요')).toBeInTheDocument();
+  });
+
+  it('목록에서 계약서로 들어가면 뒤로 가기로 목록에 돌아온다', async () => {
+    api.getContractList.mockResolvedValue({ data: [CONTRACT], meta: {} });
+    renderAt('/tenant/contracts');
+    const card = await screen.findByRole('region', { name: '잠실엘스 101동 1203호' });
+    await userEvent.click(within(card).getByRole('button', { name: /계약서 보기/ }));
+    expect(where()).toBe('/tenant/contracts/c-1');
+    await userEvent.click(await screen.findByRole('button', { name: /뒤로/ }));
+    expect(where()).toBe('/tenant/contracts');
+  });
+
+  it('계약서 주소로 바로 들어오면 뒤로 가기는 홈으로 간다', async () => {
+    renderAt('/tenant/contracts/c-1');
+    await userEvent.click(await screen.findByRole('button', { name: /뒤로/ }));
+    expect(where()).toBe('/tenant/home');
   });
 });
 

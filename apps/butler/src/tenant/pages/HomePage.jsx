@@ -45,7 +45,7 @@ const BuildingTile = ({ index }) => (
 
 // 끝난 계약은 흐린 한 줄 카드로 맨 아래. 누르면 계약서 화면.
 // 상태 옆에 끝난 날(해지일·종료일·소유 관계가 끝난 날)을 붙이고, 소유 관계가 끝난 계약은 끝난 사유를 다음 줄에 둔다.
-const EndedContractCard = ({ contract, index, onOpen }) => {
+export const EndedContractCard = ({ contract, index, onOpen }) => {
   const endedNotice = isEndedByOwnership(contract) ? getTenantEndedNotice(contract.endReason) : null;
   const endedOn = getEndedOn(contract);
   return (
@@ -71,7 +71,7 @@ const EndedContractCard = ({ contract, index, onOpen }) => {
   );
 };
 
-const ContractCard = ({ contract, index, onOpen }) => {
+export const ContractCard = ({ contract, index, onOpen }) => {
   const rentDays = getNextRentDays(contract);
   const showBar = contract.status === 'ACTIVE' || contract.status === 'EXPIRING_SOON';
   return (

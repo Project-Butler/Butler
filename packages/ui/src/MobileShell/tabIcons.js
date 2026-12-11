@@ -3,6 +3,8 @@
 // 다크 모드는 임대인 웹에만 켜지므로(displaySettings.applySettings) 앱 탭 아이콘은 라이트 색 하나만 둔다. 원본: Butler 화면 구조 · IA · 와이어프레임 › 01 Foundations › TabBar/Mobile
 import buildingOff from './assets/tab-building-off.svg';
 import buildingOn from './assets/tab-building-on.svg';
+import documentOff from './assets/tab-document-off.svg';
+import documentOn from './assets/tab-document-on.svg';
 import homeOff from './assets/tab-home-off.svg';
 import homeOn from './assets/tab-home-on.svg';
 import userOff from './assets/tab-user-off.svg';
@@ -23,4 +25,6 @@ export const TAB_ICONS = {
   wrench: { on: wrenchOn, off: wrenchOff },
   // 임대인 앱 '분쟁' 탭(#215, 임대차 분쟁 센터). Figma 에 없어 wrench 와 같이 lucide scale(천칭) 모양을 옮겼다(웹 사이드바와 같은 아이콘).
   scale: { on: scaleOn, off: scaleOff },
+  // 임차인 앱 '계약' 탭(#460). Figma 에 없어 wrench 와 같이 lucide file-text(계약서) 모양을 옮겼다(홈 계약 카드 [계약서 보기]와 같은 아이콘).
+  document: { on: documentOn, off: documentOff },
 };
