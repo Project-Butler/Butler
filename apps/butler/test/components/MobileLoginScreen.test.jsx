@@ -1,4 +1,4 @@
-// M01 앱 로그인 화면(Figma 3:11). 웹 로그인과 같은 값({ email, password })을 넘기고, 모양만 다르다.
+// 앱 로그인 화면. 웹 로그인과 같은 값({ email, password })을 넘긴다. #469부터 모양도 웹과 같고(시안 4안), 비밀번호 보기 버튼만 더 있다.
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -6,13 +6,11 @@ import { MobileLoginScreen } from '@butler/ui';
 
 const apiError = (message) => Object.assign(new Error(message), { response: { status: 401, data: { error: { code: 'INVALID_CREDENTIALS', message } } } });
 
-describe('MobileLoginScreen (M01)', () => {
-  it('Figma 문구(브랜드·제목·설명)를 보여 주고, 주민등록번호 안내(회원가입에만 둔다)와 API 가 없는 "비밀번호 찾기"는 없다', () => {
+describe('MobileLoginScreen', () => {
+  it('제목은 로고 글자 Butler 하나이고, 주민등록번호 안내(회원가입에만 둔다)와 API 가 없는 "비밀번호 찾기"는 없다', () => {
     render(<MobileLoginScreen onSubmit={vi.fn()} />);
 
-    expect(screen.getByText('Butler')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('집의 기록을한곳에서 관리하세요');
-    expect(screen.getByText('임대인을 위한 내 부동산 관리 공간')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Butler');
     expect(screen.queryByText(/주민등록번호/)).toBeNull();
     expect(screen.queryByText('비밀번호 찾기')).toBeNull();
   });
@@ -69,6 +67,6 @@ describe('MobileLoginScreen (M01)', () => {
     expect(screen.getByRole('link', { name: /구글로 계속하기/ })).toHaveAttribute('href', '/api/v1/auth/oauth/google');
     expect(screen.getByRole('link', { name: /카카오로 계속하기/ })).toHaveAttribute('href', '/api/v1/auth/oauth/kakao');
     expect(screen.getByText('fixture 계정: landapp@butler.test')).toBeInTheDocument();
-    expect(within(screen.getByRole('form', { name: '로그인' })).getByRole('link', { name: '회원가입' })).toBeInTheDocument();
+    expect(within(screen.getByRole('main')).getByRole('link', { name: '회원가입' })).toBeInTheDocument();
   });
 });

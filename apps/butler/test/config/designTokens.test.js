@@ -159,16 +159,38 @@ describe('#311: 모서리 · 글꼴 · 새 글자 단계', () => {
     expect(extend.borderRadius).toMatchObject({ card: '16px', panel: '20px', btn: '12px', input: '10px', chip: '8px' });
   });
 
-  it('본문·숫자 글꼴은 Pretendard 이고 IBM Plex 는 쓰지 않는다. 로고 글자만 Plus Jakarta Sans', () => {
+  it('본문·숫자 글꼴은 Pretendard 이고 IBM Plex 는 쓰지 않는다', () => {
     expect(extend.fontFamily.sans[0]).toBe('Pretendard');
     expect(extend.fontFamily.num[0]).toBe('Pretendard');
-    expect(extend.fontFamily.logo[0]).toBe('Plus Jakarta Sans');
     expect(JSON.stringify(extend.fontFamily)).not.toContain('IBM Plex');
   });
 
   it('앱 하위 화면 제목 m-title 은 20 / 1.4, 초록 카드 제목 자간(tracking-hero)은 -0.035em', () => {
     expect(sizeOf('m-title')).toMatchObject({ size: 20, lineHeight: 1.4 });
     expect(extend.letterSpacing.hero).toBe('-0.035em');
-    expect(extend.letterSpacing.logo).toBe('-0.02em');
+  });
+});
+
+// #469 인증 화면 개편: 로고 글자는 앱 전체가 Gloock, 본문 SUIT·소제목 고운바탕은 인증 화면에만 쓴다.
+describe('#469: 로고·인증 화면 글꼴', () => {
+  const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+
+  it('로고 글자(font-logo)는 Gloock 이고 자간은 -0.01em 이다. Plus Jakarta Sans 는 쓰지 않는다', () => {
+    expect(extend.fontFamily.logo[0]).toBe('Gloock');
+    expect(extend.letterSpacing.logo).toBe('-0.01em');
+    expect(JSON.stringify(extend.fontFamily)).not.toContain('Plus Jakarta');
+  });
+
+  it('인증 화면 본문(font-auth)은 SUIT, 소제목(font-tagline)은 고운바탕이다', () => {
+    // SUIT 가변 글꼴 CSS 가 정하는 이름은 'SUIT Variable' 이다(jsDelivr sun-typeface/SUIT@2.0.5).
+    expect(extend.fontFamily.auth[0]).toBe('SUIT Variable');
+    expect(extend.fontFamily.tagline[0]).toBe('Gowun Batang');
+  });
+
+  it('index.html 이 Gloock·고운바탕·SUIT 를 불러오고 Plus Jakarta Sans 는 부르지 않는다', () => {
+    expect(html).toContain('family=Gloock');
+    expect(html).toContain('family=Gowun+Batang');
+    expect(html).toContain('https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2.0.5/fonts/variable/woff2/SUIT-Variable.css');
+    expect(html).not.toContain('Plus+Jakarta+Sans');
   });
 });
