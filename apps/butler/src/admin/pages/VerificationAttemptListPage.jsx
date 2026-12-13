@@ -81,43 +81,46 @@ export const VerificationAttemptListPage = ({ onNavigate, onUnauthorized }) => {
 
   return (
     <div className="space-y-4">
-      <div role="group" aria-label="상태" className="flex flex-wrap items-center gap-2">
-        {STATUS_OPTIONS.map((option) => (
-          <FilterChip key={option.value} selected={applied.status === option.value} onClick={() => updateFilter('status', option.value)}>
-            {option.label}
-          </FilterChip>
-        ))}
-      </div>
-
+      {/* 상태 칩과 거르기 칸을 한 줄에 둔다. 거르기 칸은 오른쪽에 붙이고, 창이 좁으면 묶음째 다음 줄로 내려간다(#471). */}
       <div className="flex flex-wrap items-center gap-2">
-        <label className={`${FIELD_CLASS} w-60 px-3`}>
-          <span className="sr-only">실패 사유</span>
-          <select
-            value={applied.reasonCode}
-            onChange={(event) => updateFilter('reasonCode', event.target.value)}
-            className="h-full w-full bg-transparent outline-none"
-          >
-            <option value="">실패 사유 · 전체</option>
-            {Object.entries(VERIFICATION_REASON_LABEL).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <form onSubmit={handleOwnershipSubmit} role="search" className="flex items-center gap-2">
-          <SearchField
-            label="소유 관계 ID"
-            placeholder="소유 관계 ID (UUID)"
-            value={ownershipInput}
-            onChange={setOwnershipInput}
-            onClear={clearOwnership}
-            mono
-          />
-          <Button type="submit" variant="secondary">
-            찾기
-          </Button>
-        </form>
+        <div role="group" aria-label="상태" className="flex flex-wrap items-center gap-2">
+          {STATUS_OPTIONS.map((option) => (
+            <FilterChip key={option.value} selected={applied.status === option.value} onClick={() => updateFilter('status', option.value)}>
+              {option.label}
+            </FilterChip>
+          ))}
+        </div>
+
+        <div role="group" aria-label="검색 조건" className="ml-auto flex flex-wrap items-center gap-2">
+          <label className={`${FIELD_CLASS} w-60 px-3`}>
+            <span className="sr-only">실패 사유</span>
+            <select
+              value={applied.reasonCode}
+              onChange={(event) => updateFilter('reasonCode', event.target.value)}
+              className="h-full w-full bg-transparent outline-none"
+            >
+              <option value="">실패 사유 · 전체</option>
+              {Object.entries(VERIFICATION_REASON_LABEL).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <form onSubmit={handleOwnershipSubmit} role="search" className="flex items-center gap-2">
+            <SearchField
+              label="소유 관계 ID"
+              placeholder="소유 관계 ID (UUID)"
+              value={ownershipInput}
+              onChange={setOwnershipInput}
+              onClear={clearOwnership}
+              mono
+            />
+            <Button type="submit" variant="secondary">
+              찾기
+            </Button>
+          </form>
+        </div>
       </div>
 
       <div>

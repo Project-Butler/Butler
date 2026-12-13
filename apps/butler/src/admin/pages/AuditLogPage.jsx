@@ -113,6 +113,8 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
           ))}
         </div>
 
+        {/* 액션·기간과 ID 칸을 한 줄에 둔다. ID 칸은 오른쪽에 붙이고, 창이 좁으면 묶음째 다음 줄로 내려간다(#471).
+            칩이 아홉 개라 칩 줄에는 함께 두지 않는다. */}
         <div className="flex flex-wrap items-center gap-2">
           <label className={`${FIELD_CLASS} w-60 px-3`}>
             <span className="sr-only">액션</span>
@@ -152,29 +154,29 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
               className="h-full w-full bg-transparent font-num outline-none"
             />
           </label>
-        </div>
 
-        <form onSubmit={handleIdSubmit} role="search" className="flex flex-wrap items-center gap-2">
-          <SearchField
-            label="대상 ID"
-            placeholder="대상 ID (UUID)"
-            value={idInput.resourceId}
-            onChange={(value) => setIdInput((prev) => ({ ...prev, resourceId: value }))}
-            onClear={clearId('resourceId')}
-            mono
-          />
-          <SearchField
-            label="수행자 ID"
-            placeholder="수행자 ID (UUID)"
-            value={idInput.actorId}
-            onChange={(value) => setIdInput((prev) => ({ ...prev, actorId: value }))}
-            onClear={clearId('actorId')}
-            mono
-          />
-          <Button type="submit" variant="secondary">
-            찾기
-          </Button>
-        </form>
+          <form onSubmit={handleIdSubmit} role="search" className="ml-auto flex flex-wrap items-center gap-2">
+            <SearchField
+              label="대상 ID"
+              placeholder="대상 ID (UUID)"
+              value={idInput.resourceId}
+              onChange={(value) => setIdInput((prev) => ({ ...prev, resourceId: value }))}
+              onClear={clearId('resourceId')}
+              mono
+            />
+            <SearchField
+              label="수행자 ID"
+              placeholder="수행자 ID (UUID)"
+              value={idInput.actorId}
+              onChange={(value) => setIdInput((prev) => ({ ...prev, actorId: value }))}
+              onClear={clearId('actorId')}
+              mono
+            />
+            <Button type="submit" variant="secondary">
+              찾기
+            </Button>
+          </form>
+        </div>
       </div>
 
       <div>
