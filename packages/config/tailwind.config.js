@@ -32,8 +32,11 @@ export default {
         // #311 모든 글자는 Pretendard. 숫자는 같은 글꼴에 tabular-nums 를 붙여 쓴다(font-num 은 그 자리 표시용으로 남긴다).
         sans: ['Pretendard', 'Malgun Gothic', 'sans-serif'],
         num: ['Pretendard', 'Malgun Gothic', 'sans-serif'],
-        // 로고 글자 'Butler' 에만 쓴다(800, 자간 -0.02em).
-        logo: ['Plus Jakarta Sans', 'Pretendard', 'sans-serif'],
+        // 로고 글자 'Butler' 에만 쓴다(#469 Gloock, 한 굵기뿐이라 굵기 클래스를 붙이지 않는다, 자간 -0.01em).
+        logo: ['Gloock', 'Pretendard', 'serif'],
+        // #469 인증 화면(로그인·가입·소셜 가입)에만 쓰는 본문(SUIT 가변 글꼴)과 소제목(고운바탕). 다른 화면은 sans 그대로다.
+        auth: ['SUIT Variable', 'Pretendard', 'Malgun Gothic', 'sans-serif'],
+        tagline: ['Gowun Batang', 'serif'],
       },
       // design.md §3 글자 단계. 굵기·색은 클래스로 따로 지정한다.
       fontSize: {
@@ -83,7 +86,7 @@ export default {
       // #311 hero: 앱 홈 초록 카드 제목(오늘 확인할 일 5건) 자간. logo: 로고 글자 'Butler'(font-logo) 자간.
       letterSpacing: {
         hero: '-0.035em',
-        logo: '-0.02em',
+        logo: '-0.01em',
       },
       // #311 card: 웹 카드 16(14에서 올림). panel: 앱 카드·초록 면(앱 홈 카드·웹 홈 배너) 20.
       borderRadius: {

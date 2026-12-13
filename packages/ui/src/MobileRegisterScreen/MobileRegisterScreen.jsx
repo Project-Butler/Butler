@@ -48,6 +48,7 @@ export const MobileRegisterScreen = ({ onSubmit, onRequestEmailCode, onConfirmEm
 
   return (
     <MobileFormLayout
+      auth
       shell="register-app"
       topBar={{ title: '회원가입', step: `${step} / 2`, onBack: step === 2 ? () => setStep(1) : onBack }}
       onSubmit={handleSubmit}

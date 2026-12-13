@@ -23,7 +23,7 @@ export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack, role = 'LA
 
   if (loadError || !info) {
     return (
-      <MobileFormLayout shell="oauth-signup-app" topBar={topBar}>
+      <MobileFormLayout auth shell="oauth-signup-app" topBar={topBar}>
         {loadError ? (
           <p role="alert" className="rounded-input bg-crit-soft px-3 py-2 text-body text-crit-ink">
             {loadError}
@@ -42,6 +42,7 @@ export const MobileOAuthSignupScreen = ({ loadInfo, onSubmit, onBack, role = 'LA
 
   return (
     <MobileFormLayout
+      auth
       shell="oauth-signup-app"
       topBar={topBar}
       onSubmit={handleSubmit}

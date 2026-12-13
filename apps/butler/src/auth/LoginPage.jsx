@@ -12,7 +12,7 @@ const AUTH_LINK_CLASS = 'font-semibold text-accent-strong hover:underline';
 const DEV_HINT = 'fixture 계정: landlord@butler.test · landapp@butler.test(앱 확인용) · tenant@butler.test · admin@butler.test / password123';
 
 // 로그인 화면 하나를 모든 역할이 쓴다. 로그인한 뒤 어디로 갈지는 GuestOnly 가 역할과 from 으로 정한다.
-// surface 가 app 이면 Figma 모바일 화면(M01), web 이면 웹 화면. 부르는 API 와 넘기는 값은 같다.
+// surface 가 app 이면 MobileLoginScreen(비밀번호 보기 버튼이 더 있음), web 이면 LoginScreen. #469부터 모양·넘기는 값은 같다.
 // 초대 화면에서 왔으면(from 이 /invite/:token) 보이는 화면은 그대로 두고(결정 11) 화면 밖 동작만 바꾼다:
 //   '회원가입' → 초대 가입(/invite/:token/register, 임대인 가입으로 가면 수락이 막힌다), 소셜 버튼 → ?invite= 붙은 시작 주소.
 export const LoginPage = ({ surface = 'web' }) => {
@@ -38,40 +38,20 @@ export const LoginPage = ({ surface = 'web' }) => {
     login({ user, verifiedLegalDongCodes });
   };
 
-  const devHint = import.meta.env.DEV ? DEV_HINT : undefined;
-
-  if (surface === 'app') {
-    return (
-      <MobileLoginScreen
-        brand="Butler"
-        devHint={devHint}
-        onSubmit={handleLogin}
-        initialError={oauthError}
-        socialLoginHref={socialLoginHref}
-        footer={
-          <Link to={registerPath} className="font-semibold text-accent">
-            회원가입
-          </Link>
-        }
-      />
-    );
-  }
+  const Screen = surface === 'app' ? MobileLoginScreen : LoginScreen;
 
   return (
-    <LoginScreen
+    <Screen
       brand="Butler"
       subtitle="임대차 관리 서비스"
-      devHint={devHint}
+      devHint={import.meta.env.DEV ? DEV_HINT : undefined}
       onSubmit={handleLogin}
       initialError={oauthError}
       socialLoginHref={socialLoginHref}
       footer={
-        <p className="text-body text-ink-2">
-          계정이 없으신가요?{' '}
-          <Link to={registerPath} className={AUTH_LINK_CLASS}>
-            회원가입
-          </Link>
-        </p>
+        <Link to={registerPath} className={AUTH_LINK_CLASS}>
+          회원가입
+        </Link>
       }
     />
   );

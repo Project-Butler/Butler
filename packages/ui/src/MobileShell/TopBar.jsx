@@ -1,6 +1,6 @@
 import logoMark from './assets/logo-mark.svg';
 
-// 모바일 상단 바 (홈형, docs/design/design.md §7-9): 왼쪽 로고 마크 26px + 로고 글자(Plus Jakarta Sans 18), 오른쪽 아바타 32px(회색 원).
+// 모바일 상단 바 (홈형, docs/design/design.md §7-9): 왼쪽 로고 마크 26px + 로고 글자(Gloock 18, #469), 오른쪽 아바타 32px(회색 원).
 // 바탕은 화면 바탕(ground)과 같고 아래 선이 없다. 높이 56 · 양옆 20px.
 // avatar: { name, label, onClick } — 이름의 첫 글자를 보여 주는 원형 버튼. 주지 않으면 버튼을 두지 않는다.
 // notification: { count, onClick } — 아바타 왼쪽 종 버튼. count(안 읽은 수)가 1 이상이면 빨간 숫자를 붙인다(99개 넘으면 99+). 주지 않으면 두지 않는다.
@@ -92,7 +92,7 @@ export const TopBar = ({ brand = 'Butler', avatar, message, notification, search
     ) : (
       <div className="flex items-center gap-2">
         <img src={logoMark} alt="" width={26} height={26} />
-        <p className="font-logo text-section font-extrabold tracking-logo text-ink">{brand}</p>
+        <p className="font-logo text-section font-normal tracking-logo text-ink">{brand}</p>
       </div>
     )}
     <div className="flex items-center gap-1.5">

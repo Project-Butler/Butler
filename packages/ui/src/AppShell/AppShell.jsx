@@ -114,7 +114,7 @@ export const AppShell = ({
         <div className={`flex items-center gap-2 pb-5 pt-7 ${style.brandRow}`}>
           <img src={logoMark} alt="" aria-hidden="true" className="h-8 w-8 shrink-0" />
           <div className={`min-w-0 ${style.brandText}`}>
-            <p className="truncate font-logo text-page-sm font-extrabold leading-tight tracking-logo text-ink">{brand}</p>
+            <p className="truncate font-logo text-page-sm font-normal leading-tight tracking-logo text-ink">{brand}</p>
             {brandSubtitle && <p className="truncate text-chip leading-tight text-ink-3">{brandSubtitle}</p>}
           </div>
         </div>
