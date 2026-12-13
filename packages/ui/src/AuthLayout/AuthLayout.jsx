@@ -24,7 +24,7 @@ export const AuthLayout = ({ brand, subtitle, below, children }) => (
     <main className="w-full max-w-[480px] rounded-panel bg-surface px-[clamp(20px,8vw,44px)] py-11">
       <AuthBrand brand={brand} />
       {subtitle ? (
-        <p className="mb-3.5 mt-6 text-center font-tagline text-[17px] tracking-[0.02em] text-ink-2">{subtitle}</p>
+        <p className="mb-3.5 mt-2 text-center font-tagline text-[17px] tracking-[0.02em] text-ink-2">{subtitle}</p>
       ) : (
         <div className="h-8" />
       )}
