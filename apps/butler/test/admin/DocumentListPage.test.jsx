@@ -162,6 +162,23 @@ describe('관리자 문서 목록', () => {
     expect(input).toHaveValue('');
   });
 
+  // #471: 기간·등록자 칸이 칩 아래 줄에 따로 있으면 칩 줄 오른쪽이 비어 보인다. 같은 줄에 두고 ml-auto로 오른쪽에 붙인다.
+  it('기간·등록자·[찾기]는 첨부 위치 칩과 같은 줄 오른쪽에 붙고, 총 건수도 그 줄에 남는다', async () => {
+    vi.mocked(getAdminDocumentList).mockResolvedValue(page([doc()], 128));
+    renderList(`/documents?uploaderId=${UUID}`);
+    await screen.findByText('임대차계약서.pdf');
+    const chipRow = screen.getByRole('group', { name: '첨부 위치' }).parentElement;
+    const filters = screen.getByRole('group', { name: '검색 조건' });
+    expect(filters.parentElement).toBe(chipRow);
+    expect(filters).toHaveClass('ml-auto');
+    expect(filters).toContainElement(screen.getByLabelText('등록일 시작'));
+    expect(filters).toContainElement(screen.getByLabelText('등록일 끝'));
+    expect(filters).toContainElement(screen.getByPlaceholderText('등록자 (이메일 또는 이름)'));
+    expect(filters).toContainElement(screen.getByRole('button', { name: '찾기' }));
+    expect(filters).toContainElement(screen.getByRole('button', { name: '고른 회원 조건 풀기' }));
+    expect(within(chipRow).getByText('총 128건')).toBeInTheDocument();
+  });
+
   it('파일을 여는 버튼·다운로드 링크가 없다', async () => {
     vi.mocked(getAdminDocumentList).mockResolvedValue(page([doc({ link: null, resourceType: 'OWNERSHIP' })]));
     renderList();

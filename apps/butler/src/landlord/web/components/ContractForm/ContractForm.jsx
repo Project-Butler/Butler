@@ -1,6 +1,6 @@
 import { Building2, CalendarDays, Coins, StickyNote, User } from 'lucide-react';
 import { RequiredMark, SegmentedControl, TextField } from '@butler/ui';
-import { FormSection } from '../FormSection/FormSection';
+import { FormSection } from '../../../../shared/FormSection/FormSection';
 import { formatNumber } from '../../utils/format';
 import { toPriceDigits } from '../../utils/formValidation';
 import {

@@ -99,6 +99,19 @@ describe('관리자 인증 시도 목록 거르기', () => {
     expect(screen.getByPlaceholderText('소유 관계 ID (UUID)')).toHaveValue('');
   });
 
+  // #471: 거르기 칸이 칩 아래 줄에 따로 있으면 칩 줄 오른쪽이 비어 보인다. 같은 줄에 두고 ml-auto로 오른쪽에 붙인다.
+  it('실패 사유·소유 관계 ID·[찾기]는 상태 칩과 같은 줄 오른쪽에 붙어 있다', async () => {
+    renderPage();
+    await screen.findByText('소유자 불일치');
+    const chipRow = screen.getByRole('group', { name: '상태' }).parentElement;
+    const filters = screen.getByRole('group', { name: '검색 조건' });
+    expect(filters.parentElement).toBe(chipRow);
+    expect(filters).toHaveClass('ml-auto');
+    expect(filters).toContainElement(screen.getByLabelText('실패 사유'));
+    expect(filters).toContainElement(screen.getByPlaceholderText('소유 관계 ID (UUID)'));
+    expect(filters).toContainElement(screen.getByRole('button', { name: '찾기' }));
+  });
+
   it('URL의 소유 관계 ID로 들어오면 칸에 채워 보여 준다', async () => {
     renderPage(`/attempts?ownershipId=${OWNERSHIP_ID}`);
     await screen.findByText('소유자 불일치');

@@ -1,4 +1,4 @@
-// 관리자 나머지 화면 정리(docs/34 #412). 회원·감사 로그 거르기, 작업 즉시 갱신 버튼 자리, 단지 등록 안내판·[취소], 계약 최근 기록.
+// 관리자 나머지 화면 정리(docs/34 #412). 회원·감사 로그 거르기, 작업 즉시 갱신 버튼 자리, 계약 최근 기록. 단지 등록은 ComplexCreatePage.test.jsx(#471).
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -8,12 +8,10 @@ const api = vi.hoisted(() => ({
   getAdminUserList: vi.fn(),
   getAdminAuditLogList: vi.fn(),
   getAdminJobList: vi.fn(),
-  postAdminComplex: vi.fn(),
 }));
 vi.mock('@butler/api-client', async (importOriginal) => ({ ...(await importOriginal()), ...api }));
 
 import { AuditLogPage } from '../../src/admin/pages/AuditLogPage';
-import { ComplexCreatePage } from '../../src/admin/pages/ComplexCreatePage';
 import { ContractLookupPage } from '../../src/admin/pages/ContractLookupPage';
 import { JobListPage } from '../../src/admin/pages/JobListPage';
 import { UserListPage } from '../../src/admin/pages/UserListPage';
@@ -122,6 +120,23 @@ describe('감사 로그', () => {
     await userEvent.click(screen.getByRole('button', { name: '찾기' }));
     await waitFor(() => expect(lastCall(api.getAdminAuditLogList)).toMatchObject({ actorId: RESOURCE_ID }));
   });
+
+  // #471: ID 칸이 셋째 줄에 따로 있으면 액션·기간 줄 오른쪽이 비어 보인다. 같은 줄에 두고 ml-auto로 오른쪽에 붙인다.
+  // 칩이 아홉 개라 칩 줄은 따로 둔다.
+  it('대상 ID·수행자 ID·[찾기]는 액션·기간과 같은 줄 오른쪽에 붙고, 칩 줄과는 따로다', async () => {
+    renderAt(AuditLogPage, '/audit-logs');
+    await screen.findByText('계약 등록');
+    const idSearch = screen.getByRole('search');
+    expect(idSearch).toHaveClass('ml-auto');
+    expect(idSearch).toContainElement(screen.getByPlaceholderText('대상 ID (UUID)'));
+    expect(idSearch).toContainElement(screen.getByPlaceholderText('수행자 ID (UUID)'));
+    expect(idSearch).toContainElement(screen.getByRole('button', { name: '찾기' }));
+    const filterRow = idSearch.parentElement;
+    expect(filterRow).toContainElement(screen.getByLabelText('액션'));
+    expect(filterRow).toContainElement(screen.getByLabelText('시작일'));
+    expect(filterRow).toContainElement(screen.getByLabelText('종료일'));
+    expect(filterRow).not.toContainElement(screen.getByRole('group', { name: '대상 종류' }));
+  });
 });
 
 describe('작업', () => {
@@ -137,16 +152,6 @@ describe('작업', () => {
 
     await userEvent.click(within(statusGroup).getByRole('button', { name: '전체' }));
     await waitFor(() => expect(lastCall(api.getAdminJobList).status).toBeUndefined());
-  });
-});
-
-describe('단지 등록', () => {
-  it('등록 전 확인 안내판이 있고, [취소]는 대시보드로 간다', async () => {
-    const onNavigate = renderAt(ComplexCreatePage, '/complexes/new');
-    expect(screen.getByRole('heading', { name: '등록 전 확인' })).toBeInTheDocument();
-    expect(screen.getByText('도로명주소와 지번주소 중 하나는 꼭 넣습니다.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '취소' }));
-    expect(onNavigate).toHaveBeenCalledWith('dashboard');
   });
 });
 

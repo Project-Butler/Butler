@@ -131,6 +131,7 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
 
   return (
     <div className="space-y-4">
+      {/* 첨부 위치 칩과 거르기 칸을 한 줄에 둔다. 총 건수 + 거르기 칸은 오른쪽에 붙이고, 창이 좁으면 묶음째 다음 줄로 내려간다(#471). */}
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="첨부 위치" className="flex flex-wrap items-center gap-2">
           <FilterChip selected={selectedTypes.length === 0} onClick={() => updateParams({ resourceType: '' })}>
@@ -142,63 +143,63 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
             </FilterChip>
           ))}
         </div>
-        {data && <span className="ml-auto font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>}
-      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="date"
-          aria-label="등록일 시작"
-          value={from}
-          max={until || undefined}
-          onChange={(event) => handleDateChange('from', event.target.value)}
-          className={`${inputClass} w-44`}
-        />
-        <span className="text-ink-3">~</span>
-        <input
-          type="date"
-          aria-label="등록일 끝"
-          value={until}
-          min={from || undefined}
-          onChange={(event) => handleDateChange('until', event.target.value)}
-          className={`${inputClass} w-44`}
-        />
-        <form onSubmit={handleUploaderSubmit} noValidate className="flex items-start gap-2" role="search">
-          <label className="flex flex-col gap-1">
-            <span className="sr-only">등록자 이메일 또는 이름</span>
-            <input
-              value={uploaderInput}
-              onChange={(event) => {
-                setUploaderInput(event.target.value);
-                setUploaderError(null);
-              }}
-              placeholder="등록자 (이메일 또는 이름)"
-              aria-invalid={Boolean(uploaderError)}
-              className={`${inputClass} w-72 font-sans ${uploaderError ? 'border-crit-ink' : ''}`}
-            />
-            {uploaderError && (
-              <span role="alert" className="text-chip text-crit-ink">
-                {uploaderError}
-              </span>
-            )}
-          </label>
-          <Button type="submit" variant="secondary">
-            찾기
-          </Button>
-        </form>
-        {uploaderId && (
-          <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent bg-accent-soft pl-3.5 pr-2 text-chip font-semibold text-accent-strong">
-            회원 상세에서 고른 회원
-            <button
-              type="button"
-              aria-label="고른 회원 조건 풀기"
-              onClick={() => updateParams({ uploaderId: '' })}
-              className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"
-            >
-              <X size={14} aria-hidden="true" />
-            </button>
-          </span>
-        )}
+        <div role="group" aria-label="검색 조건" className="ml-auto flex flex-wrap items-center gap-2">
+          {data && <span className="mr-2 font-num text-body text-ink-3">총 {data.meta.total.toLocaleString('ko-KR')}건</span>}
+          <input
+            type="date"
+            aria-label="등록일 시작"
+            value={from}
+            max={until || undefined}
+            onChange={(event) => handleDateChange('from', event.target.value)}
+            className={`${inputClass} w-44`}
+          />
+          <span className="text-ink-3">~</span>
+          <input
+            type="date"
+            aria-label="등록일 끝"
+            value={until}
+            min={from || undefined}
+            onChange={(event) => handleDateChange('until', event.target.value)}
+            className={`${inputClass} w-44`}
+          />
+          <form onSubmit={handleUploaderSubmit} noValidate className="flex items-start gap-2" role="search">
+            <label className="flex flex-col gap-1">
+              <span className="sr-only">등록자 이메일 또는 이름</span>
+              <input
+                value={uploaderInput}
+                onChange={(event) => {
+                  setUploaderInput(event.target.value);
+                  setUploaderError(null);
+                }}
+                placeholder="등록자 (이메일 또는 이름)"
+                aria-invalid={Boolean(uploaderError)}
+                className={`${inputClass} w-72 font-sans ${uploaderError ? 'border-crit-ink' : ''}`}
+              />
+              {uploaderError && (
+                <span role="alert" className="text-chip text-crit-ink">
+                  {uploaderError}
+                </span>
+              )}
+            </label>
+            <Button type="submit" variant="secondary">
+              찾기
+            </Button>
+          </form>
+          {uploaderId && (
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-full border border-accent bg-accent-soft pl-3.5 pr-2 text-chip font-semibold text-accent-strong">
+              회원 상세에서 고른 회원
+              <button
+                type="button"
+                aria-label="고른 회원 조건 풀기"
+                onClick={() => updateParams({ uploaderId: '' })}
+                className="flex h-6 w-6 items-center justify-center rounded-full hover:bg-surface"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </span>
+          )}
+        </div>
       </div>
 
       <div>
@@ -210,7 +211,7 @@ export const DocumentListPage = ({ onNavigate, onUnauthorized }) => {
         {isLoading && !data && <TableSkeleton flat columns={COLUMNS} rows={PAGE_SIZE} rowHeight={37} />}
         {data && data.items.length === 0 && <StatusMessage>조건에 맞는 문서가 없습니다.</StatusMessage>}
         {data && data.items.length > 0 && (
-          <div className={`overflow-x-auto ${isPlaceholderData ? 'opacity-60' : ''}`}>
+          <div className={`w-full overflow-x-auto [contain:inline-size] ${isPlaceholderData ? 'opacity-60' : ''}`}>
             <table className="w-full border-separate border-spacing-0 text-body">
               <thead>
                 <tr className="text-left">
