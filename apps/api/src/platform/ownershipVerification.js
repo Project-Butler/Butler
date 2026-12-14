@@ -15,6 +15,7 @@ import {
   UNVERIFIED_RETENTION_DAYS,
 } from './ownershipVerificationRules.js';
 import { prisma } from './prismaClient.js';
+import { isUuid } from './uuid.js';
 // 인증 전 기록의 첨부 파일 삭제(H-37). storage/index.js는 service를 import하지 않아 순환이 없다.
 import { removeStoredObjects } from '../domains/documents/storage/index.js';
 // 대장 스냅숏(#290, B팀 피처). ledgerSnapshot.js는 이 파일을 import하지 않아 순환이 없다.
@@ -318,6 +319,18 @@ const shareToOwnershipInTx = async (tx, source, target, { now, saveVerified }) =
   });
 };
 
+// check_id 중 일반건축물대장으로 인증된 시도 id들. check_id는 문자열 칸이라 시드 표식(REHEARSAL_2612_C 등)처럼
+// 시도 id(UUID)가 아닌 값이 있을 수 있다 — 그대로 조회하면 Prisma가 P2023을 던지므로 빼고, 그런 행은 일반 인증이 아닌 것으로 본다.
+const findGeneralAttemptIds = async (client, checkIds) => {
+  const attemptIds = [...new Set(checkIds.filter(isUuid))];
+  if (attemptIds.length === 0) return new Set();
+  const generalAttempts = await client.ownershipVerificationAttempt.findMany({
+    where: { id: { in: attemptIds }, status: 'VERIFIED', ledgerKind: 'GENERAL' },
+    select: { id: true },
+  });
+  return new Set(generalAttempts.map((attempt) => attempt.id));
+};
+
 // 같은 건물 묶음: ownershipId가 일반건축물대장으로 인증된 유효한 행이면, 같은 건물(단지·동)의 내 다른 활성 행 중
 // 역시 일반건축물대장으로 인증된 유효한 행의 id들. 아니면 []. 취득 연월을 건물 전체에 맞출 때 쓴다(다가구는 건물째 매매).
 export const findGeneralBuildingSiblingIds = async (client, ownershipId, now = getNow()) => {
@@ -325,7 +338,7 @@ export const findGeneralBuildingSiblingIds = async (client, ownershipId, now = g
     where: { id: ownershipId },
     select: { id: true, userId: true, endedAt: true, verificationStatus: true, verificationExpiresAt: true, checkId: true, property: { select: { complexId: true, buildingNo: true } } },
   });
-  if (!mine || mine.endedAt || !mine.checkId || computeOwnershipVerificationStatus(mine, now) !== 'VERIFIED') return [];
+  if (!mine || mine.endedAt || !isUuid(mine.checkId) || computeOwnershipVerificationStatus(mine, now) !== 'VERIFIED') return [];
 
   const siblings = await client.ownership.findMany({
     where: {
@@ -340,12 +353,7 @@ export const findGeneralBuildingSiblingIds = async (client, ownershipId, now = g
     select: { id: true, checkId: true },
     orderBy: { id: 'asc' },
   });
-  const attemptIds = [...new Set([mine.checkId, ...siblings.map((row) => row.checkId)])];
-  const generalAttempts = await client.ownershipVerificationAttempt.findMany({
-    where: { id: { in: attemptIds }, status: 'VERIFIED', ledgerKind: 'GENERAL' },
-    select: { id: true },
-  });
-  const generalIds = new Set(generalAttempts.map((attempt) => attempt.id));
+  const generalIds = await findGeneralAttemptIds(client, [mine.checkId, ...siblings.map((row) => row.checkId)]);
   if (!generalIds.has(mine.checkId)) return [];
   return siblings.filter((row) => generalIds.has(row.checkId)).map((row) => row.id);
 };
@@ -404,11 +412,7 @@ export const shareBuildingVerificationOnRegisterInTx = async (
   });
   if (candidates.length === 0) return { shared: false, removedPaths: [] };
 
-  const generalAttempts = await tx.ownershipVerificationAttempt.findMany({
-    where: { id: { in: candidates.map((row) => row.checkId) }, status: 'VERIFIED', ledgerKind: 'GENERAL' },
-    select: { id: true },
-  });
-  const generalIds = new Set(generalAttempts.map((attempt) => attempt.id));
+  const generalIds = await findGeneralAttemptIds(tx, candidates.map((row) => row.checkId));
   const source = candidates.find((row) => generalIds.has(row.checkId));
   if (!source) return { shared: false, removedPaths: [] };
 
