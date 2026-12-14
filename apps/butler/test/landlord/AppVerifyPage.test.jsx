@@ -5,7 +5,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({ ownership: null, latest: null, startVerification: null }));
 
@@ -54,8 +54,32 @@ beforeEach(() => {
   vi.mocked(checkVerificationAvailability).mockReset();
   vi.mocked(requestOwnerIdentityVerification).mockReset();
 });
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe('앱 권리자 인증 화면', () => {
+  it('테스트 모드 체크박스는 기본으로 보이지 않고, 요청에는 testMode false만 실린다(#479)', async () => {
+    vi.mocked(checkVerificationAvailability).mockResolvedValue({ identityVerificationRequired: false });
+    renderPage();
+
+    expect(within(card()).queryByRole('checkbox', { name: /테스트 모드/ })).toBeNull();
+    await userEvent.click(within(card()).getByRole('checkbox', { name: '개인정보 수집·이용에 동의해요' }));
+    await userEvent.click(screen.getByRole('button', { name: '인증 시작' }));
+    await waitFor(() => expect(state.startVerification).toHaveBeenCalledWith(expect.objectContaining({ testMode: false })));
+  });
+
+  it('VITE_SHOW_VERIFY_TEST_MODE=true면 테스트 모드 체크박스가 보이고 체크한 값이 요청에 실린다(#479)', async () => {
+    vi.stubEnv('VITE_SHOW_VERIFY_TEST_MODE', 'true');
+    vi.mocked(checkVerificationAvailability).mockResolvedValue({ identityVerificationRequired: false });
+    renderPage();
+
+    await userEvent.click(within(card()).getByRole('checkbox', { name: '개인정보 수집·이용에 동의해요' }));
+    await userEvent.click(within(card()).getByRole('checkbox', { name: /테스트 모드/ }));
+    await userEvent.click(screen.getByRole('button', { name: '인증 시작' }));
+    await waitFor(() => expect(state.startVerification).toHaveBeenCalledWith(expect.objectContaining({ testMode: true })));
+  });
+
   it('시연 주소 호실(본인인증 필요 없음)은 본인인증으로 떠나지 않고 ID 없이 바로 요청한다(#477)', async () => {
     vi.mocked(checkVerificationAvailability).mockResolvedValue({ identityVerificationRequired: false });
     renderPage();

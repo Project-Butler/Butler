@@ -12,6 +12,10 @@ export const IDENTITY_VERIFICATION_PREPARING_MESSAGE = '본인인증을 준비 �
 export const IDENTITY_VERIFICATION_INCOMPLETE_MESSAGE = '본인인증을 완료하지 못했어요. 다시 시도해 주세요.';
 export const IDENTITY_VERIFICATION_OPEN_FAILED_MESSAGE = '본인인증 창을 열지 못했어요. 잠시 후 다시 시도해 주세요.';
 
+// [임시·시연용] 권리자 인증 화면의 테스트 모드 체크박스는 VITE_SHOW_VERIFY_TEST_MODE=true일 때만 보인다(#479).
+// 배포 사이트에서는 숨기고, 숨겼을 때는 testMode false만 보낸다. 렌더할 때마다 읽어 테스트에서 값을 바꿀 수 있게 한다.
+export const isVerifyTestModeVisible = () => import.meta.env.VITE_SHOW_VERIFY_TEST_MODE === 'true';
+
 // 휴대폰(리디렉션 방식)에서 본인인증 페이지로 떠나기 전에 남기는 요청 정보. 돌아오면 이 값으로 권리자 인증 요청을 잇는다.
 // 같은 탭에서만 이어지면 되므로 sessionStorage에 둔다. 오래된 값은 쓰지 않는다.
 const PENDING_KEY = 'butler.pendingIdentityVerification';

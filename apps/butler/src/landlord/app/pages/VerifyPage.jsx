@@ -17,6 +17,7 @@ import {
   checkVerificationAvailability,
   clearPendingIdentityVerification,
   IDENTITY_VERIFICATION_INCOMPLETE_MESSAGE,
+  isVerifyTestModeVisible,
   readIdentityVerificationRedirect,
   requestOwnerIdentityVerification,
 } from '../../web/utils/identityVerification';
@@ -111,7 +112,10 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
   const [redirect] = useState(() => readIdentityVerificationRedirect(location.search));
   const [isConsented, setIsConsented] = useState(false);
   // [임시·시연용] 테스트 모드: 본인인증은 하되 본인인증 인적사항과 회원 정보 대조를 건너뛴다. 운영 배포 전 제거.
+  // 체크박스는 VITE_SHOW_VERIFY_TEST_MODE=true일 때만 보이고, 숨겼으면 항상 false로 보낸다(#479).
+  const isTestModeVisible = isVerifyTestModeVisible();
   const [isTestMode, setIsTestMode] = useState(() => Boolean(redirect?.pending?.testMode));
+  const testMode = isTestModeVisible && isTestMode;
   const [isVerifyingIdentity, setIsVerifyingIdentity] = useState(false);
   const [identityError, setIdentityError] = useState(() => redirect?.error ?? null);
   const isRedirectCleanedRef = useRef(false);
@@ -144,8 +148,8 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
       setIdentityError({ message: IDENTITY_VERIFICATION_INCOMPLETE_MESSAGE });
       return;
     }
-    submit(ownership.id, redirect.identityVerificationId, Boolean(redirect.pending.testMode));
-  }, [redirect, ownership, submit]);
+    submit(ownership.id, redirect.identityVerificationId, isTestModeVisible && Boolean(redirect.pending.testMode));
+  }, [redirect, ownership, submit, isTestModeVisible]);
 
   const action = ownership && getVerificationAction(ownership);
   const isDone = ownership && action === null && ownership.verificationStatus === 'VERIFIED';
@@ -170,19 +174,19 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
     // 시연 주소 호실(#477)은 본인인증 없이 바로 요청한다.
     if (!availability.identityVerificationRequired) {
       setIsVerifyingIdentity(false);
-      submit(ownership.id, undefined, isTestMode);
+      submit(ownership.id, undefined, testMode);
       return;
     }
     const identity = await requestOwnerIdentityVerification({
       redirectUrl: new URL(buildLocation('propertyVerify', { propertyId }).pathname, window.location.origin).href,
-      pending: { ownershipId: ownership.id, testMode: isTestMode },
+      pending: { ownershipId: ownership.id, testMode },
     });
     setIsVerifyingIdentity(false);
     if (identity.error) {
       setIdentityError(identity.error);
       return;
     }
-    submit(ownership.id, identity.identityVerificationId, isTestMode);
+    submit(ownership.id, identity.identityVerificationId, testMode);
   };
 
   const closeButton = (label = '닫기') => (
@@ -277,10 +281,12 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
               <CheckRow checked={isConsented} disabled={isBusy} onChange={setIsConsented}>
                 개인정보 수집·이용에 동의해요
               </CheckRow>
-              {/* [임시·시연용] 테스트 모드 토글. 운영 배포 전 제거. */}
-              <CheckRow checked={isTestMode} disabled={isBusy} onChange={setIsTestMode} muted>
-                테스트 모드 (본인인증 인적사항 대조 건너뛰기)
-              </CheckRow>
+              {/* [임시·시연용] 테스트 모드 토글. VITE_SHOW_VERIFY_TEST_MODE=true일 때만(#479). 운영 배포 전 제거. */}
+              {isTestModeVisible && (
+                <CheckRow checked={isTestMode} disabled={isBusy} onChange={setIsTestMode} muted>
+                  테스트 모드 (본인인증 인적사항 대조 건너뛰기)
+                </CheckRow>
+              )}
             </div>
             <p className="text-m-sub text-ink-3">인증 시작을 누르면 본인인증 창이 열려요. 본인인증을 마쳐야 권리자 인증이 진행돼요.</p>
           </div>
