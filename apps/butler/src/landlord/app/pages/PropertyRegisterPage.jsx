@@ -1,7 +1,7 @@
 // Created: 2026-12-02 20:17
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Button, MobileFormLayout, RequiredMark, TextField } from '@butler/ui';
+import { Button, MobileFormLayout, RequiredMark, Select, TextField } from '@butler/ui';
 import { NoticeBox } from '../../web/components/NoticeBox/NoticeBox';
 import { DONG_CUSTOM, DONG_NONE, usePropertyRegisterForm } from '../../web/hooks/usePropertyRegisterForm';
 import { HOME_PATH } from '../../web/routes';
@@ -13,18 +13,10 @@ import { AddressSearchSheet } from '../components/AddressSearchSheet/AddressSear
 import { CheckboxChip } from '../components/CheckboxChip/CheckboxChip';
 
 const REGISTERED_NOTICE = '부동산을 등록했어요';
-const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
+const UNIT_TYPE_CHOICES = [{ value: '', label: '선택 안 함' }, ...UNIT_TYPE_OPTIONS];
 
 // 1단계(주소·호실) 칸. 서버가 이 칸에 오류를 주면 1단계로 돌아가 칸 아래에 보여 준다.
 const STEP1_FIELDS = ['complexId', 'buildingNo', 'unitNo', 'floor', 'exclusiveArea'];
-
-const FieldLabel = ({ children, htmlFor, required = false }) => (
-  <label htmlFor={htmlFor} className="text-m-label font-semibold text-ink">
-    {children}
-    {required && <RequiredMark />}
-  </label>
-);
 
 const FieldError = ({ children }) => (children ? <p className="text-m-sub text-crit-ink">{children}</p> : null);
 
@@ -161,32 +153,23 @@ export const PropertyRegisterPage = ({ onUnauthorized }) => {
               <div className="flex min-w-0 flex-col gap-2">
                 {hasDongList ? (
                   <>
-                    <div className="flex flex-col gap-1.5">
-                      <FieldLabel htmlFor="app-dong-choice" required>
-                        동
-                      </FieldLabel>
-                      <select
-                        id="app-dong-choice"
-                        aria-required="true"
-                        value={form.dongChoice}
-                        onChange={(event) => chooseDong(event.target.value)}
-                        disabled={disabled}
-                        className={SELECT_CLASS}
-                      >
-                        <option value="" disabled>
-                          동 선택
-                        </option>
-                        {detailBuildingNames.map((name) => (
-                          <option key={name} value={name}>
-                            {name}
-                          </option>
-                        ))}
-                        <option disabled>──────</option>
-                        <option value={DONG_NONE}>동이 없음</option>
-                        <option value={DONG_CUSTOM}>직접 입력</option>
-                      </select>
-                      {form.dongChoice !== DONG_CUSTOM && <FieldError>{fieldError('buildingNo')}</FieldError>}
-                    </div>
+                    <Select
+                      mobile
+                      id="app-dong-choice"
+                      label="동"
+                      required
+                      placeholder="동 선택"
+                      value={form.dongChoice}
+                      onChange={chooseDong}
+                      disabled={disabled}
+                      options={[
+                        ...detailBuildingNames.map((name) => ({ value: name, label: name })),
+                        { divider: true },
+                        { value: DONG_NONE, label: '동이 없음' },
+                        { value: DONG_CUSTOM, label: '직접 입력' },
+                      ]}
+                      error={form.dongChoice !== DONG_CUSTOM ? fieldError('buildingNo') : undefined}
+                    />
                     {form.dongChoice === DONG_CUSTOM && (
                       <TextField
                         mobile
@@ -265,24 +248,16 @@ export const PropertyRegisterPage = ({ onUnauthorized }) => {
       ) : (
         <>
           <FormCard title="임대 조건" note="선택">
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor="app-unit-type">방 구성</FieldLabel>
-              <select
-                id="app-unit-type"
-                value={form.unitType}
-                onChange={(event) => updateField('unitType', event.target.value)}
-                disabled={disabled}
-                className={SELECT_CLASS}
-              >
-                <option value="">선택 안 함</option>
-                {UNIT_TYPE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-              <FieldError>{fieldError('unitType')}</FieldError>
-            </div>
+            <Select
+              mobile
+              id="app-unit-type"
+              label="방 구성"
+              value={form.unitType}
+              onChange={(value) => updateField('unitType', value)}
+              disabled={disabled}
+              options={UNIT_TYPE_CHOICES}
+              error={fieldError('unitType')}
+            />
 
             <div className="flex flex-col gap-2">
               <p className="text-m-label font-semibold text-ink">설비</p>

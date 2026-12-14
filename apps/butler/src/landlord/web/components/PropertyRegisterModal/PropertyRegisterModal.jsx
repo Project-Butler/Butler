@@ -1,5 +1,5 @@
 import { Building2, Search, ShieldCheck } from 'lucide-react';
-import { Button, RequiredMark, TextField } from '@butler/ui';
+import { Button, Select, TextField } from '@butler/ui';
 import { ChoiceChips } from '../../../../shared/ChoiceChips';
 import { AddressSearchPanel } from '../AddressSearchDialog/AddressSearchDialog';
 import { chipClass } from '../CheckChips/CheckChips';
@@ -10,15 +10,7 @@ import { toAreaInput } from '../../utils/formValidation';
 import { normalizeBuildingNo } from '../../utils/unitAddress';
 import { EQUIPMENT_OPTIONS, MAX_EQUIPMENT_ETC_LENGTH, UNIT_TYPE_OPTIONS } from '../../utils/unitListing';
 
-const SELECT_CLASS = 'h-12 w-full rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent disabled:bg-surface-2';
 const UNIT_TYPE_CHOICES = [{ value: '', label: '선택 안 함' }, ...UNIT_TYPE_OPTIONS];
-
-const FieldLabel = ({ children, htmlFor, required = false }) => (
-  <label htmlFor={htmlFor} className="text-label font-semibold text-ink">
-    {children}
-    {required && <RequiredMark />}
-  </label>
-);
 
 const Section = ({ title, hint, children }) => (
   <section className="flex flex-col gap-3 border-t border-line pt-4 first:border-t-0 first:pt-0">
@@ -151,25 +143,22 @@ export const PropertyRegisterModal = ({ onClose, onRegistered, onUnauthorized })
             <div className="flex flex-col gap-2">
               {hasDongList ? (
                 <>
-                  <div className="flex flex-col gap-1.5">
-                    <FieldLabel htmlFor="dong-choice" required>
-                      동
-                    </FieldLabel>
-                    <select id="dong-choice" aria-required="true" value={form.dongChoice} onChange={(event) => chooseDong(event.target.value)} disabled={disabled} className={SELECT_CLASS}>
-                      <option value="" disabled>
-                        동 선택
-                      </option>
-                      {detailBuildingNames.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                      <option disabled>──────────</option>
-                      <option value={DONG_NONE}>동이 없음</option>
-                      <option value={DONG_CUSTOM}>직접 입력</option>
-                    </select>
-                    {form.dongChoice !== DONG_CUSTOM && fieldError('buildingNo') && <p className="text-chip text-crit-ink">{fieldError('buildingNo')}</p>}
-                  </div>
+                  <Select
+                    id="dong-choice"
+                    label="동"
+                    required
+                    placeholder="동 선택"
+                    value={form.dongChoice}
+                    onChange={chooseDong}
+                    disabled={disabled}
+                    options={[
+                      ...detailBuildingNames.map((name) => ({ value: name, label: name })),
+                      { divider: true },
+                      { value: DONG_NONE, label: '동이 없음' },
+                      { value: DONG_CUSTOM, label: '직접 입력' },
+                    ]}
+                    error={form.dongChoice !== DONG_CUSTOM ? fieldError('buildingNo') : undefined}
+                  />
                   {form.dongChoice === DONG_CUSTOM && (
                     <TextField
                       aria-label="동 직접 입력"

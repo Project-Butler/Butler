@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, MobileFormLayout, RequiredMark, TextField } from '@butler/ui';
+import { Button, MobileFormLayout, RequiredMark, Select, TextField } from '@butler/ui';
 import { toFieldErrors } from '../../../shared/apiError';
 import { ChoiceChips } from '../../../shared/ChoiceChips';
 import { ROOM_NONE_LABEL, ROOM_OPTIONS } from '../../../shared/room';
@@ -83,29 +83,18 @@ export const TicketRegisterPage = ({ propertyId: initialPropertyId, onUnauthoriz
       <p className="px-1 text-m-label text-ink-3">내가 챙길 수리·점검을 남겨요. 임차인에게는 보이지 않아요.</p>
 
       <section aria-label="요청 기본" className={CARD_CLASS}>
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor="ticket-property" required>
-            호실
-          </FieldLabel>
-          <select
-            id="ticket-property"
-            aria-required="true"
-            value={form.propertyId}
-            disabled={isSubmitting || !owned.data}
-            onChange={(event) => updateField('propertyId', event.target.value)}
-            className={SELECT_CLASS}
-          >
-            <option value="" disabled>
-              호실 선택
-            </option>
-            {properties.map((property) => (
-              <option key={property.id} value={property.id}>
-                {property.displayName}
-              </option>
-            ))}
-          </select>
-          <FieldError>{serverErrors.propertyId}</FieldError>
-        </div>
+        <Select
+          mobile
+          id="ticket-property"
+          label="호실"
+          required
+          placeholder="호실 선택"
+          value={form.propertyId}
+          disabled={isSubmitting || !owned.data}
+          onChange={(value) => updateField('propertyId', value)}
+          options={properties.map((property) => ({ value: property.id, label: property.displayName }))}
+          error={serverErrors.propertyId}
+        />
 
         <div className="flex flex-col gap-1.5">
           <FieldLabel required>분류</FieldLabel>

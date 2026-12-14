@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, RequiredMark } from '@butler/ui';
+import { Button, RequiredMark, Select } from '@butler/ui';
 import { toFieldErrors } from '../../../../shared/apiError';
 import { ChoiceChips } from '../../../../shared/ChoiceChips';
 import { ROOM_NONE_LABEL, ROOM_OPTIONS } from '../../../../shared/room';
@@ -80,23 +80,14 @@ export const TicketRegisterModal = ({ properties, initialPropertyId, onClose, on
       <div className="space-y-5">
         {properties.length === 0 && <NoticeBox tone="info">소유 중인 호실이 없어요. 부동산을 먼저 등록해 주세요.</NoticeBox>}
         <Field id="ticket-register-property" label="호실" required error={serverErrors.propertyId}>
-            <select
-              id="ticket-register-property"
-              aria-required="true"
-              value={form.propertyId}
-              disabled={isSubmitting}
-              onChange={(event) => update('propertyId', event.target.value)}
-              className={`${FIELD_CLASS} h-12`}
-            >
-              <option value="" disabled>
-                호실 선택
-              </option>
-              {properties.map((property) => (
-                <option key={property.id} value={property.id}>
-                  {property.displayName}
-                </option>
-              ))}
-            </select>
+          <Select
+            id="ticket-register-property"
+            placeholder="호실 선택"
+            value={form.propertyId}
+            disabled={isSubmitting}
+            onChange={(value) => update('propertyId', value)}
+            options={properties.map((property) => ({ value: property.id, label: property.displayName }))}
+          />
         </Field>
         <Field id="ticket-register-occurred-on" label="생긴 날" error={serverErrors.occurredOn}>
           <input

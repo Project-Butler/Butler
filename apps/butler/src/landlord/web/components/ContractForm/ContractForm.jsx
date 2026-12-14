@@ -1,5 +1,5 @@
 import { Building2, CalendarDays, Coins, StickyNote, User } from 'lucide-react';
-import { RequiredMark, SegmentedControl, TextField } from '@butler/ui';
+import { SegmentedControl, Select, TextField } from '@butler/ui';
 import { FormSection } from '../../../../shared/FormSection/FormSection';
 import { formatNumber } from '../../utils/format';
 import { toPriceDigits } from '../../utils/formValidation';
@@ -244,34 +244,19 @@ export const ContractForm = ({
           )}
           {!isJeonse && (
             <Filled on={isFilled('rentPaymentDay')}>
-            <div className={`flex flex-col gap-1.5 ${fullRow}`}>
-              <label htmlFor="contract-rent-payment-day" className="text-label font-semibold text-ink">
-                월세 입금일
-                <RequiredMark />
-              </label>
-              <select
-                id="contract-rent-payment-day"
-                aria-required="true"
-                value={form.rentPaymentDay}
-                onChange={(event) => onChange('rentPaymentDay', event.target.value)}
-                disabled={isLocked('rentPaymentDay')}
-                className="h-12 rounded-input border border-dash bg-surface px-3 font-num text-card tabular-nums text-ink outline-none focus:border-accent disabled:bg-surface-2"
-              >
-                <option value="" disabled>
-                  {isModal ? '날짜 선택' : '매월 며칠인지 선택해 주세요'}
-                </option>
-                {RENT_PAYMENT_DAY_OPTIONS.map(({ value, label }) => (
-                  <option key={value} value={value}>
-                    매월 {label}
-                  </option>
-                ))}
-              </select>
-              {fieldError('rentPaymentDay') ? (
-                <p className="text-chip text-crit-ink">{fieldError('rentPaymentDay')}</p>
-              ) : (
-                <p className="text-chip text-ink-3">29~31일이 없는 달은 그달 말일로 계산해요</p>
-              )}
-            </div>
+            <Select
+              className={fullRow}
+              id="contract-rent-payment-day"
+              label="월세 입금일"
+              required
+              placeholder={isModal ? '날짜 선택' : '매월 며칠인지 선택해 주세요'}
+              value={form.rentPaymentDay}
+              onChange={(value) => onChange('rentPaymentDay', value)}
+              disabled={isLocked('rentPaymentDay')}
+              options={RENT_PAYMENT_DAY_OPTIONS.map(({ value, label }) => ({ value, label: `매월 ${label}` }))}
+              error={fieldError('rentPaymentDay')}
+              hint="29~31일이 없는 달은 그달 말일로 계산해요"
+            />
             </Filled>
           )}
         </div>

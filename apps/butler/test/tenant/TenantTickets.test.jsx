@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '../support/select';
 
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -171,7 +172,7 @@ describe('수리 요청하기(③) → 보낸 뒤(④)', () => {
     api.postTicket.mockResolvedValue(ticket({ id: 'tk-new' }));
     renderAt('/tenant/tickets/new');
     expect(await screen.findByText(HOME_A.displayName)).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '집' })).not.toBeInTheDocument();
     // 집이 하나면 고르는 안내 없이 잠긴 칸만(만든 사람용 설명 문구도 없음)
     expect(screen.queryByText('요청할 집을 골라 주세요.')).not.toBeInTheDocument();
     expect(screen.queryByText(/하나면 고정/)).not.toBeInTheDocument();
@@ -225,12 +226,12 @@ describe('수리 요청하기(③) → 보낸 뒤(④)', () => {
   it('집이 여러 개면 고르고 나서 보낼 수 있다', async () => {
     api.getContractList.mockResolvedValue({ data: [contract(HOME_A), contract(HOME_B, 'UPCOMING')], meta: {} });
     renderAt('/tenant/tickets/new');
-    const select = await screen.findByRole('combobox');
+    const select = await screen.findByRole('button', { name: '집' });
     expect(screen.getByText('요청할 집을 골라 주세요.')).toBeInTheDocument();
     await userEvent.type(screen.getByLabelText(/제목/), '누수');
     await userEvent.type(screen.getByLabelText('자세히 알려 주세요'), '물이 새요');
     expect(screen.getByRole('button', { name: '요청 보내기' })).toBeDisabled();
-    await userEvent.selectOptions(select, HOME_B.id);
+    await pickOption(select, HOME_B.displayName);
     expect(screen.getByRole('button', { name: '요청 보내기' })).toBeEnabled();
   });
 });

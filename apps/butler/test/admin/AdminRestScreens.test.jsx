@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@butler/api-client', async (importOriginal) => ({ ...(await importOriginal()), ...api }));
 
+import { pickOption } from '../support/select';
 import { AuditLogPage } from '../../src/admin/pages/AuditLogPage';
 import { ContractLookupPage } from '../../src/admin/pages/ContractLookupPage';
 import { JobListPage } from '../../src/admin/pages/JobListPage';
@@ -102,7 +103,7 @@ describe('감사 로그', () => {
     await userEvent.click(within(screen.getByRole('group', { name: '대상 종류' })).getByRole('button', { name: '계약' }));
     await waitFor(() => expect(lastCall(api.getAdminAuditLogList)).toMatchObject({ resourceType: 'CONTRACT' }));
 
-    await userEvent.selectOptions(screen.getByLabelText('액션'), 'CONTRACT_UPDATED');
+    await pickOption('액션', '계약 수정');
     await waitFor(() => expect(lastCall(api.getAdminAuditLogList)).toMatchObject({ resourceType: 'CONTRACT', action: 'CONTRACT_UPDATED' }));
   });
 

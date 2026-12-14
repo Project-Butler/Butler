@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { Button, MobileFormLayout, TextField } from '@butler/ui';
+import { Button, MobileFormLayout, Select, TextField } from '@butler/ui';
 import { getContractList, getTicket, patchTicket, postTicket } from '@butler/api-client';
 import { Lock } from 'lucide-react';
 import { isUnauthorizedError, toApiError, toFieldErrors } from '../../shared/apiError';
@@ -16,7 +16,6 @@ import { buildTicketChanges, canChangeTicket, toRequestableHomes } from '../util
 const CONTRACT_PARAMS = { sort: 'endDate:asc', size: 50 };
 const MAX_TITLE_LENGTH = 100;
 const MAX_DESCRIPTION_LENGTH = 3000;
-const SELECT_CLASS = 'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent';
 const TEXTAREA_CLASS =
   'min-h-28 w-full rounded-input border border-dash bg-surface px-3.5 py-3 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2';
 // 앱 C안 흰 카드(design.md §8-3). 칸 묶음을 카드 둘(어디·무엇 / 자세히·사진)로 나눈다(docs/24 시안 A-폼).
@@ -161,22 +160,15 @@ export const TicketFormPage = ({ onUnauthorized }) => {
                   <Lock size={16} strokeWidth={1.8} className="text-ink-3" aria-label="고정" />
                 </p>
               ) : (
-                <select
+                <Select
+                  mobile
                   id="ticket-home"
+                  placeholder="집 선택"
                   value={form.propertyId}
                   disabled={busy}
-                  onChange={(event) => updateField('propertyId', event.target.value)}
-                  className={SELECT_CLASS}
-                >
-                  <option value="" disabled>
-                    집 선택
-                  </option>
-                  {homes.map((home) => (
-                    <option key={home.propertyId} value={home.propertyId}>
-                      {home.displayName}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(value) => updateField('propertyId', value)}
+                  options={homes.map((home) => ({ value: home.propertyId, label: home.displayName }))}
+                />
               )}
               {homes.length > 1 && <p className="mt-1.5 text-m-sub text-ink-3">요청할 집을 골라 주세요.</p>}
               <FieldError>{serverErrors.propertyId}</FieldError>

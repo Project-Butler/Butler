@@ -10,6 +10,7 @@ vi.mock('@butler/api-client', () => ({
 }));
 
 import { getAdminOwnershipVerificationAttemptList } from '@butler/api-client';
+import { pickOption } from '../support/select';
 import { VerificationAttemptListPage } from '../../src/admin/pages/VerificationAttemptListPage';
 
 const OWNERSHIP_ID = '00000000-0000-4000-8000-000000000201';
@@ -74,12 +75,11 @@ describe('관리자 인증 시도 목록 거르기', () => {
   it('실패 사유는 고르면 바로 걸리고, 전체로 풀린다', async () => {
     renderPage();
     await screen.findByText('소유자 불일치');
-    const select = screen.getByLabelText('실패 사유');
 
-    await userEvent.selectOptions(select, 'UNREADABLE');
+    await pickOption('실패 사유', '대장 판독 불가');
     await waitFor(() => expect(lastCall()).toMatchObject({ reasonCode: 'UNREADABLE' }));
 
-    await userEvent.selectOptions(select, '');
+    await pickOption('실패 사유', '실패 사유 · 전체');
     await waitFor(() => expect(lastCall().reasonCode).toBeUndefined());
   });
 

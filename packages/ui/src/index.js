@@ -20,6 +20,7 @@ export { OAuthSignupScreen } from './OAuthSignupScreen/OAuthSignupScreen';
 export { MobileOAuthSignupScreen } from './MobileOAuthSignupScreen/MobileOAuthSignupScreen';
 export { SocialLoginButtons } from './SocialLoginButtons/SocialLoginButtons';
 export { RequiredMark, TextField } from './TextField/TextField';
+export { Select } from './Select/Select';
 export { SegmentedControl } from './SegmentedControl/SegmentedControl';
 export { FilterChip } from './FilterChip/FilterChip';
 export { Pagination } from './Pagination/Pagination';

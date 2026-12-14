@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Building2, ChevronDown, ChevronRight, Paperclip, Plus, SearchX, Wrench } from 'lucide-react';
-import { Button, PageSkeleton, TicketPictogram } from '@butler/ui';
+import { Building2, ChevronRight, Paperclip, Plus, SearchX, Wrench } from 'lucide-react';
+import { Button, PageSkeleton, Select, TicketPictogram } from '@butler/ui';
 import { getRoomLabel } from '../../../shared/room';
 import { getTicketCategoryLabel, TICKET_CATEGORY_OPTIONS } from '../../../shared/ticketLabels';
 import { TicketStatusText } from '../../../shared/TicketStatusText';
@@ -172,23 +172,15 @@ export const TicketListPage = ({ propertyId, selectedTicketId, navKey, completeO
     properties.find((property) => property.id === ticket?.propertyId)?.myRelation?.verificationStatus === 'VERIFIED';
 
   const propertyField = (
-    <label className="relative flex h-10 w-72 max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
-      <Building2 size={16} className="shrink-0 text-ink-3" aria-hidden="true" />
-      <select
-        aria-label="호실"
-        value={propertyId ?? ''}
-        onChange={(event) => onNavigate('tickets', event.target.value ? { propertyId: event.target.value } : {}, { replace: true })}
-        className="min-w-0 flex-1 appearance-none truncate bg-transparent pr-6 text-body text-ink outline-none"
-      >
-        <option value="">전체 호실</option>
-        {properties.map((property) => (
-          <option key={property.id} value={property.id}>
-            {property.displayName}
-          </option>
-        ))}
-      </select>
-      <ChevronDown size={16} className="pointer-events-none absolute right-3 text-ink-3" aria-hidden="true" />
-    </label>
+    <Select
+      variant="filter"
+      aria-label="호실"
+      className="w-72 max-w-full"
+      icon={<Building2 size={16} aria-hidden="true" />}
+      value={propertyId ?? ''}
+      onChange={(value) => onNavigate('tickets', value ? { propertyId: value } : {}, { replace: true })}
+      options={[{ value: '', label: '전체 호실' }, ...properties.map((property) => ({ value: property.id, label: property.displayName }))]}
+    />
   );
 
   const total = counts[segment.key];

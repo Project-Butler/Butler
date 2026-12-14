@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FilterChip } from '@butler/ui';
+import { Button, FilterChip, Select } from '@butler/ui';
 import { FileText, FileVideo, Image, Upload, X } from 'lucide-react';
 import { NoticeBox } from '../../../web/components/NoticeBox/NoticeBox';
 import { useDocumentBoxUploads } from '../../../web/hooks/useDocumentBoxUploads';
@@ -157,19 +157,14 @@ export const DocumentUploadSheet = ({ box, onClose, onUploaded, onUnauthorized }
               {formatContractOption(contract)}
             </p>
           ) : (
-            <select
+            <Select
+              mobile
               id="document-upload-contract"
               value={contract.id}
               disabled={isSaving}
-              onChange={(event) => setChosenContractId(event.target.value)}
-              className="h-12 w-full rounded-input border border-dash bg-surface px-3 text-body text-ink outline-none focus:border-accent"
-            >
-              {targets.contracts.map((candidate) => (
-                <option key={candidate.id} value={candidate.id}>
-                  {formatContractOption(candidate)}
-                </option>
-              ))}
-            </select>
+              onChange={setChosenContractId}
+              options={targets.contracts.map((candidate) => ({ value: candidate.id, label: formatContractOption(candidate) }))}
+            />
           )}
         </div>
       )}

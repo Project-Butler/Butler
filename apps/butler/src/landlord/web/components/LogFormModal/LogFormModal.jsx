@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Button, PageSkeleton, RequiredMark } from '@butler/ui';
+import { Badge, Button, PageSkeleton, Select } from '@butler/ui';
 import { ShieldCheck } from 'lucide-react';
 import { PrivateChip } from '../ManagementLogBadges/ManagementLogBadges';
 import { Modal } from '../../../../shared/Modal/Modal';
@@ -103,27 +103,16 @@ const CreateLogModal = ({ fixedPropertyId, initialPropertyId, onClose, onSaved, 
 
   const propertyField = fixedPropertyId ? null : (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="log-property" className="text-label font-semibold text-ink">
-        호실
-        <RequiredMark />
-      </label>
-      <select
+      <Select
         id="log-property"
-        aria-required="true"
+        label="호실"
+        required
+        placeholder="기록할 호실을 선택해 주세요"
         value={propertyId}
-        onChange={(event) => setPropertyId(event.target.value)}
+        onChange={setPropertyId}
         disabled={!propertyList.data || isSubmitting}
-        className="h-12 rounded-input border border-dash bg-surface px-3 text-card-sm text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent disabled:bg-surface-2"
-      >
-        <option value="" disabled>
-          기록할 호실을 선택해 주세요
-        </option>
-        {properties.map((item) => (
-          <option key={item.id} value={item.id}>
-            {ownedIds.has(item.id) ? item.displayName : `${item.displayName} (매도)`}
-          </option>
-        ))}
-      </select>
+        options={properties.map((item) => ({ value: item.id, label: ownedIds.has(item.id) ? item.displayName : `${item.displayName} (매도)` }))}
+      />
       {propertyList.error && <p className="text-chip text-crit-ink">{propertyList.error.message}</p>}
       {isPropertyMissing && <p className="text-chip text-crit-ink">내 호실 중에 없어요.</p>}
       {propertyList.data && properties.length === 0 && <p className="text-chip text-ink-3">먼저 호실을 등록해 주세요</p>}

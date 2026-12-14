@@ -1,7 +1,7 @@
 // Created: 2026-11-25
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { Button, TextField } from '@butler/ui';
+import { Button, Select, TextField } from '@butler/ui';
 import { NoticeBox } from '../../../web/components/NoticeBox/NoticeBox';
 import { usePatchPropertyOwnership } from '../../../web/hooks/usePatchPropertyOwnership';
 import {
@@ -15,8 +15,7 @@ import { BottomSheet, useBottomSheet } from '../BottomSheet/BottomSheet';
 import { CheckboxChip } from '../CheckboxChip/CheckboxChip';
 import { CardRow, DetailCardFrame } from '../DetailCardFrame/DetailCardFrame';
 
-const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
+const UNIT_TYPE_CHOICES = [{ value: '', label: '선택 안 함' }, ...UNIT_TYPE_OPTIONS];
 
 // 임대 조건 수정 시트. 칸·검증·요청 본문은 웹 호실 상세 [임대 조건]과 같다(PATCH /property-ownerships/:id).
 // 저장하면 시트가 내려간 뒤 onSaved. 저장 중에는 바깥을 눌러도 닫지 않는다(결과를 못 보고 닫히지 않게).
@@ -50,25 +49,15 @@ const ListingEditSheet = ({ ownership, onSaved, onClose, onUnauthorized }) => {
 
   return (
     <BottomSheet label="임대 조건 수정" onClose={onClose} closeDisabled={patch.isLoading} sheet={sheet}>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor="app-listing-unit-type" className="text-m-label font-semibold text-ink">
-          방 구성
-        </label>
-        <select
-          id="app-listing-unit-type"
-          value={draft.unitType}
-          onChange={(event) => setDraft((prev) => ({ ...prev, unitType: event.target.value }))}
-          disabled={patch.isLoading}
-          className={SELECT_CLASS}
-        >
-          <option value="">선택 안 함</option>
-          {UNIT_TYPE_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Select
+        mobile
+        id="app-listing-unit-type"
+        label="방 구성"
+        value={draft.unitType}
+        onChange={(value) => setDraft((prev) => ({ ...prev, unitType: value }))}
+        disabled={patch.isLoading}
+        options={UNIT_TYPE_CHOICES}
+      />
       <div className="flex flex-col gap-2">
         <p className="text-m-label font-semibold text-ink">설비</p>
         <div className="grid grid-cols-3 gap-2">

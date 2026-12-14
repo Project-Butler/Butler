@@ -4,6 +4,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '../../../support/select';
 
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -73,7 +74,7 @@ describe('웹 계약 등록 폼 팝업', () => {
   it('[계약서로 채우기]는 같은 팝업 안 화면을 바꾸고(팝업 하나), 뒤로 가면 입력해 둔 값이 남는다', async () => {
     renderRegister({ propertyId: 'p1' });
     await screen.findByRole('dialog', { name: '계약 등록' });
-    await waitFor(() => expect(screen.getByLabelText(/^호실/)).toHaveValue('p1'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^호실/ })).toHaveTextContent(/1203호/));
     await userEvent.type(screen.getByLabelText(/^보증금/), '30000000');
 
     await userEvent.click(screen.getByRole('button', { name: '계약서로 채우기' }));
@@ -90,10 +91,10 @@ describe('웹 계약 등록 폼 팝업', () => {
   it('필수 칸을 채워 등록하면 그 호실 상세로 가서 임차인 초대 팝업을 띄운다(기록 바꿈)', async () => {
     api.postContract.mockImplementation(async (body) => ({ ...ACTIVE, id: 'c-new', ...body, status: 'UPCOMING' }));
     const { onNavigate } = renderRegister({ propertyId: 'p1' });
-    await waitFor(() => expect(screen.getByLabelText(/^호실/)).toHaveValue('p1'));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^호실/ })).toHaveTextContent(/1203호/));
     await userEvent.type(screen.getByLabelText(/^보증금/), '30000000');
     await userEvent.type(screen.getByLabelText(/^월세\*?$/), '700000');
-    await userEvent.selectOptions(screen.getByLabelText(/^월세 입금일/), '25');
+    await pickOption(screen.getByRole('button', { name: /^월세 입금일/ }), '매월 25일');
     await userEvent.type(screen.getByLabelText(/^시작일/), '2026-01-01');
     await userEvent.type(screen.getByLabelText(/^종료일/), '2027-12-31');
     await userEvent.type(screen.getByLabelText(/^임차인 이름/), '홍길동');

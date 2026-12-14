@@ -144,7 +144,7 @@ describe('거르기 칩과 목록', () => {
     await screen.findByText('싱크대 아래 물이 새요');
     const filters = screen.getByRole('region', { name: '요청 거르기' });
     const button = within(filters).getByRole('button', { name: '요청 등록' });
-    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('combobox', { name: '호실' }));
+    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('button', { name: '호실' }));
   });
 
   it('키보드: 상태는 화살표로 옮겨 고르고, 목록 줄은 Space 로 연다', async () => {
@@ -177,8 +177,8 @@ describe('거르기 칩과 목록', () => {
 
   it('호실을 고르면 주소(?propertyId=)로 바꾼다', async () => {
     const { onNavigate } = renderPage();
-    await screen.findByRole('option', { name: HOME.displayName });
-    await userEvent.selectOptions(screen.getByRole('combobox', { name: '호실' }), 'p1');
+    await userEvent.click(screen.getByRole('button', { name: '호실' }));
+    await userEvent.click(await screen.findByRole('option', { name: HOME.displayName }));
     expect(onNavigate).toHaveBeenCalledWith('tickets', { propertyId: 'p1' }, { replace: true });
   });
 
@@ -303,7 +303,7 @@ describe('요청 등록 팝업', () => {
     vi.mocked(postTicket).mockResolvedValue(ticket({ id: 't9', requester: { role: 'LANDLORD' } }));
     const { onCloseRegister } = renderPage({ isRegisterOpen: true, propertyId: 'p1' });
     const dialog = await screen.findByRole('dialog', { name: '요청 등록' });
-    await waitFor(() => expect(within(dialog).getByLabelText(/호실/)).toHaveValue('p1'));
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /호실/ })).toHaveTextContent(HOME.displayName));
     await userEvent.click(within(within(dialog).getByRole('radiogroup', { name: '분류' })).getByRole('radio', { name: '점검' }));
     await userEvent.click(within(within(dialog).getByRole('radiogroup', { name: '방' })).getByRole('radio', { name: '보일러실' }));
     await userEvent.type(within(dialog).getByLabelText(/제목/), '보일러 점검');

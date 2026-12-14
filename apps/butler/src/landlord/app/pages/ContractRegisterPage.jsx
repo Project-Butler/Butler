@@ -1,5 +1,5 @@
 // Created: 2026-11-24
-import { Button, MobileFormLayout, RequiredMark, PageSkeleton } from '@butler/ui';
+import { Button, MobileFormLayout, PageSkeleton, Select } from '@butler/ui';
 import { useGetContract } from '../../../shared/useGetContract';
 import { ContractForm } from '../../web/components/ContractForm/ContractForm';
 import { ContractOcrFill } from '../../web/components/ContractOcrFill/ContractOcrFill';
@@ -10,8 +10,6 @@ import { getPropertyStatusBadge } from '../../web/utils/unitListing';
 import { useGoBack, useGoTo } from '../utils/navigation';
 
 const CARD_CLASS = 'flex flex-col gap-6 rounded-card border border-line bg-surface p-4';
-const SELECT_CLASS =
-  'h-12 w-full rounded-input border border-dash bg-surface px-3.5 text-body text-ink outline-none focus:border-accent disabled:bg-surface-2 disabled:text-ink-3';
 
 const ContractRegisterForm = ({ title, initialPropertyId, previous, goBack, onUnauthorized }) => {
   const goTo = useGoTo();
@@ -41,28 +39,18 @@ const ContractRegisterForm = ({ title, initialPropertyId, previous, goBack, onUn
 
   const propertyField = (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor="app-contract-property" className="text-m-label font-semibold text-ink">
-        호실
-        <RequiredMark />
-      </label>
-      <select
+      <Select
+        mobile
         id="app-contract-property"
-        aria-required="true"
+        label="호실"
+        required
+        placeholder="계약할 호실을 선택해 주세요"
         value={propertyId}
-        onChange={(event) => setPropertyId(event.target.value)}
+        onChange={setPropertyId}
         // 갱신은 이전 계약과 같은 소유 관계여야 해서(D-05) 호실을 바꾸지 않는다.
         disabled={Boolean(previous) || !propertyList.data || isSubmitting}
-        className={SELECT_CLASS}
-      >
-        <option value="" disabled>
-          계약할 호실을 선택해 주세요
-        </option>
-        {properties.map((item) => (
-          <option key={item.id} value={item.id}>
-            {item.displayName} · {getPropertyStatusBadge(item.status).label}
-          </option>
-        ))}
-      </select>
+        options={properties.map((item) => ({ value: item.id, label: `${item.displayName} · ${getPropertyStatusBadge(item.status).label}` }))}
+      />
       {propertyList.error && <p className="text-m-sub text-crit-ink">{propertyList.error.message}</p>}
       {isPropertyMissing && <p className="text-m-sub text-crit-ink">인증 완료된 호실 중에 없어요. 권리자 인증을 먼저 완료해 주세요.</p>}
       {propertyList.data && properties.length === 0 && (

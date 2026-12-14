@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BuildingArt, Button, PageSkeleton } from '@butler/ui';
+import { BuildingArt, Button, PageSkeleton, Select } from '@butler/ui';
 import { Building2, ChevronDown, ChevronRight, FileSignature, Lock, Plus, Upload } from 'lucide-react';
 import { deleteDocument, postDocumentDownloadUrl } from '@butler/api-client';
 import { DocumentBoxTable } from '../components/DocumentBoxTable/DocumentBoxTable';
@@ -404,32 +404,21 @@ export const DocumentBoxPage = ({ propertyId, userId, onNavigate, onUnauthorized
     <div className="w-full space-y-6 pb-10">
       {/* 화면 이름은 상단 바(§6-2). 위 줄: 호실 선택 · 오른쪽 주요 버튼(셸 상단 바에는 화면별 버튼 자리가 아직 없다). */}
       <div className="flex items-center gap-3">
-        <label className="relative flex h-10 w-80 max-w-full items-center gap-2 rounded-input border border-dash bg-surface px-3 focus-within:border-accent">
-          {selected ? <BuildingArt index={artIndexOf(selected.id)} size={22} /> : <Building2 size={16} className="shrink-0 text-ink-3" aria-hidden="true" />}
-          <select
-            aria-label="호실 선택"
-            value={selected?.id ?? ''}
-            onChange={(event) => handleSelect(event.target.value)}
-            className="min-w-0 flex-1 appearance-none truncate bg-transparent pr-6 text-body text-ink outline-none"
-          >
-            {!selected && <option value="">호실 선택</option>}
-            {owners.map((property) => (
-              <option key={property.id} value={property.id}>
-                {property.displayName}
-              </option>
-            ))}
-            {formers && formers.length > 0 && (
-              <optgroup label="예전 호실">
-                {formers.map((property) => (
-                  <option key={property.id} value={property.id}>
-                    {property.displayName}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
-          <ChevronDown size={16} className="pointer-events-none absolute right-3 text-ink-3" aria-hidden="true" />
-        </label>
+        <Select
+          variant="filter"
+          aria-label="호실 선택"
+          className="w-80 max-w-full"
+          icon={selected ? <BuildingArt index={artIndexOf(selected.id)} size={22} /> : <Building2 size={16} aria-hidden="true" />}
+          placeholder="호실 선택"
+          value={selected?.id ?? ''}
+          onChange={handleSelect}
+          options={[
+            ...owners.map((property) => ({ value: property.id, label: property.displayName })),
+            ...(formers && formers.length > 0
+              ? [{ heading: '예전 호실' }, ...formers.map((property) => ({ value: property.id, label: property.displayName }))]
+              : []),
+          ]}
+        />
         {box && hasUploadTarget(box) && (
           <Button size="h44" className="ml-auto" onClick={() => setUploadRequest({})}>
             <Upload size={16} className="-ml-0.5 mr-1.5 inline-block" aria-hidden="true" />

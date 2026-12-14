@@ -1,6 +1,6 @@
 import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, FilterChip } from '@butler/ui';
+import { Button, FilterChip, Select } from '@butler/ui';
 import { FIELD_CLASS, SearchField } from '../components/SearchField/SearchField';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
@@ -116,21 +116,14 @@ export const AuditLogPage = ({ onNavigate, onUnauthorized }) => {
         {/* 액션·기간과 ID 칸을 한 줄에 둔다. ID 칸은 오른쪽에 붙이고, 창이 좁으면 묶음째 다음 줄로 내려간다(#471).
             칩이 아홉 개라 칩 줄에는 함께 두지 않는다. */}
         <div className="flex flex-wrap items-center gap-2">
-          <label className={`${FIELD_CLASS} w-60 px-3`}>
-            <span className="sr-only">액션</span>
-            <select
-              value={applied.action}
-              onChange={(event) => updateFilters({ action: event.target.value })}
-              className="h-full w-full bg-transparent outline-none"
-            >
-              <option value="">액션 · 전체</option>
-              {Object.entries(AUDIT_ACTION_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            variant="filter"
+            aria-label="액션"
+            className="w-60"
+            value={applied.action}
+            onChange={(value) => updateFilters({ action: value })}
+            options={[{ value: '', label: '액션 · 전체' }, ...Object.entries(AUDIT_ACTION_LABEL).map(([value, label]) => ({ value, label }))]}
+          />
           <label className={`${FIELD_CLASS} w-44 px-3`}>
             <span className="sr-only">시작일</span>
             <input

@@ -9,6 +9,7 @@ import {
   toContractFields,
   toContractForm,
 } from '../../src/landlord/web/components/ContractForm/ContractForm';
+import { listOptionNames, pickOption } from '../support/select';
 
 // 화면처럼 폼 상태를 들고 ContractForm에 넘긴다.
 const Harness = ({ initial = EMPTY_CONTRACT_FORM, lockedFields = [] }) => {
@@ -52,15 +53,19 @@ const previousContract = {
 
 describe('계약 폼 월세 입금일(#76)', () => {
   it('월세면 1~30일과 말일을 고르고, 고른 값을 숫자로 보낸다', async () => {
-    const user = userEvent.setup();
     render(<Harness />);
-    const select = screen.getByLabelText(/월세 입금일/);
-    expect(select).toHaveAttribute('aria-required', 'true');
-    // 안내 1개 + 1~30일 + 말일
-    expect(select.querySelectorAll('option')).toHaveLength(32);
-    expect(screen.getByRole('option', { name: '매월 말일' })).toHaveValue('31');
+    const select = screen.getByRole('button', { name: /월세 입금일/ });
+    // 고르기 전에는 안내 글을 보여 준다
+    expect(select).toHaveTextContent('매월 며칠인지 선택해 주세요');
+    // 1~30일 + 말일
+    const names = await listOptionNames(select);
+    expect(names).toHaveLength(31);
+    expect(names.slice(0, 2)).toEqual(['매월 1일', '매월 2일']);
+    expect(names.at(-1)).toBe('매월 말일');
 
-    await user.selectOptions(select, '25');
+    await pickOption(select, '매월 말일');
+    expect(currentForm().rentPaymentDay).toBe('31');
+    await pickOption(select, '매월 25일');
     expect(currentForm().rentPaymentDay).toBe('25');
     expect(toContractFields({ ...FILLED, rentPaymentDay: '31' }).rentPaymentDay).toBe(31);
   });
@@ -90,14 +95,14 @@ describe('계약 폼 월세 입금일(#76)', () => {
   it('진행 중 계약 수정: 다른 조건은 잠겨도 입금일은 고칠 수 있다', () => {
     const locked = ['leaseType', 'deposit', 'monthlyRent', 'startDate', 'endDate', 'tenantName'];
     render(<Harness initial={{ ...FILLED, rentPaymentDay: '25' }} lockedFields={locked} />);
-    expect(screen.getByLabelText(/월세 입금일/)).toBeEnabled();
-    expect(screen.getByLabelText(/월세 입금일/)).toHaveValue('25');
+    expect(screen.getByRole('button', { name: /월세 입금일/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /월세 입금일/ })).toHaveTextContent('매월 25일');
   });
 
   it('기존 계약·갱신은 이전 계약의 입금일을 채운다, 값 없는 계약은 빈 칸', () => {
     expect(toContractForm(previousContract).rentPaymentDay).toBe('25');
     expect(toContractForm({ ...previousContract, rentPaymentDay: null }).rentPaymentDay).toBe('');
     render(<Harness initial={toContractForm({ ...previousContract, rentPaymentDay: 31 })} />);
-    expect(screen.getByLabelText(/월세 입금일/)).toHaveValue('31');
+    expect(screen.getByRole('button', { name: /월세 입금일/ })).toHaveTextContent('매월 말일');
   });
 });

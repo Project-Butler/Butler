@@ -2,6 +2,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '../../../support/select';
 
 vi.mock('@butler/api-client', () => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -145,7 +146,7 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
     await screen.findByText('주방 수전 교체');
     const filters = screen.getByRole('region', { name: '기록 찾기' });
     const button = within(filters).getByRole('button', { name: '기록 추가' });
-    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('combobox', { name: '호실' }));
+    expect(button.closest('div.flex')).toContainElement(within(filters).getByRole('button', { name: '호실' }));
     const search = within(filters).getByRole('searchbox', { name: '검색' });
     expect(search.closest('div.flex.gap-4')).toContainElement(within(filters).getByRole('group', { name: '유형' }));
     expect(within(screen.getByRole('region', { name: '기록' })).queryByRole('searchbox')).toBeNull();
@@ -202,12 +203,13 @@ describe('하우스 로그 거르기 카드 (시안 E)', () => {
   it('호실 칸: 전체 호실을 고르면 all, 집을 고르면 그 집으로', async () => {
     mockHomes([HOME_A, HOME_B], [FORMER]);
     const { onNavigate } = renderPage({ propertyId: 'p1' });
-    const select = await screen.findByRole('combobox', { name: '호실' });
-    // 소유가 끝난 집도 고를 수 있다.
-    await within(select).findByRole('option', { name: FORMER.displayName });
-    await userEvent.selectOptions(select, '');
+    const select = await screen.findByRole('button', { name: '호실' });
+    // 소유가 끝난 집도 고를 수 있다(목록이 늦게 와도 열어 둔 채 기다린다).
+    await userEvent.click(select);
+    await screen.findByRole('option', { name: FORMER.displayName });
+    await userEvent.click(screen.getByRole('option', { name: '전체 호실' }));
     expect(onNavigate).toHaveBeenCalledWith('logs', { all: true }, { replace: true });
-    await userEvent.selectOptions(select, 'p2');
+    await pickOption(select, HOME_B.displayName);
     expect(onNavigate).toHaveBeenCalledWith('logs', { propertyId: 'p2' }, { replace: true });
   });
 
