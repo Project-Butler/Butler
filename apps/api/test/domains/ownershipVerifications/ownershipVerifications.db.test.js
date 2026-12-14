@@ -1306,6 +1306,19 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
       const others = await prisma.ownership.findMany({ where: { userId: user.id, property: { complexId: unitComplex.id }, id: { not: alone.id } } });
       assert.deepEqual(others.map((row) => row.acquiredYearMonth), ['2021-01']);
     });
+
+    test('조회·수정: check_id가 시도 id(UUID)가 아니면 같은 건물 묶음이 없어 그 방만 바뀐다', async () => {
+      const user = await createUser();
+      const complex = await fixture.createComplex(JIBUN);
+      const seeded = { verificationStatus: 'VERIFIED', verifiedAt: PAST(), verificationExpiresAt: FUTURE(), checkId: 'REHEARSAL_2612_C' };
+      const ownership = await own(user, await unitIn(complex, '1101'), seeded);
+      const sibling = await own(user, await unitIn(complex, '1102'), { ...seeded, acquiredYearMonth: '2021-01' });
+
+      assert.equal((await findOwnershipForUser(user, ownership.id)).sameBuildingOwnershipCount, 0);
+      await updateOwnership(user, ownership.id, { acquiredYearMonth: '2014-05' });
+      assert.equal((await getOwnership(ownership.id)).acquiredYearMonth, '2014-05');
+      assert.equal((await getOwnership(sibling.id)).acquiredYearMonth, '2021-01');
+    });
   });
 
   describe('같은 건물 인증 공유(일반건축물대장)', () => {
@@ -1399,6 +1412,21 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
       const saved = await getOwnership(ownership.id);
       assert.equal(saved.verificationExpiresAt.getTime(), verified.verificationExpiresAt.getTime());
       assert.equal(saved.checkId, attempt.id);
+    });
+
+    test('등록: 같은 건물 인증 행의 check_id가 시도 id(UUID)가 아니어도 등록은 미인증으로 된다', async () => {
+      const user = await createUser();
+      const complex = await fixture.createComplex(JIBUN);
+      await own(user, await unitIn(complex, '701'), {
+        verificationStatus: 'VERIFIED',
+        verifiedAt: PAST(),
+        verificationExpiresAt: FUTURE(),
+        checkId: 'REHEARSAL_2612_C',
+      });
+
+      const { ownership } = await createPropertyWithOwnership(user, registerInput(complex.id, '702'));
+      ownershipIds.push(ownership.id);
+      assert.equal(ownership.verificationStatus, 'UNVERIFIED');
     });
 
     test('등록: 원래 인증이 전유부이거나 만료됐으면 새 방은 미인증이다', async () => {
