@@ -30,12 +30,18 @@ export const parseStartBody = (body) => {
   const details = [];
   if (!isUuid(body.ownershipId)) details.push({ field: 'ownershipId', reason: 'UUID여야 합니다.' });
   if (body.consent !== true) details.push({ field: 'consent', reason: 'CONSENT_REQUIRED' });
-  if (typeof body.identityVerificationId !== 'string' || !IDENTITY_VERIFICATION_ID_PATTERN.test(body.identityVerificationId)) {
+  // 시연 주소 호실(#477)은 본인인증 없이 요청한다. 없으면 service가 시연 주소인지 보고 아니면 400으로 거절한다.
+  const hasIdentityVerificationId = body.identityVerificationId !== undefined;
+  if (hasIdentityVerificationId && (typeof body.identityVerificationId !== 'string' || !IDENTITY_VERIFICATION_ID_PATTERN.test(body.identityVerificationId))) {
     details.push({ field: 'identityVerificationId', reason: '본인인증 ID가 필요합니다.' });
   }
   if (body.testMode !== undefined && typeof body.testMode !== 'boolean') details.push({ field: 'testMode', reason: 'true 또는 false여야 합니다.' });
   throwIfInvalid(details);
-  return { ownershipId: body.ownershipId, identityVerificationId: body.identityVerificationId, testMode: body.testMode === true };
+  return {
+    ownershipId: body.ownershipId,
+    identityVerificationId: hasIdentityVerificationId ? body.identityVerificationId : null,
+    testMode: body.testMode === true,
+  };
 };
 
 const throwInvalidResult = () => {

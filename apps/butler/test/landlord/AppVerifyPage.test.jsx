@@ -2,12 +2,12 @@
 // 임대인 앱 권리자 인증 화면(VerifyPage) 새 디자인: 흰 카드 하나에 가운데 머리 → 구분선 → 상태별 내용.
 // 데이터 훅은 대역으로 바꿔 상태(인증 시작 · 진행 중 · 완료)만 정한다. 흐름(본인인증 → 요청)은 웹 팝업 테스트(VerifyModal)가 본다.
 // 실패 조건: 내용이 카드 밖 바탕에 놓임 · 동의 전에 [인증 시작]이 켜짐 · 진행 중에 동의 칸이 보임 · 완료에 인증일·만료일이 안 보임.
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ ownership: null, latest: null }));
+const state = vi.hoisted(() => ({ ownership: null, latest: null, startVerification: null }));
 
 vi.mock('../../src/landlord/web/hooks/useGetProperty', () => ({
   useGetProperty: () => ({
@@ -23,8 +23,16 @@ vi.mock('../../src/landlord/web/hooks/useGetLatestOwnershipVerification', () => 
   useGetLatestOwnershipVerification: () => state.latest,
 }));
 vi.mock('../../src/landlord/web/hooks/usePostOwnershipVerification', () => ({
-  usePostOwnershipVerification: () => ({ startVerification: vi.fn(), isLoading: false, error: null }),
+  usePostOwnershipVerification: () => ({ startVerification: state.startVerification, isLoading: false, error: null }),
 }));
+// 본인인증(포트원) 창과 발급 가능 확인은 결과만 흉내 낸다.
+vi.mock('../../src/landlord/web/utils/identityVerification', async (importOriginal) => ({
+  ...(await importOriginal()),
+  checkVerificationAvailability: vi.fn(),
+  requestOwnerIdentityVerification: vi.fn(),
+}));
+
+const { checkVerificationAvailability, requestOwnerIdentityVerification } = await import('../../src/landlord/web/utils/identityVerification');
 
 const { VerifyPage } = await import('../../src/landlord/app/pages/VerifyPage');
 
@@ -42,9 +50,25 @@ const card = () => screen.getByRole('region', { name: '권리자 인증' });
 beforeEach(() => {
   state.ownership = UNVERIFIED;
   state.latest = idleLatest();
+  state.startVerification = vi.fn().mockResolvedValue({ data: { id: 'a1', status: 'VERIFIED' }, error: null });
+  vi.mocked(checkVerificationAvailability).mockReset();
+  vi.mocked(requestOwnerIdentityVerification).mockReset();
 });
 
 describe('앱 권리자 인증 화면', () => {
+  it('시연 주소 호실(본인인증 필요 없음)은 본인인증으로 떠나지 않고 ID 없이 바로 요청한다(#477)', async () => {
+    vi.mocked(checkVerificationAvailability).mockResolvedValue({ identityVerificationRequired: false });
+    renderPage();
+    await userEvent.click(within(card()).getByRole('checkbox', { name: '개인정보 수집·이용에 동의해요' }));
+    await userEvent.click(screen.getByRole('button', { name: '인증 시작' }));
+
+    await waitFor(() =>
+      expect(state.startVerification).toHaveBeenCalledWith({ ownershipId: 'o1', consent: true, identityVerificationId: undefined, testMode: false }),
+    );
+    expect(requestOwnerIdentityVerification).not.toHaveBeenCalled();
+    expect(state.latest.trackAttempt).toHaveBeenCalledWith({ id: 'a1', status: 'VERIFIED' });
+  });
+
   it('인증 시작: 흰 카드 하나에 머리(제목·호실)와 동의 문구, 동의해야 [인증 시작]이 켜진다', async () => {
     renderPage();
     const region = card();

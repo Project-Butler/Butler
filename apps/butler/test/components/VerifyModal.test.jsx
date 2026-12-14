@@ -2,14 +2,18 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@butler/api-client', () => ({ queryKey: new Proxy({}, { get: (_, name) => String(name) }), postOwnershipVerification: vi.fn() }));
+vi.mock('@butler/api-client', () => ({
+  queryKey: new Proxy({}, { get: (_, name) => String(name) }),
+  postOwnershipVerification: vi.fn(),
+  getOwnershipVerificationAvailability: vi.fn(),
+}));
 // 본인인증(포트원) 창은 테스트에서 열 수 없어 결과만 흉내 낸다.
 vi.mock('../../src/landlord/web/utils/identityVerification', async (importOriginal) => ({
   ...(await importOriginal()),
   requestOwnerIdentityVerification: vi.fn(),
 }));
 
-import { postOwnershipVerification } from '@butler/api-client';
+import { getOwnershipVerificationAvailability, postOwnershipVerification } from '@butler/api-client';
 import { VerifyModal } from '../../src/landlord/web/components/VerifyModal/VerifyModal';
 import { requestOwnerIdentityVerification } from '../../src/landlord/web/utils/identityVerification';
 
@@ -27,6 +31,22 @@ describe('VerifyModal (권리자 인증 팝업)', () => {
   beforeEach(() => {
     vi.mocked(postOwnershipVerification).mockReset();
     vi.mocked(requestOwnerIdentityVerification).mockReset();
+    vi.mocked(getOwnershipVerificationAvailability).mockReset();
+  });
+
+  it('시연 주소 호실(본인인증 필요 없음)은 본인인증 창을 열지 않고 ID 없이 요청한다(#477)', async () => {
+    vi.mocked(getOwnershipVerificationAvailability).mockResolvedValue({ available: true, retryAt: null, identityVerificationRequired: false });
+    vi.mocked(postOwnershipVerification).mockResolvedValue({ id: 'a1', status: 'VERIFIED' });
+    const { latest } = renderModal();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: '개인정보 수집·이용에 동의해요' }));
+    await userEvent.click(screen.getByRole('button', { name: '인증 시작' }));
+
+    await waitFor(() =>
+      expect(postOwnershipVerification).toHaveBeenCalledWith({ ownershipId: 'o1', consent: true, identityVerificationId: undefined, testMode: false }),
+    );
+    expect(requestOwnerIdentityVerification).not.toHaveBeenCalled();
+    await waitFor(() => expect(latest.trackAttempt).toHaveBeenCalledWith({ id: 'a1', status: 'VERIFIED' }));
   });
 
   it('동의해야 [인증 시작]이 켜지고, 본인인증을 마치면 인증을 요청하고 시도를 추적한다', async () => {

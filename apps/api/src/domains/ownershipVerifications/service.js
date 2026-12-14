@@ -28,6 +28,7 @@ import {
   IDENTITY_VERIFICATION_USE_RETENTION_MS,
   identityVerificationError,
 } from './identityVerification.js';
+import { createDemoRunner, isDemoOwnership } from './demoVerification.js';
 import { findPropertyRetryAt, findUserSlotAt, lockUserQuotaInTx, propertyLimitError } from './issueQuota.js';
 import { findValidSnapshot, hashOwner, loadUserOwnerHash, purgeExpiredSnapshots, toSnapshotOwners } from './ledgerSnapshot.js';
 import { selectRunner as defaultSelectRunner } from './runners/index.js';
@@ -66,6 +67,14 @@ const loadIdentity = async (userId) => {
   return resolveIdentity(user, { birthDate: decryptField(user?.birthDate ?? null) });
 };
 
+// 시연 주소 호실용 러너(#477). 인증을 요청한 회원을 대장 소유자로 본다.
+const demoRunner = createDemoRunner({
+  loadRequesterIdentity: async (attemptId) => {
+    const attempt = await prisma.ownershipVerificationAttempt.findUnique({ where: { id: attemptId }, select: { requestedBy: true } });
+    return loadIdentity(attempt.requestedBy);
+  },
+});
+
 // 러너 결과 { kind, ledgerKind, owners } → 판정 → 반영. 늦은 결과는 버린다. 예외를 밖으로 내지 않는다(결과 원문 보호).
 // 돌려주는 값: { accepted } — RUNNING 시도에 반영했는지.
 export const receiveRunnerResult = async (attemptId, result, deps = {}) => {
@@ -100,7 +109,9 @@ export const receiveRunnerResult = async (attemptId, result, deps = {}) => {
         ownerCount,
         unit: result.unit ?? null,
         acquiredYearMonth,
-        snapshotOwners: ledgerKind ? toSnapshotOwners(result.owners, todayKst) : null,
+        // 시연 인증(#477)은 실제 대장이 아니라 스냅숏을 남기지 않는다.
+        snapshotOwners: ledgerKind && !result.demo ? toSnapshotOwners(result.owners, todayKst) : null,
+        verifiedVia: result.demo ? 'DEMO' : 'LEDGER',
       },
       deps,
     );
@@ -178,8 +189,9 @@ const findSnapshotMatch = async (tx, property, ownerHash, now) => {
 };
 
 // ownerHash: 회원 정보로 만든 요청자 해시(대장 스냅숏 대조용, #290).
+// demo: 시연 주소 호실(#477). 본인인증 사용 기록·발급 한도를 건너뛰고 바로 실행기에 넘긴다.
 // 돌려주는 값의 created가 true일 때만 실행기에 넘긴다(대장 발급). 스냅숏으로 인증했거나, 막혔거나, 대기에 넣었으면 false.
-const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId, testMode, ownerHash }, req) => {
+const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId, testMode, ownerHash, demo = false }, req) => {
   // 소유 종료·계약 쓰기와 같은 행 잠금으로 줄을 세운다. 이중 POST도 여기서 줄을 선다.
   const ownership = await lockOwnershipRow(tx, ownershipId);
   if (!ownership || ownership.userId !== user.id) throw new AppError('OWNERSHIP_NOT_FOUND', 404, '소유 관계를 찾을 수 없습니다.');
@@ -198,8 +210,8 @@ const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId
   });
   const blockReason = getStartBlockReason(rows, ownershipId);
 
-  // 진행 중 시도를 돌려줄 때는 쓰지 않고, 새 시도를 만들 때만 사용 처리한다.
-  await markIdentityVerificationUsed(tx, user, identityVerificationId, now);
+  // 진행 중 시도를 돌려줄 때는 쓰지 않고, 새 시도를 만들 때만 사용 처리한다. 시연 인증은 본인인증이 없다.
+  if (!demo) await markIdentityVerificationUsed(tx, user, identityVerificationId, now);
   await tx.consent.create({
     data: { userId: user.id, type: CONSENT_TYPE, version: CONSENT_VERSION, agreed: true, agreedAt: now, ip: req?.ip ?? null },
   });
@@ -217,7 +229,12 @@ const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId
     resourceType: 'OWNERSHIP',
     resourceId: ownershipId,
     // [임시·테스트 모드] 본인인증 인적사항 대조를 건너뛴 시도임을 남긴다. 운영 배포 전 테스트 모드와 함께 제거.
-    after: { attemptId: attempt.id, propertyId: ownership.propertyId, ...(testMode ? { identityCheckSkipped: true } : {}) },
+    after: {
+      attemptId: attempt.id,
+      propertyId: ownership.propertyId,
+      ...(testMode ? { identityCheckSkipped: true } : {}),
+      ...(demo ? { demo: true } : {}),
+    },
     req,
     client: tx,
   });
@@ -242,6 +259,9 @@ const createAttemptInTx = async (tx, user, { ownershipId, identityVerificationId
     await applySnapshotVerificationInTx(tx, { attemptId: attempt.id, ...match });
     return { attempt, created: false };
   }
+
+  // 시연 인증은 발급하지 않으므로 한도에 세지 않는다(dispatchedAt을 남기지 않는다).
+  if (demo) return { attempt, created: true };
 
   // 발급 한도(#292). 같은 사용자의 결정을 줄 세운 뒤, 최근 24시간 10건이 찼으면 대기에 넣는다.
   // 보내기로 정한 시각을 발급 시각(dispatchedAt)으로 남겨 한도를 센다.
@@ -341,21 +361,32 @@ const findPropertyBlock = async (user, ownershipId, now) => {
 };
 
 // GET /ownership-verifications/availability?ownershipId= (#292). 화면이 본인인증을 띄우기 전에 부른다.
-// 돌려주는 값: { available, retryAt(ISO|null) }. 내 소유 관계가 아니면 404.
+// 돌려주는 값: { available, retryAt(ISO|null), identityVerificationRequired }. 내 소유 관계가 아니면 404.
+// identityVerificationRequired(#477): false면 시연 주소 호실이라 본인인증 없이 요청한다(한도도 없다).
 export const findIssueAvailability = async (user, ownershipId) => {
   const ownership = await prisma.ownership.findUnique({ where: { id: ownershipId }, select: { userId: true } });
   if (!ownership || ownership.userId !== user.id) throw new AppError('OWNERSHIP_NOT_FOUND', 404, '소유 관계를 찾을 수 없습니다.');
+  if (await isDemoOwnership(prisma, ownershipId)) return { available: true, retryAt: null, identityVerificationRequired: false };
   const retryAt = await findPropertyBlock(user, ownershipId, getNow());
-  return { available: !retryAt, retryAt: retryAt?.toISOString() ?? null };
+  return { available: !retryAt, retryAt: retryAt?.toISOString() ?? null, identityVerificationRequired: true };
+};
+
+const throwIdentityVerificationIdRequired = () => {
+  throw new AppError('VALIDATION_ERROR', 400, '요청 값이 올바르지 않습니다.', [
+    { field: 'identityVerificationId', reason: '본인인증 ID가 필요합니다.' },
+  ]);
 };
 
 // POST /ownership-verifications. 러너 확인 → 본인인증 확인 → 시도 저장 → 실행. 진행 중 시도가 있으면 그 시도를 돌려준다.
 // 본인인증 실패·인적사항 불일치는 시도·동의를 남기지 않고 거절한다.
 // input.testMode(임시·시연용): 본인인증은 그대로 확인하되 회원 정보와의 인적사항 대조만 건너뛴다.
+// 시연 주소 호실(#477)은 발급 서버·본인인증·부동산별 한도 없이 시연 러너로 바로 판정한다(identityVerificationId 없어도 된다).
 export const startOwnershipVerification = async (user, input, req, deps = {}) => {
   const { selectRunner = defaultSelectRunner, schedule = setImmediate, lookupIdentityVerification = fetchIdentityVerification } = deps;
-  const runner = selectRunner();
+  const demo = await isDemoOwnership(prisma, input.ownershipId);
+  const runner = demo ? demoRunner : selectRunner();
   if (!runner) throw new AppError('VERIFICATION_RUNNER_UNAVAILABLE', 503, '권리자 인증을 준비 중입니다. 잠시 후 다시 시도해 주세요.');
+  if (!demo && !input.identityVerificationId) throwIdentityVerificationIdRequired();
 
   await expireStaleAttempts();
   // 먼저 기다리던 대기부터 자리를 준다(#292).
@@ -367,24 +398,27 @@ export const startOwnershipVerification = async (user, input, req, deps = {}) =>
     throw new AppError('OWNERSHIP_VERIFICATION_BIRTH_DATE_REQUIRED', 422, '회원 정보에 생년월일이 없어 인증할 수 없습니다. 관리자에게 문의해 주세요.');
   }
 
-  // 부동산별 하루 2번(#292). 본인인증 기록을 쓰기 전에 거절한다(대기에 넣지 않는다).
-  const retryAt = await findPropertyBlock(user, input.ownershipId, getNow());
-  if (retryAt) throw propertyLimitError(retryAt);
-
   const testMode = input.testMode === true;
-  await assertIdentityVerified({
-    identityVerificationId: input.identityVerificationId,
-    identity,
-    testMode,
-    now: getNow(),
-    lookup: lookupIdentityVerification,
-  });
+  if (!demo) {
+    // 부동산별 하루 2번(#292). 본인인증 기록을 쓰기 전에 거절한다(대기에 넣지 않는다).
+    const retryAt = await findPropertyBlock(user, input.ownershipId, getNow());
+    if (retryAt) throw propertyLimitError(retryAt);
+
+    await assertIdentityVerified({
+      identityVerificationId: input.identityVerificationId,
+      identity,
+      testMode,
+      now: getNow(),
+      lookup: lookupIdentityVerification,
+    });
+  }
 
   const attemptInput = {
     ownershipId: input.ownershipId,
-    identityVerificationId: input.identityVerificationId,
+    identityVerificationId: input.identityVerificationId ?? null,
     testMode,
     ownerHash: hashOwner(identity),
+    demo,
   };
   let outcome;
   try {

@@ -25,13 +25,19 @@ test('parseStartBody: 정상 입력에서 consent를 뺀 값을 돌려준다. te
   assert.deepEqual(parseStartBody({ ...VALID, testMode: true }), { ...parsed, testMode: true });
 });
 
-test('parseStartBody: 본인인증 ID가 없거나 형식이 틀리면 400, testMode는 boolean만', () => {
-  for (const identityVerificationId of [undefined, '', 'iv 공백', 'a'.repeat(101), 123]) {
+test('parseStartBody: 본인인증 ID 형식이 틀리면 400, testMode는 boolean만', () => {
+  for (const identityVerificationId of ['', 'iv 공백', 'a'.repeat(101), 123, null]) {
     assert.deepEqual(invalidFields(() => parseStartBody({ ...VALID, identityVerificationId })).fields, ['identityVerificationId']);
   }
   for (const testMode of ['true', 1, null]) {
     assert.deepEqual(invalidFields(() => parseStartBody({ ...VALID, testMode })).fields, ['testMode']);
   }
+});
+
+test('parseStartBody: 본인인증 ID가 없으면 null로 넘긴다(시연 주소인지는 service가 본다, #477)', () => {
+  const { identityVerificationId, ...withoutId } = VALID;
+  assert.ok(identityVerificationId);
+  assert.equal(parseStartBody(withoutId).identityVerificationId, null);
 });
 
 test('parseStartBody: 동의 없음·잘못된 id·모르는 칸은 400이고, 생년월일은 받지 않는다', () => {

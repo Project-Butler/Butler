@@ -487,7 +487,7 @@ const unverifyMissingOwnersInTx = async (tx, { ledgerKind, property, requesterUs
 
 // 시도를 인증으로 끝내는 공통 절차(대장 발급본·스냅숏 대조).
 // expectedStatus: 발급본 결과는 RUNNING, 스냅숏 대조는 시작 트랜잭션 안의 PENDING.
-// verifiedVia: 'LEDGER' | 'SNAPSHOT'. snapshotOwners: 발급본일 때 스냅숏에 쓸 소유자([{ ownerHash, acquiredYearMonth }]).
+// verifiedVia: 'LEDGER' | 'SNAPSHOT' | 'DEMO'(시연 주소, #477). snapshotOwners: 발급본일 때 스냅숏에 쓸 소유자([{ ownerHash, acquiredYearMonth }]).
 const verifyAttemptInTx = async (
   tx,
   { attemptId, expectedStatus, ledgerKind, ownerCount, unit, acquiredYearMonth, verifiedVia, snapshotOwners = null, saveVerified },
@@ -560,9 +560,10 @@ const verifyAttemptInTx = async (
 // unit: 러너 결과의 전유부 전용면적·층(parseRunnerResult), 없으면 생략.
 // acquiredYearMonth: 본인 소유자 줄의 변동일자로 고른 취득 연월(pickAcquiredYearMonth), 없으면 생략.
 // snapshotOwners: 발급본의 소유자 해시(toSnapshotOwners). 넘기면 스냅숏을 새로 쓰고 빠진 인증자를 미인증으로 바꾼다(#290).
+// verifiedVia: 기본 'LEDGER'. 시연 주소 인증(#477)은 'DEMO'로 남기고 snapshotOwners를 넘기지 않는다.
 // #290 전에는 uq_ownership_verified 충돌(P2002)을 VERIFIED_OWNER_EXISTS로 바꿨지만, 제약을 없애 그 처리도 뺐다.
 export const applyOwnershipVerification = async (
-  { attemptId, ledgerKind, ownerCount, unit = null, acquiredYearMonth = null, snapshotOwners = null },
+  { attemptId, ledgerKind, ownerCount, unit = null, acquiredYearMonth = null, snapshotOwners = null, verifiedVia = 'LEDGER' },
   { saveVerified = defaultSaveVerified } = {},
 ) => {
   const { removedPaths = [], ...result } = await prisma.$transaction(
@@ -574,7 +575,7 @@ export const applyOwnershipVerification = async (
         ownerCount,
         unit,
         acquiredYearMonth,
-        verifiedVia: 'LEDGER',
+        verifiedVia,
         snapshotOwners,
         saveVerified,
       }),

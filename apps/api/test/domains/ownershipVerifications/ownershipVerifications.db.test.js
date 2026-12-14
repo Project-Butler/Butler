@@ -1544,4 +1544,73 @@ describe('권리자 인증', { skip: dbTestSkip }, () => {
     assert.equal(meta.hasNext, false);
     assert.equal((await findOwnershipVerificationAttempts({ status: 'VERIFIED', ownershipId: ownership.id, size: 10 })).items[0].id, attempt.id);
   });
+
+  // #477 시연 주소(테스트구 시연용 법정동) 호실: 세움터 발급·본인인증·발급 한도 없이 회원 본인을 대장 소유자로 보고 인증한다.
+  // 시연용 법정동은 prisma/seed.js가 넣는다(로컬 DB에 시드가 돌아 있어야 한다).
+  describe('시연 주소 인증(#477)', () => {
+    const DEMO_JIBUN = { jibunAddress: '인천광역시 테스트구 데모동 1234 오드레몬아파트', mainLot: 1234, subLot: 0, isMountain: false, regionId: '2899010100' };
+    const demoProperty = () => createProperty({ complex: DEMO_JIBUN });
+    // 실제 러너는 없다(selectRunner null). 시연 주소는 러너를 쓰지 않아야 한다.
+    const noRunnerDeps = { selectRunner: () => null, lookupIdentityVerification: async () => assert.fail('본인인증을 조회하면 안 된다') };
+
+    test('본인인증 ID 없이 바로 인증, DEMO로 남기고 발급 한도·스냅숏·본인인증 사용 기록이 없다', async () => {
+      const user = await createUser();
+      const property = await demoProperty();
+      const ownership = await own(user, property);
+
+      const accepted = await startOwnershipVerification(user, { ownershipId: ownership.id, identityVerificationId: null }, null, noRunnerDeps);
+      const attempt = await getAttempt(accepted.id);
+      assert.equal(attempt.status, 'VERIFIED');
+      assert.equal(attempt.verifiedVia, 'DEMO');
+      assert.equal(attempt.ledgerKind, 'UNIT_EXCLUSIVE');
+      assert.equal(attempt.dispatchedAt, null);
+
+      const verified = await getOwnership(ownership.id);
+      assert.equal(verified.verificationStatus, 'VERIFIED');
+      assert.equal(verified.acquiredYearMonth, '2015-09');
+      assert.equal(await prisma.ledgerSnapshot.count({ where: { propertyId: property.id } }), 0);
+      assert.equal(await prisma.identityVerificationUse.count({ where: { userId: user.id } }), 0);
+      const [requested] = await auditsOf(ownership, 'OWNERSHIP_VERIFICATION_REQUESTED');
+      assert.equal(requested.after.demo, true);
+      await assertNoPersonalData(user, ownership, accepted.id);
+    });
+
+    test('같은 호실을 하루 2번 넘게 인증해도 막히지 않고, 다른 시연 계정의 인증을 풀지 않는다', async () => {
+      const property = await demoProperty();
+      const first = await createUser();
+      const second = await createUser('김시연둘');
+      const firstOwnership = await own(first, property);
+      const secondOwnership = await own(second, property, { startedAtOffset: 1000 });
+
+      for (let i = 0; i < 3; i += 1) {
+        await prisma.ownership.update({ where: { id: firstOwnership.id }, data: { verificationStatus: 'UNVERIFIED' } });
+        const accepted = await startOwnershipVerification(first, { ownershipId: firstOwnership.id }, null, noRunnerDeps);
+        assert.equal((await getAttempt(accepted.id)).status, 'VERIFIED');
+      }
+      await startOwnershipVerification(second, { ownershipId: secondOwnership.id }, null, noRunnerDeps);
+
+      assert.equal((await getOwnership(firstOwnership.id)).verificationStatus, 'VERIFIED');
+      assert.equal((await getOwnership(secondOwnership.id)).verificationStatus, 'VERIFIED');
+      assert.deepEqual(await findIssueAvailability(first, firstOwnership.id), { available: true, retryAt: null, identityVerificationRequired: false });
+    });
+
+    test('실제 주소는 그대로: 본인인증이 필요하고 ID가 없으면 400', async () => {
+      const user = await createUser();
+      const ownership = await own(user, await createProperty());
+      assert.equal((await findIssueAvailability(user, ownership.id)).identityVerificationRequired, true);
+      await rejectsWith(startOwnershipVerification(user, { ownershipId: ownership.id, identityVerificationId: null }, null, inline().deps), 'VALIDATION_ERROR');
+      assert.equal(await prisma.ownershipVerificationAttempt.count({ where: { ownershipId: ownership.id } }), 0);
+    });
+
+    test('ADDRESS_DEMO=off면 시연 주소도 실제 주소처럼 러너가 필요하다', async () => {
+      const user = await createUser();
+      const ownership = await own(user, await demoProperty());
+      process.env.ADDRESS_DEMO = 'off';
+      try {
+        await rejectsWith(startOwnershipVerification(user, input(ownership), null, noRunnerDeps), 'VERIFICATION_RUNNER_UNAVAILABLE');
+      } finally {
+        delete process.env.ADDRESS_DEMO;
+      }
+    });
+  });
 });
