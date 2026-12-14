@@ -88,9 +88,9 @@ const PAYLOAD_FIELDS = [
 const toSearchPayload = (juso) =>
   Object.fromEntries(PAYLOAD_FIELDS.map((field) => [field, typeof juso[field] === 'string' ? juso[field] : null]));
 
-// juso 결과를 거르지 않고 그대로(상가 포함), juso 순서대로. 같은 ROAD 키가 두 번 나오면 첫 번째만.
-const searchComplexes = async (query, size) => {
-  const rows = await searchJuso(query, Math.min(size, MAX_JUSO_ROWS));
+// juso 행 목록 → 검색 결과(provider 인터페이스 모양). 시연용 주소(demoAddresses.js)도 같은 모양의 행을 넘긴다.
+// 거르지 않고 그대로(상가 포함), 받은 순서대로. 같은 ROAD 키가 두 번 나오면 첫 번째만.
+export const toSearchItems = (rows, size) => {
   const seen = new Set();
   const items = [];
   for (const juso of rows) {
@@ -115,6 +115,8 @@ const searchComplexes = async (query, size) => {
   }
   return items.slice(0, size);
 };
+
+const searchComplexes = async (query, size) => toSearchItems(await searchJuso(query, Math.min(size, MAX_JUSO_ROWS)), size);
 
 export const publicProvider = { searchComplexes };
 
