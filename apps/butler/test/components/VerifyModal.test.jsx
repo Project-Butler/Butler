@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@butler/api-client', () => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -32,6 +32,32 @@ describe('VerifyModal (권리자 인증 팝업)', () => {
     vi.mocked(postOwnershipVerification).mockReset();
     vi.mocked(requestOwnerIdentityVerification).mockReset();
     vi.mocked(getOwnershipVerificationAvailability).mockReset();
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('테스트 모드 체크박스는 기본으로 보이지 않고, 요청에는 testMode false만 실린다(#479)', async () => {
+    vi.mocked(getOwnershipVerificationAvailability).mockResolvedValue({ available: true, retryAt: null, identityVerificationRequired: false });
+    vi.mocked(postOwnershipVerification).mockResolvedValue({ id: 'a1', status: 'VERIFIED' });
+    renderModal();
+
+    expect(screen.queryByRole('checkbox', { name: /테스트 모드/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: '개인정보 수집·이용에 동의해요' }));
+    await userEvent.click(screen.getByRole('button', { name: '인증 시작' }));
+    await waitFor(() => expect(postOwnershipVerification).toHaveBeenCalledWith(expect.objectContaining({ testMode: false })));
+  });
+
+  it('VITE_SHOW_VERIFY_TEST_MODE=true면 테스트 모드 체크박스가 보이고 체크한 값이 요청에 실린다(#479)', async () => {
+    vi.stubEnv('VITE_SHOW_VERIFY_TEST_MODE', 'true');
+    vi.mocked(getOwnershipVerificationAvailability).mockResolvedValue({ available: true, retryAt: null, identityVerificationRequired: false });
+    vi.mocked(postOwnershipVerification).mockResolvedValue({ id: 'a1', status: 'VERIFIED' });
+    renderModal();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: '개인정보 수집·이용에 동의해요' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /테스트 모드/ }));
+    await userEvent.click(screen.getByRole('button', { name: '인증 시작' }));
+    await waitFor(() => expect(postOwnershipVerification).toHaveBeenCalledWith(expect.objectContaining({ testMode: true })));
   });
 
   it('시연 주소 호실(본인인증 필요 없음)은 본인인증 창을 열지 않고 ID 없이 요청한다(#477)', async () => {

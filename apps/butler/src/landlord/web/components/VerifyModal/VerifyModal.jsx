@@ -6,7 +6,7 @@ import { NoticeBox } from '../NoticeBox/NoticeBox';
 import { VerificationFailedNotice } from '../VerificationFailedNotice/VerificationFailedNotice';
 import { usePostOwnershipVerification } from '../../hooks/usePostOwnershipVerification';
 import { formatDateKST } from '../../utils/format';
-import { checkVerificationAvailability, requestOwnerIdentityVerification } from '../../utils/identityVerification';
+import { checkVerificationAvailability, isVerifyTestModeVisible, requestOwnerIdentityVerification } from '../../utils/identityVerification';
 import {
   getQueuedMessage,
   getVerificationAction,
@@ -38,6 +38,8 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
   const start = usePostOwnershipVerification({ onUnauthorized });
   const [isConsented, setIsConsented] = useState(false);
   // [임시·시연용] 테스트 모드: 본인인증은 하되 본인인증 인적사항과 회원 정보 대조를 건너뛴다. 운영 배포 전 제거.
+  // 체크박스는 VITE_SHOW_VERIFY_TEST_MODE=true일 때만 보이고, 숨겼으면 항상 false로 보낸다(#479).
+  const isTestModeVisible = isVerifyTestModeVisible();
   const [isTestMode, setIsTestMode] = useState(false);
   const [isVerifyingIdentity, setIsVerifyingIdentity] = useState(false);
   const [identityError, setIdentityError] = useState(null);
@@ -75,7 +77,7 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
       ownershipId: ownership.id,
       consent: true,
       identityVerificationId: identity.identityVerificationId,
-      testMode: isTestMode,
+      testMode: isTestModeVisible && isTestMode,
     });
     if (data) {
       latest.trackAttempt(data);
@@ -182,17 +184,19 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
             />
             개인정보 수집·이용에 동의해요
           </label>
-          {/* [임시·시연용] 테스트 모드 토글. 운영 배포 전 제거. */}
-          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-body text-ink-2">
-            <input
-              type="checkbox"
-              className="accent-accent"
-              checked={isTestMode}
-              onChange={(event) => setIsTestMode(event.target.checked)}
-              disabled={isBusy}
-            />
-            테스트 모드 (본인인증 인적사항 대조 건너뛰기)
-          </label>
+          {/* [임시·시연용] 테스트 모드 토글. VITE_SHOW_VERIFY_TEST_MODE=true일 때만(#479). 운영 배포 전 제거. */}
+          {isTestModeVisible && (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2 text-body text-ink-2">
+              <input
+                type="checkbox"
+                className="accent-accent"
+                checked={isTestMode}
+                onChange={(event) => setIsTestMode(event.target.checked)}
+                disabled={isBusy}
+              />
+              테스트 모드 (본인인증 인적사항 대조 건너뛰기)
+            </label>
+          )}
           <p className="text-sub text-ink-3">인증 시작을 누르면 본인인증 창이 열려요. 본인인증을 마쳐야 권리자 인증이 진행돼요.</p>
           {identityError && <NoticeBox>{identityError.message}</NoticeBox>}
           {isPreparing && <NoticeBox tone="seal">{VERIFICATION_PREPARING_MESSAGE}</NoticeBox>}
