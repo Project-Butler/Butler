@@ -167,6 +167,12 @@ export const VerifyPage = ({ propertyId, notice, onVerified, onUnauthorized }) =
       setIdentityError(availability.error);
       return;
     }
+    // 시연 주소 호실(#477)은 본인인증 없이 바로 요청한다.
+    if (!availability.identityVerificationRequired) {
+      setIsVerifyingIdentity(false);
+      submit(ownership.id, undefined, isTestMode);
+      return;
+    }
     const identity = await requestOwnerIdentityVerification({
       redirectUrl: new URL(buildLocation('propertyVerify', { propertyId }).pathname, window.location.origin).href,
       pending: { ownershipId: ownership.id, testMode: isTestMode },

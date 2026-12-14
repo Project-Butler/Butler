@@ -46,13 +46,15 @@ export const clearPendingIdentityVerification = () => {
 };
 
 // 본인인증 창을 열기 전에 이 호실을 오늘 더 인증할 수 있는지 본다(#292 부동산별 하루 2번). 본인인증 비용을 아끼려고 먼저 확인한다.
-// 막혔으면 { error: { message } }, 아니면 {}. 확인 자체가 실패하면 막지 않는다(서버가 인증 요청 때 다시 막는다).
+// 막혔으면 { error: { message } }, 아니면 { identityVerificationRequired }. 확인 자체가 실패하면 막지 않는다(서버가 인증 요청 때 다시 막는다).
+// identityVerificationRequired(#477): false면 시연 주소 호실이라 본인인증 창을 열지 않고 바로 요청한다.
 export const checkVerificationAvailability = async (ownershipId) => {
   try {
-    const { available, retryAt } = await getOwnershipVerificationAvailability(ownershipId);
-    return available ? {} : { error: { message: getPropertyLimitMessage(retryAt) } };
+    const { available, retryAt, identityVerificationRequired } = await getOwnershipVerificationAvailability(ownershipId);
+    if (!available) return { error: { message: getPropertyLimitMessage(retryAt) } };
+    return { identityVerificationRequired: identityVerificationRequired !== false };
   } catch {
-    return {};
+    return { identityVerificationRequired: true };
   }
 };
 

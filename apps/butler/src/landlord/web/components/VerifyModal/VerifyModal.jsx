@@ -62,7 +62,8 @@ export const VerifyModal = ({ propertyName, ownership, isNotOwner, latest, notic
       setIdentityError(availability.error);
       return;
     }
-    const identity = await requestOwnerIdentityVerification();
+    // 시연 주소 호실(#477)은 본인인증 없이 요청한다.
+    const identity = availability.identityVerificationRequired ? await requestOwnerIdentityVerification() : {};
     setIsVerifyingIdentity(false);
     if (identity.error) {
       setIdentityError(identity.error);
