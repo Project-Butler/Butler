@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import path from 'path';
+import { DEMO_REGIONS } from '../src/domains/complexes/provider/demoAddresses.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const prisma = new PrismaClient();
@@ -41,10 +42,13 @@ const isChanged = (existing, row) =>
 
 const main = async () => {
   // CSV 머리글은 legalDongCode, DB 칸은 regions.id(법정동코드)
-  const rows = parseCsv(readFileSync(CSV_PATH, 'utf-8')).map(({ legalDongCode, ...names }) => ({ id: legalDongCode, ...names }));
-  if (rows.length < MIN_EXPECTED_ROWS) {
-    throw new Error(`legal-dong-codes.csv가 ${rows.length}건뿐입니다. seed-data/README.md 절차로 전체 자료를 다시 만드세요.`);
+  const csvRows = parseCsv(readFileSync(CSV_PATH, 'utf-8')).map(({ legalDongCode, ...names }) => ({ id: legalDongCode, ...names }));
+  if (csvRows.length < MIN_EXPECTED_ROWS) {
+    throw new Error(`legal-dong-codes.csv가 ${csvRows.length}건뿐입니다. seed-data/README.md 절차로 전체 자료를 다시 만드세요.`);
   }
+  // 시연용 가짜 법정동(단지 검색의 시연 주소용, complexes/provider/demoAddresses.js)도 같이 넣는다.
+  // CSV에 없다고 비활성으로 바꾸지 않도록 같은 목록에 둔다.
+  const rows = [...csvRows, ...DEMO_REGIONS];
   const csvCodes = new Set(rows.map((row) => row.id));
 
   const existingRows = await prisma.region.findMany();

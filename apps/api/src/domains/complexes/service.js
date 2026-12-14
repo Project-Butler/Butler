@@ -5,7 +5,9 @@ import { prisma } from '../../platform/prismaClient.js';
 import { parseDetailBuildingNames } from './detailBuildingNames.js';
 import { toRoadNameKey } from './kaptAddress.js';
 import { findKaptByRoadKeys, toRoadLinkKey } from './kaptLinks.js';
+import { findDemoJusoRows } from './provider/demoAddresses.js';
 import { callProvider } from './provider/index.js';
+import { toSearchItems } from './provider/publicProvider.js';
 import { rollUpLegalDongCode } from './provider/pnu.js';
 
 const REGION_SELECT = {
@@ -127,8 +129,15 @@ const findExistingComplexes = async (items) => {
   return items.map((item) => byKey.get(item.sourceKey) ?? (item.buildingMgtNo ? byBuildingMgtNo.get(item.buildingMgtNo) : null) ?? null);
 };
 
+// 시연용 주소(demoAddresses.js)와 맞으면 juso를 부르지 않고 그 결과만 쓴다(juso에는 없는 주소다).
+const searchProviderItems = async (query, size) => {
+  const demoRows = findDemoJusoRows(query);
+  if (demoRows.length > 0) return toSearchItems(demoRows, size);
+  return callProvider((provider) => provider.searchComplexes(query, size));
+};
+
 export const searchComplexes = async ({ query, size }) => {
-  const items = await callProvider((provider) => provider.searchComplexes(query, size));
+  const items = await searchProviderItems(query, size);
   if (items.length === 0) return [];
 
   const [existing, kapts] = await Promise.all([findExistingComplexes(items), findKaptForItems(items)]);
