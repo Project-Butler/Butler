@@ -41,13 +41,43 @@ test('시연 주소: 건축물대장의 소유자 주소로 검색하면 랜드�
   assert.match(results[0].sourceKey, /^ROAD:119904000001-0-78-0$/);
 });
 
-test('시연 주소: 대지위치(지번)·도로명·건물명으로 오드레몬아파트를 찾는다', async () => {
-  for (const query of ['인천광역시 테스트구 데모동 1234', '테스트구 시연로 56', '오드레몬아파트']) {
+test('시연 주소: 대지위치(지번)·도로명·건물명으로 인천 오드레몬아파트를 찾는다', async () => {
+  for (const query of ['인천광역시 테스트구 데모동 1234', '인천 테스트구 시연로 56', '인천 오드레몬아파트']) {
     const results = await searchComplexes({ query, size: 20 });
     assert.deepEqual(results.map((row) => row.name), ['오드레몬아파트'], query);
     assert.deepEqual(results[0].detailBuildingNames, ['301동', '302동', '303동']);
   }
   assert.equal(jusoCalls, 0);
+});
+
+test('시연 주소: 시연로 56은 인천·서울·경기 고양 세 곳이고, 시도를 넣으면 그 한 곳만 나온다', async () => {
+  const all = await searchComplexes({ query: '테스트구 시연로 56', size: 20 });
+  assert.deepEqual(all.map((row) => row.roadAddress), [
+    '인천광역시 테스트구 시연로 56',
+    '서울특별시 테스트구 시연로 56',
+    '경기도 고양시 테스트구 시연로 56',
+  ]);
+  assert.equal(new Set(all.map((row) => row.sourceKey)).size, 3);
+
+  const cases = [
+    ['서울특별시 테스트구 시연로 56 (데모동)', '서울특별시 테스트구 시연로 56', '1199010200'],
+    ['경기도 고양시 테스트구 시연로 56 (데모동)', '경기도 고양시 테스트구 시연로 56', '4128910100'],
+    ['인천광역시 테스트구 시연로 56 (데모동)', '인천광역시 테스트구 시연로 56', '2899010100'],
+  ];
+  for (const [query, roadAddress, legalDongCode] of cases) {
+    const results = await searchComplexes({ query, size: 20 });
+    assert.deepEqual(results.map((row) => [row.roadAddress, row.legalDongCode, row.name]), [[roadAddress, legalDongCode, '오드레몬아파트']], query);
+  }
+  assert.equal(jusoCalls, 0);
+});
+
+test('시연 주소: 이미 만들어진 단지의 키(인천 오드레몬·서울 랜드로드)는 그대로다', () => {
+  const [incheon] = findDemoJusoRows('인천광역시 시연로');
+  assert.equal(incheon.rnMgtSn, '289904000001');
+  assert.equal(incheon.bdMgtSn, '2899010100112340000000001');
+  const [landlord] = findDemoJusoRows('소유로 78');
+  assert.equal(landlord.rnMgtSn, '119904000001');
+  assert.equal(landlord.bdMgtSn, '1199010100100780000000001');
 });
 
 test('시연 주소: 시연용 낱말이 없는 흔한 검색어는 juso로 간다', async () => {
@@ -72,5 +102,6 @@ test('시연 법정동: 시연 주소의 admCd마다 regions 행이 있다', () 
   for (const row of findDemoJusoRows('테스트구')) {
     assert.ok(regionIds.has(row.admCd), row.admCd);
   }
-  assert.equal(findDemoJusoRows('테스트구').length, 2);
+  assert.equal(findDemoJusoRows('테스트구').length, 4);
+  assert.equal(regionIds.size, DEMO_REGIONS.length);
 });
