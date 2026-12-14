@@ -3,10 +3,11 @@
 // 실패 조건: 인증 안 된 호실이 고를 목록에 나옴 · 주소의 호실을 미리 고르지 않음 · 필수 칸이 비었는데 등록할 수 있음 ·
 // 등록 뒤 임차인 초대 화면으로 가지 않거나 뒤로 가면 등록 폼이 다시 나옴 · 갱신인데 이전 계약 값을 채우지 않거나 호실을 바꿀 수 있음 ·
 // 갱신 등록에 previousContractId 를 보내지 않음 · 끝난 계약·읽기 전용 계약에 [갱신 계약 등록]이 보임 · 계약서로 채우기가 없음.
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { listOptionNames } from '../support/select';
 
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -103,10 +104,11 @@ beforeEach(() => {
 describe('앱 계약 등록', () => {
   it('인증 완료 호실만 고를 수 있고, 주소의 호실을 미리 고른다', async () => {
     renderAt(['/landlord/contracts/new?propertyId=p1']);
-    const select = await screen.findByLabelText(/호실/);
-    await screen.findByRole('option', { name: /1203호/ });
-    expect(select).toHaveValue('p1');
-    expect(screen.queryByRole('option', { name: /1204호/ })).not.toBeInTheDocument();
+    const select = await screen.findByRole('button', { name: /호실/ });
+    await waitFor(() => expect(select).toHaveTextContent(/1203호/));
+    const names = await listOptionNames(select);
+    expect(names.some((name) => /1203호/.test(name))).toBe(true);
+    expect(names.some((name) => /1204호/.test(name))).toBe(false);
     expect(within(screen.getByRole('banner')).getByRole('heading', { name: '계약 등록' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '계약서로 채우기' })).toBeEnabled();
   });
@@ -114,7 +116,7 @@ describe('앱 계약 등록', () => {
   it('필수 칸을 다 채워야 등록할 수 있고, 등록하면 임차인 초대 화면으로 가며 뒤로 가도 등록 폼이 나오지 않는다', async () => {
     const user = userEvent.setup();
     renderAt(['/landlord/home', '/landlord/contracts/new?propertyId=p1']);
-    await screen.findByRole('option', { name: /1203호/ });
+    await waitFor(() => expect(screen.getByRole('button', { name: /호실/ })).toHaveTextContent(/1203호/));
     expect(submitButton()).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: '전세' }));
@@ -138,7 +140,7 @@ describe('앱 계약 등록', () => {
         previousContractId: null,
       }),
     );
-    expect(where()).toBe('/landlord/contracts/c-new/invite');
+    await waitFor(() => expect(where()).toBe('/landlord/contracts/c-new/invite'));
 
     await user.click(screen.getByTestId('history-back'));
     expect(where()).toBe('/landlord/home');
@@ -148,10 +150,9 @@ describe('앱 계약 등록', () => {
     const user = userEvent.setup();
     renderAt(['/landlord/contracts/new?renewFrom=c1']);
     // 이전 계약을 불러오는 동안의 화면에도 같은 제목이 있어서, 폼(호실 목록)이 뜬 뒤에 본다.
-    await screen.findByRole('option', { name: /1203호/ });
+    await waitFor(() => expect(screen.getByRole('button', { name: /호실/ })).toHaveTextContent(/1203호/));
     expect(within(screen.getByRole('banner')).getByRole('heading', { name: '갱신 계약 등록' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/호실/)).toBeDisabled();
-    expect(screen.getByLabelText(/호실/)).toHaveValue('p1');
+    expect(screen.getByRole('button', { name: /호실/ })).toBeDisabled();
     expect(screen.getByLabelText(/시작일/)).toHaveValue('2026-12-01');
     expect(screen.getByRole('region', { name: '이전 계약' })).toHaveTextContent('2024/12/01 ~ 2026/11/30');
 

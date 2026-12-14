@@ -6,6 +6,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '../support/select';
 
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -91,7 +92,7 @@ const submitForm = async () => {
 const chooseUnitType = async (label) => {
   const group = screen.queryByRole('radiogroup', { name: '방 구성' });
   if (group) await userEvent.click(within(group).getByRole('radio', { name: label }));
-  else await userEvent.selectOptions(screen.getByLabelText(/^방 구성/), label);
+  else await pickOption(screen.getByRole('button', { name: /^방 구성/ }), label);
 };
 
 beforeEach(() => {
@@ -158,7 +159,7 @@ describe.each(Object.keys(SURFACES))('부동산 등록 (%s)', (surface) => {
     await userEvent.type(screen.getByLabelText(UNIT_LABEL), '1203');
     expect(primaryButton()).toBeDisabled();
 
-    await userEvent.selectOptions(screen.getByLabelText(DONG_LABEL), '102동');
+    await pickOption(screen.getByRole('button', { name: DONG_LABEL }), '102동');
     await submitForm();
 
     await waitFor(() => expect(api.postProperty).toHaveBeenCalledWith({ complexId: 'cx-1', buildingNo: '102동', unitNo: '1203' }));

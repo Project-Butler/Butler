@@ -178,7 +178,8 @@ describe('DocumentBoxPage (문서함)', () => {
     await userEvent.click(toggle);
     expect(within(nav).getByText(/305동 804호/)).toBeInTheDocument();
     expect(within(nav).getByText(/소유 종료/)).toBeInTheDocument();
-    expect(within(screen.getByRole('combobox', { name: '호실 선택' })).getByRole('option', { name: '헬리오시티 305동 804호' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: '호실 선택' }));
+    expect(within(await screen.findByRole('listbox')).getByRole('option', { name: '헬리오시티 305동 804호' })).toBeInTheDocument();
   });
 
   it('예전 호실 주소로 열면 묶음이 펼쳐지고, 올리기와 삭제(공유한 계약서 포함)가 된다(2026-11-20)', async () => {

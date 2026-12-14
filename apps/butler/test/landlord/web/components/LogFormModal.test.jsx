@@ -55,7 +55,7 @@ describe('LogFormModal 방 고르기', () => {
     expect(within(group).getAllByRole('radio')).toHaveLength(10);
     expect(within(group).getByRole('radio', { name: '선택 안 함' })).toHaveAttribute('aria-checked', 'true');
 
-    await within(await screen.findByRole('combobox')).findByRole('option', { name: PROPERTY.displayName });
+    await waitFor(() => expect(screen.getByRole('button', { name: /호실/ })).toHaveTextContent(PROPERTY.displayName));
     await userEvent.type(screen.getByLabelText(/제목/), '주방 수전 교체');
     await userEvent.click(within(group).getByRole('radio', { name: '주방' }));
     expect(within(group).getByRole('radio', { name: '주방' })).toHaveAttribute('aria-checked', 'true');
@@ -147,7 +147,7 @@ describe('LogFormModal 공개 범위(H-29)', () => {
     expect(await screen.findByText(/매도한 호실이라 나만 보기로 저장돼요/)).toBeInTheDocument();
     expect(screen.queryByText(HISTORY_NOTICE)).not.toBeInTheDocument();
     expect(screen.queryByText('내 호실 중에 없어요.')).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '매도한 호실 (매도)' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /호실/ })).toHaveTextContent('매도한 호실 (매도)');
     await typeTitle('매도 후 관리비 정산');
     await userEvent.click(screen.getByRole('button', { name: '기록 저장' }));
     const body = vi.mocked(postManagementLog).mock.calls[0];

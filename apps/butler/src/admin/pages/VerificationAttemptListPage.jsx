@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button, FilterChip } from '@butler/ui';
-import { FIELD_CLASS, SearchField } from '../components/SearchField/SearchField';
+import { Button, FilterChip, Select } from '@butler/ui';
+import { SearchField } from '../components/SearchField/SearchField';
 import { StatusMessage } from '../components/StatusMessage/StatusMessage';
 import { FLAT_TBODY_CLASS, FLAT_TD_CLASS, flatThClass, TableSkeleton } from '../components/TableSkeleton/TableSkeleton';
 import { LEDGER_KIND_LABEL, VERIFICATION_ATTEMPT_STATUS_LABEL, VERIFICATION_REASON_LABEL } from '../constants/labels';
@@ -92,21 +92,14 @@ export const VerificationAttemptListPage = ({ onNavigate, onUnauthorized }) => {
         </div>
 
         <div role="group" aria-label="검색 조건" className="ml-auto flex flex-wrap items-center gap-2">
-          <label className={`${FIELD_CLASS} w-60 px-3`}>
-            <span className="sr-only">실패 사유</span>
-            <select
-              value={applied.reasonCode}
-              onChange={(event) => updateFilter('reasonCode', event.target.value)}
-              className="h-full w-full bg-transparent outline-none"
-            >
-              <option value="">실패 사유 · 전체</option>
-              {Object.entries(VERIFICATION_REASON_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <Select
+            variant="filter"
+            aria-label="실패 사유"
+            className="w-60"
+            value={applied.reasonCode}
+            onChange={(value) => updateFilter('reasonCode', value)}
+            options={[{ value: '', label: '실패 사유 · 전체' }, ...Object.entries(VERIFICATION_REASON_LABEL).map(([value, label]) => ({ value, label }))]}
+          />
           <form onSubmit={handleOwnershipSubmit} role="search" className="flex items-center gap-2">
             <SearchField
               label="소유 관계 ID"

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Badge, BuildingArt, Button, PageSkeleton, TextField } from '@butler/ui';
+import { Badge, BuildingArt, Button, PageSkeleton, Select, TextField } from '@butler/ui';
 import { Archive, ClipboardList, FolderOpen, Lock, MapPin, Pencil, Plus } from 'lucide-react';
 import { LogPictogram } from '../components/LogPictogram/LogPictogram';
 import { NoticeBox } from '../components/NoticeBox/NoticeBox';
@@ -441,24 +441,13 @@ const ListingSection = ({ ownership, onSaved, onUnauthorized }) => {
 
       {isEditing && (
         <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="listing-unit-type" className="text-label font-semibold text-ink">
-              방 구성
-            </label>
-            <select
-              id="listing-unit-type"
-              value={draft.unitType}
-              onChange={(event) => setDraft((prev) => ({ ...prev, unitType: event.target.value }))}
-              className="h-12 rounded-input border border-dash bg-surface px-3 text-card text-ink outline-none focus:border-accent"
-            >
-              <option value="">선택 안 함</option>
-              {UNIT_TYPE_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="listing-unit-type"
+            label="방 구성"
+            value={draft.unitType}
+            onChange={(value) => setDraft((prev) => ({ ...prev, unitType: value }))}
+            options={[{ value: '', label: '선택 안 함' }, ...UNIT_TYPE_OPTIONS]}
+          />
           <div className="space-y-2">
             <p className="text-label font-semibold text-ink">설비</p>
             <div className="grid grid-cols-3 gap-2">

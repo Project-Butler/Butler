@@ -6,6 +6,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { pickOption } from '../support/select';
 
 const api = vi.hoisted(() => ({
   queryKey: new Proxy({}, { get: (_, name) => String(name) }),
@@ -201,7 +202,7 @@ describe('앱 부동산 상세: 임대 조건 카드', () => {
   it('시트에서 고친 값을 웹과 같은 본문으로 저장하고, 시트를 닫고 다시 읽는다', async () => {
     renderDetail();
     const sheet = await openSheet('임대 조건');
-    await userEvent.selectOptions(within(sheet).getByLabelText('방 구성'), 'TWO_ROOM');
+    await pickOption(within(sheet).getByRole('button', { name: '방 구성' }), '투룸');
     await userEvent.click(within(sheet).getByLabelText('냉장고'));
     await userEvent.click(within(sheet).getByLabelText('세탁기'));
     await userEvent.type(within(sheet).getByLabelText('기타 설비'), '  커튼 ');

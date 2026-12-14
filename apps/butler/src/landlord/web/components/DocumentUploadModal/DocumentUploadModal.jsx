@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, FilterChip } from '@butler/ui';
+import { Button, FilterChip, Select } from '@butler/ui';
 import { FileText, FileVideo, Image, Upload, X } from 'lucide-react';
 import { useDocumentBoxUploads } from '../../hooks/useDocumentBoxUploads';
 import { buildAttachmentAccept, describeDocumentBoxFileLimits, formatFileSize, isVideoMimeType } from '../../../../shared/upload/attachment';
@@ -191,19 +191,13 @@ export const DocumentUploadModal = ({ box, propertyName, initialTarget, initialC
                   {formatContractOption(contract)}
                 </p>
               ) : (
-                <select
+                <Select
                   id="document-upload-contract"
                   value={contract.id}
                   disabled={isSaving}
-                  onChange={(event) => setChosenContractId(event.target.value)}
-                  className="h-12 w-full rounded-input border border-dash bg-surface px-3 text-card-sm text-ink outline-none focus:border-accent focus:ring-1 focus:ring-inset focus:ring-accent"
-                >
-                  {targets.contracts.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>
-                      {formatContractOption(candidate)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setChosenContractId}
+                  options={targets.contracts.map((candidate) => ({ value: candidate.id, label: formatContractOption(candidate) }))}
+                />
               )}
             </div>
           )}
