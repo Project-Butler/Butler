@@ -6,6 +6,12 @@ import { toPhoneDigits } from './contract';
 // 한 초대에 함께 보여 줄 수 있는 계약서 수(서버 A-06과 같은 값)
 export const MAX_SHARED_DOCUMENTS = 10;
 
+// 발급 응답에만 있는 시연용 주소를 구분한다. 일반 초대 토큰은 32자다.
+export const getInviteLinkNotice = (url) =>
+  /\/invite\/demo-[A-Za-z0-9_-]{43}$/.test(url)
+    ? '이 호실의 시연용 링크는 고정돼요. 다시 발급하면 같은 주소에서 새 초대가 열리고 본인 확인을 다시 해야 해요.'
+    : '이 화면을 나가면 링크를 다시 볼 수 없어요. 잃어버리면 새로 만들면 돼요(이전 링크는 못 쓰게 돼요).';
+
 // 계약 서류함(GET /documents, resourceType CONTRACT)은 계약 하나에 30개까지라 한 번에 다 불러온다.
 export const CONTRACT_DOCUMENT_PAGE_SIZE = 30;
 
