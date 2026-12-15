@@ -92,7 +92,18 @@ describe('임차인 초대 화면', () => {
     expect(await screen.findByText('초대 링크를 만들었어요')).toBeInTheDocument();
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: INVITATION.inviteUrl }));
     expect(screen.getByLabelText('초대 링크')).toHaveValue(INVITATION.inviteUrl);
+    expect(screen.getByText(/이전 링크는 못 쓰게 돼요/)).toBeInTheDocument();
     expect(await screen.findByText(/링크를 보냈어요/)).toBeInTheDocument();
+  });
+
+  it('시연용 링크는 같은 주소를 공유하고 본인 확인을 다시 해야 한다고 안내한다', async () => {
+    const inviteUrl = `https://butler.test/invite/demo-${'a'.repeat(43)}`;
+    api.postTenantInvitation.mockResolvedValue({ ...INVITATION, inviteUrl });
+    renderAt('/landlord/contracts/c1/invite');
+    await screen.findByLabelText('임차인 휴대폰');
+    await submit();
+    expect(await screen.findByText(/시연용 링크는 고정돼요.*본인 확인/)).toBeInTheDocument();
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ url: inviteUrl }));
   });
 
   it('번호를 바꾸면 계약 연락처를 먼저 고친 뒤 발급한다', async () => {

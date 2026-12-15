@@ -15,6 +15,7 @@ import { toPropertySummary } from '../../platform/propertySerializer.js';
 import { cancelContractInvitationsInTx, revokeInvitationVerificationsInTx } from '../../platform/tenantInvitationLifecycle.js';
 import { lockContractForOwner } from '../contracts/service.js';
 import { findSharedInvitationDocument } from '../documents/service.js';
+import { invitationHashForLookup, takeDemoInviteToken } from './demoInvite.js';
 import {
   findSharedInvitationDocuments,
   issueSharedDocumentDownloadUrl,
@@ -30,7 +31,6 @@ import {
   generateInvitationToken,
   generateVerificationSecret,
   hashToken,
-  isTokenFormat,
   matchesPhoneLast4,
   phoneFingerprint,
   sha256Hex,
@@ -77,8 +77,10 @@ const toInvitationResponse = (invitation, now, inviteUrl = null) => ({
 });
 
 // token 형식이 아니면 찾지 않는다. 없으면 null.
-export const findInvitationByToken = (client, token) =>
-  isTokenFormat(token) ? client.tenantInvitation.findUnique({ where: { tokenHash: hashToken(token) }, include: INVITATION_INCLUDE }) : null;
+export const findInvitationByToken = (client, token) => {
+  const tokenHash = invitationHashForLookup(token);
+  return tokenHash ? client.tenantInvitation.findUnique({ where: { tokenHash }, include: INVITATION_INCLUDE }) : null;
+};
 
 const propertyDisplayName = (contract) => toPropertySummary(contract.ownership.property).displayName;
 const propertyLink = (contract) => `/properties/${contract.ownership.propertyId}`;
@@ -86,7 +88,6 @@ const propertyLink = (contract) => `/properties/${contract.ownership.propertyId}
 // A-06 POST /contracts/:contractId/tenant-invitations
 export const issueInvitation = async (user, contractId, { sharedDocumentIds }, req) => {
   const baseUrl = resolveTenantAppUrl();
-  const token = generateInvitationToken();
   const now = getNow();
   let created;
   try {
@@ -109,6 +110,7 @@ export const issueInvitation = async (user, contractId, { sharedDocumentIds }, r
 
       // R-13: 이전 PENDING 초대는 CANCELED, 그 확인 세션도 폐기.
       await cancelContractInvitationsInTx(tx, { id: contractId }, now);
+      const token = (await takeDemoInviteToken(tx, contract, now)) ?? generateInvitationToken();
       const invitation = await tx.tenantInvitation.create({
         data: {
           contractId,
@@ -129,14 +131,14 @@ export const issueInvitation = async (user, contractId, { sharedDocumentIds }, r
         req,
         client: tx,
       });
-      return invitation;
+      return { invitation, token };
     });
   } catch (error) {
     // 계약당 PENDING 하나(부분 유니크) — 동시 재발급이 겹친 경우. 잠금이 먼저 막아서 보통은 닿지 않는다.
     if (error?.code === 'P2002') throwAlreadyAccepted('다른 요청이 먼저 처리됐어요. 잠시 후 다시 시도해 주세요.');
     throw error;
   }
-  return toInvitationResponse(created, now, `${baseUrl}/invite/${token}`);
+  return toInvitationResponse(created.invitation, now, `${baseUrl}/invite/${created.token}`);
 };
 
 // A-07 GET /contracts/:contractId/tenant-invitations — 활성 소유자만. inviteUrl은 다시 주지 않는다.
@@ -195,8 +197,8 @@ const logVerify = (kind, invitationId, count) => {
 // 쓸 수 없는 초대(통일 에러)는 카운터를 바꾸기 전이라 던져도 된다. 저장소 오류는 그대로 던진다(fail-closed).
 // 결과: { kind: 'OK', secret, expiresAt } | { kind: 'FAIL' } | { kind: 'WAIT' | 'DAILY_LIMIT', retryAfterSeconds }
 export const verifyInvitation = async ({ token, phoneLast4, currentSecret = null }) => {
-  if (!isTokenFormat(token)) throwInvitationUnusable('INVITATION_INVALID');
-  const tokenHash = hashToken(token);
+  const tokenHash = invitationHashForLookup(token);
+  if (!tokenHash) throwInvitationUnusable('INVITATION_INVALID');
   const outcome = await prisma.$transaction(async (tx) => {
     const locked = await tx.$queryRaw`SELECT id::text AS id FROM tenant_invitations WHERE token_hash = ${tokenHash} FOR UPDATE`;
     if (locked.length === 0) throwInvitationUnusable('INVITATION_INVALID');

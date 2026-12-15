@@ -98,9 +98,23 @@ describe('TenantInviteModal (임차인 초대 팝업)', () => {
     expect(await screen.findByText('2/2 · 링크를 보내 주세요')).toBeInTheDocument();
     expect(onInvited).toHaveBeenCalled();
     expect(screen.getByText(/2026\/11\/18까지/)).toBeInTheDocument();
+    expect(screen.getByText(/이전 링크는 못 쓰게 돼요/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: '링크 복사' }));
     expect(writeText).toHaveBeenCalledWith('https://butler.test/invite/abc');
     expect(await screen.findByText('복사했어요. 문자나 카카오톡에 붙여 넣어 이세입 님에게 보내세요.')).toBeInTheDocument();
+  });
+
+  it('시연용 주소를 발급하면 재발급 뒤에도 같은 링크를 쓴다고 안내한다', async () => {
+    api.postTenantInvitation.mockResolvedValue({
+      id: 'inv-1',
+      inviteUrl: `https://butler.test/invite/demo-${'a'.repeat(43)}`,
+      status: 'PENDING',
+    });
+    render(<TenantInviteModal contract={contract} onClose={vi.fn()} />);
+    await waitFor(() => expect(api.getDocumentList).toHaveBeenCalled());
+    await userEvent.click(screen.getByRole('button', { name: '링크 만들기' }));
+    expect(await screen.findByText(/시연용 링크는 고정돼요.*본인 확인/)).toBeInTheDocument();
+    expect(screen.queryByText(/이전 링크는 못 쓰게 돼요/)).not.toBeInTheDocument();
   });
 
   it('409·422 오류는 메시지 박스로 보여 준다', async () => {

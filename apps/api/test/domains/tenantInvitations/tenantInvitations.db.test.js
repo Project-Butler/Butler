@@ -2,7 +2,7 @@
 // 실제 app을 띄워 HTTP로 부른다(쿠키·라우터·한도까지 확인).
 import { createDbFixture, dbTestSkip } from '../../helpers/dbTest.js';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -23,7 +23,8 @@ const shift = (days) => {
   return date;
 };
 const PHONE = '01098765432';
-const ENV_KEYS = ['STORAGE_DRIVER', 'STORAGE_SIGNING_SECRET', 'LOCAL_STORAGE_DIR', 'VERCEL', 'TENANT_APP_URL'];
+const DEMO_ENV_KEYS = ['DEMO_TENANT_INVITE_OWNERSHIP_ID', 'DEMO_TENANT_INVITE_SECRET'];
+const ENV_KEYS = ['STORAGE_DRIVER', 'STORAGE_SIGNING_SECRET', 'LOCAL_STORAGE_DIR', 'VERCEL', 'TENANT_APP_URL', ...DEMO_ENV_KEYS];
 const clearInviteLimits = () => prisma.rateLimit.deleteMany({ where: { id: { startsWith: 'invite-' } } });
 
 describe('임차인 초대 API', { skip: dbTestSkip }, () => {
@@ -51,7 +52,10 @@ describe('임차인 초대 API', { skip: dbTestSkip }, () => {
     origin = `http://127.0.0.1:${server.address().port}`;
   });
 
-  beforeEach(() => clearInviteLimits());
+  beforeEach(() => {
+    for (const key of DEMO_ENV_KEYS) delete process.env[key];
+    return clearInviteLimits();
+  });
 
   after(async () => {
     for (const key of ENV_KEYS) {
@@ -86,11 +90,13 @@ describe('임차인 초대 API', { skip: dbTestSkip }, () => {
 
   let unitSeq = 0;
   // 인증된 소유 관계 + 진행 중 계약(+ 계약 서류 n개)
-  const setup = async ({ documents = 0 } = {}) => {
+  const setup = async ({ documents = 0, demoUnit = false } = {}) => {
     const landlord = await createUser();
-    const complex = await fixture.createComplex();
+    const complex = await fixture.createComplex(demoUnit ? { name: '중계그린아파트' } : {});
     unitSeq += 1;
-    const property = await prisma.property.create({ data: { complexId: complex.id, buildingNo: '105', unitNo: `${2000 + unitSeq}` } });
+    const property = await prisma.property.create({
+      data: { complexId: complex.id, buildingNo: demoUnit ? '106' : '105', unitNo: demoUnit ? '1001' : `${2000 + unitSeq}` },
+    });
     const ownership = await prisma.ownership.create({
       data: {
         propertyId: property.id,
@@ -252,6 +258,88 @@ describe('임차인 초대 API', { skip: dbTestSkip }, () => {
     const expiredList = await api(`/contracts/${first.contract.id}/tenant-invitations`, { user: first.landlord });
     assert.equal(expiredList.body.data[0].status, 'EXPIRED');
     assert.equal((await api(`/tenant-invitations/${tokenOf(second.body.data.inviteUrl)}`)).body.error.code, 'INVITATION_EXPIRED');
+  });
+
+  test('데모 106동 1001호만 주소를 유지하고 새 초대마다 본인 확인과 공유 범위를 초기화한다', async () => {
+    const { landlord, ownership, property, contract, docs } = await setup({ demoUnit: true, documents: 1 });
+    const secret = randomBytes(32).toString('hex');
+    process.env.DEMO_TENANT_INVITE_OWNERSHIP_ID = ownership.id;
+    process.env.DEMO_TENANT_INVITE_SECRET = secret;
+    const issueHere = async (id = contract.id, ids = []) => {
+      const result = await issue(landlord, id, ids);
+      assert.equal(result.status, 201);
+      return result.body.data;
+    };
+    // 다른 임대인, 다른 호실, 소유 관계 불일치, 설정 누락은 모두 일반 발급.
+    assert.notEqual((await issueHere()).inviteUrl, (await issueHere()).inviteUrl);
+    await prisma.user.update({ where: { id: landlord.id }, data: { email: 'demo-landlord@butler.test' } });
+    await prisma.property.update({ where: { id: property.id }, data: { unitNo: '1002' } });
+    assert.notEqual((await issueHere()).inviteUrl, (await issueHere()).inviteUrl);
+    await prisma.property.update({ where: { id: property.id }, data: { unitNo: '1001' } });
+    process.env.DEMO_TENANT_INVITE_OWNERSHIP_ID = randomUUID();
+    assert.notEqual((await issueHere()).inviteUrl, (await issueHere()).inviteUrl);
+    process.env.DEMO_TENANT_INVITE_OWNERSHIP_ID = ownership.id;
+    delete process.env.DEMO_TENANT_INVITE_SECRET;
+    assert.notEqual((await issueHere()).inviteUrl, (await issueHere()).inviteUrl);
+    process.env.DEMO_TENANT_INVITE_SECRET = secret;
+
+    const first = await issueHere(contract.id, [docs[0].id]);
+    const token = tokenOf(first.inviteUrl);
+    assert.match(token, /^demo-[A-Za-z0-9_-]{43}$/);
+    const url = `/tenant-invitations/${token}`;
+    const verified = await verify(token, '5432');
+    assert.equal(verified.status, 200);
+    const second = await issueHere();
+    assert.equal(second.inviteUrl, first.inviteUrl);
+    assert.notEqual(second.id, first.id);
+    assert.equal((await invitationRow(first.id)).status, 'CANCELED');
+    assert.equal((await invitationRow(second.id)).tokenHash, hashToken(token));
+    assert.equal((await api(url)).body.data.sharedDocumentCount, 0);
+    const oldSession = await api(`${url}/contract`, { cookies: [`bt_iv=${verified.iv}`] });
+    assert.equal(oldSession.body.error.code, 'INVITATION_VERIFY_REQUIRED');
+    process.env.DEMO_TENANT_INVITE_SECRET = randomBytes(32).toString('hex');
+    assert.equal((await api(url)).status, 404);
+    assert.equal((await verify(token, '5432')).status, 404);
+    process.env.DEMO_TENANT_INVITE_SECRET = secret;
+    await prisma.tenantInvitation.update({ where: { id: second.id }, data: { expiresAt: new Date(Date.now() - 1000) } });
+    assert.equal((await api(url)).body.error.code, 'INVITATION_EXPIRED');
+
+    const renewed = await issueHere();
+    assert.equal(renewed.inviteUrl, first.inviteUrl);
+    const current = await verify(token, '5432');
+    assert.equal(current.status, 200);
+    const next = await prisma.contract.create({
+      data: {
+        ownershipId: ownership.id,
+        leaseType: 'MONTHLY',
+        deposit: contract.deposit,
+        monthlyRent: contract.monthlyRent,
+        startDate: shift(701),
+        endDate: shift(1430),
+        tenantName: '다음임차',
+        tenantPhone: '01012345678',
+      },
+    });
+    contractIds.push(next.id);
+    const latest = await issueHere(next.id);
+    assert.equal(latest.inviteUrl, first.inviteUrl);
+    assert.equal((await invitationRow(renewed.id)).status, 'CANCELED');
+    assert.equal(await prisma.tenantInvitationVerification.count({ where: { invitationId: renewed.id, revokedAt: null } }), 0);
+    const tenant = await createUser('TENANT');
+    const accept = (iv) => api(`${url}/accept`, { method: 'POST', user: tenant, cookies: [`bt_iv=${iv}`] });
+    assert.equal((await accept(current.iv)).body.error.code, 'INVITATION_VERIFY_REQUIRED');
+    const confirmed = await verify(token, '5678');
+    assert.equal(confirmed.status, 200);
+    assert.equal((await accept(confirmed.iv)).body.data.id, next.id);
+    assert.equal((await api(url)).body.error.code, 'INVITATION_ALREADY_ACCEPTED');
+    assert.equal((await issue(landlord, next.id)).status, 409);
+
+    // 다른 계약에서 동시에 재발급해도 이미 수락한 계약의 연결과 이력은 유지한다.
+    const concurrent = await Promise.all([issueHere(), issueHere()]);
+    assert.ok(concurrent.every((item) => item.inviteUrl === first.inviteUrl));
+    assert.equal(await prisma.tenantInvitation.count({ where: { contractId: contract.id, status: 'PENDING' } }), 1);
+    assert.equal((await invitationRow(latest.id)).status, 'ACCEPTED');
+    assert.equal((await prisma.contract.findUnique({ where: { id: next.id } })).tenantId, tenant.id);
   });
 
   test('공개 요약: 금액·임차인 정보 없음, 없는 토큰 404', async () => {
