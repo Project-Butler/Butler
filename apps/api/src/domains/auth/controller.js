@@ -23,7 +23,7 @@ export const login = async (req, res, next) => {
 
     // 탈퇴한 계정은 없는 계정과 똑같이 응답한다.
     if (!user || user.status === 'WITHDRAWN') {
-      throw new AppError('AUTH_INVALID_CREDENTIALS', 401, '이메일 또는 비밀번호가 올바르지 않습니다.');
+      throw new AppError('AUTH_INVALID_CREDENTIALS', 401, '아이디 또는 비밀번호가 올바르지 않습니다.');
     }
     if (user.status === 'SUSPENDED') {
       throw new AppError('AUTH_ACCOUNT_SUSPENDED', 403, '정지된 계정입니다. 운영팀에 문의해주세요.');
