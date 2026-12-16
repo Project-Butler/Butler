@@ -34,19 +34,19 @@ export const LoginScreen = ({ brand = 'Butler', subtitle, devHint, footer, onSub
     >
       <form aria-label="로그인" onSubmit={handleSubmit} className="flex flex-col gap-2.5">
         <label htmlFor={emailId} className="sr-only">
-          이메일
+          아이디 또는 이메일
         </label>
         <input
           id={emailId}
-          type="email"
+          type="text"
           required
-          autoComplete="email"
+          autoComplete="username"
           inputMode="email"
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="next"
-          placeholder="이메일"
+          placeholder="아이디 또는 이메일"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           onKeyDown={handleEmailKeyDown}

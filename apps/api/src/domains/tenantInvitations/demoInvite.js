@@ -29,7 +29,7 @@ export const takeDemoInviteToken = async (tx, contract, now) => {
   if (!token || property.buildingNo !== '106' || property.unitNo !== '1001') return null;
   if (!['중계그린', '중계그린아파트'].includes(property.complex.name)) return null;
   const demoOwner = await tx.user.findFirst({
-    where: { id: userId, role: 'LANDLORD', email: 'demo-landlord@butler.test' },
+    where: { id: userId, role: 'LANDLORD', email: 'l' },
     select: { id: true },
   });
   if (!demoOwner) return null;

@@ -272,7 +272,7 @@ describe('임차인 초대 API', { skip: dbTestSkip }, () => {
     };
     // 다른 임대인, 다른 호실, 소유 관계 불일치, 설정 누락은 모두 일반 발급.
     assert.notEqual((await issueHere()).inviteUrl, (await issueHere()).inviteUrl);
-    await prisma.user.update({ where: { id: landlord.id }, data: { email: 'demo-landlord@butler.test' } });
+    await prisma.user.update({ where: { id: landlord.id }, data: { email: 'l' } });
     await prisma.property.update({ where: { id: property.id }, data: { unitNo: '1002' } });
     assert.notEqual((await issueHere()).inviteUrl, (await issueHere()).inviteUrl);
     await prisma.property.update({ where: { id: property.id }, data: { unitNo: '1001' } });
