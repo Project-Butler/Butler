@@ -19,7 +19,7 @@ describe('MobileLoginScreen', () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     render(<MobileLoginScreen onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText('아이디 또는 이메일'), 'landapp@butler.test');
+    await userEvent.type(screen.getByLabelText('이메일'), 'landapp@butler.test');
     await userEvent.type(screen.getByLabelText('비밀번호'), 'password123');
     await userEvent.click(screen.getByRole('button', { name: '로그인' }));
 
@@ -27,14 +27,14 @@ describe('MobileLoginScreen', () => {
   });
 
   it('로그인에 실패하면 서버 문구를 alert 로 보여 준다', async () => {
-    const onSubmit = vi.fn().mockRejectedValue(apiError('아이디 또는 비밀번호가 올바르지 않습니다.'));
+    const onSubmit = vi.fn().mockRejectedValue(apiError('이메일 또는 비밀번호가 올바르지 않습니다.'));
     render(<MobileLoginScreen onSubmit={onSubmit} />);
 
-    await userEvent.type(screen.getByLabelText('아이디 또는 이메일'), 'a@butler.test');
+    await userEvent.type(screen.getByLabelText('이메일'), 'a@butler.test');
     await userEvent.type(screen.getByLabelText('비밀번호'), 'wrong-pass1');
     await userEvent.click(screen.getByRole('button', { name: '로그인' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('아이디 또는 비밀번호가 올바르지 않습니다.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('이메일 또는 비밀번호가 올바르지 않습니다.');
   });
 
   it('눈 아이콘으로 비밀번호를 보였다 숨겼다 한다(aria-pressed 로 상태를 알린다)', async () => {

@@ -58,21 +58,20 @@ describe.each([
     expect(card.className).not.toMatch(/shadow/);
   });
 
-  it('입력칸 이름은 화면에서만 숨긴 라벨로 남고, 칸 안 안내는 "아이디 또는 이메일"·"비밀번호"다', () => {
+  it('입력칸 이름은 화면에서만 숨긴 라벨로 남고, 칸 안 안내는 "이메일"·"비밀번호"다', () => {
     renderLogin();
 
-    expect(screen.getByLabelText('아이디 또는 이메일')).toHaveAttribute('placeholder', '아이디 또는 이메일');
+    expect(screen.getByLabelText('이메일')).toHaveAttribute('placeholder', '이메일');
     expect(screen.getByLabelText('비밀번호')).toHaveAttribute('placeholder', '비밀번호');
-    expect(screen.getByText('아이디 또는 이메일', { selector: 'label' })).toHaveClass('sr-only');
+    expect(screen.getByText('이메일', { selector: 'label' })).toHaveClass('sr-only');
     expect(screen.queryByPlaceholderText('you@example.com')).toBeNull();
   });
 
   it('휴대폰 키패드: 이메일 칸은 이메일 자판·자동 대문자 끔·맞춤법 끔·[다음], 비밀번호 칸은 [이동]', () => {
     renderLogin();
-    const email = screen.getByLabelText('아이디 또는 이메일');
+    const email = screen.getByLabelText('이메일');
 
-    expect(email).toHaveAttribute('type', 'text');
-    expect(email).toHaveAttribute('autocomplete', 'username');
+    expect(email).toHaveAttribute('type', 'email');
     expect(email).toHaveAttribute('inputmode', 'email');
     expect(email).toHaveAttribute('autocapitalize', 'none');
     expect(email).toHaveAttribute('autocorrect', 'off');
@@ -81,18 +80,10 @@ describe.each([
     expect(screen.getByLabelText('비밀번호')).toHaveAttribute('enterkeyhint', 'go');
   });
 
-  it('한 글자 아이디와 한 글자 비밀번호로 로그인할 수 있다', async () => {
-    const { onSubmit } = renderLogin();
-    await userEvent.type(screen.getByLabelText('아이디 또는 이메일'), 'x');
-    await userEvent.type(screen.getByLabelText('비밀번호'), '5');
-    await userEvent.click(screen.getByRole('button', { name: '로그인' }));
-    expect(onSubmit).toHaveBeenCalledWith({ email: 'x', password: '5' });
-  });
-
   it('비밀번호가 비어 있으면 이메일 칸의 Enter(키패드 [다음])는 제출하지 않고 비밀번호 칸으로 넘어간다', async () => {
     const { onSubmit } = renderLogin();
 
-    await userEvent.type(screen.getByLabelText('아이디 또는 이메일'), 'a@butler.test{Enter}');
+    await userEvent.type(screen.getByLabelText('이메일'), 'a@butler.test{Enter}');
 
     expect(screen.getByLabelText('비밀번호')).toHaveFocus();
     expect(onSubmit).not.toHaveBeenCalled();
@@ -102,7 +93,7 @@ describe.each([
     const { onSubmit } = renderLogin();
 
     await userEvent.type(screen.getByLabelText('비밀번호'), 'password123');
-    await userEvent.type(screen.getByLabelText('아이디 또는 이메일'), 'a@butler.test{Enter}');
+    await userEvent.type(screen.getByLabelText('이메일'), 'a@butler.test{Enter}');
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ email: 'a@butler.test', password: 'password123' }));
   });
@@ -111,7 +102,7 @@ describe.each([
     const { card } = renderLogin();
 
     expect(card.parentElement).toHaveClass(...AUTH_CLASSES);
-    expect(screen.getByLabelText('아이디 또는 이메일')).toHaveClass('text-[16px]');
+    expect(screen.getByLabelText('이메일')).toHaveClass('text-[16px]');
     expect(screen.getByLabelText('비밀번호')).toHaveClass('text-[16px]');
   });
 });

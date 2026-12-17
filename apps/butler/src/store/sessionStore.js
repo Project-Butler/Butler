@@ -3,7 +3,6 @@
 // 액션 참조는 상태가 바뀌어도 변하지 않는다. 데이터 훅이 onUnauthorized 를 useEffect 의존성에 넣기 때문에,
 // clearSession 참조가 바뀌면 요청이 무한 반복된다.
 import { create } from 'zustand';
-import { flushSync } from 'react-dom';
 import { getMe, postLogout } from '@butler/api-client';
 import { queryClient } from '../queryClient';
 
@@ -62,13 +61,12 @@ export const useSessionStore = create((set, get) => ({
 
   login: ({ user, verifiedLegalDongCodes }) => set({ user, verifiedLegalDongCodes: verifiedLegalDongCodes ?? [], isRestoring: false }),
 
-  // 이동과 세션 삭제를 함께 반영해야 보호 화면이 로그아웃 전 주소를 from 으로 저장하지 않는다.
+  // 서버 로그아웃 → onLoggedOut → 세션 삭제 순서. 다음 로그인이 이전 사용자가 보던 경로로 돌아가지 않게
+  // onLoggedOut 에서 /login 으로 먼저 이동한 뒤 세션을 지운다(세션을 먼저 지우면 보던 경로가 from 으로 남는다).
   logout: async (onLoggedOut) => {
     await postLogout();
-    flushSync(() => {
-      onLoggedOut?.();
-      get().clearSession();
-    });
+    onLoggedOut?.();
+    get().clearSession();
   },
 
   clearSession: () => {
